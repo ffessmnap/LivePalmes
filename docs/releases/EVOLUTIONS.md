@@ -38,6 +38,10 @@ Les recherches complètes rapprochent aussi un nom et un prénom inversés lorsq
 
 La [PR #1161](https://github.com/ffessmnap/LivePalmes/pull/1161) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46252512442) au commit `0ab174e8`. Vérifications réalisées sur le site publié, depuis l’accueil et les sept pages de palmarès, aux largeurs 390 et 1 440 px. Les 696 médailles de Pays d’Aix Natation, l’ancien lien de podium de 2011, les suggestions au toucher et au clavier et les deux accès directs de Cyril Aoubid ont été contrôlés. Les sept fichiers vérifiés correspondent au candidat. Validation utilisateur attendue.
 
+### Fiche nageur unifiée sur TEST
+
+La fiche rassemble Chronos et Palmarès sous deux boutons compacts. Le palmarès conserve l’affichage des équipes de France et des championnats de France, avec leurs résultats et sources. Les liens d’un résultat ouvrent Chronos et les liens de l’Historique ouvrent Palmarès. Une identité des archives sans fiche NAP conserve sa fiche de palmarès. L’Historique propose un classement par nageur avec la recherche commune dans le bandeau.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).

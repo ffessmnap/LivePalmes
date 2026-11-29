@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/assets/public/livepalmes-public-shell.css?v=20261129-performance-nav">
     <script src="/assets/public/livepalmes-public-shell.js?v=20261129-performance-nav" defer></script>
     <link rel="stylesheet" href="public/swimmer-explorer.css?v=20261125-10" />
-    <link rel="stylesheet" href="public/swimmer-profile.css?v=20261129-3" />
+    <link rel="stylesheet" href="public/swimmer-profile.css?v=fiche-unifiee-1" />
   </head>
   <body class="swimmer-page public-shell-page" data-public-section="performances" data-public-parent="/performances/records.html" data-public-parent-label="Performances" data-public-label="Recherche nageur">
     <header class="topbar simple performance-public-topbar">
@@ -48,9 +48,14 @@
           <div class="swimmer-identity-head">
             <h2 id="swimmerTitle">Performances du nageur</h2>
             <p id="swimmerStatus" aria-live="polite">Recherchez puis s&eacute;lectionnez un nageur.</p>
+            <div id="swimmerViewTabs" class="swimmer-view-tabs" role="group" aria-label="Vues de la fiche nageur" hidden>
+              <button type="button" aria-controls="swimmerChronos" aria-pressed="true">Chronos</button>
+              <button type="button" aria-controls="swimmerPalmares" aria-pressed="false">Palmarès</button>
+            </div>
           </div>
         </div>
 
+        <div id="swimmerChronos">
         <section id="swimmerProfilePanel" class="swimmer-profile-panel" aria-label="Profil du nageur" hidden></section>
 
         <section class="toolbar swimmer-toolbar swimmer-performance-filters" aria-label="Filtres des performances" hidden>
@@ -141,6 +146,10 @@
             </tbody>
           </table>
         </div>
+        </div>
+        <section id="swimmerPalmares" aria-label="Palmarès du nageur" hidden>
+          <p id="swimmerPalmaresStatus" role="status"></p>
+        </section>
       </section>
     </main>
     <footer class="performance-public-footer"><a class="public-federal-link" href="https://ffessm.fr/" target="_blank" rel="noopener noreferrer">Fédération Française d’Études et de Sports Sous-Marins</a><br>Commission Nationale Nage avec Palmes<br><span>Une erreur ou un bug &agrave; signaler ? <a href="mailto:livepalmes@nap-ffessm.fr?subject=Signalement%20LivePalmes">Contactez-nous</a>.</span></footer>
@@ -148,9 +157,10 @@
     <script src="public/reference.js?v=20261012-public-reference-1"></script>
     <script src="public/store.js?v=20261012-records-cleanup-2"></script>
     <script src="/assets/public/livepalmes-history-names.js?v=1"></script>
-    <script src="public/swimmer-history.js?v=palmares-identity-2"></script>
+    <script src="public/swimmer-history.js?v=fiche-unifiee-1"></script>
+    <script src="public/swimmer-profile-navigation.js?v=1"></script>
     <script src="public/swimmer-explorer.js?v=20261125-10"></script>
-    <script src="public/swimmer.js?v=palmares-identity-3"></script>
+    <script src="public/swimmer.js?v=fiche-unifiee-1"></script>
     <script src="../assets/livepalmes-legal-footer.js?v=20260920-legal-1"></script>
   </body>
 </html>

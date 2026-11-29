@@ -215,3 +215,53 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+.swimmer-page .swimmer-view-tabs:not([hidden]) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  width: fit-content;
+  margin-top: 5px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #e4f0f2;
+}
+
+.swimmer-page .swimmer-view-tabs button {
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #154d59;
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 650;
+}
+
+.swimmer-page .swimmer-view-tabs button[aria-pressed="true"] {
+  background: #086f7e;
+  color: #fff;
+}
+
+.swimmer-page .swimmer-view-tabs button:focus-visible {
+  outline: 2px solid #153c4a;
+  outline-offset: 1px;
+}
+
+.swimmer-page #swimmerPalmares {
+  padding: 0 clamp(8px, 1.5vw, 18px) 12px;
+}
+
+.swimmer-page #swimmerPalmaresStatus:not(:empty) {
+  padding: 8px 0;
+  color: #56717d;
+}
+
+.swimmer-page #swimmerPalmares iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+.swimmer-page #swimmerPalmares iframe[hidden] { display: none; }
+.swimmer-page .swimmer-card-shell:has(#swimmerPalmares:not([hidden])) #swimmerStatus { display: none; }

@@ -9,9 +9,11 @@
   const mode = params.get("palmares") ?? (isTest ? "nap-test" : null);
   const workshop = local && mode === "atelier";
   const reference = local && mode === "reference";
-  const interactive = workshop || reference || (isTest && mode === "nap-test");
+  const unified = reference || (isTest && mode === "nap-test");
+  const interactive = workshop || unified;
   const cache = new Map();
   const historyFromSearch = new Map();
+  const athleteLookups = new Map();
   const metals = ["Or", "Argent", "Bronze"];
   const demo = {selections: 3, international: [2, 1, 1], national: [5, 3, 2]};
 
@@ -31,6 +33,7 @@
   }
 
   function careerHref(id) {
+    if (unified) return "/performances/nageur.html?" + new URLSearchParams({palmares:mode, athlete:id, vue:"palmares"});
     return historyHref({athlete: id});
   }
 
@@ -45,24 +48,32 @@
     return rows;
   }
 
-  async function findSummary(swimmer,id) {
-    const direct = await readHistory({nap:id});
-    if (direct || workshop) return direct;
-    let linked = historyFromSearch.get(id);
-    const name = swimmer.name;
-    const identity = global.LivePalmesHistoryNames.key(name,swimmer.birthYear);
-    if (!linked && identity && name.length <= 80) {
-      const candidates = await search(name);
-      if (candidates.some(row => row.napId === id && row.historyId &&
-          global.LivePalmesHistoryNames.key(row.name,row.birthYear) === identity))
-        linked = historyFromSearch.get(id);
+  function findAthlete(swimmer) {
+    const id = String(swimmer.id);
+    if (historyFromSearch.has(id)) return Promise.resolve(historyFromSearch.get(id));
+    if (!athleteLookups.has(id)) {
+      if (athleteLookups.size >= 16) athleteLookups.delete(athleteLookups.keys().next().value);
+      const pending = (async () => {
+        const direct = await readHistory({nap:id});
+        if (direct?.athlete) return direct.athlete;
+        const name = swimmer.name;
+        const identity = global.LivePalmesHistoryNames.key(name,swimmer.birthYear);
+        if (!identity || name.length > 80) return null;
+        const candidates = await search(name);
+        return candidates.find(row => row.napId === id && row.historyId &&
+          global.LivePalmesHistoryNames.key(row.name,row.birthYear) === identity)?.historyId || null;
+      })().catch(error => {
+        if (athleteLookups.get(id) === pending) athleteLookups.delete(id);
+        throw error;
+      });
+      athleteLookups.set(id, pending);
     }
-    return linked ? (await readHistory({athlete:linked}))?.summary : null;
+    return athleteLookups.get(id);
   }
 
-  function readSummary(swimmer,id) {
+  function readSummary(id) {
     if (!cache.has(id)) {
-      const request = (interactive ? findSummary(swimmer,id) : fetch(archivePath + "bilans/" + id + ".json")
+      const request = (interactive ? readHistory({nap:id}) : fetch(archivePath + "bilans/" + id + ".json")
         .then(response => {
           if (response.status === 404) return null;
           if (!response.ok) throw new Error("Bilan indisponible");
@@ -137,7 +148,7 @@
       slot.hidden = false;
     }
     try {
-      const summary = isDemo ? demo : await readSummary(swimmer,id);
+      const summary = isDemo ? demo : await readSummary(id);
       if (!slot.isConnected || !summary || !validCounts(summary.international) ||
           !validCounts(summary.national)) return;
       if (isDemo) {
@@ -164,5 +175,5 @@
     }
   }
 
-  global.LivePalmesSwimmerHistory = { render, mode, isTest, workshop, interactive, search, readHistory, historyHref, careerHref, medalCards };
+  global.LivePalmesSwimmerHistory = { render, mode, isTest, workshop, interactive, unified, search, findAthlete, readHistory, historyHref, careerHref, medalCards };
 })(window, document);

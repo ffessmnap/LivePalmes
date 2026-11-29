@@ -787,7 +787,7 @@ Les formulaires complexes sont organisés en grille sur ordinateur puis en une o
 
 Dans les pages publiques Performances, les segments actifs neutres utilisent un texte blanc sur `--accent-strong` (`#0b6668`) pour garder un contraste suffisant à petite taille. Les variantes Femmes et Hommes conservent leurs couleurs propres. Les choix de course du TOP conservent leur présentation compacte de 26 px de haut ; leur focus clavier utilise un contour plein de 2 px.
 
-La navigation des pages de palmarès utilise la même rangée de liens sur chaque page. La rangée défile horizontalement quand l’espace manque. Le lien actif reste visible à l’ouverture et porte `aria-current="page"`. La recherche de l’historique affiche jusqu’à dix suggestions sous le champ et permet de les choisir au toucher ou avec les flèches et Entrée.
+La navigation des pages de palmarès utilise la même rangée de liens sur chaque page. La rangée défile horizontalement quand l’espace manque. Le lien actif reste visible à l’ouverture et porte `aria-current="page"`. Dans la fiche nageur, Chronos et Palmarès partagent un groupe de deux boutons de 34 px sous le nom. Le bouton actif a le fond bleu pétrole du site et porte `aria-pressed="true"`. Le groupe s’affiche quand les deux vues sont disponibles.
 
 Le conteneur `.segmented` regroupe deux à quatre boutons `.segment`. L’option active utilise l’accent sur fond plein. Les segments liés au sexe emploient les couleurs féminin et masculin propres aux performances.
 
