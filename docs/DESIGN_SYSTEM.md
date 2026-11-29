@@ -789,6 +789,8 @@ Dans les pages publiques Performances, les segments actifs neutres utilisent un 
 
 Les pages de palmarès reprennent le même titre compact et la même rangée de liens gris. La rangée défile horizontalement quand l’espace manque. Le lien actif reste visible à l’ouverture, utilise le bleu pétrole et porte `aria-current="page"`.
 
+Le menu Performances suit cet ordre. Recherche nageur, TOP, Records de France, MPF, Records régionaux, Historique quand il est disponible et Trophée Damien Hébert. Les accès de l’accueil suivent le même ordre. Dans les Records de France, les boutons toutes catégories précèdent les juniors. Le tableau public du Trophée place le total devant le détail des cinq courses, comme la liste mobile qui permet de les déplier.
+
 La fiche nageur place le club à côté du nom et les compteurs de bassin sous l’identité. Chronos et Palmarès forment un groupe de deux boutons de 34 px, affiché quand les deux vues sont disponibles. Le bouton actif garde le bleu pétrole et porte `aria-pressed="true"`. Le résumé des Records et MPF forme une commande dépliante munie d’un chevron. Dans le classement, les deux en-têtes de médailles sont des boutons et la colonne triée porte `aria-sort`.
 
 Sur Chronos, le bilan des médailles et, selon le cas, des sélections s’affiche sous le nom dans une liste de boutons compacts. Chaque total positif ouvre le volet correspondant du palmarès. Dans Palmarès, le détail international regroupe les résultats par édition dans des lignes qui se déplient au même endroit.

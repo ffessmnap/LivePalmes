@@ -28,7 +28,10 @@ for(const section of ["home","calendar","performances","documents","direct","leg
  const brand=nodes.find(item=>item.className==="public-site-brand");assert.equal(brand.href,"/");assert.equal(brand.children.length,2);assert.match(brand.children[0].src,/logo-ffessm-nage-avec-palmes/);assert.equal(brand.children[0].alt,"FFESSM Nage avec palmes");assert.equal(nodes.some(item=>item.className==="public-site-federal"),false);
  const context=nodes.find(item=>item.className==="public-site-context");assert.equal(Boolean(context),["direct","legal"].includes(section));if(context)assert.equal(context.children.find(item=>item.attributes["aria-current"]==="page").textContent,"<Titre non interprété>");
  const performanceLinks=nodes.find(item=>item.className==="public-site-performances").children[1].children;
- assert.deepEqual(performanceLinks.slice(-2).map(item=>item.href),["/performances/nageur.html","/performances/damien-hebert.html"]);
+ assert.deepEqual(performanceLinks.map(item=>item.href),[
+  "/performances/nageur.html", "/performances/tops.html", "/performances/records.html",
+  "/performances/mpf.html", "/performances/records-regionaux.html", "/performances/damien-hebert.html"
+ ]);
 }
 const excluded=fixture("home","Accueil");excluded.body.className="console-page";vm.runInNewContext(source,{document:excluded.document,window:excluded.window});assert.equal(excluded.document.getElementById("publicSiteHeader"),undefined);
 const files=["index.html","public.html","bibliotheque.html","calendrier.html","competition.html","mentions-legales.html","conditions-utilisation.html","confidentialite.html",...['index','records','mpf','tops','nageur','construction'].map(name=>`performances/${name}.html`)];

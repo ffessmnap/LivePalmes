@@ -2,10 +2,16 @@
  "use strict";
  function performanceLinks(section,links,historyUrl){
   const homeActions=section==="home"&&document.querySelector(".performance-card .public-home-card-actions");
-  if(homeActions&&historyUrl){
-   const link=document.createElement("a");link.className="ghost-button compact performance-history-button";link.href=historyUrl;link.textContent="Historique";
-   const trophy=homeActions.querySelector(".performance-trophy-button");
-   homeActions.insertBefore(link,trophy);
+  if(homeActions){
+   if(historyUrl){
+    const link=document.createElement("a");link.className="ghost-button compact performance-history-button";link.href=historyUrl;link.textContent="Historique";
+    homeActions.append(link);
+   }
+   const homeLinks=new Map([...homeActions.querySelectorAll(":scope > a")].map(link=>[new URL(link.href).pathname,link]));
+   for(const [,url]of links){
+    const link=homeLinks.get(url.split("?")[0]);
+    if(link)homeActions.append(link);
+   }
   }
   const tabs=section==="performances"&&document.querySelector(".performance-public-topbar .main-nav, [data-performance-nav]");
   if(!tabs)return;
@@ -41,7 +47,7 @@
   function closeDropdowns(except){for(const menu of menus)if(menu.details!==except){menu.details.open=false;menu.hoverOpened=false;}}
   const shortcuts={
    calendar:[["Tout le calendrier","/calendrier.html"],["Événements nationaux","/calendrier.html?level=national"],["Événements en région","/calendrier.html?level=regions"]],
-   performances:[["Records de France","/performances/records.html"],["MPF","/performances/mpf.html"],["TOP","/performances/tops.html"],["Records régionaux","/performances/records-regionaux.html"],["Recherche nageur","/performances/nageur.html"],["Trophée Damien Hébert","/performances/damien-hebert.html"]],
+   performances:[["Recherche nageur","/performances/nageur.html"],["TOP","/performances/tops.html"],["Records de France","/performances/records.html"],["MPF","/performances/mpf.html"],["Records régionaux","/performances/records-regionaux.html"],["Trophée Damien Hébert","/performances/damien-hebert.html"]],
    // Existing library theme routes: no extra catalogue request when opening a menu.
    documents:[["Tous les documents","/bibliotheque.html"],["Comités/clubs","/bibliotheque.html?theme=2"],["Compétitions","/bibliotheque.html?theme=3"],["Entraîneurs","/bibliotheque.html?theme=4"],["Juges","/bibliotheque.html?theme=5"],["Haut Niveau","/bibliotheque.html?theme=6"]]
   };

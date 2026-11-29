@@ -74,6 +74,12 @@ Le 29 novembre 2026, le lot `416bda5d` a été activé dans les tables dédiées
 
 Sur TEST, les 17 fiches ont été contrôlées depuis la recherche et leurs anciens liens de palmarès. Les boutons Chronos et Palmarès donnent accès aux deux vues sous le même identifiant. Le raccourci de sélection ouvre les Mondiaux de Paris 1988 pour Basile Grammaticos. Huit cas restent à recouper. [Fiche réunifiée de Basile Grammaticos](https://livepalmes-test.web.app/performances/nageur.html?id=14109).
 
+### Ordre de lecture des pages Performances
+
+Recherche nageur et TOP ouvrent le menu Performances. Viennent ensuite les Records de France, les MPF, les Records régionaux, l’Historique sur TEST et le Trophée Damien Hébert. Le bloc d’accueil et les barres des pages suivent cet ordre. Les Records de France présentent les rubriques toutes catégories avant les juniors. Le tableau public du Trophée place le total avant les cinq courses, dans le même ordre de lecture que la liste mobile.
+
+Contrôles Chrome à 320, 390 et 1 440 px sur l’ordre du menu, les sept pages et l’accueil. L’ouverture des cinq courses sur mobile et le tri d’une course sur ordinateur ont été vérifiés. Publication TEST et validation utilisateur à suivre.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).
