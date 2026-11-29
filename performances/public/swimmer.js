@@ -8,7 +8,9 @@
   const usesNapDirectData = global.LivePalmesEnvironment.sportingDataSource === "nap";
   const napReaderUrl = global.LivePalmesEnvironment.napReaderUrl;
   let napSearchTimer;
+  const historical = global.LivePalmesSwimmerHistory;
   async function readNap(parameters) {
+    if (historical?.testPreview) return (await historical.demoModule).readNap(parameters);
     const url = new URL(napReaderUrl);
     url.searchParams.set("action", "swimmer");
     Object.entries(parameters).forEach(([key, value]) => url.searchParams.set(key, String(value)));
@@ -629,8 +631,8 @@
   }
 
   async function searchPerformanceBaseSwimmers(query) {
-    if (global.LivePalmesSwimmerHistory?.workshop) {
-      const result = await global.LivePalmesSwimmerHistory.readWorkshop({q: query});
+    if (historical?.interactive) {
+      const result = await historical.readHistory({q: query});
       return result?.swimmers || [];
     }
     if (usesNapDirectData) {
@@ -737,6 +739,7 @@
   }
 
   function loadRecordData() {
+    if (historical?.testPreview) return Promise.resolve(recordData);
     if (!global.LivePalmesPerformanceStore?.loadData) return Promise.resolve(recordData);
     return global.LivePalmesPerformanceStore.loadData()
       .then((data) => {
@@ -803,7 +806,7 @@
         elements.suggestions.innerHTML = matches.length ? matches.map((swimmer) => `
           <button type="button" class="suggestion-button" data-swimmer-id="${escapeHtml(swimmer.id)}">
             <strong>${escapeHtml(displayName(swimmer))}</strong>
-            <span>${escapeHtml((global.LivePalmesSwimmerHistory?.workshop
+            <span>${escapeHtml((historical?.interactive
               ? [swimmer.birthYear, swimmer.napId && "Performances", swimmer.historyId && "Palmarès"]
               : [swimmer.sex === "F" ? "Femme" : "Homme", swimmer.club]).filter(Boolean).join(" · "))}</span>
           </button>
@@ -1295,6 +1298,27 @@
     resetFilters();
     render();
     updateSearchClearButton();
+    if (historical?.testPreview) {
+      historical.labelDemo(document.querySelector(".topbar-title"));
+      const examples = document.createElement("nav");
+      examples.className = "main-nav";
+      examples.setAttribute("aria-label", "Exemples de démonstration");
+      document.querySelector(".topbar").append(examples);
+      historical.demoModule.then(({suggestions}) => {
+        for (const swimmer of suggestions) {
+          const choice = document.createElement("a");
+          choice.href = swimmer.napId
+            ? "?" + new URLSearchParams({palmares: historical.mode, id: swimmer.napId})
+            : historical.careerHref(swimmer.historyId);
+          choice.textContent = swimmer.name;
+          examples.append(choice);
+        }
+        const clubs = document.createElement("a");
+        clubs.href = historical.clubHref(null);
+        clubs.textContent = "Palmarès des clubs";
+        examples.append(clubs);
+      }).catch(() => { elements.status.textContent = "La démonstration est indisponible."; });
+    }
 
     elements.search.addEventListener("input", () => {
       updateSearchClearButton();
@@ -1319,13 +1343,13 @@
       const button = event.target.closest("[data-swimmer-id]");
       if (!button) return;
       const swimmer = findSwimmerById(button.dataset.swimmerId);
-      if (global.LivePalmesSwimmerHistory?.workshop && swimmer.historyId && !swimmer.napId) {
-        global.location.assign(global.LivePalmesSwimmerHistory.careerHref(swimmer.historyId));
+      if (historical?.interactive && swimmer.historyId && !swimmer.napId) {
+        global.location.assign(historical.careerHref(swimmer.historyId));
         return;
       }
       const sequence = ++swimmerSearchRequestId;
       const open = async () => {
-        const profile = global.LivePalmesSwimmerHistory?.workshop ? await loadPerformanceBaseSwimmerById(swimmer.napId) : swimmer;
+        const profile = historical?.interactive ? await loadPerformanceBaseSwimmerById(swimmer.napId) : swimmer;
         if (sequence !== swimmerSearchRequestId) return;
         if (!profile) throw new Error("Fiche nageur indisponible.");
         return selectSwimmer(profile);

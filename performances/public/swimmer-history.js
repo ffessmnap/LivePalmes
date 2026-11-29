@@ -5,12 +5,18 @@
   const careerPath = "/performances/palmares-nageur.html";
   const params = new URLSearchParams(global.location.search);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(global.location.hostname);
-  const workshop = local && params.get("palmares") === "atelier";
+  const mode = params.get("palmares");
+  const workshop = local && mode === "atelier";
+  const testPreview = Boolean(global.LivePalmesEnvironment?.isTest && mode === "demo-nap");
+  const interactive = workshop || testPreview;
   const cache = new Map();
   const metals = ["Or", "Argent", "Bronze"];
   const demo = {selections: 3, international: [2, 1, 1], national: [5, 3, 2]};
 
-  async function readWorkshop(values) {
+  const demoModule = testPreview ? import("./swimmer-history-demo.js?v=20261129-1") : null;
+
+  async function readHistory(values) {
+    if (testPreview) return (await demoModule).readHistory(values);
     const response = await fetch("/__palmares?" + new URLSearchParams(values), {cache: "no-store"});
     if (response.status === 404) return null;
     if (!response.ok) throw new Error("Consultation du palmarès indisponible.");
@@ -18,12 +24,24 @@
   }
 
   function careerHref(id) {
-    return careerPath + "?" + new URLSearchParams({athlete: id, palmares: "atelier"});
+    return careerPath + "?" + new URLSearchParams({athlete: id, palmares: mode});
+  }
+
+  function clubHref(id) {
+    return careerPath + "?" + new URLSearchParams(id ? {palmares: mode, club: id} : {palmares: mode, clubs: "1"});
+  }
+
+  function labelDemo(target) {
+    if (!testPreview) return;
+    const notice = document.createElement("p");
+    notice.className = "swimmer-demo-notice";
+    notice.textContent = "Démonstration · Données fictives";
+    target.append(notice);
   }
 
   function readSummary(id) {
     if (!cache.has(id)) {
-      const request = (workshop ? readWorkshop({nap: id}) : fetch(archivePath + "bilans/" + id + ".json")
+      const request = (interactive ? readHistory({nap: id}) : fetch(archivePath + "bilans/" + id + ".json")
         .then(response => {
           if (response.status === 404) return null;
           if (!response.ok) throw new Error("Bilan indisponible");
@@ -86,15 +104,14 @@
 
   async function render(slot, swimmerId) {
     const id = String(swimmerId || "");
-    if (!slot || (!workshop && !global.LivePalmesEnvironment?.isTest) || !/^\d{1,10}$/.test(id)) return;
-    const mode = params.get("palmares");
+    if (!slot || (!interactive && !global.LivePalmesEnvironment?.isTest) || !/^\d{1,10}$/.test(id)) return;
     const isDemo = mode === "demo";
-    if (!workshop && !isDemo && (mode !== "local" || !local)) return;
+    if (!interactive && !isDemo && (mode !== "local" || !local)) return;
     const link = document.createElement("a");
     link.className = "swimmer-palmares-link";
     link.href = isDemo ? "/performances/historique-apercu.html#nageur" : archivePath + "historique.html";
     link.textContent = isDemo ? "Voir le palmarès de démonstration" : "Chercher dans l’historique";
-    if (!workshop) {
+    if (!interactive) {
       slot.append(link);
       slot.hidden = false;
     }
@@ -112,10 +129,10 @@
         const query = new URLSearchParams({
           vue: "Par nageur", discipline: "Piscine et eau libre", nageur: summary.name, athlete: summary.athlete
         });
-        link.href = workshop ? careerHref(summary.athlete) : link.href + "#" + query;
+        link.href = interactive ? careerHref(summary.athlete) : link.href + "#" + query;
         link.textContent = "Voir le palmarès";
       }
-      if (workshop) {
+      if (interactive) {
         slot.append(link);
         slot.hidden = false;
       }
@@ -126,5 +143,6 @@
     }
   }
 
-  global.LivePalmesSwimmerHistory = { render, workshop, readWorkshop, careerHref, medalCards };
+  global.LivePalmesSwimmerHistory = { render, workshop, testPreview, interactive, mode, demoModule,
+    readHistory, careerHref, clubHref, labelDemo, medalCards };
 })(window, document);

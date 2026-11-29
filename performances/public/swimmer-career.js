@@ -3,8 +3,8 @@
 
   const history = global.LivePalmesSwimmerHistory;
   const status = document.getElementById("career-status");
-  if (!history.workshop) {
-    status.textContent = "Aperçu disponible dans l’atelier local.";
+  if (!history.interactive) {
+    status.textContent = "Aperçu disponible sur TEST.";
     return;
   }
   const params = new URLSearchParams(global.location.search);
@@ -12,16 +12,14 @@
   const club = params.get("club");
   const clubMode = params.has("clubs") || params.has("club");
   const navigation = document.getElementById("career-navigation");
+  navigation.querySelector("a").href = "nageur.html?" + new URLSearchParams({palmares: history.mode});
+  history.labelDemo(document.querySelector(".topbar-title"));
   const title = document.getElementById("career-name");
   const summary = document.getElementById("career-summary");
   const selectionPanel = document.getElementById("career-selections");
   const awardPanel = document.getElementById("career-awards");
   const more = awardPanel.querySelector("button");
   let next = null;
-
-  function clubHref(id) {
-    return "palmares-nageur.html?" + new URLSearchParams(id ? {palmares: "atelier", club: id} : {palmares: "atelier", clubs: "1"});
-  }
 
   function link(label, href) {
     const anchor = document.createElement("a");
@@ -30,7 +28,7 @@
     return anchor;
   }
 
-  const clubsLink = link("Clubs", clubHref(null));
+  const clubsLink = link("Clubs", history.clubHref(null));
   if (clubMode) clubsLink.setAttribute("aria-current", "page");
   navigation.append(clubsLink);
 
@@ -47,7 +45,7 @@
     try {
       const values = clubMode ? {club} : {athlete};
       if (after) values.after = after;
-      const result = await history.readWorkshop(values);
+      const result = await history.readHistory(values);
       if (!result) {
         status.textContent = "Palmarès introuvable.";
         return;
@@ -58,7 +56,7 @@
         summary.append(history.medalCards(data));
         summary.hidden = !data.selections && ![...data.national, ...data.international].some(Boolean);
         if (data.napId) {
-          const performances = link("Voir les performances", "nageur.html?" + new URLSearchParams({id: data.napId, palmares: "atelier"}));
+          const performances = link("Voir les performances", "nageur.html?" + new URLSearchParams({id: data.napId, palmares: history.mode}));
           performances.id = "career-performances";
           navigation.append(performances);
         }
@@ -70,7 +68,7 @@
         const row = item(awardPanel.querySelector("ul"), [award.year,
           award.circuit === "FR" ? "Championnats de France" : "Équipes de France",
           award.discipline, award.event, award.category, ["Or", "Argent", "Bronze"][award.medalRank - 1], award.chrono]);
-        if (!clubMode && award.club) row.append(" · ", link("Palmarès du club", clubHref(award.club)));
+        if (!clubMode && award.club) row.append(" · ", link("Palmarès du club", history.clubHref(award.club)));
         if (clubMode && award.kind !== "Individuel" && !award.hasRoster) row.append(" · Composition à retrouver");
         if (award.url?.startsWith("https://")) {
           const source = new URL(award.url);
@@ -92,11 +90,11 @@
     title.textContent = "Palmarès par club";
     status.textContent = "Chargement des clubs…";
     try {
-      const directory = await history.readWorkshop({clubs: "1"});
+      const directory = await history.readHistory({clubs: "1"});
       const picker = document.getElementById("career-club-picker");
       const select = picker.querySelector("select");
       for (const entry of directory.clubs) select.add(new Option(entry.name, entry.id, false, club === entry.id));
-      select.addEventListener("change", () => global.location.assign(clubHref(select.value)));
+      select.addEventListener("change", () => global.location.assign(history.clubHref(select.value)));
       picker.hidden = false;
       if (club) await load(null);
       else status.textContent = "";

@@ -24,7 +24,9 @@ Le dépôt étant public, le lot de résultats réels se prépare hors du dépô
 
 ## Premier lot NAP
 
-Le schéma dans `tools/nap-history-schema.sql` définit des tables propres à l’historique. L’identifiant NAP est facultatif et stocké dans l’identité historique. Le schéma, la validation et l’écriture d’un lot ont pour seules cibles les nouvelles tables. Le lecteur consulte la recherche NAP existante en lecture seule. L’appel depuis la fiche est réservé à l’atelier local avec `?palmares=atelier`. La suite CI utilise un MySQL isolé et une fiche de performances fictive. La connexion à la base NAP commune et la publication des archives relèvent d’une opération distincte.
+Le schéma dans `tools/nap-history-schema.sql` définit des tables propres à l’historique. L’identifiant NAP est facultatif et stocké dans l’identité historique. Le schéma, la validation et l’écriture d’un lot ont pour seules cibles les nouvelles tables. Le lecteur consulte la recherche NAP existante en lecture seule. L’appel SQL depuis la fiche est réservé à l’atelier local avec `?palmares=atelier`. La suite CI utilise un MySQL isolé et une fiche de performances fictive. La connexion à la base NAP commune et la publication des archives relèvent d’une opération distincte.
+
+Sur TEST, `performances/nageur.html?palmares=demo-nap` permet d’essayer la même interface avec un jeu public fictif. Les profils couvrent les chronos seuls, le palmarès seul, les deux, la recherche sous un ancien nom et les sélections sans médaille. Le club fictif présente un relais à la composition inconnue. Les lectures dans ce parcours utilisent exclusivement le module de démonstration et les ressources statiques. Le mode est réservé à l’environnement TEST.
 
 ### Préparer et comparer
 
