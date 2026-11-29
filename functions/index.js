@@ -5837,7 +5837,9 @@ if (ENVIRONMENT.projectId === "livepalmes-test") {
         if (!napPool) napPool = createNapPool(napPassword.value());
         response.json(await require("./nap-history-operation").approvedHistoryOperation(napPool, request.body));
       } catch (error) {
-        response.status(error instanceof TypeError ? 400 : 409).json({error:"Opération de palmarès indisponible."});
+        const code = error.historyCode || (["ER_DBACCESS_DENIED_ERROR", "ER_TABLEACCESS_DENIED_ERROR", "ER_SPECIFIC_ACCESS_DENIED_ERROR",
+          "ER_BAD_FIELD_ERROR", "ER_NO_SUCH_TABLE", "ER_LOCK_WAIT_TIMEOUT", "ER_LOCK_DEADLOCK"].includes(error.code) ? error.code : "HISTORY_OPERATION");
+        response.status(error instanceof TypeError ? 400 : 409).json({error:"Opération de palmarès indisponible.", code});
       }
       return;
     }

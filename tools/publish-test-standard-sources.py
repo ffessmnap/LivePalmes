@@ -130,6 +130,8 @@ def configured(value):
                 'Baseline TEST standard non authentifiee')
         expected = proof['state']
         require(expected['hosting']['version'] == value['baselineHosting'], 'Hosting TEST de reference different')
+        if 'historyArchive' in value:
+            return load('history-test-policy.py').after_previous_sources(value, expected, directory, publisher.cycle)
         return expected
 
     publisher.guard = guard
@@ -142,7 +144,8 @@ def configured(value):
 def trusted_revisions(directory, current, api):
     """Authenticate a per-run manifest and its exact managed source receipts."""
     foreign_names = set(load('foreign-officials-test-policy.py').contract()['allowedFunctions'])
-    relevant = [f for f in current.get('functions', []) if f['name'].split('/')[-1] in policy.eligible() | load('direct-public-display-test-policy.py').NAMES | load('import-sb-test-policy.py').NAMES | set(load('a5-legacy-direct-policy.py').scope()['functions']) | foreign_names]
+    history_names = set(load('history-test-policy.py').FUNCTIONS)
+    relevant = [f for f in current.get('functions', []) if f['name'].split('/')[-1] in policy.eligible() | load('direct-public-display-test-policy.py').NAMES | load('import-sb-test-policy.py').NAMES | set(load('a5-legacy-direct-policy.py').scope()['functions']) | foreign_names | history_names]
     trusted = set()
     if not relevant:
         return trusted
