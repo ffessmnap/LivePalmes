@@ -92,7 +92,7 @@ La [PR #1175](https://github.com/ffessmnap/LivePalmes/pull/1175) est publiée su
 
 Le volet Équipes de France présente toutes les sélections et les résultats dans une seule liste d’éditions repliées, de la plus récente à la plus ancienne. Une pastille indique le nombre de médailles d’une édition lorsqu’il est positif. Les courses et médailles de l’édition sont accessibles en dépliant sa ligne.
 
-Publication TEST et validation utilisateur à suivre.
+La [PR #1176](https://github.com/ffessmnap/LivePalmes/pull/1176) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46293778985) au commit `1e7b2eb3`. Chrome à 320, 390 et 1 440 px a confirmé l’ordre des éditions, le nombre de médailles sur la pastille, la présence des épreuves et des sources dans les lignes ouvertes ainsi que la présence d’une sélection sans résultat disponible. Vérification des neuf fichiers servis et des liens des clubs. Validation utilisateur attendue.
 
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
