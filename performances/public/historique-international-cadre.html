@@ -1211,7 +1211,6 @@ function careerResults(target,races,medals,distinctions){
         const unit=view==='medals'?(count===1?'médaille':'médailles'):(count===1?'course':'courses');
         section.innerHTML='<summary><span><strong>'+title+'</strong><small>'+event+'</small></span>'+
           '<span class="career-edition-count">'+count+' '+unit+'</span></summary><div class="career-edition-content"></div>';
-        section.open=!list.hasChildNodes();
         content=section.lastElementChild;
       }else section.innerHTML='<h5>'+title+'</h5><span class="info">'+event+'</span>';
       if(view==='medals'){
@@ -1291,9 +1290,7 @@ function syncFilterClear(){
 function syncYearJump(){
   const select=$('jump-year');
   const years=[...$('view').querySelectorAll('.year')].map(year=>year.textContent).sort((a,b)=>Number(b)-Number(a));
-  const options=years.map(year=>new Option(year,year));
-  options.splice(years.length?1:0,0,new Option('Aller à l’année…',''));
-  select.replaceChildren(...options);
+  select.replaceChildren(new Option('Aller à l’année…',''),...years.map(year=>new Option(year,year)));
   select.value='';
   select.hidden=!years.length;
 }
