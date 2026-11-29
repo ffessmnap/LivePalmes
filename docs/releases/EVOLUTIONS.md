@@ -62,6 +62,12 @@ La fiche nageur rapproche le dernier club et les compteurs de l’identité. Une
 
 La [PR #1168](https://github.com/ffessmnap/LivePalmes/pull/1168) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46260661245) au commit `cf161afb`. Contrôle Chrome à 320, 390 et 1 440 px sur les sept pages de palmarès. Les deux tris, le résumé dépliant des Records et MPF et l’accès au protocole depuis une médaille ont été vérifiés sur le site publié. Chez Camille Heitz, le résumé replié mesure 62 px sur mobile et 36 px sur ordinateur, contre 121 et 100 px auparavant. Les seize fichiers servis contrôlés correspondent au candidat. Validation utilisateur attendue.
 
+### Accès direct au palmarès et partage des courbes
+
+Dans la fiche nageur, les compteurs ouvrent le volet Équipes de France ou Championnats de France. Un retour explicite depuis la courbe retrouve les meilleures performances et garde la saison et le bassin. Le bouton de copie partage la course et ces filtres. Les liens des fiches reprennent l’identifiant public du nageur.
+
+Contrôles Chrome à 320, 390 et 1 440 px sur les deux accès au palmarès, la réutilisation du contenu chargé, la copie et le retour vers les meilleures performances. Publication TEST et validation utilisateur à suivre.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).

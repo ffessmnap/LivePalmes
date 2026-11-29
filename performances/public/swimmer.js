@@ -830,6 +830,45 @@
     };
   }
 
+  const curveQueryKeys = ["course", "bassin", "saison", "debut", "fin"];
+
+  function updateCurveUrl(filters) {
+    const url = new URL(window.location.href);
+    for (const key of curveQueryKeys) url.searchParams.delete(key);
+    if (filters?.course) {
+      url.searchParams.set("course", filters.course);
+      if (filters.pool) url.searchParams.set("bassin", filters.pool);
+      if (filters.season) url.searchParams.set("saison", filters.season);
+      if (filters.season === "range") {
+        url.searchParams.set("debut", filters.from);
+        url.searchParams.set("fin", filters.to);
+      }
+    }
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+  }
+
+  function restoreCurveFilters(route) {
+    const hasOption = (select, value) => [...select.options].some(option => option.value === value);
+    const course = route?.get("course");
+    if (!course || !hasOption(elements.course, course)) return;
+
+    elements.course.value = course;
+    const pool = route.get("bassin");
+    if (["25", "50"].includes(pool)) setSegmentValue(elements.pool, pool);
+    const season = route.get("saison");
+    if (season !== "range") {
+      if (hasOption(elements.season, season)) elements.season.value = season;
+      return;
+    }
+    const from = route.get("debut");
+    const to = route.get("fin");
+    if (hasOption(elements.season, season) && hasOption(firstSeason, from) && hasOption(lastSeason, to) && Number(from) <= Number(to)) {
+      elements.season.value = season;
+      firstSeason.value = from;
+      lastSeason.value = to;
+    }
+  }
+
   function updateSearchClearButton() {
     if (elements.clearSearch) elements.clearSearch.hidden = !elements.search.value;
   }
@@ -848,7 +887,7 @@
     updateSearchClearButton();
 
     const nextParams = new URLSearchParams(window.location.search);
-    ["id", "name", "birth", "sex", "athlete", "vue", "volet"].forEach((name) => nextParams.delete(name));
+    ["id", "name", "birth", "sex", "athlete", "vue", "volet", ...curveQueryKeys].forEach((name) => nextParams.delete(name));
     const query = nextParams.toString();
     window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
     elements.search.focus();
@@ -1216,10 +1255,16 @@
 
   function renderProgress(filters) {
     const show = selectedSwimmer && filters.course && selectedPerfs.length;
+    document.getElementById("swimShareStatus").hidden = true;
     explorer.update(show ? {
       swimmer:selectedSwimmer, filters, history:selectedPerfs,
       visible:filteredPerfs(selectedPerfs, filters), label:courseShortLabel(filters.course), records:recordData
     } : null);
+  }
+
+  function focusCurve() {
+    document.getElementById("swimEventTitle").focus({preventScroll:true});
+    elements.progress.scrollIntoView({behavior:"smooth", block:"start"});
   }
 
   function render() {
@@ -1242,6 +1287,7 @@
     const filters = currentFilters();
     const rows = rowsForFilters();
     renderProgress(filters);
+    updateCurveUrl(selectedPerfs.length ? filters : null);
     elements.status.textContent = "";
 
     if (!rows.length) {
@@ -1260,7 +1306,7 @@
     }
   }
 
-  async function selectSwimmer(swimmer, {detail, openPalmares=false, keepProfile=false}={}) {
+  async function selectSwimmer(swimmer, {detail, openPalmares=false, keepProfile=false, curveRoute}={}) {
     selectedSwimmer = swimmer;
     selectedPerfs = [];
     elements.latestClub.hidden = elements.quickStats.hidden = true;
@@ -1283,14 +1329,17 @@
       .sort((a, b) => String(b.date).localeCompare(a.date) || compareCourse(a, b));
     updateFilters(selectedPerfs);
     setSegmentValue(elements.displayMode, "best");
+    restoreCurveFilters(curveRoute);
     elements.title.innerHTML = swimmerProfileTitle(swimmer);
     renderSwimmerProfile(swimmer, selectedPerfs);
     render();
 
-    const params = new URLSearchParams(window.location.search);
-    params.set("id", swimmer.id);
-    window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
-    elements.card.scrollIntoView({ behavior: "smooth", block: "start" });
+    const url = new URL(window.location.href);
+    url.searchParams.set("id", swimmer.id);
+    ["name", "birth", "sex"].forEach(key => url.searchParams.delete(key));
+    window.history.replaceState(window.history.state, "", url);
+    if (elements.course.value && !openPalmares) focusCurve();
+    else elements.card.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function refreshProfileRecords() {
@@ -1424,6 +1473,17 @@
       (courseButton || elements.course).focus();
     });
 
+    document.getElementById("swimShareCurve").addEventListener("click", async () => {
+      const status = document.getElementById("swimShareStatus");
+      const url = window.location.href;
+      let message = "Copiez l’adresse de cette page pour partager la courbe.";
+      try { await navigator.clipboard.writeText(url); message = "Lien copié."; }
+      catch { /* The address remains available when clipboard access is denied. */ }
+      if (url !== window.location.href) return;
+      status.textContent = message;
+      status.hidden = false;
+    });
+
     elements.profile?.addEventListener("click", (event) => {
       const button = event.target.closest("[data-swimmer-records-toggle]");
       if (!button) return;
@@ -1443,8 +1503,7 @@
         if (course) {
           elements.course.value = course;
           render();
-          document.getElementById("swimEventTitle").focus({preventScroll:true});
-          elements.progress.scrollIntoView({ behavior: "smooth", block: "start" });
+          focusCurve();
         }
         return;
       }
@@ -1486,7 +1545,7 @@
           elements.status.textContent = "Fiche nageur introuvable.";
           return;
         }
-        return selectSwimmer(swimmer,{detail,openPalmares});
+        return selectSwimmer(swimmer,{detail,openPalmares,curveRoute:directParams});
       }).catch((error) => {
         elements.status.textContent = `Chargement impossible : ${error.message || error}`;
       });
@@ -1495,7 +1554,7 @@
       updateSearchClearButton();
       loadPerformanceBaseSwimmerByIdentity(directName, directParams.get("birth") || "", directParams.get("sex") || "")
         .then((swimmer) => {
-          if (swimmer) return selectSwimmer(swimmer);
+          if (swimmer) return selectSwimmer(swimmer,{curveRoute:directParams});
           elements.status.textContent = "Sélectionnez le nageur correspondant dans les résultats proposés.";
           searchSwimmers();
         })

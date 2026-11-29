@@ -24,15 +24,20 @@
       const national=total(summary?.national);
       const selections=Number.isSafeInteger(summary?.selections) && summary.selections > 0 ? summary.selections : 0;
       const entries=[
-        international && [international,international===1?"médaille internationale":"médailles internationales"],
-        national && [national,national===1?"médaille aux championnats de France":"médailles aux championnats de France"],
-        !international && selections && [selections,selections===1?"sélection en équipe de France":"sélections en équipe de France"]
+        international && [international,international===1?"médaille internationale":"médailles internationales","international"],
+        national && [national,national===1?"médaille aux championnats de France":"médailles aux championnats de France","national"],
+        !international && selections && [selections,selections===1?"sélection en équipe de France":"sélections en équipe de France","international"]
       ].filter(Boolean);
-      medals.replaceChildren(...entries.map(([count,label])=>{
+      medals.replaceChildren(...entries.map(([count,label,detail])=>{
         const row=document.createElement("li");
+        const button=document.createElement("button");
+        button.type="button";
+        button.setAttribute("aria-controls",palmares.id);
         const figure=document.createElement("strong");
         figure.textContent=count;
-        row.append(figure, " "+label);
+        button.append(figure, " "+label);
+        button.addEventListener("click",()=>openPalmares(detail));
+        row.append(button);
         return row;
       }));
       medals.hidden=!entries.length;
@@ -47,7 +52,11 @@
         url.searchParams.set("athlete", current.athlete);
         url.searchParams.delete("id");
       }
-      if (pane === "palmares") url.searchParams.set("vue", pane);
+      if (pane === "palmares") {
+        url.searchParams.set("vue", pane);
+        if (current.detail) url.searchParams.set("volet", current.detail);
+        else url.searchParams.delete("volet");
+      }
       else {
         url.searchParams.delete("vue");
         url.searchParams.delete("volet");
@@ -66,6 +75,27 @@
       frame.setAttribute("scrolling","no");
       frame.src = "/performances/historique.html?" + route;
       palmares.append(frame);
+    }
+
+    function selectDetail() {
+      if (!current.pendingDetail) return;
+      const button = frame?.contentDocument?.querySelector(`[data-profile-pane="${current.pendingDetail}"]`);
+      if (!button) return;
+      current.pendingDetail = null;
+      if (button.getAttribute("aria-pressed") !== "true") button.click();
+    }
+
+    function openPalmares(detail) {
+      if (!current?.athlete || pane === "palmares") return;
+      if (detail) {
+        current.detail = detail;
+        if (frame) current.pendingDetail = detail;
+      }
+      if (!frame) status.textContent = "Chargement du palmarès…";
+      display("palmares");
+      updateUrl();
+      selectDetail();
+      if (detail) buttons[1].focus({preventScroll:true});
     }
 
     function display(next) {
@@ -133,12 +163,7 @@
           .finally(() => { profile.loading = null; });
       }
     });
-    buttons[1].addEventListener("click", () => {
-      if (!current?.athlete || pane === "palmares") return;
-      if (!frame) status.textContent = "Chargement du palmarès…";
-      display("palmares");
-      updateUrl();
-    });
+    buttons[1].addEventListener("click", () => openPalmares());
 
     global.addEventListener("message", event => {
       if (!current || !frame || event.origin !== global.location.origin || event.source !== frame.contentWindow) return;
@@ -157,6 +182,7 @@
           display(pane);
           updateUrl();
         }
+        selectDetail();
       } else if (message.type === "error") {
         frame.height = "0";
         status.textContent = message.missing ? "Aucun palmarès ne correspond à cette fiche." : "Le palmarès est momentanément indisponible.";

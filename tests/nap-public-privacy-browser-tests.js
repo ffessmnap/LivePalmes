@@ -172,13 +172,26 @@ async function main() {
         return {labels:[...rows].map(r=>r.querySelector('h4').textContent),mpf:rows[0].querySelector('.swim-ref-text')?.textContent,
           filter33:!!document.querySelector('#swimmerPoolFilter [data-value="33"]')};`);
       assert.deepEqual(overview,{labels:["Cadets","Juniors","Senior"],mpf:"▲ MPF 18.50",filter33:false});
-      const back = await evaluate(client,`document.querySelector('[data-progress-reset]').click();
-        return document.activeElement.dataset.progressCourse;`);
-      assert.equal(back,"50SF");
+      const back = await evaluate(client,`const button=document.querySelector('[data-progress-reset]');
+        const before=new URL(location.href).searchParams.get('course');
+        button.click();
+        return {label:button.textContent, before, after:new URL(location.href).searchParams.get('course'), focus:document.activeElement.dataset.progressCourse};`);
+      assert.deepEqual(back,{label:"Retour aux meilleures performances",before:"50SF",after:null,focus:"50SF"});
       assert.ok(await evaluate(client,`document.activeElement.click();
         return document.querySelector('#swimComparisonPeriod input:checked').value==='all' && !document.querySelector('#swimRefs').checked;`));
       assert.deepEqual(await evaluate(client,"return window.__historyReads"),[]);
     }
+    await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=1&course=50SF&bassin=50&birth="+birthday});
+    assert.ok(await waitFor(client,"document.querySelector('#progressPanel').classList.contains('active') && !new URL(location.href).searchParams.has('birth')",8000));
+    const sharedCurve=await evaluate(client,`Object.defineProperty(navigator,'clipboard',{value:{
+        writeText:async value=>{ window.__sharedCurve=value; }
+      }});
+      document.querySelector('#swimShareCurve').click();
+      const url=new URL(window.__sharedCurve);
+      return {course:document.querySelector('#swimmerCourseFilter').value,
+        bassin:document.querySelector('#swimmerPoolFilter [aria-pressed=true]').dataset.value,
+        copiedCourse:url.searchParams.get('course'), copiedPool:url.searchParams.get('bassin'), birth:url.searchParams.has('birth')};`);
+    assert.deepEqual(sharedCurve,{course:"50SF",bassin:"50",copiedCourse:"50SF",copiedPool:"50",birth:false});
     for (const width of [320,390,1440]) {
       await client.send("Emulation.setDeviceMetricsOverride", {width,height:900,deviceScaleFactor:1,mobile:width<700});
       await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=713&historyTest=1&palmares=local"});
