@@ -1,0 +1,31 @@
+{
+  "id": "history-archive-test-v1",
+  "project": "livepalmes-test",
+  "baselineRun": 46235427260,
+  "baselineCandidate": "5f16626646e250cba4cdcacfb1976ceeff819f3a",
+  "baselineHosting": "sites/livepalmes-test/versions/095215a260495d0b",
+  "applicationCommit": "412109c65a60798db71c4f4008ae8a165eecad1e",
+  "allowedFunctions": [
+    "exportNapPublicPage",
+    "readNapPublicSwimmer"
+  ],
+  "fingerprints": {
+    "exportNapPublicPage": "7d97661975a0a4719dfcd6185d82132cce7c30b6120cf406fc3989cf8b9e3742",
+    "readNapPublicSwimmer": "2432715fc2d8f4e63fdf03a59b4ebda8a01ca32421b5933bc575a6b55fe1b884"
+  },
+  "approval": {
+    "threadId": "01a2213c-ee19-7070-957b-25062d2bec6c",
+    "messageId": "01a22657-969e-7701-abea-e451fa27f7e5",
+    "text": "Vas-y, lance, lance, lance tout ça."
+  },
+  "toolingPaths": [
+    ".github/releases/evidence/20261129-history-test-contract.json",
+    "docs/releases/PROCEDURE.md",
+    "tools/history-test-policy.py",
+    "tools/publish-test-standard-sources.py",
+    "tests/history-test-policy-tests.py",
+    "tools/verification-tests.json"
+  ],
+  "indexBefore": "b06986ba283a677206722add6c0d786f509c04d2",
+  "indexAfter": "f4f4a6ccc5535bee84095c858ab7efd22872bdee"
+}
