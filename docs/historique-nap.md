@@ -1,6 +1,6 @@
 # Historique de la nage avec palmes
 
-<!-- description: Source des palmarès historiques, rapprochements de nageurs et aperçu Hosting réservé à TEST. -->
+<!-- description: Préparation des archives, aperçu de l’historique et premier lot NAP vérifié en environnement isolé. -->
 
 La fiche nageur affiche les Records et MPF issus de son lecteur habituel. Le bilan Équipes de France indique aussi le nombre de sélections pour les nageurs sélectionnés sans médaille. Sur TEST, le paramètre `palmares=demo` montre l’emplacement des deux bilans et ouvre un exemple fictif. L’aperçu local utilise les résultats réels et ouvre directement l’historique d’un nageur rapproché.
 
@@ -21,3 +21,27 @@ Contrôler la liste des rapprochements, les compteurs par nageur et les liens ve
 Dans l’aperçu local, la fiche sélectionnée effectue au plus une lecture statique du bilan par identifiant, y compris si les Records et MPF terminent leur chargement après la fiche. La démonstration sur TEST ne demande aucune lecture de palmarès. Le détail de l’historique se charge à l’ouverture de sa page. Les lectures NAP et Firestore suivent le parcours habituel.
 
 Le dépôt étant public, le lot de résultats réels se prépare hors du dépôt. Pour le publier sur TEST, il faut valider un canal de remise privé puis vérifier le lot sur le site TEST. La mise en ligne publique exige la validation de l’aperçu, des rapprochements et des liens de protocoles.
+
+## Premier lot NAP
+
+Le schéma dans `functions/nap-history-schema.js` définit des tables propres à l’historique. L’identifiant NAP est facultatif et stocké dans l’identité historique. Le schéma et les écritures d’un lot ont pour seules cibles les nouvelles tables. Le lecteur consulte la recherche NAP existante en lecture seule. La suite CI utilise `?palmares=atelier` et une base MySQL isolée. Le parcours `?palmares=nap-test` utilise le lecteur NAP de TEST pour les nageurs, les clubs et les podiums. Il ne s’active que dans l’environnement TEST.
+
+### Préparer et comparer
+
+```text
+python tools/preparer-historique-nap.py apercu-web.html rapprochements-prives.json --output dossier-local --prepare-database
+node tools/nap-history-import.js dossier-local/lot-nap.json
+node tools/nap-history-import.js dossier-local/lot-nap.json lot-precedent.json --details
+```
+
+Le premier appel produit un lot complet à partir du dépouillement courant. Le second résume les ajouts, corrections et lignes retirées par rapport au lot précédent, avec les compositions manquantes. Le rapport n’ouvre aucune connexion. Comparer le lot à sa copie doit donner zéro différence. Une correction d’identité qui change la clé issue des archives peut conserver son identifiant public via `--identity-map fichier-prive.json`. Chaque entrée associe l’identifiant généré du nouveau lot à l’identifiant historique à conserver. Le recouvrement de deux identités et les liaisons ambiguës demandent une vérification explicite.
+
+L’opération initiale manuelle `nap-authorized-history-import.yml` appelle uniquement le point d’entrée privé TEST existant. Le lot approuvé est remis au workflow sous forme de secrets d’environnement temporaires chiffrés, en dehors du code et des artefacts. Le workflow sauvegarde le reçu de simulation, compare le schéma avant la création des tables dédiées et relit les compteurs après l’activation. Les rapprochements vérifient les identifiants et les années dans NAP en lecture seule. Le mode de retour arrière remet le pointeur de version à vide tout en conservant le lot importé.
+
+En essai isolé, chaque version complète est stockée et activée dans une transaction. L’activation vérifie la version précédemment relue. Une répétition du même lot est sans effet et une autre version relue peut être réactivée. Un podium par équipe a une seule ligne et associe les membres connus avec leur ordre. Il compte une médaille pour le club identifié, même lorsque la liste des relayeurs est vide. Ajouter la composition enrichit les palmarès des nageurs et conserve le total du club. Les résultats d’un comité ou d’une équipe sans club identifié restent attribués à l’équipe du protocole. Les recherches partagent l’identité historique et le lien NAP. Le résumé des médailles par nageur distingue le circuit national du circuit international et les sélections existent indépendamment des podiums. La projection transmet l’année de naissance seule.
+
+### Limites du lecteur
+
+La recherche combine une réponse du lecteur NAP existant, un accès à la version active, au plus 41 correspondances d’alias indexées et jusqu’à 20 liaisons NAP recherchées ensemble. L’atelier reprend la liste de suggestions bornée. Le résumé d’une fiche fait au plus quatre requêtes, avec un plafond de 4 097 lignes de médailles et 513 sélections pour la personne sélectionnée. Le détail charge au plus 26 entrées de médailles à la fois et fait au plus six requêtes. L’annuaire des clubs fait deux lectures et contrôle un plafond de 1 000 entrées. Un palmarès de club fait au plus quatre lectures, borne le calcul des médailles à 4 097 résultats du club et affiche 25 lignes par page. Le calcul du total utilise les podiums, tandis que la page consulte la présence d’une composition pour les lignes affichées. Les requêtes se fondent sur la même version au sein d’une réponse. Aucun accès Firestore supplémentaire.
+
+Le premier lot couvre les compteurs et le détail des palmarès nageurs, le total des médailles et le détail des podiums par club et les podiums nationaux et internationaux par édition. Les podiums font au plus trois lectures par page. Le lecteur borne chaque page à 26 résultats et regroupe les noms en une seule lecture. Le choix de l’année indique les relevés partiels déjà signalés dans les archives. Les courbes historiques et le récapitulatif des médailles par nageur dans la fiche du club restent à raccorder.

@@ -14,6 +14,12 @@ Le bilan Équipes de France indique le nombre de sélections. Pour un nageur sé
 
 Les [PR #1153](https://github.com/ffessmnap/LivePalmes/pull/1153) et [#1154](https://github.com/ffessmnap/LivePalmes/pull/1154) sont publiées ensemble sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46235427260), au commit `5f166266`, après la [CI de main](https://github.com/ffessmnap/LivePalmes/actions/runs/46235252680). Le retour à la ligne et le lien vers le palmarès ont été vérifiés sur la fiche de Camille Heitz en ligne. Le cas sans médaille a été vérifié en local et dans le test navigateur. Validation utilisateur à venir.
 
+Premier lot NAP en atelier isolé. Le schéma additif, l’import à blanc et la recherche commune préparent le raccordement du palmarès à la fiche de performances. Le lot réel reste dans le dossier de travail local. Voir [le périmètre et le déroulement de l’essai](../historique-nap.md#premier-lot-nap).
+
+Le palmarès par club dans l’atelier compte les podiums collectifs dont le club est identifié, y compris les relais à la composition inconnue. Une composition retrouvée enrichit le palmarès des nageurs et conserve le total du club.
+
+L’import complet dans les nouvelles tables NAP et l’affichage sur TEST ont reçu l’accord d’Antoine. Le contrôle du lot donne 7 419 places médaillées, 1 748 sélections et 13 rapprochements NAP. L’état de l’import et de la recette TEST sera renseigné avec les preuves d’exécution. La mise en production de l’affichage suit la validation de TEST.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).

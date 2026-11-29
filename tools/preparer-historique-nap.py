@@ -7,17 +7,13 @@ import re
 from shutil import copyfile
 import subprocess
 from unicodedata import normalize
+from nap_history_archive import database_lot, national_identity
 
 
 ROUTE = '/docs/historique-nap-test/'
 BIRTH_KEYS = {'b', 'birth', 'birthdate', 'birthyear', 'naissance', 'annéenaissance',
               'anneenaissance', 'datedenaissance'}
 LOCAL_LINKS = re.compile(r'file://|[a-z]:[/\\]Users[/\\]|[a-z]:[/\\]Documents[/\\]', re.I)
-
-
-def name_key(name):
-    plain = normalize('NFD', name.lower())
-    return ''.join(ch for ch in plain if re.fullmatch(r'[a-z0-9]', ch))
 
 
 def word_key(name):
@@ -64,7 +60,7 @@ def summaries(national, international, bindings, selection_editions):
     def attach(result, year, club, rank):
         primary = result.get('canonical') or result['n']
         birth = result.get('b')
-        ident = f"{result['s']}|{name_key(primary)}|{birth or f'{year}-{club}'}"
+        ident = national_identity(result, year, club)
         names.setdefault(ident, primary)
         national_rows[ident].append(result)
         for alias in (primary, result['n'], result.get('alias'), result.get('sourceName')):
@@ -151,7 +147,7 @@ def write_json(path, data):
                     encoding='utf-8')
 
 
-def build(source, bindings, output):
+def build(source, bindings, output, prepare_database=False, identity_map=None):
     html = source.read_text(encoding='utf-8-sig')
     if LOCAL_LINKS.search(html):
         raise ValueError('Partir de la version d’aperçu Web, sans chemins locaux')
@@ -174,7 +170,11 @@ def build(source, bindings, output):
     )
     if selections.returncode:
         raise ValueError(f'Calcul des sélections impossible\n{selections.stderr.strip()}')
-    figures = summaries(national, international, bindings, json.loads(selections.stdout))
+    selection_editions = json.loads(selections.stdout)
+    figures = summaries(national, international, bindings, selection_editions)
+    if prepare_database:
+        lot = database_lot(national, international, selection_editions, figures, bindings,
+                           read_script(archive['international-document'], 'archive'), identity_map)
 
     scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
     if len(scripts) != 1:
@@ -206,6 +206,8 @@ def build(source, bindings, output):
     (output/'interface.js').write_text(scripts[0], encoding='utf-8')
     copyfile(Path(__file__).with_name('historique-nap-charger.js'), output/'charger.js')
     write_json(output/'historique.json', archive)
+    if prepare_database:
+        write_json(output/'lot-nap.json', lot)
     for stale in (output/'bilans').glob('*.json'):
         if stale.stem not in figures and re.fullmatch(r'\d{1,10}', stale.stem):
             stale.unlink()
@@ -220,11 +222,16 @@ def main():
     parser.add_argument('preview', type=Path)
     parser.add_argument('bindings', type=Path, help='Registre privé hors du dépôt')
     parser.add_argument('--output', type=Path, required=True, help='Dossier de travail hors du dépôt public')
+    parser.add_argument('--prepare-database', action='store_true', help='Générer aussi le lot pour l’import à blanc')
+    parser.add_argument('--identity-map', type=Path, help='Correspondances historiques vérifiées lors d’une correction')
     args = parser.parse_args()
     output = args.output.resolve()
     if output.is_relative_to(Path(__file__).resolve().parents[1]):
         raise SystemExit('L’export réel doit rester hors du dépôt public.')
-    build(args.preview, json.loads(args.bindings.read_text(encoding='utf-8-sig')), output)
+    if args.identity_map and not args.prepare_database:
+        parser.error('--identity-map exige --prepare-database')
+    identity_map = json.loads(args.identity_map.read_text(encoding='utf-8-sig')) if args.identity_map else None
+    build(args.preview, json.loads(args.bindings.read_text(encoding='utf-8-sig')), output, args.prepare_database, identity_map)
 
 
 if __name__ == '__main__':

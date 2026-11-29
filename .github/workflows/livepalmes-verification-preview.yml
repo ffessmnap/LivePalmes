@@ -127,6 +127,7 @@ jobs:
         env:
           NAP_TEAM_FIXTURE_ALLOWED: isolated-ci
           NAP_TEAM_FIXTURE_PASSWORD: isolated-team-fixture-only
+          EDGE_BIN: /usr/bin/google-chrome
         run: |
           docker run -d --name livepalmes-team-mysql -e MYSQL_ROOT_PASSWORD="$NAP_TEAM_FIXTURE_PASSWORD" -e MYSQL_ROOT_HOST=% -p 127.0.0.1:33317:3306 mysql:5.7.30@sha256:32f9d9a069f7a735e28fd44ea944d53c61f990ba71460c5c183e610854ca4854
           trap 'docker rm -f livepalmes-team-mysql >/dev/null 2>&1 || true' EXIT
@@ -137,6 +138,7 @@ jobs:
           python tools/ci-pinned-runtime.py exec node tests/nap-team-entry-mysql-tests.js
           python tools/ci-pinned-runtime.py exec node tests/nap-club-account-emails-mysql-tests.js
           python tools/ci-pinned-runtime.py exec node tests/nap-direct-mysql-tests.js
+          python tools/ci-pinned-runtime.py exec node tests/nap-history-mysql-tests.js
 
       - name: Enregistrer les preuves des suites applicatives
         if: steps.test-scope.outputs.documentation != 'true'
