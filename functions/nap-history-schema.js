@@ -1,19 +1,17 @@
--- Schéma proposé pour l'historique. Toutes les références visent des tables dédiées.
--- L'identifiant NAP est une valeur de rapprochement vérifiée en lecture.
-CREATE TABLE livepalmes_history_versions (
+"use strict";
+
+// Additive schema for the historical archive.
+const ddl = [
+  `CREATE TABLE livepalmes_history_versions (
   id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE livepalmes_history_current (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE livepalmes_history_current (
   singleton TINYINT UNSIGNED PRIMARY KEY,
   version_id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
   FOREIGN KEY (version_id) REFERENCES livepalmes_history_versions (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-INSERT INTO livepalmes_history_current (singleton, version_id) VALUES (1, NULL);
-
-CREATE TABLE livepalmes_history_people (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE livepalmes_history_people (
   version_id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   name VARCHAR(190) NOT NULL,
@@ -22,17 +20,15 @@ CREATE TABLE livepalmes_history_people (
   PRIMARY KEY (version_id, id),
   UNIQUE KEY history_nap_id (version_id, nap_id),
   FOREIGN KEY (version_id) REFERENCES livepalmes_history_versions (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE livepalmes_history_aliases (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE livepalmes_history_aliases (
   version_id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   search_name VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   person_id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   PRIMARY KEY (version_id, search_name, person_id),
   FOREIGN KEY (version_id, person_id) REFERENCES livepalmes_history_people (version_id, id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE livepalmes_history_sources (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE livepalmes_history_sources (
   version_id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   year SMALLINT UNSIGNED NOT NULL,
@@ -42,18 +38,16 @@ CREATE TABLE livepalmes_history_sources (
   PRIMARY KEY (version_id, id),
   KEY history_source_year (version_id, year, id),
   FOREIGN KEY (version_id) REFERENCES livepalmes_history_versions (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE livepalmes_history_clubs (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE livepalmes_history_clubs (
   version_id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   id VARCHAR(120) COLLATE utf8mb4_bin NOT NULL,
   name VARCHAR(255) NOT NULL,
   PRIMARY KEY (version_id, id),
   KEY history_club_name (version_id, name, id),
   FOREIGN KEY (version_id) REFERENCES livepalmes_history_versions (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE livepalmes_history_awards (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE livepalmes_history_awards (
   version_id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   year SMALLINT UNSIGNED NOT NULL,
@@ -75,9 +69,8 @@ CREATE TABLE livepalmes_history_awards (
   FOREIGN KEY (version_id) REFERENCES livepalmes_history_versions (id),
   FOREIGN KEY (version_id, club) REFERENCES livepalmes_history_clubs (version_id, id),
   FOREIGN KEY (version_id, source_id) REFERENCES livepalmes_history_sources (version_id, id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE livepalmes_history_members (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE livepalmes_history_members (
   version_id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   person_id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   year SMALLINT UNSIGNED NOT NULL,
@@ -87,9 +80,8 @@ CREATE TABLE livepalmes_history_members (
   UNIQUE KEY history_medal_per_member (version_id, award_id, person_id),
   FOREIGN KEY (version_id, person_id) REFERENCES livepalmes_history_people (version_id, id),
   FOREIGN KEY (version_id, award_id) REFERENCES livepalmes_history_awards (version_id, id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE livepalmes_history_selections (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE livepalmes_history_selections (
   version_id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   person_id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   edition_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -98,4 +90,7 @@ CREATE TABLE livepalmes_history_selections (
   PRIMARY KEY (version_id, person_id, edition_id),
   KEY history_selection_year (version_id, person_id, year, edition_id),
   FOREIGN KEY (version_id, person_id) REFERENCES livepalmes_history_people (version_id, id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
+];
+
+module.exports = { ddl };

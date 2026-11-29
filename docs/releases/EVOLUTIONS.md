@@ -18,7 +18,7 @@ Premier lot NAP en atelier isolé. Le schéma additif, l’import à blanc et la
 
 Le palmarès par club dans l’atelier compte les podiums collectifs dont le club est identifié, y compris les relais à la composition inconnue. Une composition retrouvée enrichit le palmarès des nageurs et conserve le total du club.
 
-La démonstration interactive `?palmares=demo-nap` est préparée pour TEST avec quatre profils fictifs, une recherche d’alias et un club fictif. Les tests SQL restent isolés et aucune archive réelle n’est incluse dans l’aperçu.
+L’import complet dans les nouvelles tables NAP et l’affichage sur TEST ont reçu l’accord d’Antoine. Le contrôle du lot donne 7 419 places médaillées, 1 748 sélections et 13 rapprochements NAP. L’état de l’import et de la recette TEST sera renseigné avec les preuves d’exécution. La mise en production de l’affichage suit la validation de TEST.
 
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 

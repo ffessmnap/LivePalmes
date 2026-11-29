@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="public/swimmer-profile.css?v=20261129-3">
   <script src="/assets/livepalmes-environment.js?v=20261009-nap-source-2" defer></script>
   <script src="/assets/public/livepalmes-public-shell.js?v=20261126-records-regionaux" defer></script>
-  <script src="public/swimmer-history.js?v=atelier-nap-2" defer></script>
-  <script src="public/swimmer-career.js?v=atelier-nap-2" defer></script>
+  <script src="public/swimmer-history.js?v=palmares-nap-1" defer></script>
+  <script src="public/swimmer-career.js?v=palmares-nap-1" defer></script>
 </head>
 <body class="public-shell-page swimmer-page" data-public-section="performances">
   <header class="topbar simple performance-public-topbar">
@@ -26,6 +26,12 @@
   <main>
     <section class="records-shell swimmer-card-shell" aria-labelledby="career-name">
       <div class="table-head"><h2 id="career-name">Palmarès nageur</h2></div>
+      <form id="career-podium-filters" class="toolbar swimmer-toolbar swimmer-performance-filters" hidden>
+        <label>Édition <select name="year"></select></label>
+        <label>Compétition <select name="circuit"><option value="FR">Championnats de France</option><option value="EDF">Équipes de France</option></select></label>
+        <label>Discipline <select name="discipline"><option>Piscine</option><option>Eau libre</option></select></label>
+        <button type="submit">Afficher</button>
+      </form>
       <label id="career-club-picker" hidden>
         Club
         <select><option value="">Choisir un club</option></select>

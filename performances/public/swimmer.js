@@ -8,7 +8,6 @@
   const usesNapDirectData = global.LivePalmesEnvironment.sportingDataSource === "nap";
   const napReaderUrl = global.LivePalmesEnvironment.napReaderUrl;
   let napSearchTimer;
-  const historical = global.LivePalmesSwimmerHistory;
   async function readNap(parameters) {
     const url = new URL(napReaderUrl);
     url.searchParams.set("action", "swimmer");
@@ -26,11 +25,6 @@
     }
   }
   const usesLegacyPublicData = params.get("base") === "legacy" || params.get("data") === "legacy";
-
-  async function readSwimmerData(parameters) {
-    if (historical?.testPreview) return (await historical.demoModule).readNap(parameters);
-    return readNap(parameters);
-  }
   const usesFirestorePublicData = !usesLegacyPublicData;
   const usesLocalFirestorePublicData = usesFirestorePublicData && params.get("data") === "local";
   const publicStoragePerformanceBase = window.LivePalmesEnvironment.publicStorageUrl("performance-public-firestore");
@@ -553,7 +547,7 @@
         delete swimmer.napInitialRows;
         return rows;
       }
-      const payload = await readSwimmerData({ id: swimmer.id });
+      const payload = await readNap({ id: swimmer.id });
       if (!payload.swimmer) return [];
       const { rows, ...profile } = payload.swimmer;
       Object.assign(swimmer, profile);
@@ -635,8 +629,8 @@
   }
 
   async function searchPerformanceBaseSwimmers(query) {
-    if (historical?.interactive) {
-      const result = await historical.readHistory({q: query});
+    if (global.LivePalmesSwimmerHistory?.interactive) {
+      const result = await global.LivePalmesSwimmerHistory.readHistory({q: query});
       return result?.swimmers || [];
     }
     if (usesNapDirectData) {
@@ -666,7 +660,7 @@
 
   async function loadPerformanceBaseSwimmerById(swimmerId) {
     if (usesNapDirectData) {
-      const payload = await readSwimmerData({ id: swimmerId });
+      const payload = await readNap({ id: swimmerId });
       if (!payload.swimmer) return null;
       const { rows, ...profile } = payload.swimmer;
       return { ...profile, napInitialRows: rows };
@@ -743,7 +737,6 @@
   }
 
   function loadRecordData() {
-    if (historical?.testPreview) return Promise.resolve(recordData);
     if (!global.LivePalmesPerformanceStore?.loadData) return Promise.resolve(recordData);
     return global.LivePalmesPerformanceStore.loadData()
       .then((data) => {
@@ -810,7 +803,7 @@
         elements.suggestions.innerHTML = matches.length ? matches.map((swimmer) => `
           <button type="button" class="suggestion-button" data-swimmer-id="${escapeHtml(swimmer.id)}">
             <strong>${escapeHtml(displayName(swimmer))}</strong>
-            <span>${escapeHtml((historical?.interactive
+            <span>${escapeHtml((global.LivePalmesSwimmerHistory?.interactive
               ? [swimmer.birthYear, swimmer.napId && "Performances", swimmer.historyId && "Palmarès"]
               : [swimmer.sex === "F" ? "Femme" : "Homme", swimmer.club]).filter(Boolean).join(" · "))}</span>
           </button>
@@ -1297,31 +1290,16 @@
   function init() {
     explorer = global.LivePalmesSwimmerExplorer.create({
       panel:elements.progress, escapeHtml, poolOf:performancePool, time:formatSwimTime,
-      date:formatDate, read:readSwimmerData, refresh:render
+      date:formatDate, read:readNap, refresh:render
     });
     resetFilters();
     render();
     updateSearchClearButton();
-    if (historical?.testPreview) {
-      historical.labelDemo(document.querySelector(".topbar-title"));
-      const examples = document.createElement("nav");
-      examples.className = "main-nav";
-      examples.setAttribute("aria-label", "Exemples de démonstration");
-      document.querySelector(".topbar").append(examples);
-      historical.demoModule.then(({suggestions}) => {
-        for (const swimmer of suggestions) {
-          const choice = document.createElement("a");
-          choice.href = swimmer.napId
-            ? "?" + new URLSearchParams({palmares: historical.mode, id: swimmer.napId})
-            : historical.careerHref(swimmer.historyId);
-          choice.textContent = swimmer.name;
-          examples.append(choice);
-        }
-        const clubs = document.createElement("a");
-        clubs.href = historical.clubHref(null);
-        clubs.textContent = "Palmarès des clubs";
-        examples.append(clubs);
-      }).catch(() => { elements.status.textContent = "La démonstration est indisponible."; });
+    if (global.LivePalmesSwimmerHistory?.isTest) {
+      const link = document.createElement("a");
+      link.href = global.LivePalmesSwimmerHistory.historyHref({palmares:"nap-test", podiums:"1"});
+      link.textContent = "Historique";
+      document.querySelector(".performance-public-topbar .main-nav").append(link);
     }
 
     elements.search.addEventListener("input", () => {
@@ -1347,13 +1325,13 @@
       const button = event.target.closest("[data-swimmer-id]");
       if (!button) return;
       const swimmer = findSwimmerById(button.dataset.swimmerId);
-      if (historical?.interactive && swimmer.historyId && !swimmer.napId) {
-        global.location.assign(historical.careerHref(swimmer.historyId));
+      if (global.LivePalmesSwimmerHistory?.interactive && swimmer.historyId && !swimmer.napId) {
+        global.location.assign(global.LivePalmesSwimmerHistory.careerHref(swimmer.historyId));
         return;
       }
       const sequence = ++swimmerSearchRequestId;
       const open = async () => {
-        const profile = historical?.interactive ? await loadPerformanceBaseSwimmerById(swimmer.napId) : swimmer;
+        const profile = global.LivePalmesSwimmerHistory?.interactive ? await loadPerformanceBaseSwimmerById(swimmer.napId) : swimmer;
         if (sequence !== swimmerSearchRequestId) return;
         if (!profile) throw new Error("Fiche nageur indisponible.");
         return selectSwimmer(profile);

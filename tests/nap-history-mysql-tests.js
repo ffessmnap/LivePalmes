@@ -2,10 +2,9 @@
 
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
-const fs = require("node:fs");
-const path = require("node:path");
 const mysql = require("../functions/node_modules/mysql2/promise");
-const { career, clubCareer, clubs, search, summaryByNapId } = require("../functions/nap-history-reader");
+const { career, clubCareer, clubs, search, summaryByNapId, readPublic } = require("../functions/nap-history-reader");
+const { approvedHistoryOperation, confirmation } = require("../functions/nap-history-operation");
 const { applyLot, preview, restoreVersion } = require("../tools/nap-history-import");
 const { startStaticServer, launchBrowser, evaluate, waitFor } = require("../tools/capture-portal-design");
 
@@ -30,9 +29,7 @@ function fixtureHandler(pool) {
   return (url, response) => {
     if (url.pathname !== "/__palmares") return false;
     const params = url.searchParams;
-    const read = params.has("q") ? search(pool, params.get("q")) : params.has("nap") ? summaryByNapId(pool, params.get("nap"))
-      : params.has("clubs") ? clubs(pool) : params.has("club") ? clubCareer(pool, params.get("club"), params.get("after"))
-        : career(pool, params.get("athlete"), params.get("after"));
+    const read = readPublic(pool, Object.fromEntries(params));
     read.then(payload => {
       response.writeHead(payload ? 200 : 404, {"Content-Type": "application/json; charset=utf-8"});
       response.end(JSON.stringify(payload));
@@ -87,6 +84,9 @@ async function browserProof(pool) {
     assert.ok(await waitFor(client, "document.querySelector('#career-summary')?.innerText.includes('2 médailles')"));
     assert.equal(await evaluate(client, "return document.querySelectorAll('#career-awards li').length"), 2);
     assert.equal(await evaluate(client, "return [...document.querySelectorAll('#career-awards li')].filter(li=>li.textContent.includes('Composition à retrouver')).length"), 1);
+    await client.send("Page.navigate", {url: baseUrl + "/performances/palmares-nageur.html?palmares=atelier&podiums=1&year=1988"});
+    assert.ok(await waitFor(client, "document.querySelectorAll('#career-awards li').length===3"));
+    assert.equal(await evaluate(client, "return document.querySelector('#career-podium-filters select').selectedOptions[0].textContent"), "1988 · Relevé partiel");
     await find("Anne Pinot", "Performances · Palmarès");
     assert.ok(await waitFor(client, "document.querySelector('.swimmer-selection-count')?.textContent==='1 sélection'"));
     assert.equal(await evaluate(client, "return /médaille/i.test(document.querySelector('.swimmer-medal-international').innerText)"), false);
@@ -122,17 +122,19 @@ async function main() {
     const nativeSnapshot = async () => Promise.all([pool.query("SHOW CREATE TABLE nageurs"), pool.query("SHOW CREATE TABLE perfs"),
       pool.query("SELECT * FROM nageurs ORDER BY id"), pool.query("SELECT * FROM perfs ORDER BY id")]).then(values => values.map(value => value[0]));
     const nativeBefore = await nativeSnapshot();
-    const schema = fs.readFileSync(path.join(__dirname, "../tools/nap-history-schema.sql"), "utf8");
-    for (const statement of schema.replace(/^--.*$/gm, "").split(";").map(part => part.trim()).filter(Boolean)) {
-      assert.match(statement, /^(?:CREATE TABLE|INSERT INTO) livepalmes_history_/);
-      await pool.query(statement);
-    }
-    assert.equal((await search(pool, "Courtois")).swimmers[0].historyId, null);
     const first = preview(lot);
+    const operation = (phase, extras = {}) => approvedHistoryOperation(pool, {phase, confirmation, version: first.version, ...extras}, first.version);
+    const planned = await operation("prepare", {lot});
+    assert.deepEqual(planned.existing, []);
+    await assert.rejects(operation("apply", {lot, ...planned, phase:"apply", schemaHash:"incorrect"}), /simulation/);
+    const installed = await operation("apply", {lot, planHash:planned.planHash, schemaHash:planned.schemaHash});
+    assert.equal(installed.created.length, 9);
+    assert.deepEqual((await operation("verify")).totals, planned.totals);
+    assert.equal((await search(pool, "Courtois")).swimmers[0].historyId, null);
     assert.equal(first.changes.awards.added.length, 30);
     assert.equal(first.checks.clubMedalsWithoutRoster, 1);
     const results = await Promise.all([applyLot(pool, lot, first), applyLot(pool, lot, first)]);
-    assert.equal(results.filter(result => result.changed).length, 1);
+    assert.equal(results.filter(result => result.changed).length, 0);
     assert.deepEqual(await summaryByNapId(pool, "3"), {athlete: people[2].id, name: "Anne PINOT", birthYear: 1998, napId: 3,
       national: [0, 0, 0], international: [0, 0, 0], selections: 1});
     assert.deepEqual((await career(pool, people[1].id)).summary.national, [1, 0, 0]);
@@ -141,6 +143,11 @@ async function main() {
     assert.deepEqual(club.summary.national, [1, 1, 0]);
     assert.equal(club.awards.length, 2);
     assert.equal(Number(club.awards.find(row => row.id === emptyRelay.id).hasRoster), 0);
+    const podium = await readPublic(pool, {year:"1988", discipline:"Piscine"});
+    assert.equal(podium.awards.length, 3);
+    assert.equal(podium.awards.find(row => row.id === emptyRelay.id).people.length, 0);
+    assert.equal(podium.awards.find(row => row.id === relay.id).people.length, 2);
+    assert.deepEqual(await readPublic(pool, {years:"1"}), {years:[{year:1988,partial:true}]});
     for (const name of ["Andree Renard", "Le Bail Andree"]) {
       const matches = (await search(pool, name)).swimmers;
       assert.equal(matches.length, 1);
@@ -181,6 +188,9 @@ async function main() {
     assert.equal((await career(pool, people[1].id)).awards[0].chrono, "2:34.12");
     assert.deepEqual(await nativeSnapshot(), nativeBefore);
     await browserProof(pool);
+    const verified = await operation("verify");
+    await operation("deactivate", {schemaHash:verified.schemaHash});
+    assert.equal(await summaryByNapId(pool, "1"), null);
     console.log("MySQL isolé et navigateur : import atomique, reprise, retour arrière, trois parcours nageurs, alias, relais et confidentialité.");
   } finally {
     if (pool) await pool.end();

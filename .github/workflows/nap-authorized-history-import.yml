@@ -1,0 +1,113 @@
+name: Import initial des palmarès dans NAP pour TEST
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_commit:
+        required: true
+        type: string
+      confirmation:
+        required: true
+        type: string
+      mode:
+        required: true
+        type: choice
+        options: [import, deactivate]
+        default: import
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nap-authorized-history-import
+  cancel-in-progress: false
+
+jobs:
+  history:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.expected_commit == github.sha && inputs.confirmation == 'livepalmes-palmares-nap-test'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 12
+    env:
+      EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+      NAP_HISTORY_CONFIRMATION: ${{ inputs.confirmation }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Vérifier la CI du candidat exact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/livepalmes-verification-preview.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA&status=success&per_page=10" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success" and .run_attempt == 1)] | length' | grep -Eq '^[1-9][0-9]*$'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22.23.5'
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIVEPALMES_TEST_BACKEND }}
+          project_id: livepalmes-test
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db
+      - name: Simuler l’import et vérifier les rapprochements
+        if: inputs.mode == 'import'
+        env:
+          NAP_HISTORY_LOT_01: ${{ secrets.NAP_HISTORY_LOT_01 }}
+          NAP_HISTORY_LOT_02: ${{ secrets.NAP_HISTORY_LOT_02 }}
+          NAP_HISTORY_LOT_03: ${{ secrets.NAP_HISTORY_LOT_03 }}
+          NAP_HISTORY_LOT_04: ${{ secrets.NAP_HISTORY_LOT_04 }}
+          NAP_HISTORY_LOT_05: ${{ secrets.NAP_HISTORY_LOT_05 }}
+          NAP_HISTORY_LOT_06: ${{ secrets.NAP_HISTORY_LOT_06 }}
+          NAP_HISTORY_LOT_07: ${{ secrets.NAP_HISTORY_LOT_07 }}
+          NAP_HISTORY_LOT_08: ${{ secrets.NAP_HISTORY_LOT_08 }}
+          NAP_HISTORY_LOT_09: ${{ secrets.NAP_HISTORY_LOT_09 }}
+          NAP_HISTORY_LOT_10: ${{ secrets.NAP_HISTORY_LOT_10 }}
+          NAP_HISTORY_LOT_11: ${{ secrets.NAP_HISTORY_LOT_11 }}
+          NAP_HISTORY_LOT_12: ${{ secrets.NAP_HISTORY_LOT_12 }}
+          NAP_HISTORY_LOT_13: ${{ secrets.NAP_HISTORY_LOT_13 }}
+          NAP_HISTORY_LOT_14: ${{ secrets.NAP_HISTORY_LOT_14 }}
+          NAP_HISTORY_LOT_15: ${{ secrets.NAP_HISTORY_LOT_15 }}
+          NAP_HISTORY_LOT_16: ${{ secrets.NAP_HISTORY_LOT_16 }}
+          NAP_HISTORY_LOT_17: ${{ secrets.NAP_HISTORY_LOT_17 }}
+          NAP_HISTORY_LOT_18: ${{ secrets.NAP_HISTORY_LOT_18 }}
+          NAP_HISTORY_LOT_19: ${{ secrets.NAP_HISTORY_LOT_19 }}
+          NAP_HISTORY_LOT_20: ${{ secrets.NAP_HISTORY_LOT_20 }}
+          NAP_HISTORY_LOT_21: ${{ secrets.NAP_HISTORY_LOT_21 }}
+          NAP_HISTORY_LOT_22: ${{ secrets.NAP_HISTORY_LOT_22 }}
+          NAP_HISTORY_LOT_23: ${{ secrets.NAP_HISTORY_LOT_23 }}
+          NAP_HISTORY_LOT_24: ${{ secrets.NAP_HISTORY_LOT_24 }}
+          NAP_HISTORY_LOT_25: ${{ secrets.NAP_HISTORY_LOT_25 }}
+          NAP_HISTORY_LOT_26: ${{ secrets.NAP_HISTORY_LOT_26 }}
+          NAP_HISTORY_LOT_27: ${{ secrets.NAP_HISTORY_LOT_27 }}
+          NAP_HISTORY_LOT_28: ${{ secrets.NAP_HISTORY_LOT_28 }}
+          NAP_HISTORY_LOT_29: ${{ secrets.NAP_HISTORY_LOT_29 }}
+          NAP_HISTORY_LOT_30: ${{ secrets.NAP_HISTORY_LOT_30 }}
+          NAP_HISTORY_LOT_31: ${{ secrets.NAP_HISTORY_LOT_31 }}
+        run: NAP_HISTORY_PHASE=prepare node tools/run-nap-history-first-import.js
+      - name: Conserver la preuve avant écriture
+        if: inputs.mode == 'import'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nap-history-before
+          path: outputs/nap-history-prepare.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Créer les tables dédiées et importer la version validée
+        if: inputs.mode == 'import'
+        run: NAP_HISTORY_PHASE=apply node tools/run-nap-history-first-import.js
+      - name: Relire les compteurs dans la base
+        run: NAP_HISTORY_PHASE=verify node tools/run-nap-history-first-import.js
+      - name: Désactiver la première version
+        if: inputs.mode == 'deactivate'
+        run: NAP_HISTORY_PHASE=deactivate node tools/run-nap-history-first-import.js
+      - name: Retirer le lot du dossier temporaire
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/nap-history-archive.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: nap-history-operation-receipts
+          path: outputs/nap-history-*.json
+          if-no-files-found: ignore
+          retention-days: 90

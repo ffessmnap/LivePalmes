@@ -233,25 +233,6 @@ async function main() {
     assert.deepEqual(demo.reads,[]);
     await client.send("Page.navigate",{url:demo.url});
     assert.ok(await waitFor(client,"document.querySelector('#demo-athlete')?.textContent === 'Palmarès de démonstration'",6000));
-    const previewUrl = baseUrl + "/performances/nageur.html?palmares=demo-nap";
-    await client.send("Page.navigate",{url:previewUrl});
-    assert.ok(await waitFor(client,"typeof LivePalmesSwimmerHistory !== 'undefined'"));
-    assert.equal(await evaluate(client,"return LivePalmesSwimmerHistory.testPreview"),false);
-    await client.send("Page.addScriptToEvaluateOnNewDocument",{source:"window.LIVEPALMES_ENVIRONMENT='test';"});
-    await client.send("Page.navigate",{url:previewUrl});
-    assert.ok(await waitFor(client,"document.querySelector('[aria-label=\"Exemples de démonstration\"] a') !== null",6000));
-    await evaluate(client,`const input=document.querySelector('#swimmerSearchInput'); input.value='Alice Bassin'; input.dispatchEvent(new Event('input'));return true;`);
-    assert.ok(await waitFor(client,"document.querySelector('[data-swimmer-id]')?.innerText.includes('Alice Démo')",6000));
-    await evaluate(client,"document.querySelector('[data-swimmer-id]').click();return true;");
-    assert.ok(await waitFor(client,"document.querySelector('.swimmer-selection-count')?.textContent === '2 sélections'",6000));
-    assert.match(await evaluate(client,"return document.querySelector('#swimmerBestBody').innerText"),/19\.42/);
-    assert.deepEqual(await evaluate(client,"return __privacyReads.filter(action => ['swimmer','search','records','category-benchmarks'].includes(action))"),[]);
-    await evaluate(client,"document.querySelector('.swimmer-palmares-link').click();return true;");
-    assert.ok(await waitFor(client,"document.querySelector('#career-name')?.innerText.includes('Alice Démo')",6000));
-    await evaluate(client,"[...document.querySelectorAll('#career-awards a')].find(link=>link.textContent==='Palmarès du club').click();return true;");
-    assert.ok(await waitFor(client,"document.querySelector('#career-awards')?.innerText.includes('Composition à retrouver')",6000));
-    assert.match(await evaluate(client,"return document.querySelector('#career-summary').innerText"),/3 médailles/);
-    assert.equal(await evaluate(client,"return document.documentElement.scrollWidth <= innerWidth"),true);
     console.log("Public profile: layout at 320/390/1440px, year-only display, profile, history and synthetic reads verified; external HTTPS blocked.");
   } finally { browser?.cleanup(); server.close(); }
 }

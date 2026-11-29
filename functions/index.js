@@ -5763,6 +5763,12 @@ if (ENVIRONMENT.sportingDataSource === "nap") {
         catch(error) { if(error.directCode==='not-found')response.status(404).json({error:error.message});else throw error; }
         return;
       }
+      if (action === "palmares" && ENVIRONMENT.projectId === "livepalmes-test") {
+        const result = await require("./nap-history-reader").readPublic(napPool, request.query);
+        if (!result) { response.status(404).json({error:"Palmarès introuvable."}); return; }
+        response.json(result);
+        return;
+      }
       if (!["swimmer", "category-benchmarks", "search", "top", "top-years", "top-metadata", "calendar-manifest", "calendar-season", "competition", "competition-results", "records", "documents-featured", "documents-catalogue", "home-events"].includes(action)) throw new TypeError("Action invalide.");
       if(action==="home-events"){
         const home=require("./nap-home-direct");
@@ -5825,6 +5831,16 @@ if (ENVIRONMENT.projectId === "livepalmes-test") {
     secrets: [napPassword], maxInstances: 2, concurrency: 4, timeoutSeconds: 180
   }, async (request, response) => {
     response.set("Cache-Control", "no-store");
+    if (request.query.action === "approved-history-archive") {
+      if (request.method !== "POST") { response.status(405).json({error:"Methode interdite."}); return; }
+      try {
+        if (!napPool) napPool = createNapPool(napPassword.value());
+        response.json(await require("./nap-history-operation").approvedHistoryOperation(napPool, request.body));
+      } catch (error) {
+        response.status(error instanceof TypeError ? 400 : 409).json({error:"Opération de palmarès indisponible."});
+      }
+      return;
+    }
     const indexOperation = request.method === "POST" && request.query.action === "approved-index";
     const swimmerCorrection = request.method === "POST" && request.query.action === "approved-swimmer-correction";
     const noraClubs = request.method === "POST" && request.query.action === "approved-nora-performance-clubs";

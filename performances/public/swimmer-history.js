@@ -6,37 +6,28 @@
   const params = new URLSearchParams(global.location.search);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(global.location.hostname);
   const mode = params.get("palmares");
+  const isTest = Boolean(global.LivePalmesEnvironment?.isTest);
   const workshop = local && mode === "atelier";
-  const testPreview = Boolean(global.LivePalmesEnvironment?.isTest && mode === "demo-nap");
-  const interactive = workshop || testPreview;
+  const interactive = workshop || (isTest && mode === "nap-test");
   const cache = new Map();
   const metals = ["Or", "Argent", "Bronze"];
   const demo = {selections: 3, international: [2, 1, 1], national: [5, 3, 2]};
 
-  const demoModule = testPreview ? import("./swimmer-history-demo.js?v=20261129-1") : null;
-
   async function readHistory(values) {
-    if (testPreview) return (await demoModule).readHistory(values);
-    const response = await fetch("/__palmares?" + new URLSearchParams(values), {cache: "no-store"});
+    const url = workshop ? new URL("/__palmares", global.location.origin) : new URL(global.LivePalmesEnvironment.napReaderUrl);
+    url.search = new URLSearchParams(workshop ? values : {action: "palmares", ...values});
+    const response = await fetch(url, {cache: "no-store", signal: AbortSignal.timeout(12000)});
     if (response.status === 404) return null;
     if (!response.ok) throw new Error("Consultation du palmarès indisponible.");
     return response.json();
   }
 
+  function historyHref(values) {
+    return careerPath + "?" + new URLSearchParams({palmares: mode || "nap-test", ...values});
+  }
+
   function careerHref(id) {
-    return careerPath + "?" + new URLSearchParams({athlete: id, palmares: mode});
-  }
-
-  function clubHref(id) {
-    return careerPath + "?" + new URLSearchParams(id ? {palmares: mode, club: id} : {palmares: mode, clubs: "1"});
-  }
-
-  function labelDemo(target) {
-    if (!testPreview) return;
-    const notice = document.createElement("p");
-    notice.className = "swimmer-demo-notice";
-    notice.textContent = "Démonstration · Données fictives";
-    target.append(notice);
+    return historyHref({athlete: id});
   }
 
   function readSummary(id) {
@@ -104,7 +95,7 @@
 
   async function render(slot, swimmerId) {
     const id = String(swimmerId || "");
-    if (!slot || (!interactive && !global.LivePalmesEnvironment?.isTest) || !/^\d{1,10}$/.test(id)) return;
+    if (!slot || (!interactive && !isTest) || !/^\d{1,10}$/.test(id)) return;
     const isDemo = mode === "demo";
     if (!interactive && !isDemo && (mode !== "local" || !local)) return;
     const link = document.createElement("a");
@@ -143,6 +134,5 @@
     }
   }
 
-  global.LivePalmesSwimmerHistory = { render, workshop, testPreview, interactive, mode, demoModule,
-    readHistory, careerHref, clubHref, labelDemo, medalCards };
+  global.LivePalmesSwimmerHistory = { render, mode, isTest, workshop, interactive, readHistory, historyHref, careerHref, medalCards };
 })(window, document);

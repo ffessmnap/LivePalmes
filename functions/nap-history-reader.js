@@ -172,4 +172,57 @@ async function clubCareer(pool, id, after = null) {
   return { summary: { ...club, national, international: [0, 0, 0], selections: 0 }, ...medalPage(version, awards) };
 }
 
-module.exports = { nameVariants, search, summaryByNapId, career, clubs, clubCareer };
+async function years(pool) {
+  const version = await activeVersion(pool);
+  if (!version) return {years: []};
+  const data = await rows(pool, `SELECT year, MAX(coverage LIKE '%partiel%') AS partial
+    FROM (SELECT year, coverage FROM livepalmes_history_sources WHERE version_id=? LIMIT 1501) s
+    GROUP BY year ORDER BY year DESC`, [version]);
+  return {years: data.map(row => ({year: row.year, partial: Number(row.partial) > 0}))};
+}
+
+async function podiums(pool, input) {
+  const year = Number(input.year);
+  const circuit = input.circuit || "FR";
+  if (!Number.isInteger(year) || year < 1900 || year > 2199 || !["FR", "EDF"].includes(circuit))
+    throw new TypeError("Édition historique invalide.");
+  const version = await activeVersion(pool);
+  const after = input.after ?? null;
+  const cursor = pageCursor(after, version);
+  const discipline = input.discipline;
+  if (!["Piscine", "Eau libre"].includes(discipline) || cursor && cursor[0] !== year)
+    throw new TypeError("Filtre de podium invalide.");
+  if (!version) return {awards: [], next: null};
+  const where = cursor ? " AND id<?" : "";
+  const page = await rows(pool, `SELECT a.id, a.year, a.circuit, a.discipline, a.kind, a.event, a.category, a.sex,
+    a.medal_rank AS medalRank, a.chrono, a.club, a.entrant, c.name AS clubName, s.url, a.source_page AS sourcePage
+    FROM (SELECT * FROM livepalmes_history_awards WHERE version_id=? AND circuit=? AND year=? AND discipline=?${where}
+      ORDER BY id DESC LIMIT ${resultLimit + 1}) a
+    LEFT JOIN livepalmes_history_clubs c ON c.version_id=a.version_id AND c.id=a.club
+    LEFT JOIN livepalmes_history_sources s ON s.version_id=a.version_id AND s.id=a.source_id
+    ORDER BY a.id DESC`, [version, circuit, year, discipline, ...(cursor ? [cursor[2]] : [])]);
+  const result = medalPage(version, page);
+  if (!result.awards.length) return result;
+  const ids = result.awards.map(row => row.id);
+  const members = await rows(pool, `SELECT m.award_id, p.id, p.name FROM livepalmes_history_members m
+    JOIN livepalmes_history_people p ON p.version_id=m.version_id AND p.id=m.person_id
+    WHERE m.version_id=? AND m.award_id IN (${ids.map(() => "?").join(",")}) ORDER BY m.award_id, m.member_order LIMIT 6375`, [version, ...ids]);
+  const byAward = new Map(result.awards.map(award => [award.id, []]));
+  for (const member of members) byAward.get(member.award_id).push({id: member.id, name: member.name});
+  return {...result, awards: result.awards.map(award => ({...award, people: byAward.get(award.id)}))};
+}
+
+async function readPublic(pool, input) {
+  const keys = ["q", "nap", "athlete", "club", "clubs", "years", "year"].filter(key => Object.hasOwn(input, key));
+  if (keys.length !== 1) throw new TypeError("Consultation du palmarès invalide.");
+  const [key] = keys;
+  if (key === "q") return search(pool, input.q);
+  if (key === "nap") return summaryByNapId(pool, input.nap);
+  if (key === "athlete") return career(pool, input.athlete, input.after ?? null);
+  if (key === "club") return clubCareer(pool, input.club, input.after ?? null);
+  if (key === "clubs") return clubs(pool);
+  if (key === "years") return years(pool);
+  return podiums(pool, input);
+}
+
+module.exports = { nameVariants, search, summaryByNapId, career, clubs, clubCareer, readPublic };
