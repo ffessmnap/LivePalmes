@@ -28,13 +28,15 @@ La [PR #1159](https://github.com/ffessmnap/LivePalmes/pull/1159) a remis en plac
 
 Après [publication des deux sources TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46248655554), l’[ajout autorisé](https://github.com/ffessmnap/LivePalmes/actions/runs/46248977304) a créé la seule table supplémentaire `livepalmes_history_view`, rattachée au lot déjà actif. Les reçus confirment les deux parties, relues depuis le lecteur TEST. Les archives contiennent 142 éditions internationales et 1 533 identités historiques. Le contrôle sur le site publié, aux largeurs 320, 390 et 1 440 px, couvre la frise, les podiums individuels et de relais, l’infobulle des courbes, le détail par nageur dans la fiche d’un club et la navigation entre les palmarès de Valérie Morin et Valérie Esclangon et la même fiche LivePalmes. Les quatre fichiers de l’interface correspondent aux octets Git. Environ 25 minutes entre l’accord sur l’ajout final et la publication TEST. [Vérification finale du candidat TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46249386291). Validation utilisateur attendue.
 
-### Pays d’Aix Natation
+### Navigation du palmarès et rapprochements sur TEST
 
 Sur confirmation d’Antoine, le palmarès réunit les médailles d’Aix Natation et de Pays d’Aix Natation sous le nom actuel. Les deux noms et les anciens liens ouvrent la même fiche.
 
 L’Historique devient accessible depuis l’accueil et les autres pages de palmarès sur TEST. La rangée commune défile sur mobile. La recherche Nageurs suggère les noms des archives et de la recherche LivePalmes sous le champ.
 
 Les recherches complètes rapprochent aussi un nom et un prénom inversés lorsqu’une seule fiche NAP et un seul palmarès partagent le nom complet et l’année de naissance. Les accès directs aux deux fiches utilisent le même rapprochement. Cas de contrôle dans l’archive TEST, AOUBID Cyril et Cyril AOUBID.
+
+La [PR #1161](https://github.com/ffessmnap/LivePalmes/pull/1161) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46252512442) au commit `0ab174e8`. Vérifications réalisées sur le site publié, depuis l’accueil et les sept pages de palmarès, aux largeurs 390 et 1 440 px. Les 696 médailles de Pays d’Aix Natation, l’ancien lien de podium de 2011, les suggestions au toucher et au clavier et les deux accès directs de Cyril Aoubid ont été contrôlés. Les sept fichiers vérifiés correspondent au candidat. Validation utilisateur attendue.
 
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
