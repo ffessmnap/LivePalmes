@@ -66,7 +66,7 @@ La [PR #1168](https://github.com/ffessmnap/LivePalmes/pull/1168) est publiée su
 
 Dans la fiche nageur, les compteurs ouvrent le volet Équipes de France ou Championnats de France. Un retour explicite depuis la courbe retrouve les meilleures performances et garde la saison et le bassin. Le bouton de copie partage la course et ces filtres. Les liens des fiches reprennent l’identifiant public du nageur.
 
-Contrôles Chrome à 320, 390 et 1 440 px sur les deux accès au palmarès, la réutilisation du contenu chargé, la copie et le retour vers les meilleures performances. Publication TEST et validation utilisateur à suivre.
+La [PR #1170](https://github.com/ffessmnap/LivePalmes/pull/1170) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46270975974) au commit `cffd3a15`. Les deux raccourcis de médailles, la réutilisation du contenu chargé, la copie et le retour vers les meilleures performances ont été vérifiés dans Chrome à 320, 390 et 1 440 px sur la fiche de Camille Heitz. Le raccourci des sélections de Katie Leblond a également été vérifié sur mobile. Les cinq fichiers applicatifs servis correspondent au candidat. Validation utilisateur attendue.
 
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
