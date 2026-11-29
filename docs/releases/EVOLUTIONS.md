@@ -52,6 +52,8 @@ Le bandeau LivePalmes retrouve le gabarit des autres pages de palmarès. Les sty
 
 La fiche affiche sur Chronos un bilan compact des médailles internationales et françaises. Le palmarès international présente les médailles par édition avec des lignes à déplier et conserve l’accès aux courses et aux finales. Le défilement passe directement par la page nageur.
 
+La [PR #1166](https://github.com/ffessmnap/LivePalmes/pull/1166) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46258333525) au commit `e49cfec7`. Le site publié a été vérifié à 320, 390 et 1 440 px. Le bandeau a la hauteur des Records, 65 px sur mobile et 75 px sur ordinateur. Le début de la frise remonte de 85 px à 390 px et de 145 px à 1 440 px. Le défilement de la fiche par geste et à la molette, l’ouverture d’une édition mondiale, les filtres de résultats et les compteurs au-dessus de Chronos ont été vérifiés. Neuf fichiers servis ont été comparés au candidat. Validation utilisateur attendue.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).
