@@ -1,5 +1,6 @@
 (function (document, global) {
   "use strict";
+  if (global.parent !== global) return;
   const body = document.body;
   const header = document.getElementById("publicSiteHeader");
   if (!header || document.getElementById("livepalmesMobileNavigation")) return;

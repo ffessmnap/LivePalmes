@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Fiche nageur · bandeau mobile du palmarès
+
+Le bandeau mobile du portail s’affiche dans la page principale. Le palmarès intégré conserve les résultats en pleine largeur sans ajouter de bandeau ni d’espace réservé en bas.
+
 ## Historique · sigle PAN dans les podiums
 
 Les podiums affichent « PAN » pour Pays d’Aix Natation. Le classement des clubs affiche le nom complet. La correction porte sur le libellé d’interface et la version des scripts servis.
