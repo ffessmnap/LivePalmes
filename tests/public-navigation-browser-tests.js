@@ -127,16 +127,23 @@ async function main() {
       return [header.offsetHeight, inner.offsetLeft, inner.offsetWidth, getComputedStyle(title).font,
         Math.round(nav.getBoundingClientRect().top-title.getBoundingClientRect().bottom),
         getComputedStyle(inactive).backgroundColor, inactive.offsetHeight];`);
+    const performancesOrder = ["Recherche nageur", "TOP", "Records de France", "MPF", "Records régionaux", "Historique", "Trophée Damien Hébert"];
     for (const width of [320, 390, 1440]) {
       await client.send("Emulation.setDeviceMetricsOverride", {width,height:900,deviceScaleFactor:1,mobile:width<700});
       await load("/performances/records.html");
       const reference = await headerGeometry();
-      await load("/performances/historique.html");
+      await load("/performances/historique.html?palmares=reference");
       assert.deepEqual(await headerGeometry(), reference, "Même bandeau, titre et navigation du palmarès à "+width+" px");
+      const labels = await evaluate(client, `return {
+        tabs: [...document.querySelectorAll('.performance-page-nav a')].map(link=>link.textContent),
+        menu: [...document.querySelectorAll('.public-site-performances a')].map(link=>link.textContent)
+      };`);
+      assert.deepEqual(labels.tabs, performancesOrder);
+      assert.deepEqual(labels.menu, performancesOrder);
     }
     // Modifier/new-tab activation must retain the browser's native behaviour.
     await load("/index.html"); await open("performances");
-    const expected = baseUrl + "/performances/records.html";
+    const expected = baseUrl + "/performances/nageur.html";
     await activate(".public-site-performances a", 2); // Control on Windows.
     let popup;
     for (let attempt = 0; attempt < 30 && !popup; attempt++) {

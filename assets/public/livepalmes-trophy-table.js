@@ -79,11 +79,12 @@
     table.setAttribute("role", "table");
     const head = table.createTHead().insertRow();
     const courseHeads = [];
-    for (const [index, label] of headers.entries()) {
+    const columns = publicRanking ? [...headers.slice(0, 3), "Total", ...courseLabels] : headers;
+    for (const label of columns) {
       const th = node("th", null, head);
       th.scope = "col";
-      const eventIndex = index - 3;
-      if (publicRanking && eventIndex >= 0 && eventIndex < courseLabels.length) {
+      const eventIndex = courseLabels.indexOf(label);
+      if (publicRanking && eventIndex >= 0) {
         courseHeads.push(th);
         const button = node("button", label, th);
         button.type = "button";
@@ -92,6 +93,7 @@
         button.addEventListener("click", () => show(category, eventIndex));
       } else {
         th.textContent = label;
+        if (label === "Total") th.className = "trophy-points";
       }
     }
     const body = table.createTBody();
@@ -233,11 +235,14 @@
         name.addEventListener("click", () => openProfile(swimmer));
         const club = node("td", swimmer.club || "—", row);
         club.setAttribute("aria-label", `Club ${swimmer.club || "non renseigné"}`);
+        const total = node("td", `${number.format(swimmer.totalPoints)} pts`, publicRanking ? row : null);
+        total.className = "trophy-points";
+        total.setAttribute("aria-label", `Total ${number.format(swimmer.totalPoints)} points`);
         for (const [index, event] of swimmer.events.entries()) {
           const cell = node("td", null, row);
           cell.className = "trophy-course";
           if (index === course) cell.className += " trophy-course-selected";
-          const label = node("span", headers[index + 3], cell);
+          const label = node("span", courseLabels[index], cell);
           label.className = "trophy-course-label";
           if (event) {
             node("strong", event.time, cell);
@@ -246,8 +251,7 @@
             node("span", "—", cell);
           }
         }
-        const total = node("td", `${number.format(swimmer.totalPoints)} pts`, row);
-        total.setAttribute("aria-label", `Total ${number.format(swimmer.totalPoints)} points`);
+        if (!publicRanking) row.append(total);
         for (const cell of row.cells) cell.setAttribute("role", "cell");
       }
     }

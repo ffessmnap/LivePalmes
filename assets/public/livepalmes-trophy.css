@@ -30,9 +30,9 @@
 .trophy-table :is(th, td):nth-child(2) { position: sticky; left: 3.5rem; text-align: left; }
 .trophy-table th:nth-child(2) { width: 29%; }
 .trophy-table th:nth-child(3) { width: 4.5rem; }
-.trophy-table th:last-child { width: 6rem; }
+.trophy-table th.trophy-points, .trophy-table th:last-child:not(:has(.trophy-course-sort)) { width: 6rem; }
 .trophy-table td:nth-child(-n+2) { background: #f3f9fa; color: #153c4a; }
-.trophy-table td:last-child { font-weight: 700; }
+.trophy-table td.trophy-points, .trophy-table td:last-child:not(.trophy-course) { font-weight: 700; }
 .trophy-table small { display: block; }
 .trophy-table .trophy-name,
 .trophy-table .trophy-name:hover {

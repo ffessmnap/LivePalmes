@@ -36,6 +36,10 @@ const unchanged = JSON.stringify(data);
 window.LivePalmesTrophyTable.render(root, data);
 assert.equal(JSON.stringify(data), unchanged, "rendering never changes rankings or performances");
 assert.equal(byClass(root, "trophy-swimmer").length, 4, "desktop table preserved");
+const headerLabels = root => walk(root).find(node => node.tagName === "thead").children[0].cells
+  .map(cell => cell.firstElementChild?.textContent || cell.textContent);
+assert.deepEqual(headerLabels(root).slice(0, 5), ["Rang", "Nageur", "Club", "Total", "50 m SF"]);
+assert.equal(byClass(root, "trophy-swimmer")[0].cells[3].className, "trophy-points");
 assert.equal(byClass(root, "trophy-mobile-entry").length, 4);
 const mobile = byClass(root, "trophy-mobile")[0];
 const entries = byClass(root, "trophy-mobile-entry");
@@ -77,6 +81,8 @@ window.LivePalmesTrophyTable.render(preview, data);
 assert.equal(byClass(preview, "trophy-mobile").length, 0, "portal preview stays unchanged");
 assert.equal(byClass(preview, "trophy-swimmer").length, 4);
 assert.equal(byClass(preview, "trophy-course-sort").length, 0);
+assert.equal(headerLabels(preview).at(-1), "Total");
+assert.equal(byClass(preview, "trophy-swimmer")[0].cells.at(-1).className, "trophy-points");
 
 const sorted = new Element("section"); sorted.id = "trophyRanking";
 const timed = (rank, time, second) => swimmer(rank, String(rank), { events: [
