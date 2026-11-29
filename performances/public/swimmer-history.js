@@ -36,11 +36,11 @@
       selection.textContent = selections + (selections === 1 ? " sélection" : " sélections");
       card.append(selection);
     }
-    const total = document.createElement("p");
     const sum = counts.reduce((value, count) => value + count, 0);
-    total.textContent = sum + (sum <= 1 ? " médaille" : " médailles");
-    card.append(total);
     if (!sum) return card;
+    const total = document.createElement("p");
+    total.textContent = sum + (sum === 1 ? " médaille" : " médailles");
+    card.append(total);
     const breakdown = document.createElement("div");
     breakdown.className = "swimmer-medal-breakdown";
     counts.forEach((count, index) => {
@@ -92,8 +92,9 @@
       const selections = Number.isSafeInteger(summary.selections) ? summary.selections : 0;
       if (selections > 0 || summary.international.some(Boolean))
         cards.append(medalCard("Équipes de France", summary.international, "swimmer-medal-international", selections));
-      cards.append(medalCard("Championnats de France", summary.national, "swimmer-medal-national"));
-      slot.insertBefore(cards, link);
+      if (summary.national.some(Boolean))
+        cards.append(medalCard("Championnats de France", summary.national, "swimmer-medal-national"));
+      if (cards.childElementCount) slot.insertBefore(cards, link);
     } catch {
       // La recherche historique reste accessible si le bilan individuel manque.
     }

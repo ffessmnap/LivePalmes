@@ -10,7 +10,7 @@ La [PR #1151](https://github.com/ffessmnap/LivePalmes/pull/1151) est publiée su
 
 Après le retour d’Antoine sur mobile, le résumé Records et MPF passe à la ligne dans son cadre quand la place manque. Contrôles à 320, 390 et 1 440 px, dont la fiche de Camille Heitz.
 
-Le bilan Équipes de France indique le nombre de sélections et reste visible pour un nageur sélectionné sans médaille internationale. La démonstration sur TEST utilise des sélections fictives.
+Le bilan Équipes de France indique le nombre de sélections. Pour un nageur sélectionné sans médaille internationale, il affiche uniquement les sélections. La démonstration sur TEST utilise des sélections fictives.
 
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 

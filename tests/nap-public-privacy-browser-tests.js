@@ -18,7 +18,7 @@ async function main() {
       name:"Alex FICTIF",athlete:"H|fictifalex|1992",selections:2,international:[0,1,0],national:[3,4,2]
     })],
     [localHistory+"bilans/714.json",JSON.stringify({
-      name:"Paul FICTIF",athlete:"H|fictifpaul|2004",selections:1,international:[0,0,0],national:[2,0,1]
+      name:"Paul FICTIF",athlete:"H|fictifpaul|2004",selections:1,international:[0,0,0],national:[0,0,0]
     })],
     [localHistory+"historique.html",'<main><h1 id="athlete-name">Alex FICTIF</h1></main>']
   ])); let browser;
@@ -223,9 +223,10 @@ async function main() {
     assert.ok(await waitFor(client,"document.querySelector('.swimmer-palmares-link')?.textContent==='Chercher dans l’historique'",6000));
     assert.equal(await evaluate(client,"return document.querySelectorAll('.swimmer-medal-card').length"),0);
     await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=714&historyTest=1&palmares=local"});
-    assert.ok(await waitFor(client,"document.querySelector('.swimmer-medal-international')?.innerText.includes('0 médaille')",6000));
-    assert.equal(await evaluate(client,"return document.querySelector('.swimmer-selection-count').textContent"),"1 sélection");
-    assert.equal(await evaluate(client,"return document.querySelectorAll('.swimmer-medal-international .swimmer-medal-breakdown').length"),0);
+    assert.ok(await waitFor(client,"document.querySelector('.swimmer-selection-count')?.textContent==='1 sélection'",6000));
+    const international = await evaluate(client,"return document.querySelector('.swimmer-medal-international').innerText");
+    assert.equal(international.replace(/\s+/g, " "), "Équipes de France 1 sélection");
+    assert.equal(await evaluate(client,"return document.querySelectorAll('.swimmer-medal-national').length"),0);
     await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=713&historyTest=1&palmares=demo"});
     assert.ok(await waitFor(client,"document.querySelector('.swimmer-demo-notice')?.textContent.includes('Sélections et médailles fictives')",6000));
     const demo = await evaluate(client,"return {reads:__historyReads,url:document.querySelector('.swimmer-palmares-link').href};");
