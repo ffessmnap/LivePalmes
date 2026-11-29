@@ -15,7 +15,8 @@
 
 .swimmer-page .swimmer-search-toolbar .swimmer-search-panel:has(.suggestions-list:empty),
 .swimmer-page .swimmer-performance-filters[hidden],
-.swimmer-page .swimmer-profile-records[hidden] {
+.swimmer-page .swimmer-profile-records[hidden],
+#career-awards .swimmer-palmares-link[hidden] {
   display: none;
 }
 
