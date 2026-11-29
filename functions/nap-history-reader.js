@@ -29,6 +29,20 @@ async function activeVersion(pool) {
   return active?.version_id ?? null;
 }
 
+function pageCursor(after, version) {
+  if (after === null) return null;
+  const cursor = /^([a-f0-9]{64})\.(\d{4})\.([a-f0-9]{64})$/.exec(String(after));
+  if (!cursor) throw new TypeError("Page de palmarès invalide.");
+  if (version !== cursor[1]) throw new RangeError("Le palmarès a été mis à jour. Rechargez la fiche.");
+  return [Number(cursor[2]), Number(cursor[2]), cursor[3]];
+}
+
+function medalPage(version, awards) {
+  const page = awards.slice(0, resultLimit);
+  const last = page[page.length - 1];
+  return { awards: page, next: awards.length > resultLimit ? `${version}.${last.year}.${last.id}` : null };
+}
+
 async function search(pool, input, nativeSearch = searchSwimmers) {
   if (typeof input !== "string" || input.trim().length < 2 || input.trim().length > 80)
     throw new TypeError("Recherche entre 2 et 80 caractères requise.");
@@ -101,19 +115,17 @@ async function summaryByNapId(pool, id) {
 }
 
 async function career(pool, id, after = null) {
-  const cursor = after === null ? null : /^([a-f0-9]{64})\.(\d{4})\.([a-f0-9]{64})$/.exec(String(after));
-  if (after !== null && !cursor) throw new TypeError("Page de palmarès invalide.");
   const version = await activeVersion(pool);
-  if (cursor && version !== cursor[1]) throw new RangeError("Le palmarès a été mis à jour. Rechargez la fiche.");
+  const cursor = pageCursor(after, version);
   const person = await findPerson(pool, version, id, false);
   if (!person) return null;
   const parameters = [version, person.id];
   const range = cursor ? " AND (year<? OR (year=? AND award_id<?))" : "";
-  if (cursor) parameters.push(Number(cursor[2]), Number(cursor[2]), cursor[3]);
+  if (cursor) parameters.push(...cursor);
   const [summary, awards, selections] = await Promise.all([
     readSummary(pool, version, person),
     rows(pool, `SELECT a.id, a.year, a.circuit, a.discipline, a.kind, a.event, a.category,
-      a.medal_rank AS medalRank, a.chrono, a.entrant, s.url, a.source_page AS sourcePage
+      a.medal_rank AS medalRank, a.chrono, a.club, a.entrant, s.url, a.source_page AS sourcePage
       FROM (SELECT year, award_id FROM livepalmes_history_members WHERE version_id=? AND person_id=?${range}
         ORDER BY year DESC, award_id DESC LIMIT ${resultLimit + 1}) m
       JOIN livepalmes_history_awards a ON a.version_id=? AND a.id=m.award_id
@@ -122,9 +134,42 @@ async function career(pool, id, after = null) {
     cursor ? [] : rows(pool, `SELECT year, label FROM livepalmes_history_selections
       WHERE version_id=? AND person_id=? ORDER BY year DESC, edition_id DESC LIMIT 512`, [version, person.id])
   ]);
-  const page = awards.slice(0, resultLimit);
-  const last = page[page.length - 1];
-  return { summary, awards: page, selections, next: awards.length > resultLimit ? `${version}.${last.year}.${last.id}` : null };
+  return { summary, ...medalPage(version, awards), selections };
 }
 
-module.exports = { nameVariants, search, summaryByNapId, career };
+async function clubs(pool) {
+  const version = await activeVersion(pool);
+  const directory = version ? await rows(pool, `SELECT id, name FROM livepalmes_history_clubs
+    WHERE version_id=? ORDER BY name, id LIMIT 1001`, [version]) : [];
+  if (directory.length > 1000) throw new RangeError("Annuaire des clubs à paginer.");
+  return { clubs: directory };
+}
+
+async function clubCareer(pool, id, after = null) {
+  if (typeof id !== "string" || !id.trim() || id.length > 120) throw new TypeError("Club historique invalide.");
+  const version = await activeVersion(pool);
+  const cursor = pageCursor(after, version);
+  if (!version) return null;
+  const [club] = await rows(pool, "SELECT id, name FROM livepalmes_history_clubs WHERE version_id=? AND id=? LIMIT 1", [version, id]);
+  if (!club) return null;
+  const range = cursor ? " AND (year<? OR (year=? AND id<?))" : "";
+  const [counts, awards] = await Promise.all([
+    cursor ? [] : rows(pool, `SELECT medal_rank, COUNT(*) AS total FROM (
+      SELECT medal_rank FROM livepalmes_history_awards WHERE version_id=? AND club=? AND circuit='FR' LIMIT 4097
+    ) club_medals GROUP BY medal_rank`, [version, club.id]),
+    rows(pool, `SELECT a.id, a.year, a.circuit, a.discipline, a.kind, a.event, a.category, a.medal_rank AS medalRank,
+      a.chrono, a.entrant, s.url, a.source_page AS sourcePage,
+      EXISTS (SELECT 1 FROM livepalmes_history_members m WHERE m.version_id=a.version_id AND m.award_id=a.id) AS hasRoster
+      FROM (SELECT * FROM livepalmes_history_awards WHERE version_id=? AND club=? AND circuit='FR'${range}
+        ORDER BY year DESC, id DESC LIMIT ${resultLimit + 1}) a
+      LEFT JOIN livepalmes_history_sources s ON s.version_id=a.version_id AND s.id=a.source_id
+      ORDER BY a.year DESC, a.id DESC`, [version, club.id, ...(cursor || [])])
+  ]);
+  if (counts.reduce((sum, count) => sum + Number(count.total), 0) > 4096)
+    throw new RangeError("Palmarès du club trop volumineux pour cette consultation.");
+  const national = [0, 0, 0];
+  for (const count of counts) national[count.medal_rank - 1] = Number(count.total);
+  return { summary: { ...club, national, international: [0, 0, 0], selections: 0 }, ...medalPage(version, awards) };
+}
+
+module.exports = { nameVariants, search, summaryByNapId, career, clubs, clubCareer };

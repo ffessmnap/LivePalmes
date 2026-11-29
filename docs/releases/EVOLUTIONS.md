@@ -16,6 +16,8 @@ Les [PR #1153](https://github.com/ffessmnap/LivePalmes/pull/1153) et [#1154](htt
 
 Premier lot NAP en atelier isolé. Le schéma additif, l’import à blanc et la recherche commune préparent le raccordement du palmarès à la fiche de performances. Le lot réel reste dans le dossier de travail local. Voir [le périmètre et le déroulement de l’essai](../historique-nap.md#premier-lot-nap).
 
+Le palmarès par club dans l’atelier compte les podiums collectifs dont le club est identifié, y compris les relais à la composition inconnue. Une composition retrouvée enrichit le palmarès des nageurs et conserve le total du club.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).

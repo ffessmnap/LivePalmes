@@ -86,6 +86,9 @@ def database_lot(national, international, selection_editions, figures, bindings,
 
     for row, team in [(row, False) for row in national['rows']] + [(row, True) for row in national['teams']]:
         year, discipline, club = row['y'], row['d'], row['cl']
+        club_key = row.get('club') or club
+        if not club_key or club_key.strip() in ('-', '—', '–'):
+            club_key = None
         members = row['members'] if team else [row]
         team_people = list(dict.fromkeys(national_person(member, year, club) for member in members))
         category = row.get('division') or row['c']
@@ -95,7 +98,7 @@ def database_lot(national, international, selection_editions, figures, bindings,
         add_award(('FR', row['id'], year, discipline, row['f'], row['e'], category, row['s'], *entrants),
                   circuit='FR', year=year, discipline=discipline, kind=row['f'] if team else 'Individuel',
                   event=row['e'], category=category, sex=row['s'], rank=row['r'], time=row.get('t') or None,
-                  club=row.get('club') or club or None, label=row['n'] if team else None,
+                  club=club_key, label=row['n'] if team else None,
                   source=source, page=row.get('p') or None, people=team_people)
 
     international_people = {}
@@ -132,7 +135,9 @@ def database_lot(national, international, selection_editions, figures, bindings,
     if identity_map.keys() - set(generated_ids.values()):
         raise ValueError('Correspondance devenue orpheline : vérifier l’identité dans le nouveau lot')
 
-    return dict(format=1, people=sorted(people.values(), key=lambda x: x['id']),
+    clubs = sorted({award['club'] for award in awards.values() if award['club']})
+    directory = [dict(id=club, name=national['clubs'].get(club, {}).get('name') or club) for club in clubs]
+    return dict(format=1, people=sorted(people.values(), key=lambda x: x['id']), clubs=directory,
                 awards=sorted(awards.values(), key=lambda x: x['id']),
                 selections=[selections[key] for key in sorted(selections)],
                 sources=sorted(sources.values(), key=lambda x: x['id']))

@@ -44,6 +44,15 @@ CREATE TABLE livepalmes_history_sources (
   FOREIGN KEY (version_id) REFERENCES livepalmes_history_versions (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE livepalmes_history_clubs (
+  version_id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id VARCHAR(120) COLLATE utf8mb4_bin NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  PRIMARY KEY (version_id, id),
+  KEY history_club_name (version_id, name, id),
+  FOREIGN KEY (version_id) REFERENCES livepalmes_history_versions (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE livepalmes_history_awards (
   version_id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -56,14 +65,15 @@ CREATE TABLE livepalmes_history_awards (
   sex VARCHAR(16) NULL,
   medal_rank TINYINT UNSIGNED NOT NULL,
   chrono VARCHAR(40) NULL,
-  club VARCHAR(120) NULL,
+  club VARCHAR(120) COLLATE utf8mb4_bin NULL,
   entrant VARCHAR(255) NULL,
   source_id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
   source_page SMALLINT UNSIGNED NULL,
   PRIMARY KEY (version_id, id),
   KEY history_award_year (version_id, circuit, year, discipline, id),
-  KEY history_club_award (version_id, club, circuit, id),
+  KEY history_club_award (version_id, club, circuit, year, id),
   FOREIGN KEY (version_id) REFERENCES livepalmes_history_versions (id),
+  FOREIGN KEY (version_id, club) REFERENCES livepalmes_history_clubs (version_id, id),
   FOREIGN KEY (version_id, source_id) REFERENCES livepalmes_history_sources (version_id, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

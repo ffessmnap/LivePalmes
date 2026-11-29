@@ -7,13 +7,32 @@
     status.textContent = "Aperçu disponible dans l’atelier local.";
     return;
   }
-  const athlete = new URLSearchParams(global.location.search).get("athlete");
+  const params = new URLSearchParams(global.location.search);
+  const athlete = params.get("athlete");
+  const club = params.get("club");
+  const clubMode = params.has("clubs") || params.has("club");
+  const navigation = document.getElementById("career-navigation");
   const title = document.getElementById("career-name");
   const summary = document.getElementById("career-summary");
   const selectionPanel = document.getElementById("career-selections");
   const awardPanel = document.getElementById("career-awards");
   const more = awardPanel.querySelector("button");
   let next = null;
+
+  function clubHref(id) {
+    return "palmares-nageur.html?" + new URLSearchParams(id ? {palmares: "atelier", club: id} : {palmares: "atelier", clubs: "1"});
+  }
+
+  function link(label, href) {
+    const anchor = document.createElement("a");
+    anchor.textContent = label;
+    anchor.href = href;
+    return anchor;
+  }
+
+  const clubsLink = link("Clubs", clubHref(null));
+  if (clubMode) clubsLink.setAttribute("aria-current", "page");
+  navigation.append(clubsLink);
 
   function item(list, parts) {
     const row = document.createElement("li");
@@ -26,7 +45,9 @@
     status.textContent = "Chargement du palmarès…";
     more.disabled = true;
     try {
-      const result = await history.readWorkshop(after ? {athlete, after} : {athlete});
+      const values = clubMode ? {club} : {athlete};
+      if (after) values.after = after;
+      const result = await history.readWorkshop(values);
       if (!result) {
         status.textContent = "Palmarès introuvable.";
         return;
@@ -37,27 +58,24 @@
         summary.append(history.medalCards(data));
         summary.hidden = !data.selections && ![...data.national, ...data.international].some(Boolean);
         if (data.napId) {
-          const link = document.createElement("a");
-          link.id = "career-performances";
-          link.textContent = "Voir les performances";
-          link.href = "nageur.html?" + new URLSearchParams({id: data.napId, palmares: "atelier"});
-          document.getElementById("career-navigation").append(link);
+          const performances = link("Voir les performances", "nageur.html?" + new URLSearchParams({id: data.napId, palmares: "atelier"}));
+          performances.id = "career-performances";
+          navigation.append(performances);
         }
-        for (const selection of result.selections) item(selectionPanel.querySelector("ul"), [selection.year, selection.label]);
-        selectionPanel.hidden = !result.selections.length;
+        for (const selection of result.selections || []) item(selectionPanel.querySelector("ul"), [selection.year, selection.label]);
+        selectionPanel.hidden = !result.selections?.length;
         awardPanel.hidden = !result.awards.length;
       }
       for (const award of result.awards) {
         const row = item(awardPanel.querySelector("ul"), [award.year,
           award.circuit === "FR" ? "Championnats de France" : "Équipes de France",
           award.discipline, award.event, award.category, ["Or", "Argent", "Bronze"][award.medalRank - 1], award.chrono]);
+        if (!clubMode && award.club) row.append(" · ", link("Palmarès du club", clubHref(award.club)));
+        if (clubMode && award.kind !== "Individuel" && !award.hasRoster) row.append(" · Composition à retrouver");
         if (award.url?.startsWith("https://")) {
           const source = new URL(award.url);
           if (award.sourcePage && !source.hash) source.hash = `page=${award.sourcePage}`;
-          const link = document.createElement("a");
-          link.textContent = "Protocole";
-          link.href = source.href;
-          row.append(" · ", link);
+          row.append(" · ", link("Protocole", source.href));
         }
       }
       next = result.next;
@@ -70,7 +88,25 @@
     }
   }
 
+  async function loadClubs() {
+    title.textContent = "Palmarès par club";
+    status.textContent = "Chargement des clubs…";
+    try {
+      const directory = await history.readWorkshop({clubs: "1"});
+      const picker = document.getElementById("career-club-picker");
+      const select = picker.querySelector("select");
+      for (const entry of directory.clubs) select.add(new Option(entry.name, entry.id, false, club === entry.id));
+      select.addEventListener("change", () => global.location.assign(clubHref(select.value)));
+      picker.hidden = false;
+      if (club) await load(null);
+      else status.textContent = "";
+    } catch {
+      status.textContent = "L’annuaire des clubs est momentanément indisponible.";
+    }
+  }
+
   more.addEventListener("click", () => { if (next) load(next); });
-  if (/^[a-f0-9]{64}$/.test(athlete || "")) load(null);
+  if (clubMode) loadClubs();
+  else if (/^[a-f0-9]{64}$/.test(athlete || "")) load(null);
   else status.textContent = "Choisissez un nageur dans la recherche.";
 })(window, document);

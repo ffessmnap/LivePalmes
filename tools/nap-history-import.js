@@ -4,7 +4,7 @@ const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const { nameVariants } = require("../functions/nap-history-reader");
 
-const tables = ["people", "sources", "awards", "selections"];
+const tables = ["people", "sources", "clubs", "awards", "selections"];
 const idPattern = /^[a-f0-9]{64}$/;
 const key = (table, row) => table === "selections" ? `${row.person}:${row.edition}` : row.id;
 const canonical = value => Array.isArray(value) ? value.map(canonical)
@@ -18,6 +18,10 @@ const optional = (value, valid) => value === null || valid(value);
 
 function prepare(lot) {
   if (lot?.format !== 1) throw new TypeError("Format de lot historique inconnu.");
+  if (!Object.hasOwn(lot, "clubs") && Array.isArray(lot.awards)) {
+    const codes = new Set(lot.awards.map(row => row?.club).filter(Boolean));
+    lot = {...lot, clubs: [...codes].map(id => ({id, name: id}))};
+  }
   const data = {};
   const ids = {};
   for (const table of tables) {
@@ -26,7 +30,8 @@ function prepare(lot) {
     data[table] = lot[table].map(row => {
       if (!row || typeof row !== "object") throw new TypeError(`Entrée ${table} invalide.`);
       const id = key(table, row);
-      if ((table !== "selections" && !idPattern.test(id || "")) || ids[table].has(id))
+      const validId = table === "selections" || (table === "clubs" ? text(id, 120) : idPattern.test(id || ""));
+      if (!validId || ids[table].has(id))
         throw new TypeError(`Identifiant invalide ou dupliqué dans ${table}.`);
       ids[table].add(id);
       return row;
@@ -48,11 +53,12 @@ function prepare(lot) {
           return parsed?.protocol === "https:" && !parsed.username && !parsed.password;
         })) throw new TypeError("Source historique invalide.");
   }
+  for (const row of data.clubs) if (!text(row.name, 255)) throw new TypeError("Nom de club historique invalide.");
   for (const row of data.awards) {
     if (!integer(row.year, 1900, 2199) || !["FR", "EDF"].includes(row.circuit) || !text(row.discipline, 32) ||
         !text(row.kind, 48) || !text(row.event, 255) || !optional(row.category, value => text(value, 80)) ||
         !optional(row.sex, value => text(value, 16)) || !integer(row.rank, 1, 3) ||
-        !optional(row.time, value => text(value, 40)) || !optional(row.club, value => text(value, 120)) ||
+        !optional(row.time, value => text(value, 40)) || !optional(row.club, id => ids.clubs.has(id)) ||
         !optional(row.label, value => text(value, 255)) || !optional(row.source, id => ids.sources.has(id)) ||
         !optional(row.page, value => integer(value, 1, 65535)) || !Array.isArray(row.people) ||
         row.people.length > 255 || new Set(row.people).size !== row.people.length || row.people.some(id => !ids.people.has(id)) ||
@@ -85,7 +91,8 @@ function preview(lot, previous = null) {
   return { previous: before?.id || null, version: next.id, changes,
     checks: { linkedPeople: next.people.filter(row => row.napId !== null).length,
       awardsWithoutProtocolLink: next.awards.filter(row => !linkedSources.has(row.source)).length,
-      teamsWithoutKnownMembers: next.awards.filter(row => !row.people.length).length } };
+      teamsWithoutKnownMembers: next.awards.filter(row => !row.people.length).length,
+      clubMedalsWithoutRoster: next.awards.filter(row => row.circuit === "FR" && row.club && !row.people.length).length } };
 }
 
 async function writeRows(connection, table, columns, rows) {
@@ -138,6 +145,7 @@ async function applyLot(pool, lot, reviewed) {
       next.people.flatMap(row => [...new Set([row.name, ...row.aliases].flatMap(nameVariants))].map(name => [version, name, row.id])));
     await writeRows(connection, "sources", ["version_id", "id", "year", "title", "url", "coverage"],
       next.sources.map(row => [version, row.id, row.year, row.title, row.url, row.coverage]));
+    await writeRows(connection, "clubs", ["version_id", "id", "name"], next.clubs.map(row => [version, row.id, row.name]));
     await writeRows(connection, "awards", ["version_id", "id", "year", "circuit", "discipline", "kind", "event", "category", "sex",
       "medal_rank", "chrono", "club", "entrant", "source_id", "source_page"],
     next.awards.map(row => [version, row.id, row.year, row.circuit, row.discipline, row.kind, row.event, row.category, row.sex,

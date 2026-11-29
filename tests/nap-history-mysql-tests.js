@@ -5,7 +5,7 @@ const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const mysql = require("../functions/node_modules/mysql2/promise");
-const { career, search, summaryByNapId } = require("../functions/nap-history-reader");
+const { career, clubCareer, clubs, search, summaryByNapId } = require("../functions/nap-history-reader");
 const { applyLot, preview, restoreVersion } = require("../tools/nap-history-import");
 const { startStaticServer, launchBrowser, evaluate, waitFor } = require("../tools/capture-portal-design");
 
@@ -19,7 +19,10 @@ const source = {id: id("source"), year: 1988, title: "Protocole de vérification
 const relay = {id: id("relay"), circuit: "FR", year: 1988, discipline: "Piscine", kind: "Relais", event: "4 × 100 m · Surface",
   category: "Senior", sex: "F", rank: 1, time: "2:34.12", club: "CNX", label: "Club fictif", source: source.id, page: 4,
   people: people.slice(0, 2).map(person => person.id)};
-const lot = {format: 1, people, sources: [source], awards: [relay, ...Array.from({length: 27}, (_, index) => ({...relay,
+const emptyRelay = {...relay, id: id("empty-relay"), rank: 2, time: "2:38.20", people: []};
+const committeeRelay = {...relay, id: id("committee-relay"), rank: 3, club: null, label: "Comité fictif", people: []};
+const lot = {format: 1, people, sources: [source], clubs: [{id: "CNX", name: "Club fictif"}],
+  awards: [relay, emptyRelay, committeeRelay, ...Array.from({length: 27}, (_, index) => ({...relay,
   id: id(`award-${index}`), year: 1989 + index, circuit: "EDF", kind: "Individuel", rank: 2, club: null,
   people: [people[0].id]}))], selections: [{person: people[2].id, edition: "2015-a", year: 2015, label: "Jeux fictifs"}]};
 
@@ -28,7 +31,8 @@ function fixtureHandler(pool) {
     if (url.pathname !== "/__palmares") return false;
     const params = url.searchParams;
     const read = params.has("q") ? search(pool, params.get("q")) : params.has("nap") ? summaryByNapId(pool, params.get("nap"))
-      : career(pool, params.get("athlete"), params.get("after"));
+      : params.has("clubs") ? clubs(pool) : params.has("club") ? clubCareer(pool, params.get("club"), params.get("after"))
+        : career(pool, params.get("athlete"), params.get("after"));
     read.then(payload => {
       response.writeHead(payload ? 200 : 404, {"Content-Type": "application/json; charset=utf-8"});
       response.end(JSON.stringify(payload));
@@ -77,6 +81,12 @@ async function browserProof(pool) {
     await evaluate(client, "document.querySelector('#career-awards button').click();return true;");
     assert.ok(await waitFor(client, "document.querySelectorAll('#career-awards li').length===28"));
     assert.equal(await evaluate(client, "return document.documentElement.scrollWidth <= innerWidth"), true);
+    await evaluate(client, `const club=[...document.querySelectorAll('#career-awards a')].find(link=>link.textContent==='Palmarès du club');
+      club.click();return true;`);
+    assert.ok(await waitFor(client, "document.querySelector('#career-name')?.textContent==='Club fictif'"));
+    assert.ok(await waitFor(client, "document.querySelector('#career-summary')?.innerText.includes('2 médailles')"));
+    assert.equal(await evaluate(client, "return document.querySelectorAll('#career-awards li').length"), 2);
+    assert.equal(await evaluate(client, "return [...document.querySelectorAll('#career-awards li')].filter(li=>li.textContent.includes('Composition à retrouver')).length"), 1);
     await find("Anne Pinot", "Performances · Palmarès");
     assert.ok(await waitFor(client, "document.querySelector('.swimmer-selection-count')?.textContent==='1 sélection'"));
     assert.equal(await evaluate(client, "return /médaille/i.test(document.querySelector('.swimmer-medal-international').innerText)"), false);
@@ -119,14 +129,18 @@ async function main() {
     }
     assert.equal((await search(pool, "Courtois")).swimmers[0].historyId, null);
     const first = preview(lot);
-    assert.equal(first.changes.awards.added.length, 28);
+    assert.equal(first.changes.awards.added.length, 30);
+    assert.equal(first.checks.clubMedalsWithoutRoster, 1);
     const results = await Promise.all([applyLot(pool, lot, first), applyLot(pool, lot, first)]);
     assert.equal(results.filter(result => result.changed).length, 1);
     assert.deepEqual(await summaryByNapId(pool, "3"), {athlete: people[2].id, name: "Anne PINOT", birthYear: 1998, napId: 3,
       national: [0, 0, 0], international: [0, 0, 0], selections: 1});
     assert.deepEqual((await career(pool, people[1].id)).summary.national, [1, 0, 0]);
-    const [[club]] = await pool.execute("SELECT COUNT(*) AS total FROM livepalmes_history_awards WHERE version_id=? AND club=?", [first.version, "CNX"]);
-    assert.equal(club.total, 1);
+    assert.deepEqual(await clubs(pool), {clubs: [{id: "CNX", name: "Club fictif"}]});
+    const club = await clubCareer(pool, "CNX");
+    assert.deepEqual(club.summary.national, [1, 1, 0]);
+    assert.equal(club.awards.length, 2);
+    assert.equal(Number(club.awards.find(row => row.id === emptyRelay.id).hasRoster), 0);
     for (const name of ["Andree Renard", "Le Bail Andree"]) {
       const matches = (await search(pool, name)).swimmers;
       assert.equal(matches.length, 1);
@@ -140,8 +154,11 @@ async function main() {
     assert.equal(new Set([...page.awards, ...last.awards].map(award => award.id)).size, 28);
     const corrected = structuredClone(lot);
     corrected.awards[0].time = "2:34.00";
+    corrected.awards[1].people = [people[0].id];
     const correction = preview(corrected, lot);
-    assert.deepEqual(correction.changes.awards.updated, [relay.id]);
+    assert.deepEqual(new Set(correction.changes.awards.updated), new Set([relay.id, emptyRelay.id]));
+    assert.deepEqual(correction.changes.awards.added, []);
+    assert.deepEqual(correction.changes.awards.removed, []);
     await assert.rejects(applyLot(pool, corrected, {...correction, previous: null}), /active a changé/);
     const interrupted = {getConnection: async () => {
       const connection = await pool.getConnection();
@@ -157,6 +174,8 @@ async function main() {
     assert.equal(stored.total, 0);
     await applyLot(pool, corrected, correction);
     assert.equal((await career(pool, people[1].id)).awards[0].chrono, "2:34.00");
+    assert.deepEqual((await clubCareer(pool, "CNX")).summary.national, [1, 1, 0]);
+    assert.deepEqual((await summaryByNapId(pool, "1")).national, [1, 1, 0]);
     await assert.rejects(career(pool, people[0].id, page.next), /mis à jour/);
     await restoreVersion(pool, correction.version, first.version);
     assert.equal((await career(pool, people[1].id)).awards[0].chrono, "2:34.12");
