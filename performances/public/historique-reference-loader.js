@@ -4,15 +4,16 @@
   const status = document.getElementById("archive-loading");
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const direct = new URLSearchParams(location.search);
-  const mode = direct.get("palmares") ?? (window.LivePalmesEnvironment?.isTest ? "nap-test" : null);
+  const napMode = window.LivePalmesEnvironment?.napHistoryMode;
+  const mode = direct.get("palmares") ?? napMode;
   const localPreview = local && mode === "reference";
-  const test = window.LivePalmesEnvironment?.isTest && mode === "nap-test";
+  const liveArchive = Boolean(napMode && mode === napMode);
   const embedded = window.parent !== window && direct.get("integration") === "fiche";
   const report = (type, value={}) => {
     if (embedded) window.parent.postMessage({livepalmesProfile:"palmares", type, ...value}, location.origin);
   };
-  if (!localPreview && !test) {
-    status.textContent = "L’historique est disponible sur LivePalmes TEST.";
+  if (!localPreview && !liveArchive) {
+    status.textContent = "L’historique est momentanément indisponible.";
     return;
   }
   const directAthlete = direct.get("athlete");

@@ -6,10 +6,11 @@
   const params = new URLSearchParams(global.location.search);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(global.location.hostname);
   const isTest = Boolean(global.LivePalmesEnvironment?.isTest);
-  const mode = params.get("palmares") ?? (isTest ? "nap-test" : null);
+  const napMode = global.LivePalmesEnvironment?.napHistoryMode;
+  const mode = params.get("palmares") ?? napMode;
   const workshop = local && mode === "atelier";
   const reference = local && mode === "reference";
-  const unified = reference || (isTest && mode === "nap-test");
+  const unified = reference || Boolean(napMode && mode === napMode);
   const interactive = workshop || unified;
   const cache = new Map();
   const historyFromSearch = new Map();
@@ -27,8 +28,8 @@
   }
 
   function historyHref(values) {
-    const selected = values.palmares || mode || "nap-test";
-    const target = (selected === "reference" && local) || (selected === "nap-test" && isTest) ? "/performances/historique.html" : careerPath;
+    const selected = values.palmares || mode || napMode;
+    const target = (selected === "reference" && local) || (napMode && selected === napMode) ? "/performances/historique.html" : careerPath;
     return target + "?" + new URLSearchParams({palmares: selected, ...values});
   }
 

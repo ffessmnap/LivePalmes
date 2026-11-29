@@ -30,7 +30,14 @@ async function main() {
     await client.send("Page.addScriptToEvaluateOnNewDocument", { source: `
       window.__privacyReads=[];window.__privacyErrors=[];window.__historyReads=[];
       const historyTest=new URLSearchParams(location.search).has('historyTest');
-      if(historyTest || new URLSearchParams(location.search).get('palmares')==='nap-test')window.LIVEPALMES_ENVIRONMENT='test';
+      const historyProd=new URLSearchParams(location.search).has('historyProdFixture');
+      if(historyProd){
+        let config;
+        Object.defineProperty(window,'LivePalmesEnvironment',{
+          get:()=>config,
+          set:value=>{config={...value,napHistoryMode:'nap'};}
+        });
+      }else if(historyTest || new URLSearchParams(location.search).get('palmares')==='nap-test')window.LIVEPALMES_ENVIRONMENT='test';
       window.addEventListener('error',event=>__privacyErrors.push(event.message));window.addEventListener('unhandledrejection',event=>__privacyErrors.push(String(event.reason)));const originalFetch=window.fetch.bind(window),profile=${JSON.stringify(payload)};
       window.fetch=async function(input,options){const url=new URL(String(input),location.href);if(url.origin===location.origin){
         if(url.pathname.includes('/historique-nap-test/'))__historyReads.push(url.pathname);
@@ -38,7 +45,7 @@ async function main() {
       }
         window.__privacyReads.push(url.searchParams.get('action'));let data;
         const id=url.searchParams.get('id');
-        if(url.searchParams.get('action')==='swimmer')data=historyTest
+        if(url.searchParams.get('action')==='swimmer')data=(historyTest||historyProd)
           ? {...profile,swimmer:{...profile.swimmer,id,name:id==='713'?'Alex FICTIF':profile.swimmer.name,birthYear:id==='713'?'1992':'2004'}}
           : profile;
         else if(url.searchParams.get('action')==='records')data={source:'nap',revision:1,data:{records:[{category:"C",sex:"M",course:"50SF",value:1850,time:"18.50",...(historyTest&&{swimmerId:'713'})}],franceRecords:[{recordType:"RF",sex:"M",course:"50SF",bassin:"50",value:1750,time:"17.50",...(historyTest&&{swimmerId:'713'})}],filters:{}}};
@@ -49,6 +56,7 @@ async function main() {
         }
         else if(url.searchParams.get('action')==='search')data={source:'nap',swimmers:[profile.swimmer]};
         else if(url.searchParams.get('action')==='palmares'){
+          if(historyProd && url.hostname!=='europe-west1-livepalmes.cloudfunctions.net')throw Error('Incorrect history reader');
           const napId=url.searchParams.get('nap');
           if(!['1','714'].includes(napId))throw Error('Unexpected palmares read');
           data={athlete:'a'.repeat(64),selections:napId==='714'?1:0,international:[0,0,0],national:[0,0,0]};
@@ -265,6 +273,9 @@ async function main() {
     assert.equal(await evaluate(client,"return document.querySelectorAll('.swimmer-medal-national').length"),0);
     await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=714&historyTest=1&palmares=nap-test"});
     assert.ok(await waitFor(client,"!document.querySelector('#swimmerViewTabs').hidden && document.querySelector('#swimmerMedalSummary').textContent.trim()==='1 sélection en équipe de France'",6000));
+    await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=714&historyProdFixture=1"});
+    assert.ok(await waitFor(client,"!document.querySelector('#swimmerViewTabs').hidden && document.querySelector('#swimmerMedalSummary').textContent.trim()==='1 sélection en équipe de France'",6000));
+    assert.ok(await evaluate(client,"return !!document.querySelector('.performance-page-nav a[href$=\"/performances/historique.html\"]') && !document.querySelector('[data-livepalmes-test-banner]');"));
     await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=1&historyTest=1&palmares=nap-test&vue=palmares"});
     assert.ok(await waitFor(client,"window.__privacyReads.includes('palmares') && !document.querySelector('#swimmerChronos').hidden && !new URLSearchParams(location.search).has('vue')",6000));
     const emptyCareer = await evaluate(client,"return {tabs:document.querySelector('#swimmerViewTabs').hidden,medals:document.querySelector('#swimmerMedalSummary').hidden,frame:!!document.querySelector('#swimmerPalmares iframe')};");

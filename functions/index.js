@@ -5763,7 +5763,7 @@ if (ENVIRONMENT.sportingDataSource === "nap") {
         catch(error) { if(error.directCode==='not-found')response.status(404).json({error:error.message});else throw error; }
         return;
       }
-      if (action === "palmares" && ENVIRONMENT.projectId === "livepalmes-test") {
+      if (action === "palmares") {
         const history = require("./nap-history-reader");
         if (Object.hasOwn(request.query, "archive")) {
           const source = await history.readArchive(napPool, request.query.archive);
