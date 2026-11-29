@@ -1,6 +1,6 @@
 # Historique de la nage avec palmes
 
-<!-- description: Source des palmarès historiques, rapprochements de nageurs et aperçu Hosting réservé à TEST. -->
+<!-- description: Préparation des archives, aperçu de l’historique et premier lot NAP vérifié en environnement isolé. -->
 
 La fiche nageur affiche les Records et MPF issus de son lecteur habituel. Le bilan Équipes de France indique aussi le nombre de sélections pour les nageurs sélectionnés sans médaille. Sur TEST, le paramètre `palmares=demo` montre l’emplacement des deux bilans et ouvre un exemple fictif. L’aperçu local utilise les résultats réels et ouvre directement l’historique d’un nageur rapproché.
 
@@ -21,3 +21,25 @@ Contrôler la liste des rapprochements, les compteurs par nageur et les liens ve
 Dans l’aperçu local, la fiche sélectionnée effectue au plus une lecture statique du bilan par identifiant, y compris si les Records et MPF terminent leur chargement après la fiche. La démonstration sur TEST ne demande aucune lecture de palmarès. Le détail de l’historique se charge à l’ouverture de sa page. Les lectures NAP et Firestore suivent le parcours habituel.
 
 Le dépôt étant public, le lot de résultats réels se prépare hors du dépôt. Pour le publier sur TEST, il faut valider un canal de remise privé puis vérifier le lot sur le site TEST. La mise en ligne publique exige la validation de l’aperçu, des rapprochements et des liens de protocoles.
+
+## Premier lot NAP
+
+Le schéma dans `tools/nap-history-schema.sql` définit des tables propres à l’historique. L’identifiant NAP est facultatif et stocké dans l’identité historique. Le schéma, la validation et l’écriture d’un lot ont pour seules cibles les nouvelles tables. Le lecteur consulte la recherche NAP existante en lecture seule. L’appel depuis la fiche est réservé à l’atelier local avec `?palmares=atelier`. La suite CI utilise un MySQL isolé et une fiche de performances fictive. La connexion à la base NAP commune et la publication des archives relèvent d’une opération distincte.
+
+### Préparer et comparer
+
+```text
+python tools/preparer-historique-nap.py apercu-web.html rapprochements-prives.json --output dossier-local --prepare-database
+node tools/nap-history-import.js dossier-local/lot-nap.json
+node tools/nap-history-import.js dossier-local/lot-nap.json lot-precedent.json --details
+```
+
+Le premier appel produit un lot complet à partir du dépouillement courant. Le second résume les ajouts, corrections et lignes retirées par rapport au lot précédent, avec les compositions manquantes. Le rapport n’ouvre aucune connexion. Comparer le lot à sa copie doit donner zéro différence. Une correction d’identité qui change la clé issue des archives peut conserver son identifiant public via `--identity-map fichier-prive.json`. Chaque entrée associe l’identifiant généré du nouveau lot à l’identifiant historique à conserver. Le recouvrement de deux identités et les liaisons ambiguës demandent une vérification explicite.
+
+En essai isolé, chaque version complète est stockée et activée dans une transaction. L’activation vérifie la version précédemment relue. Une répétition du même lot est sans effet et une autre version relue peut être réactivée. Un podium par équipe a une seule ligne et associe les membres connus avec leur ordre. Les recherches partagent l’identité historique et le lien NAP. Le résumé des médailles par nageur distingue le circuit national du circuit international et les sélections existent indépendamment des podiums. La projection transmet l’année de naissance seule.
+
+### Limites du lecteur
+
+La recherche combine une réponse du lecteur NAP existant, un accès à la version active, au plus 41 correspondances d’alias indexées et jusqu’à 20 liaisons NAP recherchées ensemble. L’atelier reprend la liste de suggestions bornée. Le résumé d’une fiche fait au plus quatre requêtes, avec un plafond de 4 097 lignes de médailles et 513 sélections pour la personne sélectionnée. Le détail charge au plus 26 entrées de médailles à la fois et fait au plus six requêtes. Les requêtes se fondent sur la même version au sein d’une réponse. Aucun accès Firestore supplémentaire.
+
+Le premier lot couvre les compteurs et le détail des palmarès nageurs. La bascule des vues nationales et internationales, de la couverture par année, des clubs et des courbes de la maquette complète reste à raccorder. Les documents connus de couverture sont conservés en base. Une composition absente laisse le podium collectif consultable, avec attribution aux nageurs dès que la composition est vérifiée.

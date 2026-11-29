@@ -692,7 +692,8 @@
   "mysql": [
     "tests/nap-team-entry-mysql-tests.js",
     "tests/nap-club-account-emails-mysql-tests.js",
-    "tests/nap-direct-mysql-tests.js"
+    "tests/nap-direct-mysql-tests.js",
+    "tests/nap-history-mysql-tests.js"
   ],
   "standalone": [
     "tests/access-request-history-browser-tests.js",

@@ -629,6 +629,10 @@
   }
 
   async function searchPerformanceBaseSwimmers(query) {
+    if (global.LivePalmesSwimmerHistory?.workshop) {
+      const result = await global.LivePalmesSwimmerHistory.readWorkshop({q: query});
+      return result?.swimmers || [];
+    }
     if (usesNapDirectData) {
       const payload = await readNap({ action: "search", q: query });
       return Array.isArray(payload.swimmers) ? payload.swimmers.slice(0, 10) : [];
@@ -799,7 +803,9 @@
         elements.suggestions.innerHTML = matches.length ? matches.map((swimmer) => `
           <button type="button" class="suggestion-button" data-swimmer-id="${escapeHtml(swimmer.id)}">
             <strong>${escapeHtml(displayName(swimmer))}</strong>
-            <span>${escapeHtml([swimmer.sex === "F" ? "Femme" : "Homme", swimmer.club].filter(Boolean).join(" - "))}</span>
+            <span>${escapeHtml((global.LivePalmesSwimmerHistory?.workshop
+              ? [swimmer.birthYear, swimmer.napId && "Performances", swimmer.historyId && "Palmarès"]
+              : [swimmer.sex === "F" ? "Femme" : "Homme", swimmer.club]).filter(Boolean).join(" · "))}</span>
           </button>
         `).join("") : `<button type="button" class="suggestion-button">Aucun nageur trouv&eacute;</button>`;
       })
@@ -1313,7 +1319,19 @@
       const button = event.target.closest("[data-swimmer-id]");
       if (!button) return;
       const swimmer = findSwimmerById(button.dataset.swimmerId);
-      selectSwimmer(swimmer).catch((error) => {
+      if (global.LivePalmesSwimmerHistory?.workshop && swimmer.historyId && !swimmer.napId) {
+        global.location.assign(global.LivePalmesSwimmerHistory.careerHref(swimmer.historyId));
+        return;
+      }
+      const sequence = ++swimmerSearchRequestId;
+      const open = async () => {
+        const profile = global.LivePalmesSwimmerHistory?.workshop ? await loadPerformanceBaseSwimmerById(swimmer.napId) : swimmer;
+        if (sequence !== swimmerSearchRequestId) return;
+        if (!profile) throw new Error("Fiche nageur indisponible.");
+        return selectSwimmer(profile);
+      };
+      open().catch((error) => {
+        if (sequence !== swimmerSearchRequestId) return;
         elements.status.textContent = `Chargement impossible : ${error.message || error}`;
       });
     });

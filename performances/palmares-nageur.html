@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Palmarès nageur · LivePalmes</title>
+  <link rel="stylesheet" href="public/styles.css?v=20261123-personal-best-portrait-2">
+  <link rel="stylesheet" href="/assets/public/livepalmes-public-shell.css?v=20261119-a6-1">
+  <link rel="stylesheet" href="public/swimmer-profile.css?v=20261129-3">
+  <script src="/assets/livepalmes-environment.js?v=20261009-nap-source-2" defer></script>
+  <script src="/assets/public/livepalmes-public-shell.js?v=20261126-records-regionaux" defer></script>
+  <script src="public/swimmer-history.js?v=atelier-nap-1" defer></script>
+  <script src="public/swimmer-career.js" defer></script>
+</head>
+<body class="public-shell-page swimmer-page" data-public-section="performances">
+  <header class="topbar simple performance-public-topbar">
+    <div class="topbar-title">
+      <a class="topbar-home-link" href="/">Accueil LivePalmes</a>
+      <h1>Historique de la nage avec palmes</h1>
+    </div>
+    <nav id="career-navigation" class="main-nav" aria-label="Nageurs">
+      <a href="nageur.html?palmares=atelier">Recherche nageur</a>
+    </nav>
+  </header>
+  <main>
+    <section class="records-shell swimmer-card-shell" aria-labelledby="career-name">
+      <div class="table-head"><h2 id="career-name">Palmarès nageur</h2></div>
+      <p id="career-status" role="status"></p>
+      <div id="career-summary" class="swimmer-profile-honors" hidden></div>
+      <details id="career-selections" hidden>
+        <summary>Éditions en équipe de France</summary>
+        <ul></ul>
+      </details>
+      <div id="career-awards" hidden>
+        <h3>Médailles par édition</h3>
+        <ul></ul>
+        <button type="button" class="swimmer-palmares-link" hidden>Voir plus de médailles</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

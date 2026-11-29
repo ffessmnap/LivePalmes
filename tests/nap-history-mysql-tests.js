@@ -1,0 +1,173 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+const mysql = require("../functions/node_modules/mysql2/promise");
+const { career, search, summaryByNapId } = require("../functions/nap-history-reader");
+const { applyLot, preview, restoreVersion } = require("../tools/nap-history-import");
+const { startStaticServer, launchBrowser, evaluate, waitFor } = require("../tools/capture-portal-design");
+
+const id = label => createHash("sha256").update(label).digest("hex");
+const people = [
+  {id: id("one"), name: "Andrée RENARD", birthYear: 1980, napId: 1, aliases: ["Andrée LE BAIL"]},
+  {id: id("two"), name: "Denise MARTIN", birthYear: 1963, napId: null, aliases: []},
+  {id: id("three"), name: "Anne PINOT", birthYear: 1998, napId: 3, aliases: []}
+];
+const source = {id: id("source"), year: 1988, title: "Protocole de vérification", url: "https://example.test/results.pdf", coverage: "Relevé partiel"};
+const relay = {id: id("relay"), circuit: "FR", year: 1988, discipline: "Piscine", kind: "Relais", event: "4 × 100 m · Surface",
+  category: "Senior", sex: "F", rank: 1, time: "2:34.12", club: "CNX", label: "Club fictif", source: source.id, page: 4,
+  people: people.slice(0, 2).map(person => person.id)};
+const lot = {format: 1, people, sources: [source], awards: [relay, ...Array.from({length: 27}, (_, index) => ({...relay,
+  id: id(`award-${index}`), year: 1989 + index, circuit: "EDF", kind: "Individuel", rank: 2, club: null,
+  people: [people[0].id]}))], selections: [{person: people[2].id, edition: "2015-a", year: 2015, label: "Jeux fictifs"}]};
+
+function fixtureHandler(pool) {
+  return (url, response) => {
+    if (url.pathname !== "/__palmares") return false;
+    const params = url.searchParams;
+    const read = params.has("q") ? search(pool, params.get("q")) : params.has("nap") ? summaryByNapId(pool, params.get("nap"))
+      : career(pool, params.get("athlete"), params.get("after"));
+    read.then(payload => {
+      response.writeHead(payload ? 200 : 404, {"Content-Type": "application/json; charset=utf-8"});
+      response.end(JSON.stringify(payload));
+    }).catch(() => { response.writeHead(500); response.end(); });
+    return true;
+  };
+}
+
+async function browserProof(pool) {
+  const { server, baseUrl } = await startStaticServer(new Map(), { handleRequest: fixtureHandler(pool) });
+  let browser;
+  try {
+    browser = await launchBrowser();
+    const client = browser.client;
+    await client.send("Network.enable");
+    await client.send("Network.setBlockedURLs", {urls: ["https://*"]});
+    await client.send("Emulation.setDeviceMetricsOverride", {width: 390, height: 915, deviceScaleFactor: 1, mobile: true});
+    await client.send("Page.addScriptToEvaluateOnNewDocument", {source: `
+      window.LIVEPALMES_ENVIRONMENT='test';
+      const native=window.fetch.bind(window);
+      window.fetch=(request, options)=>{
+        const url=new URL(request, location.href);
+        if(url.origin===location.origin) return native(request, options);
+        const id=url.searchParams.get('id');
+        return Promise.resolve(new Response(JSON.stringify({source:'nap', swimmer:{id,
+          name:id==='3'?'Anne PINOT':id==='4'?'Pierre COURTOIS':'Andrée RENARD', birthYear:1998,
+          rows:[], performanceCount:0}, data:{records:[],franceRecords:[]}}),{headers:{'Content-Type':'application/json'}}));
+      };`});
+    async function find(query, hint) {
+      await client.send("Page.navigate", {url: baseUrl + "/performances/nageur.html?palmares=atelier"});
+      assert.ok(await waitFor(client, "typeof LivePalmesSwimmerHistory !== 'undefined' && LivePalmesSwimmerHistory.workshop"));
+      await evaluate(client, `const input=document.querySelector('#swimmerSearchInput');input.value=${JSON.stringify(query)};
+        input.dispatchEvent(new Event('input'));return true;`);
+      assert.ok(await waitFor(client, `document.querySelector('[data-swimmer-id]')?.innerText.includes(${JSON.stringify(hint)})`), query);
+      assert.equal(await evaluate(client, "return document.querySelectorAll('[data-swimmer-id]').length"), 1);
+      await evaluate(client, "document.querySelector('[data-swimmer-id]').click();return true;");
+    }
+    await find("Denise Martin", "Palmarès");
+    assert.ok(await waitFor(client, "document.querySelector('#career-name')?.innerText.includes('Denise MARTIN')"));
+    assert.equal(await evaluate(client, "return document.querySelector('#career-performances') === null"), true);
+    await find("Andree Le Bail", "Performances · Palmarès");
+    assert.ok(await waitFor(client, "document.querySelector('.swimmer-palmares-link')?.textContent==='Voir le palmarès'"));
+    await evaluate(client, "document.querySelector('.swimmer-palmares-link').click();return true;");
+    assert.ok(await waitFor(client, "document.querySelector('#career-name')?.innerText.normalize().includes('Andrée RENARD')"));
+    assert.ok(await waitFor(client, "document.querySelectorAll('#career-awards li').length===25"));
+    await evaluate(client, "document.querySelector('#career-awards button').click();return true;");
+    assert.ok(await waitFor(client, "document.querySelectorAll('#career-awards li').length===28"));
+    assert.equal(await evaluate(client, "return document.documentElement.scrollWidth <= innerWidth"), true);
+    await find("Anne Pinot", "Performances · Palmarès");
+    assert.ok(await waitFor(client, "document.querySelector('.swimmer-selection-count')?.textContent==='1 sélection'"));
+    assert.equal(await evaluate(client, "return /médaille/i.test(document.querySelector('.swimmer-medal-international').innerText)"), false);
+    await find("Pierre Courtois", "Performances");
+    assert.ok(await waitFor(client, "document.querySelector('#swimmerTitle')?.textContent.includes('Pierre COURTOIS')"));
+    assert.equal(await evaluate(client, "return document.querySelectorAll('.swimmer-palmares-link').length"), 0);
+  } finally {
+    browser?.cleanup();
+    server.close();
+  }
+}
+
+async function main() {
+  assert.equal(process.env.NAP_TEAM_FIXTURE_ALLOWED, "isolated-ci");
+  assert.ok(process.env.NAP_TEAM_FIXTURE_PASSWORD);
+  const database = `lp_history_fixture_${Date.now()}_${process.pid}`;
+  const settings = { host: "127.0.0.1", port: 33317, user: "root", password: process.env.NAP_TEAM_FIXTURE_PASSWORD,
+    dateStrings: true, connectionLimit: 5, multipleStatements: false };
+  const admin = await mysql.createConnection(settings);
+  let pool, created = false;
+  try {
+    const [[runtime]] = await admin.query("SELECT VERSION() AS version");
+    assert.match(runtime.version, /^5\.7\./);
+    await admin.query(`CREATE DATABASE ${database} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    created = true;
+    pool = mysql.createPool({...settings, database});
+    await pool.query("CREATE TABLE nageurs (id INT PRIMARY KEY, nom VARCHAR(80), prenom VARCHAR(80), date DATE, sexe CHAR(1), club VARCHAR(16), INDEX nageurs_clef(nom,prenom,date), INDEX livepalmes_prenom_nom(prenom,nom,date,id))");
+    await pool.query("CREATE TABLE perfs (id INT PRIMARY KEY, nageur INT)");
+    await pool.query("CREATE TABLE clubs (num_club INT PRIMARY KEY, abre_club VARCHAR(40), nom_club VARCHAR(160))");
+    await pool.query("CREATE TABLE livepalmes_swimmer_merges (swimmer_id INT PRIMARY KEY, target_id INT)");
+    await pool.query("INSERT INTO nageurs VALUES (1,'RENARD','Andrée','1980-02-03','F',NULL),(3,'PINOT','Anne','1998-04-05','F',NULL),(4,'COURTOIS','Pierre','1987-05-06','M',NULL)");
+    await pool.query("INSERT INTO perfs VALUES (11,1),(12,3),(13,4)");
+    const nativeSnapshot = async () => Promise.all([pool.query("SHOW CREATE TABLE nageurs"), pool.query("SHOW CREATE TABLE perfs"),
+      pool.query("SELECT * FROM nageurs ORDER BY id"), pool.query("SELECT * FROM perfs ORDER BY id")]).then(values => values.map(value => value[0]));
+    const nativeBefore = await nativeSnapshot();
+    const schema = fs.readFileSync(path.join(__dirname, "../tools/nap-history-schema.sql"), "utf8");
+    for (const statement of schema.replace(/^--.*$/gm, "").split(";").map(part => part.trim()).filter(Boolean)) {
+      assert.match(statement, /^(?:CREATE TABLE|INSERT INTO) livepalmes_history_/);
+      await pool.query(statement);
+    }
+    assert.equal((await search(pool, "Courtois")).swimmers[0].historyId, null);
+    const first = preview(lot);
+    assert.equal(first.changes.awards.added.length, 28);
+    const results = await Promise.all([applyLot(pool, lot, first), applyLot(pool, lot, first)]);
+    assert.equal(results.filter(result => result.changed).length, 1);
+    assert.deepEqual(await summaryByNapId(pool, "3"), {athlete: people[2].id, name: "Anne PINOT", birthYear: 1998, napId: 3,
+      national: [0, 0, 0], international: [0, 0, 0], selections: 1});
+    assert.deepEqual((await career(pool, people[1].id)).summary.national, [1, 0, 0]);
+    const [[club]] = await pool.execute("SELECT COUNT(*) AS total FROM livepalmes_history_awards WHERE version_id=? AND club=?", [first.version, "CNX"]);
+    assert.equal(club.total, 1);
+    for (const name of ["Andree Renard", "Le Bail Andree"]) {
+      const matches = (await search(pool, name)).swimmers;
+      assert.equal(matches.length, 1);
+      assert.equal(matches[0].napId, "1");
+      assert.equal(matches[0].historyId, people[0].id);
+      assert.equal(matches[0].birthYear, "1980");
+      assert.ok(!JSON.stringify(matches).includes("1980-02-03"));
+    }
+    const page = await career(pool, people[0].id);
+    const last = await career(pool, people[0].id, page.next);
+    assert.equal(new Set([...page.awards, ...last.awards].map(award => award.id)).size, 28);
+    const corrected = structuredClone(lot);
+    corrected.awards[0].time = "2:34.00";
+    const correction = preview(corrected, lot);
+    assert.deepEqual(correction.changes.awards.updated, [relay.id]);
+    await assert.rejects(applyLot(pool, corrected, {...correction, previous: null}), /active a changé/);
+    const interrupted = {getConnection: async () => {
+      const connection = await pool.getConnection();
+      return {beginTransaction: () => connection.beginTransaction(), rollback: () => connection.rollback(),
+        commit: () => connection.commit(), destroy: () => connection.destroy(), release: () => connection.release(),
+        execute(spec, values) {
+          if (spec.sql.startsWith("INSERT INTO livepalmes_history_awards")) throw new Error("Échec simulé");
+          return connection.execute(spec, values);
+        }};
+    }};
+    await assert.rejects(applyLot(interrupted, corrected, correction), /Échec simulé/);
+    const [[stored]] = await pool.execute("SELECT COUNT(*) AS total FROM livepalmes_history_versions WHERE id=?", [correction.version]);
+    assert.equal(stored.total, 0);
+    await applyLot(pool, corrected, correction);
+    assert.equal((await career(pool, people[1].id)).awards[0].chrono, "2:34.00");
+    await assert.rejects(career(pool, people[0].id, page.next), /mis à jour/);
+    await restoreVersion(pool, correction.version, first.version);
+    assert.equal((await career(pool, people[1].id)).awards[0].chrono, "2:34.12");
+    assert.deepEqual(await nativeSnapshot(), nativeBefore);
+    await browserProof(pool);
+    console.log("MySQL isolé et navigateur : import atomique, reprise, retour arrière, trois parcours nageurs, alias, relais et confidentialité.");
+  } finally {
+    if (pool) await pool.end();
+    if (created) await admin.query(`DROP DATABASE ${database}`);
+    await admin.end();
+  }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });

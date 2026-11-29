@@ -1,0 +1,130 @@
+"use strict";
+
+const { searchSwimmers } = require("./nap-public-swimmer-redirect");
+const { birthYear } = require("./nap-public-privacy");
+const { swimmerId } = require("./nap-swimmer-values");
+
+const idPattern = /^[a-f0-9]{64}$/;
+const resultLimit = 25;
+
+function searchName(value) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+    .replaceAll("œ", "oe").replaceAll("æ", "ae").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function nameVariants(value) {
+  const words = searchName(value).split(" ");
+  return words.flatMap((_, index) => {
+    const variant = [...words.slice(index), ...words.slice(0, index)].join(" ");
+    return variant ? [variant.slice(0, 190)] : [];
+  });
+}
+
+async function rows(pool, sql, values = []) {
+  return (await pool.execute({ sql, timeout: 3500 }, values))[0];
+}
+
+async function activeVersion(pool) {
+  const [active] = await rows(pool, "SELECT version_id FROM livepalmes_history_current WHERE singleton=1");
+  return active?.version_id ?? null;
+}
+
+async function search(pool, input, nativeSearch = searchSwimmers) {
+  if (typeof input !== "string" || input.trim().length < 2 || input.trim().length > 80)
+    throw new TypeError("Recherche entre 2 et 80 caractères requise.");
+  const query = input.trim().replace(/\s+/g, " ");
+  const name = searchName(query);
+  const [version, native] = await Promise.all([activeVersion(pool), nativeSearch(pool, query)]);
+  const nativeById = new Map(native.swimmers.map(swimmer => [String(swimmer.id), {
+    id: String(swimmer.id), name: swimmer.name, sex: swimmer.sex, club: swimmer.club,
+    birthYear: birthYear(swimmer.birthYear || swimmer.birthDate), napId: String(swimmer.id), historyId: null
+  }]));
+  const history = new Map();
+  let hasMore = Boolean(native.hasMore);
+  if (version) {
+    const matching = name.length < 2 || /^\d+$/.test(query) ? [] : await rows(pool, `
+      SELECT p.id, p.name, p.birth_year, p.nap_id FROM (
+        SELECT person_id FROM livepalmes_history_aliases
+        WHERE version_id=? AND search_name LIKE ?
+        ORDER BY search_name, person_id LIMIT 41
+      ) a JOIN livepalmes_history_people p ON p.version_id=? AND p.id=a.person_id`, [version, `${name}%`, version]);
+    hasMore ||= matching.length >= 41;
+    const nativeIds = [...nativeById.keys()];
+    const linked = nativeIds.length ? await rows(pool, `SELECT id, name, birth_year, nap_id
+      FROM livepalmes_history_people FORCE INDEX (history_nap_id)
+      WHERE version_id=? AND nap_id IN (${nativeIds.map(() => "?").join(", ")})`, [version, ...nativeIds]) : [];
+    for (const person of [...matching, ...linked]) {
+      const napId = person.nap_id ? String(person.nap_id) : null;
+      const entry = nativeById.get(napId) || { id: napId || person.id, name: person.name, napId, birthYear: String(person.birth_year || "") };
+      entry.historyId = person.id;
+      if (!nativeById.has(napId)) history.set(person.id, entry);
+    }
+  }
+  const matches = [...nativeById.values(), ...history.values()];
+  matches.sort((a, b) => Number(nameVariants(b.name).includes(name)) - Number(nameVariants(a.name).includes(name)) ||
+    a.name.localeCompare(b.name, "fr") || a.id.localeCompare(b.id, "en"));
+  return { swimmers: matches.slice(0, 20), hasMore: hasMore || matches.length > 20 };
+}
+
+async function findPerson(pool, version, id, isNap) {
+  if (isNap) id = swimmerId(id);
+  else if (typeof id !== "string" || !idPattern.test(id)) throw new TypeError("Identifiant historique invalide.");
+  if (!version) return null;
+  const column = isNap ? "nap_id" : "id";
+  const [person] = await rows(pool, `SELECT id, name, birth_year, nap_id FROM livepalmes_history_people
+    WHERE version_id=? AND ${column}=? LIMIT 1`, [version, id]);
+  return person || null;
+}
+
+async function readSummary(pool, version, person) {
+  const parameters = [version, person.id];
+  const [counts, [selectionCount]] = await Promise.all([
+    rows(pool, `SELECT a.circuit, a.medal_rank, COUNT(*) AS total FROM (
+      SELECT award_id FROM livepalmes_history_members WHERE version_id=? AND person_id=? LIMIT 4097
+    ) m JOIN livepalmes_history_awards a ON a.version_id=? AND a.id=m.award_id GROUP BY a.circuit, a.medal_rank`, [...parameters, version]),
+    rows(pool, `SELECT COUNT(*) AS total FROM (SELECT edition_id FROM livepalmes_history_selections
+      WHERE version_id=? AND person_id=? LIMIT 513) s`, parameters)
+  ]);
+  const selections = Number(selectionCount.total);
+  if (selections > 512 || counts.reduce((sum, count) => sum + Number(count.total), 0) > 4096)
+    throw new RangeError("Palmarès trop volumineux pour cette consultation.");
+  const national = [0, 0, 0];
+  const international = [0, 0, 0];
+  for (const count of counts) (count.circuit === "FR" ? national : international)[count.medal_rank - 1] = Number(count.total);
+  return { athlete: person.id, name: person.name, birthYear: person.birth_year, napId: person.nap_id, national, international, selections };
+}
+
+async function summaryByNapId(pool, id) {
+  const version = await activeVersion(pool);
+  const person = await findPerson(pool, version, id, true);
+  return person ? readSummary(pool, version, person) : null;
+}
+
+async function career(pool, id, after = null) {
+  const cursor = after === null ? null : /^([a-f0-9]{64})\.(\d{4})\.([a-f0-9]{64})$/.exec(String(after));
+  if (after !== null && !cursor) throw new TypeError("Page de palmarès invalide.");
+  const version = await activeVersion(pool);
+  if (cursor && version !== cursor[1]) throw new RangeError("Le palmarès a été mis à jour. Rechargez la fiche.");
+  const person = await findPerson(pool, version, id, false);
+  if (!person) return null;
+  const parameters = [version, person.id];
+  const range = cursor ? " AND (year<? OR (year=? AND award_id<?))" : "";
+  if (cursor) parameters.push(Number(cursor[2]), Number(cursor[2]), cursor[3]);
+  const [summary, awards, selections] = await Promise.all([
+    readSummary(pool, version, person),
+    rows(pool, `SELECT a.id, a.year, a.circuit, a.discipline, a.kind, a.event, a.category,
+      a.medal_rank AS medalRank, a.chrono, a.entrant, s.url, a.source_page AS sourcePage
+      FROM (SELECT year, award_id FROM livepalmes_history_members WHERE version_id=? AND person_id=?${range}
+        ORDER BY year DESC, award_id DESC LIMIT ${resultLimit + 1}) m
+      JOIN livepalmes_history_awards a ON a.version_id=? AND a.id=m.award_id
+      LEFT JOIN livepalmes_history_sources s ON s.version_id=a.version_id AND s.id=a.source_id
+      ORDER BY m.year DESC, m.award_id DESC`, [...parameters, version]),
+    cursor ? [] : rows(pool, `SELECT year, label FROM livepalmes_history_selections
+      WHERE version_id=? AND person_id=? ORDER BY year DESC, edition_id DESC LIMIT 512`, [version, person.id])
+  ]);
+  const page = awards.slice(0, resultLimit);
+  const last = page[page.length - 1];
+  return { summary, awards: page, selections, next: awards.length > resultLimit ? `${version}.${last.year}.${last.id}` : null };
+}
+
+module.exports = { nameVariants, search, summaryByNapId, career };

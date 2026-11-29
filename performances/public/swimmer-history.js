@@ -2,18 +2,33 @@
   "use strict";
 
   const archivePath = "/docs/historique-nap-test/";
+  const careerPath = "/performances/palmares-nageur.html";
+  const params = new URLSearchParams(global.location.search);
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(global.location.hostname);
+  const workshop = local && params.get("palmares") === "atelier";
   const cache = new Map();
   const metals = ["Or", "Argent", "Bronze"];
   const demo = {selections: 3, international: [2, 1, 1], national: [5, 3, 2]};
 
+  async function readWorkshop(values) {
+    const response = await fetch("/__palmares?" + new URLSearchParams(values), {cache: "no-store"});
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error("Consultation du palmarès indisponible.");
+    return response.json();
+  }
+
+  function careerHref(id) {
+    return careerPath + "?" + new URLSearchParams({athlete: id, palmares: "atelier"});
+  }
+
   function readSummary(id) {
     if (!cache.has(id)) {
-      const request = fetch(archivePath + "bilans/" + id + ".json")
+      const request = (workshop ? readWorkshop({nap: id}) : fetch(archivePath + "bilans/" + id + ".json")
         .then(response => {
           if (response.status === 404) return null;
           if (!response.ok) throw new Error("Bilan indisponible");
           return response.json();
-        })
+        }))
         .catch(error => {
           cache.delete(id);
           throw error;
@@ -58,18 +73,31 @@
       values.every(value => Number.isSafeInteger(value) && value >= 0);
   }
 
+  function medalCards(summary) {
+    const cards = document.createElement("div");
+    cards.className = "swimmer-medal-cards";
+    const selections = Number.isSafeInteger(summary.selections) ? summary.selections : 0;
+    if (selections > 0 || summary.international.some(Boolean))
+      cards.append(medalCard("Équipes de France", summary.international, "swimmer-medal-international", selections));
+    if (summary.national.some(Boolean))
+      cards.append(medalCard("Championnats de France", summary.national, "swimmer-medal-national"));
+    return cards;
+  }
+
   async function render(slot, swimmerId) {
     const id = String(swimmerId || "");
-    if (!slot || !global.LivePalmesEnvironment?.isTest || !/^\d{1,10}$/.test(id)) return;
-    const mode = new URLSearchParams(global.location.search).get("palmares");
+    if (!slot || (!workshop && !global.LivePalmesEnvironment?.isTest) || !/^\d{1,10}$/.test(id)) return;
+    const mode = params.get("palmares");
     const isDemo = mode === "demo";
-    if (!isDemo && (mode !== "local" || !["localhost", "127.0.0.1", "[::1]"].includes(global.location.hostname))) return;
+    if (!workshop && !isDemo && (mode !== "local" || !local)) return;
     const link = document.createElement("a");
     link.className = "swimmer-palmares-link";
     link.href = isDemo ? "/performances/historique-apercu.html#nageur" : archivePath + "historique.html";
     link.textContent = isDemo ? "Voir le palmarès de démonstration" : "Chercher dans l’historique";
-    slot.append(link);
-    slot.hidden = false;
+    if (!workshop) {
+      slot.append(link);
+      slot.hidden = false;
+    }
     try {
       const summary = isDemo ? demo : await readSummary(id);
       if (!slot.isConnected || !summary || !validCounts(summary.international) ||
@@ -84,21 +112,19 @@
         const query = new URLSearchParams({
           vue: "Par nageur", discipline: "Piscine et eau libre", nageur: summary.name, athlete: summary.athlete
         });
-        link.href += "#" + query;
+        link.href = workshop ? careerHref(summary.athlete) : link.href + "#" + query;
         link.textContent = "Voir le palmarès";
       }
-      const cards = document.createElement("div");
-      cards.className = "swimmer-medal-cards";
-      const selections = Number.isSafeInteger(summary.selections) ? summary.selections : 0;
-      if (selections > 0 || summary.international.some(Boolean))
-        cards.append(medalCard("Équipes de France", summary.international, "swimmer-medal-international", selections));
-      if (summary.national.some(Boolean))
-        cards.append(medalCard("Championnats de France", summary.national, "swimmer-medal-national"));
+      if (workshop) {
+        slot.append(link);
+        slot.hidden = false;
+      }
+      const cards = medalCards(summary);
       if (cards.childElementCount) slot.insertBefore(cards, link);
     } catch {
       // La recherche historique reste accessible si le bilan individuel manque.
     }
   }
 
-  global.LivePalmesSwimmerHistory = { render };
+  global.LivePalmesSwimmerHistory = { render, workshop, readWorkshop, careerHref, medalCards };
 })(window, document);
