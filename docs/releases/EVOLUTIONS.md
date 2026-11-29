@@ -68,6 +68,12 @@ Dans la fiche nageur, les compteurs ouvrent le volet Équipes de France ou Champ
 
 La [PR #1170](https://github.com/ffessmnap/LivePalmes/pull/1170) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46270975974) au commit `cffd3a15`. Les deux raccourcis de médailles, la réutilisation du contenu chargé, la copie et le retour vers les meilleures performances ont été vérifiés dans Chrome à 320, 390 et 1 440 px sur la fiche de Camille Heitz. Le raccourci des sélections de Katie Leblond a également été vérifié sur mobile. Les cinq fichiers applicatifs servis correspondent au candidat. Validation utilisateur attendue.
 
+### Rapprochements d’identités dans l’Historique sur TEST
+
+Le 29 novembre 2026, le lot `416bda5d` a été activé dans les tables dédiées à l’Historique après vérification des identifiants et des années de naissance dans NAP. Il rattache 17 palmarès aux fiches Chronos correspondantes et regroupe 14 identités historiques en double. La version précédente `7fa871f4` est conservée. Les 7 419 lignes de podiums, les 9 500 attributions nominatives et les 1 748 sélections sont présentes dans les deux versions.
+
+Sur TEST, les 17 fiches ont été contrôlées depuis la recherche et leurs anciens liens de palmarès. Les boutons Chronos et Palmarès donnent accès aux deux vues sous le même identifiant. Le raccourci de sélection ouvre les Mondiaux de Paris 1988 pour Basile Grammaticos. Huit cas restent à recouper. [Fiche réunifiée de Basile Grammaticos](https://livepalmes-test.web.app/performances/nageur.html?id=14109).
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).
