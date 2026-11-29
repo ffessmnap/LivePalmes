@@ -2,10 +2,16 @@
  "use strict";
  function performanceLinks(section,links,historyUrl){
   const homeActions=section==="home"&&document.querySelector(".performance-card .public-home-card-actions");
-  if(homeActions&&historyUrl){
-   const link=document.createElement("a");link.className="ghost-button compact performance-history-button";link.href=historyUrl;link.textContent="Historique";
-   const trophy=homeActions.querySelector(".performance-trophy-button");
-   homeActions.insertBefore(link,trophy);
+  if(homeActions){
+   if(historyUrl){
+    const link=document.createElement("a");link.className="ghost-button compact performance-history-button";link.href=historyUrl;link.textContent="Historique";
+    homeActions.append(link);
+   }
+   const homeLinks=new Map([...homeActions.querySelectorAll(":scope > a")].map(link=>[new URL(link.href).pathname,link]));
+   for(const [,url]of links){
+    const link=homeLinks.get(url.split("?")[0]);
+    if(link)homeActions.append(link);
+   }
   }
   const tabs=section==="performances"&&document.querySelector(".performance-public-topbar .main-nav, [data-performance-nav]");
   if(!tabs)return;
