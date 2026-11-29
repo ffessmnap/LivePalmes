@@ -57,7 +57,11 @@ async function run() {
   url.searchParams.set("action", "approved-history-archive");
   const response = await fetch(url, {method:"POST", headers:{Authorization:`Bearer ${token}`, "Content-Type":"application/json"},
     body:JSON.stringify(input), signal:AbortSignal.timeout(170000)});
-  if (!response.ok) throw new Error(`Opération de palmarès refusée (${response.status}).`);
+  if (!response.ok) {
+    const failure = await response.json().catch(() => ({}));
+    const code = /^[A-Z_]{3,40}$/.test(failure.code || "") ? ` ${failure.code}` : "";
+    throw new Error(`Opération de palmarès refusée (${response.status}${code}).`);
+  }
   const receipt = await response.json();
   if (receipt.mode !== "approved-history-archive" || receipt.planHash !== planHash || receipt.version !== approvedFirstVersion ||
       !/^[a-f0-9]{64}$/.test(receipt.schemaHash)) throw new Error("Reçu NAP différent du plan.");
@@ -71,7 +75,7 @@ async function run() {
 }
 
 run().catch(error => {
-  const code = /\((\d{3})\)/.exec(error.message)?.[1];
+  const code = /\((\d{3}(?: [A-Z_]{3,40})?)\)/.exec(error.message)?.[1];
   console.error(`Opération de palmarès arrêtée${code ? ` (HTTP ${code})` : ""}. Consulter les reçus techniques éventuels.`);
   process.exitCode = 1;
 });

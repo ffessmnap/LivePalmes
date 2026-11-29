@@ -169,7 +169,8 @@ async function clubCareer(pool, id, after = null) {
     throw new RangeError("Palmarès du club trop volumineux pour cette consultation.");
   const national = [0, 0, 0];
   for (const count of counts) national[count.medal_rank - 1] = Number(count.total);
-  return { summary: { ...club, national, international: [0, 0, 0], selections: 0 }, ...medalPage(version, awards) };
+  const page = awards.map(award => ({...award, hasRoster: Number(award.hasRoster) > 0}));
+  return { summary: { ...club, national, international: [0, 0, 0], selections: 0 }, ...medalPage(version, page) };
 }
 
 async function years(pool) {

@@ -11,6 +11,7 @@ const resultTables = {people: "people", sources: "sources", clubs: "clubs", awar
 const hash = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const planHash = hash(ddl);
 const identity = /^[a-f0-9]{64}$/;
+const refused = (code, message) => Object.assign(new Error(message), {historyCode: code});
 
 async function query(connection, sql, values = []) {
   return (await connection.execute({sql, timeout: 10000}, values))[0];
@@ -105,13 +106,13 @@ async function inspect(connection) {
 
 async function verifiedLinks(connection, next) {
   const linked = next.people.filter(person => person.napId !== null);
-  if (!linked.length || linked.length > 40) throw new Error("Périmètre des rapprochements inattendu.");
+  if (!linked.length || linked.length > 40) throw refused("LINK_SCOPE", "Périmètre des rapprochements inattendu.");
   const native = await query(connection, `SELECT n.id, YEAR(n.date) AS birth_year, m.target_id
     FROM nageurs n LEFT JOIN livepalmes_swimmer_merges m ON m.swimmer_id=n.id
     WHERE n.id IN (${linked.map(() => "?").join(",")})`, linked.map(person => person.napId));
   const byId = new Map(native.map(person => [Number(person.id), person]));
-  if (linked.some(person => !(byId.get(person.napId)?.birth_year === person.birthYear) || byId.get(person.napId)?.target_id != null))
-    throw new Error("Un rapprochement NAP demande une vérification.");
+  if (linked.some(person => Number(byId.get(person.napId)?.birth_year) !== person.birthYear || byId.get(person.napId)?.target_id != null))
+    throw refused("LINK_DRIFT", "Un rapprochement NAP demande une vérification.");
   return linked.length;
 }
 
@@ -120,7 +121,7 @@ async function withStructureLock(pool, handler) {
   let locked = false;
   try {
     const [result] = await query(connection, "SELECT GET_LOCK('livepalmes_history_structure',0) AS acquired");
-    if (Number(result.acquired) !== 1) throw new Error("Opération du palmarès déjà en cours.");
+    if (Number(result?.acquired) !== 1) throw refused("SCHEMA_LOCK", "Opération du palmarès déjà en cours.");
     locked = true;
     return await handler(connection);
   } finally {
@@ -152,7 +153,7 @@ async function approvedHistoryOperation(pool, input, expected = approvedFirstVer
       return {...proof, activeVersion: null};
     }
     const next = prepare(input.lot);
-    if (next.id !== expected) throw new Error("Le lot ne correspond pas à la version autorisée.");
+    if (next.id !== expected) throw refused("ARCHIVE_HASH", "Le lot ne correspond pas à la version autorisée.");
     const linked = await verifiedLinks(connection, next);
     const totals = Object.fromEntries(Object.keys(resultTables).map(field => [field, next[field].length]));
     if (input.phase === "prepare") return {...proof, totals, linked};

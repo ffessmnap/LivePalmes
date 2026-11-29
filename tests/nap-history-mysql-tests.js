@@ -104,7 +104,7 @@ async function main() {
   assert.ok(process.env.NAP_TEAM_FIXTURE_PASSWORD);
   const database = `lp_history_fixture_${Date.now()}_${process.pid}`;
   const settings = { host: "127.0.0.1", port: 33317, user: "root", password: process.env.NAP_TEAM_FIXTURE_PASSWORD,
-    dateStrings: true, connectionLimit: 5, multipleStatements: false };
+    dateStrings: true, supportBigNumbers: true, bigNumberStrings: true, connectionLimit: 5, multipleStatements: false };
   const admin = await mysql.createConnection(settings);
   let pool, created = false;
   try {
@@ -142,7 +142,7 @@ async function main() {
     const club = await clubCareer(pool, "CNX");
     assert.deepEqual(club.summary.national, [1, 1, 0]);
     assert.equal(club.awards.length, 2);
-    assert.equal(Number(club.awards.find(row => row.id === emptyRelay.id).hasRoster), 0);
+    assert.equal(club.awards.find(row => row.id === emptyRelay.id).hasRoster, false);
     const podium = await readPublic(pool, {year:"1988", discipline:"Piscine"});
     assert.equal(podium.awards.length, 3);
     assert.equal(podium.awards.find(row => row.id === emptyRelay.id).people.length, 0);
@@ -178,7 +178,7 @@ async function main() {
     }};
     await assert.rejects(applyLot(interrupted, corrected, correction), /Échec simulé/);
     const [[stored]] = await pool.execute("SELECT COUNT(*) AS total FROM livepalmes_history_versions WHERE id=?", [correction.version]);
-    assert.equal(stored.total, 0);
+    assert.equal(Number(stored.total), 0);
     await applyLot(pool, corrected, correction);
     assert.equal((await career(pool, people[1].id)).awards[0].chrono, "2:34.00");
     assert.deepEqual((await clubCareer(pool, "CNX")).summary.national, [1, 1, 0]);
