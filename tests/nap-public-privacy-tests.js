@@ -2,6 +2,7 @@
 require("./helpers/offline-network");
 const assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm");
 const { publicSportingPayload } = require("../functions/nap-public-privacy");
+const { linkRows } = require("../assets/public/livepalmes-history-names");
 const secret = "fictitious-server-key-for-offline-tests";
 const birthday = "2004-06-17", identity = "FICTIF|PAUL|" + birthday;
 const profile = { id: "1", name: "Paul FICTIF", firstName: "Paul", lastName: "FICTIF", birthDate: birthday, sex: "M", identityKey: identity,
@@ -51,6 +52,19 @@ for (let index = 0; index < records.length; index++) {
 const homonym = { ...profile, birthDate: "2004-06-18" };
 const reducedHomonym = publicSportingPayload({ swimmer: homonym }, secret).swimmer;
 assert.equal(context.swimmerMatchesRecord(reducedHomonym, result.data.records[0]), false, "Same name and year do not merge different birthdays");
+
+const historyMatch = { name:"Fictif Paul", birthYear:2004, historyId:"history" };
+const nativeMatch = { name:"Paul Fíctif", birthYear:"2004", napId:"1" };
+const pair = [historyMatch,nativeMatch];
+assert.deepEqual(linkRows({swimmers:pair,hasMore:false}), [{...nativeMatch,historyId:"history"}]);
+assert.deepEqual(linkRows({swimmers:pair,hasMore:true}), pair, "A truncated search cannot establish a link");
+for (const unresolved of [
+  [...pair,{...nativeMatch,napId:"2"}],
+  [...pair,{...historyMatch,historyId:"other"}],
+  [historyMatch,{...nativeMatch,birthYear:null}],
+  [historyMatch,{...nativeMatch,birthYear:"2003"}],
+  [historyMatch,{...nativeMatch,historyId:"explicit"}]
+]) assert.deepEqual(linkRows({swimmers:unresolved,hasMore:false}), unresolved);
 
 // Exercise the actual public HTTP callback, rather than only its projection.
 const backend = fs.readFileSync("functions/index.js", "utf8");

@@ -630,6 +630,28 @@ function profileMedals(pane,label,total,counts,active,selections=0){
   +'<span class="profile-medal-head"><span class="profile-medal-label">'+flag+h(label)+'</span><span class="profile-medal-total">'+h(details)+'</span></span>'
   +(metals?'<span class="profile-medal-grid">'+metals+'</span>':'')+'</button>';
 }
+const foundChronos=new Map();
+function rememberChronos(historical,napId){
+ if(!foundChronos.has(historical)&&foundChronos.size>=24)foundChronos.delete(foundChronos.keys().next().value);
+ foundChronos.set(historical,napId);
+}
+function profileChronos(profile){
+ const reference=window.LivePalmesHistoryReference,names=window.LivePalmesHistoryNames;
+ const verified=reference.byHistorical.get(profile.id);
+ if(verified)return verified.napId;
+ if(foundChronos.has(profile.id))return foundChronos.get(profile.id);
+ const identity=names.key(profile.name,profile.birth);
+ if(!identity||profile.name.length>80)return null;
+ rememberChronos(profile.id,null);
+ reference.search(profile.name).then(result=>{
+  const match=names.linkRows(result).find(row=>row.napId&&names.key(row.name,row.birthYear)===identity&&
+   reference.byDatabase.get(row.historyId)?.historical===profile.id);
+  if(!match)return;
+  rememberChronos(profile.id,match.napId);
+  if(view==='Par nageur'&&displayedAthlete?.id===profile.id)renderBody();
+ }).catch(()=>{foundChronos.delete(profile.id);});
+ return null;
+}
 function renderSharedProfile(profile){
  displayedAthlete=profile;
  const isIntl=profilePane!=='national';
@@ -637,6 +659,7 @@ function renderSharedProfile(profile){
  const nationalCounts=medalCounts(profile.national);
  const reference=window.LivePalmesHistoryReference;
  const live=reference.byHistorical.get(profile.id);
+ const napId=profileChronos(profile);
  const selections=discipline===bothDisciplines?live?.selections:0;
  const tabs=profileMedals('international',intLabel,profile.medals.length,internationalCounts,isIntl,selections)
   +profileMedals('national',natLabel,profile.national.length,nationalCounts,!isIntl);
@@ -653,7 +676,7 @@ function renderSharedProfile(profile){
  }
  return '<section class="history-card career-profile" aria-labelledby="athlete-name"><div class="profile-actions">'
   +(returnPoint?returnToHistoryButton():'<button id="back-to-athletes" class="link" type="button">← Retour aux nageurs</button>')
-  +(live?'<a class="profile-bookmark" href="'+h(reference.swimmerHref(live.napId))+'">Voir les chronos sur LivePalmes</a>':'')
+  +(napId?'<a class="profile-bookmark" href="'+h(reference.swimmerHref(napId))+'">Voir les chronos sur LivePalmes</a>':'')
   +'<a class="profile-bookmark" href="'+h(profilePath(profile,isIntl?'international':'national'))+'">Lien vers cette fiche</a></div>'
   +'<div class="profile-tabs" role="group" aria-label="Bilans de médailles du nageur">'+tabs+'</div>'+details+'</section>';
 }
@@ -669,7 +692,11 @@ function liveOnlyProfiles(query){
    try{
     const reference=window.LivePalmesHistoryReference;
     const response=await reference.search(query);
-    const results=response.swimmers||[];
+    const results=window.LivePalmesHistoryNames.linkRows(response);
+    for(const row of results){
+     const historical=reference.byDatabase.get(row.historyId)?.historical;
+     if(historical&&row.napId)rememberChronos(historical,row.napId);
+    }
     lookup.rows=results.filter(row=>row.napId&&!row.historyId);
     lookup.linked=results.map(row=>reference.byDatabase.get(row.historyId)?.historical).filter(Boolean);
    }catch{/* Les résultats issus des archives restent consultables. */}
