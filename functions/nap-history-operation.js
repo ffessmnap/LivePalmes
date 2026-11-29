@@ -172,4 +172,4 @@ async function approvedHistoryOperation(pool, input, expected = approvedFirstVer
   });
 }
 
-module.exports = {approvedHistoryOperation, approvedFirstVersion, confirmation, planHash};
+module.exports = {approvedHistoryOperation, approvedFirstVersion, confirmation, planHash, verifyTable, withStructureLock};

@@ -45,3 +45,14 @@ En essai isolé, chaque version complète est stockée et activée dans une tran
 La recherche combine une réponse du lecteur NAP existant, un accès à la version active, au plus 41 correspondances d’alias indexées et jusqu’à 20 liaisons NAP recherchées ensemble. L’atelier reprend la liste de suggestions bornée. Le résumé d’une fiche fait au plus quatre requêtes, avec un plafond de 4 097 lignes de médailles et 513 sélections pour la personne sélectionnée. Le détail charge au plus 26 entrées de médailles à la fois et fait au plus six requêtes. L’annuaire des clubs fait deux lectures et contrôle un plafond de 1 000 entrées. Un palmarès de club fait au plus quatre lectures, borne le calcul des médailles à 4 097 résultats du club et affiche 25 lignes par page. Le calcul du total utilise les podiums, tandis que la page consulte la présence d’une composition pour les lignes affichées. Les requêtes se fondent sur la même version au sein d’une réponse. Aucun accès Firestore supplémentaire.
 
 Le premier lot couvre les compteurs et le détail des palmarès nageurs, le total des médailles et le détail des podiums par club et les podiums nationaux et internationaux par édition. Les podiums font au plus trois lectures par page. Le lecteur borne chaque page à 26 résultats et regroupe les noms en une seule lecture. Le choix de l’année indique les relevés partiels déjà signalés dans les archives. Les courbes historiques et le récapitulatif des médailles par nageur dans la fiche du club restent à raccorder.
+
+## Interface de référence
+
+`performances/historique.html` reprend l’interface de l’aperçu Web validé, sa frise, ses podiums, ses courbes et son récapitulatif des clubs. Elle réutilise le bandeau et le pied de page LivePalmes. Les anciens liens TEST vers `palmares-nageur.html` redirigent vers cette interface. Les liens de fiche utilisent la correspondance entre les identités historiques et le lot NAP. La recherche combine les archives locales à la vue avec une lecture NAP après la saisie, et ajoute les fiches qui contiennent uniquement des chronos.
+
+```text
+node tools/ouvrir-historique-reference.js dossier-local
+node tools/preparer-historique-reference.js dossier-local chemin-prive/affichage-historique.json
+```
+
+La préparation contrôle les 1 533 identités du lot actif et les années de naissance. Les données d’affichage sont associées à cette même version dans la table dédiée `livepalmes_history_view`. Celle-ci complète les données de la frise qui ne figurent pas dans les seules places médaillées et sélections. L’opération `view` réutilise le canal d’import privé et compare l’empreinte du fichier avant tout ajout. Son lecteur public TEST fait deux lectures indexées, une pour la page principale et une pour la frise. Les deux réponses sont compressées et portent le même identifiant de version. L’application accède aux chronos et aux compteurs via les lecteurs NAP en place.

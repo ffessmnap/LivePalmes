@@ -8,7 +8,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 OPTION = 'historyArchive'
 CONTRACT_PATH = '.github/releases/evidence/20261129-history-test-contract.json'
-CONTRACT_SHA256 = '27f192c04e768e29fc014bf5906c186cfe7285f574c4ed38b0474fc427cb9e8d'
+CONTRACT_SHA256 = '63b17df11654470c962bdd63d3e97a0ffad9898933381f8bf5c0f72f7d5fb0e6'
 INDEX = 'functions/index.js'
 FUNCTIONS = ['exportNapPublicPage', 'readNapPublicSwimmer']
 WORKFLOW = '.github/workflows/livepalmes-test-mail-sources.yml'

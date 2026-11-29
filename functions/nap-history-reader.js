@@ -226,4 +226,11 @@ async function readPublic(pool, input) {
   return podiums(pool, input);
 }
 
-module.exports = { nameVariants, search, summaryByNapId, career, clubs, clubCareer, readPublic };
+async function readArchive(pool, part) {
+  if (!["core", "frise"].includes(part)) throw new TypeError("Partie de l’archive invalide.");
+  const [archive] = await rows(pool, `SELECT v.body FROM livepalmes_history_current c
+    JOIN livepalmes_history_view v ON v.version_id=c.version_id AND v.part=? WHERE c.singleton=1 LIMIT 1`, [part]);
+  return archive?.body || null;
+}
+
+module.exports = { nameVariants, search, summaryByNapId, career, clubs, clubCareer, readPublic, readArchive };

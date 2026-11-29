@@ -8,7 +8,8 @@
   const mode = params.get("palmares");
   const isTest = Boolean(global.LivePalmesEnvironment?.isTest);
   const workshop = local && mode === "atelier";
-  const interactive = workshop || (isTest && mode === "nap-test");
+  const reference = local && mode === "reference";
+  const interactive = workshop || reference || (isTest && mode === "nap-test");
   const cache = new Map();
   const metals = ["Or", "Argent", "Bronze"];
   const demo = {selections: 3, international: [2, 1, 1], national: [5, 3, 2]};
@@ -23,7 +24,9 @@
   }
 
   function historyHref(values) {
-    return careerPath + "?" + new URLSearchParams({palmares: mode || "nap-test", ...values});
+    const selected = values.palmares || mode || "nap-test";
+    const target = (selected === "reference" && local) || (selected === "nap-test" && isTest) ? "/performances/historique.html" : careerPath;
+    return target + "?" + new URLSearchParams({palmares: selected, ...values});
   }
 
   function careerHref(id) {

@@ -1297,7 +1297,8 @@
     updateSearchClearButton();
     if (global.LivePalmesSwimmerHistory?.isTest) {
       const link = document.createElement("a");
-      link.href = global.LivePalmesSwimmerHistory.historyHref({palmares:"nap-test", podiums:"1"});
+      const mode = params.get("palmares") === "reference" ? "reference" : "nap-test";
+      link.href = global.LivePalmesSwimmerHistory.historyHref({palmares:mode});
       link.textContent = "Historique";
       document.querySelector(".performance-public-topbar .main-nav").append(link);
     }
