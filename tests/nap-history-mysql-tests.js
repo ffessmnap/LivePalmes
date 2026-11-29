@@ -86,6 +86,7 @@ async function browserProof(pool) {
     assert.equal(await evaluate(client, "return [...document.querySelectorAll('#career-awards li')].filter(li=>li.textContent.includes('Composition à retrouver')).length"), 1);
     await client.send("Page.navigate", {url: baseUrl + "/performances/palmares-nageur.html?palmares=atelier&podiums=1&year=1988"});
     assert.ok(await waitFor(client, "document.querySelectorAll('#career-awards li').length===3"));
+    assert.equal(await evaluate(client, "return getComputedStyle(document.querySelector('#career-awards button')).display"), "none");
     assert.equal(await evaluate(client, "return document.querySelector('#career-podium-filters select').selectedOptions[0].textContent"), "1988 · Relevé partiel");
     await find("Anne Pinot", "Performances · Palmarès");
     assert.ok(await waitFor(client, "document.querySelector('.swimmer-selection-count')?.textContent==='1 sélection'"));

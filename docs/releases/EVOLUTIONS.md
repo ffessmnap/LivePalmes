@@ -18,7 +18,9 @@ Premier lot NAP en atelier isolé. Le schéma additif, l’import à blanc et la
 
 Le palmarès par club dans l’atelier compte les podiums collectifs dont le club est identifié, y compris les relais à la composition inconnue. Une composition retrouvée enrichit le palmarès des nageurs et conserve le total du club.
 
-L’import complet dans les nouvelles tables NAP et l’affichage sur TEST ont reçu l’accord d’Antoine. Le contrôle du lot donne 7 419 places médaillées, 1 748 sélections et 13 rapprochements NAP. L’état de l’import et de la recette TEST sera renseigné avec les preuves d’exécution. La mise en production de l’affichage suit la validation de TEST.
+Le lot complet est importé dans neuf tables dédiées. La relecture confirme 7 419 places médaillées, 1 748 sélections, 1 533 identités historiques, 227 clubs et 13 rapprochements NAP. Le premier essai s’est arrêté à la simulation. La reprise a vérifié les compteurs après l’import et les fragments de transfert ont été retirés. [Reçu d’import NAP](https://github.com/ffessmnap/LivePalmes/actions/runs/46245174478).
+
+Les [PR #1156](https://github.com/ffessmnap/LivePalmes/pull/1156) et [#1157](https://github.com/ffessmnap/LivePalmes/pull/1157) sont publiées sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46245356440) au commit `e8fe978a`, après publication des [deux fonctions TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46244904717). La recherche sous les deux noms de Valérie, les sélections de Camille et de Katie, le palmarès d’une personne sans fiche NAP et le total d’un club avec un relais sans composition ont été vérifiés avec les résultats réels. Validation utilisateur avant l’ouverture de l’affichage en PROD.
 
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
