@@ -7,9 +7,30 @@
   const mode = direct.get("palmares") ?? (window.LivePalmesEnvironment?.isTest ? "nap-test" : null);
   const localPreview = local && mode === "reference";
   const test = window.LivePalmesEnvironment?.isTest && mode === "nap-test";
+  const embedded = window.parent !== window && direct.get("integration") === "fiche";
+  const report = (type, value={}) => {
+    if (embedded) window.parent.postMessage({livepalmesProfile:"palmares", type, ...value}, location.origin);
+  };
   if (!localPreview && !test) {
     status.textContent = "L’historique est disponible sur LivePalmes TEST.";
     return;
+  }
+  const directAthlete = direct.get("athlete");
+  function swimmerProfileUrl(database, pane) {
+    const route = new URLSearchParams({palmares:mode, athlete:database, vue:"palmares"});
+    if (["international","national"].includes(pane)) route.set("volet", pane);
+    return "/performances/nageur.html?" + route;
+  }
+  if (!embedded && /^[a-f0-9]{64}$/.test(directAthlete || "")) {
+    location.replace(swimmerProfileUrl(directAthlete, direct.get("volet")));
+    return;
+  }
+  if (embedded) {
+    document.body.dataset.historyPresentation = "fiche";
+    const content = document.getElementById("palmares-content");
+    const resize = () => report("height", {height:content.getBoundingClientRect().height});
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(content);
+    else window.addEventListener("resize", resize);
   }
 
   function query(values) {
@@ -51,10 +72,24 @@
     }
     const byHistorical = new Map(archive.links.map(link => [link.historical, link]));
     const byDatabase = new Map((archive.identities || archive.links).map(link => [link.database, link]));
+    const historicalKeys = new Map((archive.identities || []).map(link => [link.historical, link.database]));
+    const previous = new URLSearchParams(location.hash.slice(1));
+    const legacy = historicalKeys.get(previous.get("athlete"));
+    if (!embedded && legacy) {
+      location.replace(swimmerProfileUrl(legacy, previous.get("volet")));
+      return;
+    }
     const searches = new Map();
     window.LivePalmesHistoryReference = {
+      embedded,
+      knownNap:embedded && direct.get("napConnu") === "1",
+      report,
       byHistorical,
       byDatabase,
+      profileHref(historical, pane) {
+        const database = historicalKeys.get(historical);
+        return database ? swimmerProfileUrl(database,pane) : null;
+      },
       search(value) {
         if (!searches.has(value)) {
           if (searches.size >= 16) searches.delete(searches.keys().next().value);
@@ -65,13 +100,17 @@
           searches.set(value, result);
         }
         return searches.get(value);
-      },
-      swimmerHref: id => "/performances/nageur.html?" + new URLSearchParams({palmares:mode, id})
+      }
     };
     const database = byDatabase.get(direct.get("athlete"));
     let hash;
     if (database) {
       hash = new URLSearchParams({vue:"Par nageur", discipline:"Piscine et eau libre", athlete:database.historical});
+      if (["international","national"].includes(direct.get("volet"))) hash.set("volet",direct.get("volet"));
+    } else if (embedded) {
+      status.textContent = "";
+      report("error",{missing:true});
+      return;
     } else if (direct.has("club") || direct.has("clubs")) {
       hash = new URLSearchParams({vue:"Par club", discipline:direct.get("discipline") || "Piscine et eau libre"});
       if (direct.has("club")) hash.set("club", direct.get("club"));
@@ -80,9 +119,9 @@
       hash = new URLSearchParams({vue:international ? "Frise" : "Podiums", discipline:direct.get("discipline") || "Piscine"});
       if (direct.has("year")) hash.set("annee", direct.get("year"));
     }
-    if (hash && !location.hash) history.replaceState(null, "", location.pathname + location.search + "#" + hash);
+    if (hash && !location.hash) history.replaceState(history.state, "", location.pathname + location.search + "#" + hash);
     const script = document.createElement("script");
-    script.src = "public/historique-reference.js?v=4";
+    script.src = "public/historique-reference.js?v=fiche-unifiee-1";
     script.onload = () => { status.hidden = true; };
     script.onerror = unavailable;
     document.body.appendChild(script);
@@ -90,6 +129,7 @@
 
   function unavailable() {
     status.textContent = "L’historique est momentanément indisponible.";
+    report("error");
   }
   load().catch(unavailable);
 })();

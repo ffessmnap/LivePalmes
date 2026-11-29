@@ -144,6 +144,8 @@
   let courseOrder = buildCourseOrder(summary.filters.courses || []);
 
   let selectedSwimmer = null;
+  let profileNavigation = null;
+  let profileRecords;
   let selectedPerfs = [];
   let explorer;
   const range = document.getElementById("swimmerSeasonRange");
@@ -412,7 +414,7 @@
         </div>` : ""}
       </div>
     `;
-    global.LivePalmesSwimmerHistory?.render(elements.profile.querySelector("[data-swimmer-history]"), swimmer);
+    if (!profileNavigation) global.LivePalmesSwimmerHistory?.render(elements.profile.querySelector("[data-swimmer-history]"), swimmer);
   }
 
   function rawSwimmers() {
@@ -836,6 +838,7 @@
     swimmerSearchMatches = [];
     selectedSwimmer = null;
     selectedPerfs = [];
+    profileNavigation?.reset();
     elements.search.value = "";
     elements.suggestions.innerHTML = "";
     resetFilters();
@@ -843,7 +846,7 @@
     updateSearchClearButton();
 
     const nextParams = new URLSearchParams(window.location.search);
-    ["id", "name", "birth", "sex"].forEach((name) => nextParams.delete(name));
+    ["id", "name", "birth", "sex", "athlete", "vue", "volet"].forEach((name) => nextParams.delete(name));
     const query = nextParams.toString();
     window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
     elements.search.focus();
@@ -1256,7 +1259,7 @@
     }
   }
 
-  async function selectSwimmer(swimmer) {
+  async function selectSwimmer(swimmer, {detail, openPalmares=false, keepProfile=false}={}) {
     selectedSwimmer = swimmer;
     selectedPerfs = [];
     if (elements.profile) elements.profile.hidden = true;
@@ -1265,9 +1268,11 @@
     updateSearchClearButton();
     elements.suggestions.innerHTML = "";
     elements.title.innerHTML = swimmerProfileTitle(swimmer);
+    if (!keepProfile) profileNavigation?.selectNative(swimmer, detail, openPalmares);
     elements.recordLegend.hidden = true;
     elements.status.textContent = "Chargement des performances...";
     elements.body.innerHTML = `<tr class="pending-row"><td class="empty" colspan="6">Chargement des performances...</td></tr>`;
+    refreshProfileRecords();
 
     const related = relatedSwimmers(swimmer);
     const basePerfs = await loadPerformanceBaseRowsForSwimmer(swimmer, related);
@@ -1286,21 +1291,58 @@
     elements.card.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  function refreshProfileRecords() {
+    profileRecords ??= loadRecordData().then(() => {
+      if (selectedSwimmer && !elements.profile?.hidden) {
+        renderSwimmerProfile(selectedSwimmer, selectedPerfs);
+        render();
+      }
+    });
+  }
+
   function init() {
     explorer = global.LivePalmesSwimmerExplorer.create({
       panel:elements.progress, escapeHtml, poolOf:performancePool, time:formatSwimTime,
       date:formatDate, read:readNap, refresh:render
     });
+    if (global.LivePalmesSwimmerHistory?.unified) {
+      profileNavigation = global.LivePalmesSwimmerProfileNavigation.create(global.LivePalmesSwimmerHistory, {
+        setIdentity({name,birthYear}) {
+          elements.title.innerHTML = swimmerProfileTitle({name,birthYear});
+          elements.status.textContent = "";
+          elements.search.value = name;
+          updateSearchClearButton();
+        },
+        async loadChronos(id, isCurrent) {
+          try {
+            const swimmer = await loadPerformanceBaseSwimmerById(id);
+            if (!isCurrent()) return false;
+            if (!swimmer) throw new Error("Fiche nageur introuvable.");
+            await selectSwimmer(swimmer,{keepProfile:true});
+            return isCurrent();
+          } catch (error) {
+            if (isCurrent()) elements.status.textContent = String(error.message || error);
+            return false;
+          }
+        }
+      });
+    }
     resetFilters();
     render();
     updateSearchClearButton();
     elements.search.addEventListener("input", () => {
       updateSearchClearButton();
-      if (selectedSwimmer && normalize(elements.search.value) !== normalize(displayName(selectedSwimmer))) {
-        selectedSwimmer = null;
-        selectedPerfs = [];
-        resetFilters();
-        render();
+      const displayed = selectedSwimmer ? displayName(selectedSwimmer) : elements.title.textContent;
+      const changingSwimmer = normalize(elements.search.value) !== normalize(displayed);
+      if (changingSwimmer) {
+        const hadArchive = profileNavigation && !document.getElementById("swimmerPalmares").hidden;
+        profileNavigation?.reset();
+        if (selectedSwimmer || hadArchive) {
+          selectedSwimmer = null;
+          selectedPerfs = [];
+          resetFilters();
+          render();
+        }
       }
       if (usesNapDirectData) {
         clearTimeout(napSearchTimer);
@@ -1317,10 +1359,22 @@
       const button = event.target.closest("[data-swimmer-id]");
       if (!button) return;
       const swimmer = findSwimmerById(button.dataset.swimmerId);
-      if (global.LivePalmesSwimmerHistory?.interactive && swimmer.historyId && !swimmer.napId) {
-        global.location.assign(global.LivePalmesSwimmerHistory.careerHref(swimmer.historyId));
+      if (global.LivePalmesSwimmerHistory?.interactive && swimmer?.historyId && !swimmer.napId) {
+        if (profileNavigation?.selectArchive(swimmer.historyId)) {
+          selectedSwimmer = null;
+          selectedPerfs = [];
+          resetFilters();
+          render();
+          elements.search.value = displayName(swimmer);
+          elements.title.innerHTML = swimmerProfileTitle(swimmer);
+          elements.status.textContent = "";
+          elements.suggestions.textContent = "";
+          updateSearchClearButton();
+          elements.card.scrollIntoView({block:"start"});
+        } else global.location.assign(global.LivePalmesSwimmerHistory.careerHref(swimmer.historyId));
         return;
       }
+      if (!swimmer) return;
       const sequence = ++swimmerSearchRequestId;
       const open = async () => {
         const profile = global.LivePalmesSwimmerHistory?.interactive ? await loadPerformanceBaseSwimmerById(swimmer.napId) : swimmer;
@@ -1416,14 +1470,22 @@
 
     const directParams = new URLSearchParams(window.location.search);
     const directId = directParams.get("id");
+    const directArchive = directParams.get("athlete");
     const directName = directParams.get("name");
-    if (directId) {
+    const detail = directParams.get("volet");
+    const openPalmares = directParams.get("vue") === "palmares";
+    if (!directId && directArchive && profileNavigation) {
+      if (profileNavigation.selectArchive(directArchive, detail)) {
+        elements.title.textContent = "Palmarès du nageur";
+        elements.status.textContent = "";
+      } else elements.status.textContent = "Fiche nageur introuvable.";
+    } else if (directId) {
       loadPerformanceBaseSwimmerById(directId).then((swimmer) => {
         if (!swimmer) {
           elements.status.textContent = "Fiche nageur introuvable.";
           return;
         }
-        return selectSwimmer(swimmer);
+        return selectSwimmer(swimmer,{detail,openPalmares});
       }).catch((error) => {
         elements.status.textContent = `Chargement impossible : ${error.message || error}`;
       });
@@ -1441,12 +1503,7 @@
         });
     }
 
-    loadRecordData().then(() => {
-      if (selectedSwimmer && !elements.profile?.hidden) {
-        renderSwimmerProfile(selectedSwimmer, selectedPerfs);
-        render();
-      }
-    });
+    if (directId || !directArchive || !profileNavigation) refreshProfileRecords();
 
     if (elements.search.value) searchSwimmers();
   }
