@@ -46,6 +46,10 @@ La [PR #1163](https://github.com/ffessmnap/LivePalmes/pull/1163) a été publié
 
 Le site publié a été contrôlé aux trois largeurs pour la disposition des boutons, la conservation des filtres Chronos, les anciens liens et l’accès au palmarès depuis le classement, les podiums, les clubs et la frise. Une fiche de chronos seule et une fiche issue uniquement des archives ont aussi été vérifiées. Les huit fichiers applicatifs contrôlés correspondent au candidat. [Fiche de Camille Heitz sur TEST](https://livepalmes-test.web.app/performances/nageur.html?id=16423&vue=palmares). Validation utilisateur attendue.
 
+### Bandeau compact de l’Historique sur TEST
+
+Le bandeau LivePalmes retrouve le gabarit des autres pages de palmarès. Les styles historiques du contenu sont limités à leur section. Les espacements autour du titre, des onglets et du choix de discipline sont resserrés.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).
