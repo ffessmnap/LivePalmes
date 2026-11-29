@@ -8,6 +8,8 @@ Le haut de fiche réunit l’identité et les Records et MPF en vigueur. Sur TES
 
 La [PR #1151](https://github.com/ffessmnap/LivePalmes/pull/1151) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46209259504) au commit `c2a18ed0`, après réussite de la [CI de main](https://github.com/ffessmnap/LivePalmes/actions/runs/46209112654). La fiche de Camille Heitz et le passage vers l’exemple de palmarès ont été vérifiés à 390 et 1 440 px. Le site TEST ne sert pas le JSON des archives réelles. Retour utilisateur et canal privé de remise du lot réel à prévoir.
 
+Après le retour d’Antoine sur mobile, le résumé Records et MPF passe à la ligne dans son cadre quand la place manque. Contrôles à 320, 390 et 1 440 px, dont la fiche de Camille Heitz.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).
