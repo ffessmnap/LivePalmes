@@ -130,7 +130,7 @@
     }
     if (hash && !location.hash) history.replaceState(history.state, "", location.pathname + location.search + "#" + hash);
     const script = document.createElement("script");
-    script.src = "public/historique-reference.js?v=ordre-annees-1";
+    script.src = "public/historique-reference.js?v=club-pan-1";
     script.onload = () => { status.hidden = true; };
     script.onerror = unavailable;
     document.body.appendChild(script);

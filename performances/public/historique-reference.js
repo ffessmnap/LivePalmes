@@ -4,7 +4,7 @@ const {rows,docs,teams,clubs:archiveClubs}=JSON.parse(document.querySelector('#d
 const clubs={
  ...archiveClubs,
  pan:{
-  name:"Pays d'Aix Natation",code:'P-A-N',
+  name:"Pays d'Aix Natation",code:'PAN',
   aliases:[...new Set(['PAN',"Pays d'Aix Natation",'AN','Aix Natation',...(archiveClubs.pan?.aliases??[]),...(archiveClubs.an?.aliases??[])])]
  }
 };
