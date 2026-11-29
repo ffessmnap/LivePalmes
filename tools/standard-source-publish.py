@@ -169,6 +169,8 @@ def publish(candidate, plan, backup, state, archive, deadline):
     (plan/'standard-source-receipts.json').write_text(json.dumps({
         'candidate': value['candidate'], 'manifestSha256': policy.digest(value), 'functions': receipts}, indent=2))
     policy.guard(plan)
+    if value.get('kind') == 'history-public-reader-v1':
+        policy.verify_reader(plan)
 
 
 def home_sources(candidate, value):

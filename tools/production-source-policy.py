@@ -16,7 +16,9 @@ def load(filename):
 def for_request(value):
     if value.get('standardSources', {}).get('schema') == 2:
         source = value['standardSources']
-        if 'regionalRecordsCareerRelease' in source:
+        if 'historyPublicRelease' in source:
+            policy = load('history-publication-policy.py')
+        elif 'regionalRecordsCareerRelease' in source:
             policy = load('regional-records-career-production-policy.py')
         elif 'officialsTopCityRelease' in source:
             policy = load('officials-top-city-production-policy.py')
