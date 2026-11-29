@@ -2,13 +2,17 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Historique · raccord public vérifié sur TEST le 29 novembre 2026
+## Historique · ouverture publique du 29 novembre 2026
 
 Le raccord de la [PR #1179](https://github.com/ffessmnap/LivePalmes/pull/1179) utilise le lecteur NAP du domaine courant. Il ouvre l’Historique depuis l’accueil et les pages Performances et relie les fiches nageur à leurs palmarès. La validation utilisateur du 29 novembre portait sur l’interface TEST précédente. Antoine a ensuite autorisé la préparation du contrat du seul lecteur public.
 
 Le candidat `0fa7913b` a réussi la [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/46299300028). Seules les sources et labels de `readNapPublicSwimmer` ont été actualisés sur TEST. Les 120 autres révisions et les configurations ont été conservées. Les deux parties du lot ont été relues avec les mêmes empreintes après mise à jour du lecteur, puis Hosting a été publié en version `7f10b11d2603eb97`. Les sept fichiers contrôlés correspondent au commit et l’accueil renvoie le témoin du rendu NAP. [Source TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46299506291) · [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46299842140) · [Vérification finale sans déploiement](https://github.com/ffessmnap/LivePalmes/actions/runs/46300388245).
 
-Le contrat PROD borne la promotion au même lecteur existant, à ses sources et labels et à Hosting. Il exige les preuves habituelles, la sauvegarde et la comparaison des deux archives servies par le lecteur avant la bascule Hosting. Le parcours ne réalise aucune opération sur le lot NAP. La décision de mise en production du nouveau candidat et le préflight final restent à faire dans Infra.
+Antoine a autorisé en Infra la mise en production de ce candidat à 20 h 32 (Paris), sous réserve du préflight et des prérequis. Le [bilan](https://github.com/ffessmnap/LivePalmes/actions/runs/46301699141), le [préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/46301900818) et les [prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/46302097392) ont réussi. Le [run PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/46302263618) a rouvert et comparé la sauvegarde chiffrée avant de mettre à jour les sources et labels de `readNapPublicSwimmer`. Les 118 autres fonctions et les configurations ont été conservées. Les deux archives `core` et `frise` ont les mêmes empreintes que sur le TEST validé. Hosting a basculé à 20 h 45 vers `538f5e65de1f92e4`. [Historique public](https://livepalmes.web.app/performances/historique.html).
+
+Le contrôle final GitHub est en échec sur `public.html`. Le vérificateur suit la redirection et compare l’accueil reçu aux octets du fichier d’origine. Les reçus attestent 38 fichiers conformes et les deux routes d’accueil. À 20 h 47, la vérification publique a confirmé le HTTP 301 prévu vers `/`, le rendu NAP de l’accueil et les octets servis des pages Historique et fiche nageur. Le run conserve son statut d’échec. La vérification ne déclenche ni republication ni retour arrière.
+
+Du feu vert PROD au contrôle public, 15 min 11 s, dont 8 min 31 s d’exécution GitHub pour l’assemblage, le préflight, les prérequis et le run PROD. Le run PROD lui-même a duré 4 min 38 s. Depuis l’accord de préparation du contrat à 19 h 51, le délai est d’environ 56 minutes, préparation, TEST et attente du feu vert compris.
 
 ## Fiche nageur et historique de la nage avec palmes
 
@@ -102,7 +106,7 @@ Le volet Équipes de France présente toutes les sélections et les résultats d
 
 La [PR #1176](https://github.com/ffessmnap/LivePalmes/pull/1176) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46293778985) au commit `1e7b2eb3`. Chrome à 320, 390 et 1 440 px a confirmé l’ordre des éditions, le nombre de médailles sur la pastille, la présence des épreuves et des sources dans les lignes ouvertes ainsi que la présence d’une sélection sans résultat disponible. Vérification des neuf fichiers servis et des liens des clubs. Antoine a validé l’interface TEST le 29 novembre 2026.
 
-Le passage en PROD requiert encore d’ouvrir l’action publique du lecteur NAP et d’activer l’Historique dans la navigation et les fiches, puis de vérifier la lecture du lot validé par l’identité de production. Le périmètre lecteur et interface doit être présenté dans Infra avant publication.
+La [livraison publique du 29 novembre](#historique--ouverture-publique-du-29-novembre-2026) ouvre le lecteur NAP, la navigation et les fiches pour ce lot.
 
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
