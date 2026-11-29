@@ -6,11 +6,17 @@
 
 Le bandeau mobile du portail s’affiche dans la page principale. Le palmarès intégré conserve les résultats en pleine largeur sans ajouter de bandeau ni d’espace réservé en bas.
 
-## Historique · sigle PAN dans les podiums
+## Historique · sigle PAN dans les podiums · PROD vérifiée le 30 novembre 2026
 
 Les podiums affichent « PAN » pour Pays d’Aix Natation. Le classement des clubs affiche le nom complet. La correction porte sur le libellé d’interface et la version des scripts servis.
 
-La [PR #1182](https://github.com/ffessmnap/LivePalmes/pull/1182) est intégrée et [publiée sur TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46320946812). Le contrôle de la version servie, à 390 et 1 440 px, confirme le sigle sur les podiums individuels et les relais, ainsi que le nom complet dans le classement. Validation utilisateur attendue.
+La [PR #1182](https://github.com/ffessmnap/LivePalmes/pull/1182) est intégrée et [publiée sur TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46320946812). Le contrôle de la version servie, à 390 et 1 440 px, confirme le sigle sur les podiums individuels et les relais, ainsi que le nom complet dans le classement. Antoine a validé ce lot après les contrôles sur TEST puis donné son accord PROD dans Infra.
+
+Le [contrôle de la référence précédente](https://github.com/ffessmnap/LivePalmes/actions/runs/46323341966) a authentifié la sauvegarde, les 119 fonctions, l’archive gérée du lecteur, la version Hosting et la redirection de `public.html`. Le run d’origine conserve son statut d’échec. La correction du vérificateur est intégrée par la [PR #1184](https://github.com/ffessmnap/LivePalmes/pull/1184).
+
+Le [préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/46323584222) a calculé zéro fonction à publier et les [prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/46323709242) ont réussi. Le [run PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/46323870499) a vérifié la sauvegarde puis publié le candidat `395aae7e` à 00 h 34 (Paris), Hosting `17307d18fba25535`. Les trois fichiers servis sont conformes. Sur l’Historique en ligne, Edge à 390 et 1 440 px confirme PAN sur les podiums individuels et de relais et Pays d’Aix Natation dans le classement des clubs. Les 119 fonctions et les deux archives publiques sont identiques à leurs preuves avant bascule.
+
+Entre le feu vert Infra et la vérification publique, 23 min 57 s, réparation et attentes CI comprises. Le run PROD a duré 2 min 19 s.
 
 ## Historique · ouverture publique du 29 novembre 2026
 
