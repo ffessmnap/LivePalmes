@@ -42,6 +42,10 @@ La [PR #1161](https://github.com/ffessmnap/LivePalmes/pull/1161) est publiée su
 
 La fiche rassemble Chronos et Palmarès sous deux boutons compacts. Le palmarès conserve l’affichage des équipes de France et des championnats de France, avec leurs résultats et sources. Les liens d’un résultat ouvrent Chronos et les liens de l’Historique ouvrent Palmarès. Une identité des archives sans fiche NAP conserve sa fiche de palmarès. L’Historique propose un classement par nageur avec la recherche commune dans le bandeau.
 
+La [PR #1163](https://github.com/ffessmnap/LivePalmes/pull/1163) a été publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46254883227). Le premier contrôle en ligne a montré des boutons empilés. La [PR #1164](https://github.com/ffessmnap/LivePalmes/pull/1164) les maintient sur la même ligne, avec un test de régression à 320, 390 et 1 440 px. Version finale `b30daffd` publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46256038516).
+
+Le site publié a été contrôlé aux trois largeurs pour la disposition des boutons, la conservation des filtres Chronos, les anciens liens et l’accès au palmarès depuis le classement, les podiums, les clubs et la frise. Une fiche de chronos seule et une fiche issue uniquement des archives ont aussi été vérifiées. Les huit fichiers applicatifs contrôlés correspondent au candidat. [Fiche de Camille Heitz sur TEST](https://livepalmes-test.web.app/performances/nageur.html?id=16423&vue=palmares). Validation utilisateur attendue.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).
