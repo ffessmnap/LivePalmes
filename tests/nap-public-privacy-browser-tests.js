@@ -191,6 +191,13 @@ async function main() {
         return {lineCount:lines.length, fits:lines.length>0 && lines.every(line=>line.left>=box.left && line.right<=box.right)};`);
       assert.ok(recordFit.fits,"Le résumé Records et MPF déborde à "+width+" px");
       if (width === 320) assert.ok(recordFit.lineCount > 1,"Le résumé doit se scinder sur petit écran");
+      const compactTabs = await evaluate(client,`const controls=document.getElementById("swimmerViewTabs");
+        const hidden=controls.hidden;
+        controls.hidden=false;
+        const [a,b]=[...controls.children].map(button=>button.getBoundingClientRect());
+        controls.hidden=hidden;
+        return a.top===b.top && a.height<=38 && b.height<=38 && b.right<=innerWidth;`);
+      assert.ok(compactTabs,"Chronos et Palmarès doivent tenir côte à côte à "+width+" px");
       const summary=await evaluate(client,`const panel=document.querySelector('#swimmerRecordsPanel');
         const toggle=document.querySelector('[data-swimmer-records-toggle]');
         const closed=panel?.hidden;
