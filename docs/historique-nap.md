@@ -2,7 +2,7 @@
 
 <!-- description: Source des palmarès historiques, rapprochements de nageurs et aperçu Hosting réservé à TEST. -->
 
-La fiche nageur affiche les Records et MPF issus de son lecteur habituel. Sur TEST, le paramètre `palmares=demo` montre l’emplacement des deux bilans et ouvre un exemple fictif. L’aperçu local utilise les résultats réels et ouvre directement l’historique d’un nageur rapproché.
+La fiche nageur affiche les Records et MPF issus de son lecteur habituel. Le bilan Équipes de France indique aussi le nombre de sélections pour les nageurs sélectionnés sans médaille. Sur TEST, le paramètre `palmares=demo` montre l’emplacement des deux bilans et ouvre un exemple fictif. L’aperçu local utilise les résultats réels et ouvre directement l’historique d’un nageur rapproché.
 
 ## Mise à jour de l’aperçu
 
@@ -14,7 +14,7 @@ Pour actualiser le lot, produire l’aperçu Web depuis le projet de dépouillem
 python tools/preparer-historique-nap.py chemin/vers/apercu-web.html chemin/prive/vers/rapprochements.json --output dossier-local/historique-nap-test
 ```
 
-Contrôler la liste des rapprochements, les compteurs par nageur et les liens vers les pièces. Le fichier public porte uniquement l’année de naissance. Les bilans générés contiennent les compteurs et la destination du lien. Les justificatifs d’identification restent dans le registre de travail. Une fusion d’alias doit préciser l’identité historique conservée et les identités rapprochées.
+Contrôler la liste des rapprochements, les compteurs par nageur et les liens vers les pièces. Le fichier public porte uniquement l’année de naissance. Les bilans générés contiennent les compteurs et la destination du lien. Le générateur utilise Node.js et le navigateur de vérification pour reprendre les sélections de l’historique, avec une seule entrée par édition même si plusieurs preuves ou alias la mentionnent. Les justificatifs d’identification restent dans le registre de travail. Une fusion d’alias doit préciser l’identité historique conservée et les identités rapprochées.
 
 ## Lectures et publication
 

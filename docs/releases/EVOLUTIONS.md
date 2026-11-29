@@ -10,6 +10,8 @@ La [PR #1151](https://github.com/ffessmnap/LivePalmes/pull/1151) est publiée su
 
 Après le retour d’Antoine sur mobile, le résumé Records et MPF passe à la ligne dans son cadre quand la place manque. Contrôles à 320, 390 et 1 440 px, dont la fiche de Camille Heitz.
 
+Le bilan Équipes de France indique le nombre de sélections. Pour un nageur sélectionné sans médaille internationale, il affiche uniquement les sélections. La démonstration sur TEST utilise des sélections fictives.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).

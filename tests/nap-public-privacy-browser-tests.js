@@ -15,7 +15,10 @@ async function main() {
   const localHistory = "/docs/historique-nap-test/";
   const { server, baseUrl } = await startStaticServer(new Map([
     [localHistory+"bilans/713.json",JSON.stringify({
-      name:"Alex FICTIF",athlete:"H|fictifalex|1992",international:[0,1,0],national:[3,4,2]
+      name:"Alex FICTIF",athlete:"H|fictifalex|1992",selections:2,international:[0,1,0],national:[3,4,2]
+    })],
+    [localHistory+"bilans/714.json",JSON.stringify({
+      name:"Paul FICTIF",athlete:"H|fictifpaul|2004",selections:1,international:[0,0,0],national:[0,0,0]
     })],
     [localHistory+"historique.html",'<main><h1 id="athlete-name">Alex FICTIF</h1></main>']
   ])); let browser;
@@ -199,6 +202,7 @@ async function main() {
           international:document.querySelector('.swimmer-medal-international')?.innerText,
           link:document.querySelector('.swimmer-palmares-link').href};`);
       assert.deepEqual(summary.reads,[localHistory+"bilans/713.json"]);
+      assert.match(summary.international,/2 sélections/);
       assert.match(summary.international,/1 médaille/);
       assert.ok(summary.closed&&summary.expanded&&summary.layout);
       const shot=await client.send("Page.captureScreenshot",{format:"png"});
@@ -218,8 +222,13 @@ async function main() {
     await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=1&historyTest=1&palmares=local"});
     assert.ok(await waitFor(client,"document.querySelector('.swimmer-palmares-link')?.textContent==='Chercher dans l’historique'",6000));
     assert.equal(await evaluate(client,"return document.querySelectorAll('.swimmer-medal-card').length"),0);
+    await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=714&historyTest=1&palmares=local"});
+    assert.ok(await waitFor(client,"document.querySelector('.swimmer-selection-count')?.textContent==='1 sélection'",6000));
+    const international = await evaluate(client,"return document.querySelector('.swimmer-medal-international').innerText");
+    assert.equal(international.replace(/\s+/g, " "), "Équipes de France 1 sélection");
+    assert.equal(await evaluate(client,"return document.querySelectorAll('.swimmer-medal-national').length"),0);
     await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=713&historyTest=1&palmares=demo"});
-    assert.ok(await waitFor(client,"document.querySelector('.swimmer-demo-notice')?.textContent.includes('Médailles fictives')",6000));
+    assert.ok(await waitFor(client,"document.querySelector('.swimmer-demo-notice')?.textContent.includes('Sélections et médailles fictives')",6000));
     const demo = await evaluate(client,"return {reads:__historyReads,url:document.querySelector('.swimmer-palmares-link').href};");
     assert.deepEqual(demo.reads,[]);
     await client.send("Page.navigate",{url:demo.url});
