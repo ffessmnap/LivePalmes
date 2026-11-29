@@ -141,6 +141,9 @@ async function main() {
       assert.deepEqual(labels.tabs, performancesOrder);
       assert.deepEqual(labels.menu, performancesOrder);
     }
+    await load("/index.html?palmares=reference");
+    const homePerformanceLinks = await evaluate(client, `return [...document.querySelectorAll('.performance-card .public-home-card-actions a')].map(link=>link.textContent);`);
+    assert.deepEqual(homePerformanceLinks, performancesOrder.filter(label=>label!=="Records régionaux"));
     // Modifier/new-tab activation must retain the browser's native behaviour.
     await load("/index.html"); await open("performances");
     const expected = baseUrl + "/performances/nageur.html";
