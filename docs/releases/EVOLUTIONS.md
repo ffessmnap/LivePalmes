@@ -78,7 +78,7 @@ Sur TEST, les 17 fiches ont été contrôlées depuis la recherche et leurs anci
 
 Recherche nageur et TOP ouvrent le menu Performances. Viennent ensuite les Records de France, les MPF, les Records régionaux, l’Historique sur TEST et le Trophée Damien Hébert. Le bloc d’accueil et les barres des pages suivent cet ordre. Les Records de France présentent les rubriques toutes catégories avant les juniors. Le tableau public du Trophée place le total avant les cinq courses, dans le même ordre de lecture que la liste mobile.
 
-Contrôles Chrome à 320, 390 et 1 440 px sur l’ordre du menu, les sept pages et l’accueil. L’ouverture des cinq courses sur mobile et le tri d’une course sur ordinateur ont été vérifiés. Publication TEST et validation utilisateur à suivre.
+La [PR #1173](https://github.com/ffessmnap/LivePalmes/pull/1173) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46289410424) au commit `0cfa0b27`. Contrôles Chrome à 320, 390 et 1 440 px sur l’ordre du menu, les sept pages et l’accueil. L’ouverture des cinq courses sur mobile et le tri d’une course sur ordinateur ont été vérifiés sur le Trophée publié. Les onze fichiers contrôlés correspondent au candidat. Validation utilisateur attendue.
 
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
