@@ -1,22 +1,22 @@
 {
   "id": "history-archive-test-v1",
   "project": "livepalmes-test",
-  "baselineRun": 46235427260,
-  "baselineCandidate": "5f16626646e250cba4cdcacfb1976ceeff819f3a",
-  "baselineHosting": "sites/livepalmes-test/versions/095215a260495d0b",
-  "applicationCommit": "158a4ad1e8b294220df86bd7eb3434e1f37efccc",
+  "baselineRun": 46246732419,
+  "baselineCandidate": "7bd1e6e7323fa0e9cb57748a2d419fea348307af",
+  "baselineHosting": "sites/livepalmes-test/versions/5b7b6e145def911c",
+  "applicationCommit": "2efe374face2be78e12e538cd867b23b71663875",
   "allowedFunctions": [
     "exportNapPublicPage",
     "readNapPublicSwimmer"
   ],
   "fingerprints": {
-    "exportNapPublicPage": "7defe8c1cd8324abc59b65160d20ba5a8ccfbde42cff04fc18cd99f89e94f3d3",
-    "readNapPublicSwimmer": "9b83e23cfb5bd14c689d000afbf17ea6f89ae7f8db6a67669028963be75dd781"
+    "exportNapPublicPage": "6e7ba9fc566421a86980da76d09b00d1549a5e15424cdcb7105df52dceb93f87",
+    "readNapPublicSwimmer": "d59f27b5d3426f74f52f3e510b891f62ee17d11d0145a0dce6391d513d4d3df1"
   },
   "approval": {
     "threadId": "01a2213c-ee19-7070-957b-25062d2bec6c",
-    "messageId": "01a22657-969e-7701-abea-e451fa27f7e5",
-    "text": "Vas-y, lance, lance, lance tout ça."
+    "messageId": "01a2269f-afc3-7962-9e6d-9ff29323b2f4",
+    "text": "Oui"
   },
   "toolingPaths": [
     ".github/releases/evidence/20261129-history-test-contract.json",
@@ -26,11 +26,6 @@
     "tests/history-test-policy-tests.py",
     "tools/verification-tests.json"
   ],
-  "indexBefore": "b06986ba283a677206722add6c0d786f509c04d2",
-  "indexAfter": "78ed5356017b7d7b1d4aa04ea37c5f9518673d8a",
-  "previousSources": {
-    "run": 46243565642,
-    "candidate": "c92534de9339fc3e9a9d9c9d963ad177ddfb0600",
-    "proofSha256": "fc7640003f42abbed18b2391c06ba80b541b97f99a05ab7b1eaa716266f8adb9"
-  }
+  "indexBefore": "78ed5356017b7d7b1d4aa04ea37c5f9518673d8a",
+  "indexAfter": "54042368d82680d5b4c5a79f959498364cb63b51"
 }
