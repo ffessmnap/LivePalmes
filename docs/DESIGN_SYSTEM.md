@@ -791,7 +791,9 @@ Les pages de palmarès reprennent le même titre compact et la même rangée de 
 
 La fiche nageur place le club à côté du nom et les compteurs de bassin sous l’identité. Chronos et Palmarès forment un groupe de deux boutons de 34 px, affiché quand les deux vues sont disponibles. Le bouton actif garde le bleu pétrole et porte `aria-pressed="true"`. Le résumé des Records et MPF forme une commande dépliante munie d’un chevron. Dans le classement, les deux en-têtes de médailles sont des boutons et la colonne triée porte `aria-sort`.
 
-Sur Chronos, le bilan des médailles et, selon le cas, des sélections s’affiche sous le nom dans une liste compacte. Chaque total positif est accompagné d’un libellé court qui identifie son circuit. Dans Palmarès, le détail international regroupe les résultats par édition dans des lignes qui se déplient au même endroit.
+Sur Chronos, le bilan des médailles et, selon le cas, des sélections s’affiche sous le nom dans une liste de boutons compacts. Chaque total positif ouvre le volet correspondant du palmarès. Dans Palmarès, le détail international regroupe les résultats par édition dans des lignes qui se déplient au même endroit.
+
+L’en-tête de la courbe donne accès au retour vers les meilleures performances et à la copie du lien. Le retour conserve les filtres Saison et Bassin et rend le focus à la ligne de la course si elle est toujours visible. Le lien ouvre la même course avec ces filtres.
 
 Le conteneur `.segmented` regroupe deux à quatre boutons `.segment`. L’option active utilise l’accent sur fond plein. Les segments liés au sexe emploient les couleurs féminin et masculin propres aux performances.
 

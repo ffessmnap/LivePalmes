@@ -24,6 +24,8 @@
 .swim-period input:checked + span { background: var(--accent-strong); color: white; font-weight: 700; }
 .swim-period input:focus-visible + span { outline: 2px solid currentColor; outline-offset: -4px; }
 .swimmer-page .swim-explorer .progress-head { display: flex; flex-wrap: wrap; align-items: center; padding: 0 0 10px; border: 0; }
+.swim-curve-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+#swimShareStatus { margin: 0 0 8px; }
 .swim-options, #swimmerSeasonRange { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .swim-options label, .swim-check { display: inline-flex; gap: 6px; align-items: center; min-height: 40px; color: var(--ink); }
 .swim-options input, .swim-check input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); flex-shrink: 0; }
