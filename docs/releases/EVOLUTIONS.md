@@ -4,13 +4,15 @@
 
 ## Fiche nageur et historique de la nage avec palmes
 
-Le haut de fiche réunit l’identité et les Records et MPF en vigueur. Sur TEST, la démonstration montre les deux bilans de médailles et l’accès au palmarès. L’aperçu local contient douze rapprochements vérifiés, dont Valérie Morin et Valérie Esclangon. Voir la [préparation de l’historique](../historique-nap.md).
+Le haut de fiche réunit l’identité et les Records et MPF en vigueur. Sur TEST, la démonstration montre les deux bilans de médailles et l’accès au palmarès. L’aperçu local s’appuie sur les rapprochements vérifiés, dont Valérie Morin et Valérie Esclangon. Voir la [préparation de l’historique](../historique-nap.md).
 
 La [PR #1151](https://github.com/ffessmnap/LivePalmes/pull/1151) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46209259504) au commit `c2a18ed0`, après réussite de la [CI de main](https://github.com/ffessmnap/LivePalmes/actions/runs/46209112654). La fiche de Camille Heitz et le passage vers l’exemple de palmarès ont été vérifiés à 390 et 1 440 px. Le site TEST ne sert pas le JSON des archives réelles. Retour utilisateur et canal privé de remise du lot réel à prévoir.
 
 Après le retour d’Antoine sur mobile, le résumé Records et MPF passe à la ligne dans son cadre quand la place manque. Contrôles à 320, 390 et 1 440 px, dont la fiche de Camille Heitz.
 
 Le bilan Équipes de France indique le nombre de sélections. Pour un nageur sélectionné sans médaille internationale, il affiche uniquement les sélections. La démonstration sur TEST utilise des sélections fictives.
+
+Les [PR #1153](https://github.com/ffessmnap/LivePalmes/pull/1153) et [#1154](https://github.com/ffessmnap/LivePalmes/pull/1154) sont publiées ensemble sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46235427260), au commit `5f166266`, après la [CI de main](https://github.com/ffessmnap/LivePalmes/actions/runs/46235252680). Le retour à la ligne et le lien vers le palmarès ont été vérifiés sur la fiche de Camille Heitz en ligne. Le cas sans médaille a été vérifié en local et dans le test navigateur. Validation utilisateur à venir.
 
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
