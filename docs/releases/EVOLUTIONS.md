@@ -50,6 +50,8 @@ Le site publié a été contrôlé aux trois largeurs pour la disposition des bo
 
 Le bandeau LivePalmes retrouve le gabarit des autres pages de palmarès. Les styles historiques du contenu sont limités à leur section. Les espacements autour du titre, des onglets et du choix de discipline sont resserrés.
 
+La fiche affiche sur Chronos un bilan compact des médailles internationales et françaises. Le palmarès international présente les médailles par édition avec des lignes à déplier et conserve l’accès aux courses et aux finales. Le défilement passe directement par la page nageur.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).

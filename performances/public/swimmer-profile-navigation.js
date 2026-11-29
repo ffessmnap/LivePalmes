@@ -9,10 +9,34 @@
     const chronos = document.getElementById("swimmerChronos");
     const palmares = document.getElementById("swimmerPalmares");
     const status = document.getElementById("swimmerPalmaresStatus");
+    const medals = document.getElementById("swimmerMedalSummary");
     const buttons = [...tabs.querySelectorAll("button")];
     let current = null;
     let pane = "chronos";
     let frame = null;
+
+    function showMedalSummary(summary) {
+      function total(value) {
+        return Array.isArray(value) && value.length === 3 && value.every(n => Number.isSafeInteger(n) && n >= 0)
+          ? value.reduce((sum,n) => sum+n,0) : 0;
+      }
+      const international=total(summary?.international);
+      const national=total(summary?.national);
+      const selections=Number.isSafeInteger(summary?.selections) && summary.selections > 0 ? summary.selections : 0;
+      const entries=[
+        international && [international,international===1?"médaille internationale":"médailles internationales"],
+        national && [national,national===1?"médaille aux championnats de France":"médailles aux championnats de France"],
+        !international && selections && [selections,selections===1?"sélection en équipe de France":"sélections en équipe de France"]
+      ].filter(Boolean);
+      medals.replaceChildren(...entries.map(([count,label])=>{
+        const row=document.createElement("li");
+        const figure=document.createElement("strong");
+        figure.textContent=count;
+        row.append(figure, " "+label);
+        return row;
+      }));
+      medals.hidden=!entries.length;
+    }
 
     function updateUrl() {
       const url = new URL(global.location.href);
@@ -39,6 +63,7 @@
       frame = document.createElement("iframe");
       frame.title = "Palmarès détaillé du nageur";
       frame.height = "100";
+      frame.setAttribute("scrolling","no");
       frame.src = "/performances/historique.html?" + route;
       palmares.append(frame);
     }
@@ -57,6 +82,7 @@
       frame?.remove();
       frame = null;
       status.textContent = "";
+      showMedalSummary(null);
       display("chronos");
     }
 
@@ -77,10 +103,12 @@
       if (openPalmares) status.textContent = "Chargement du palmarès…";
       display(openPalmares ? "palmares" : "chronos");
       updateUrl();
-      history.findAthlete(swimmer).then(athlete => {
+      history.findAthleteSummary(swimmer).then(summary => {
         if (current !== profile) return;
+        const athlete = summary?.athlete;
         if (validAthlete(athlete)) {
           profile.athlete = athlete;
+          showMedalSummary(summary);
           display(pane);
         } else if (pane === "palmares") {
           display("chronos");
@@ -120,7 +148,10 @@
         frame.height = String(Math.min(120000, Math.ceil(message.height)));
       } else if (message.type === "identity" && typeof message.name === "string") {
         status.textContent = "";
-        if (!current.nativeLoaded && !current.loading) setIdentity(message);
+        if (!current.nativeLoaded && !current.loading) {
+          showMedalSummary(message.summary);
+          setIdentity(message);
+        }
         if (!current.napId && validNapId(message.napId)) {
           current.napId = String(message.napId);
           display(pane);

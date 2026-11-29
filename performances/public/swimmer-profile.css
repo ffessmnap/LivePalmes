@@ -273,4 +273,13 @@
 }
 
 .swimmer-page #swimmerPalmares iframe[hidden] { display: none; }
-.swimmer-page .swimmer-card-shell:has(#swimmerPalmares:not([hidden])) #swimmerStatus { display: none; }
+.swimmer-page .swimmer-card-shell:has(#swimmerPalmares:not([hidden])) :is(#swimmerStatus,#swimmerMedalSummary) { display: none; }
+.swimmer-page .swimmer-medal-summary:not([hidden]) {
+  display: flex; flex-wrap: wrap; gap: 3px 6px;
+  margin: 2px 0 0; padding: 0; list-style: none;
+  font-size: 12px; line-height: 1.2; color: #154d59;
+}
+.swimmer-page .swimmer-medal-summary li {
+  max-width: 100%; padding: 3px 6px; border-radius: 5px; background: #eef5f6;
+}
+.swimmer-page .swimmer-medal-summary strong { font-variant-numeric: tabular-nums; }

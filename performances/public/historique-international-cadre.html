@@ -596,17 +596,17 @@ function editionRowMeta(item,edition){
   const mixedWater=/piscine/i.test(edition.milieu)&&/eau libre/i.test(edition.milieu);
   return [mixedAge?item.categorie:null,mixedWater?item.milieu:null].filter(Boolean);
 }
-function medalRows(items,{edition}={}){
+function medalRows(items,{edition,personal=false}={}){
   const compact=Boolean(edition);
   return '<ul class="rows medal-list">'+items.map(m=>'<li data-medal-id="'+esc(m.id)+'"><div class="medal-line"><span class="badge '+colors[m.rang]+'">'+esc(marks[m.rang])+
     '</span> <strong>'+esc(eventLabel(m))+'</strong> '+(m.temps?'<span class="medal-chrono">'+esc(m.temps)+'</span>':
       '<span class="info">'+esc((verification&&m.statutChrono)||'Chrono non renseigné')+'</span>')+'</div>'+
-    '<div class="medal-swimmers">'+(m.nageurs.length?m.nageurs.map(person=>mode==='swimmers'?esc(nameOf(person)):nameLink(nameOf(person))).join(', '):
-      esc((verification&&m.statutComposition)||'Composition non renseignée'))+'</div>'+
+    (!personal||m.nageurs.length>1?'<div class="medal-swimmers">'+(m.nageurs.length?m.nageurs.map(person=>mode==='swimmers'?esc(nameOf(person)):nameLink(nameOf(person))).join(', '):
+      esc((verification&&m.statutComposition)||'Composition non renseignée'))+'</div>':'')+
     medalIdentityDetails(m.nageurs)+
     (!compact&&m.passagesRelais?.some(p=>p.temps)?'<div class="info">'+m.passagesRelais.map((p,i)=>esc((i+1)+'. '+displaySwimmer(p.nom)+(p.temps?' · '+p.temps:''))).join(' / ')+' '+link(m.sourceTempsRelayeurs,'Chronos')+'</div>':'')+
     (compact?editionMeta(editionRowMeta(m,edition)):
-      '<div class="info">'+esc([m.lieu,m.categorie,m.milieu,medalDate(m)||m.annee].filter(Boolean).join(' · '))+' '+sourceLinks(m.source)+' '+link(m.sourceComposition,'Composition')+'</div>')+
+      '<div class="info">'+esc((personal?[m.categorie,m.milieu]:[m.lieu,m.categorie,m.milieu,medalDate(m)||m.annee]).filter(Boolean).join(' · '))+' '+sourceLinks(m.source)+' '+link(m.sourceComposition,'Composition')+'</div>')+
     verificationNote('Justification de la médaille',m.observations)+'</li>').join('')+'</ul>';
 }
 function uncertainMedalRows(items,{edition}={}){
@@ -1192,10 +1192,14 @@ function finalResult(row){
     ['classement','classement general','classement junior','classement au temps (interprete)'].includes(phase));
 }
 function careerResults(target,races,medals,distinctions){
+  const personal=document.body.classList.contains('unified-career');
+  const initial=personal&&(medals.length||distinctions.length)?'medals':'all';
+  const filters=personal?[['medals','Médailles'],['all','Toutes les courses'],['finals','Finales']]:
+    [['all','Toutes'],['finals','Finales'],['medals','Médailles']];
   target.insertAdjacentHTML('beforeend','<section class="career-results"><h4>Courses et médailles</h4>'+
     '<div class="career-result-filters" role="group" aria-label="Résultats du nageur">'+
-    [['all','Toutes'],['finals','Finales'],['medals','Médailles']].map(([key,label])=>
-      '<button type="button" data-career-results="'+key+'" aria-pressed="'+(key==='all')+'">'+label+'</button>').join('')+
+    filters.map(([key,label])=>
+      '<button type="button" data-career-results="'+key+'" aria-pressed="'+(key===initial)+'">'+label+'</button>').join('')+
     '</div><div class="career-result-list"></div></section>');
   const wrapper=target.lastElementChild;
   const list=wrapper.querySelector('.career-result-list');
@@ -1215,17 +1219,24 @@ function careerResults(target,races,medals,distinctions){
     }
     list.replaceChildren();
     for(const group of [...groups.values()].sort((a,b)=>b.edition.annee-a.edition.annee)){
-      const section=document.createElement('section');
+      const section=document.createElement(personal?'details':'section');
       section.className='career-result-edition';
       section.dataset.edition=String(group.edition.id);
-      section.innerHTML='<h5>'+esc(group.edition.annee+' · '+editionLocation(group.edition))+'</h5>'+
-        '<span class="info">'+esc(editionDescriptor(group.edition))+'</span>';
+      const title=esc(group.edition.annee+' · '+editionLocation(group.edition));
+      const event=esc(editionDescriptor(group.edition));
+      let content=section;
+      if(personal){
+        const count=view==='medals'?group.medals.length+group.distinctions.length:group.races.length;
+        const unit=view==='medals'?(count===1?'médaille':'médailles'):(count===1?'course':'courses');
+        section.innerHTML='<summary><span><strong>'+title+'</strong><small>'+event+'</small></span>'+
+          '<span class="career-edition-count">'+count+' '+unit+'</span></summary><div class="career-edition-content"></div>';
+        section.open=!list.hasChildNodes();
+        content=section.lastElementChild;
+      }else section.innerHTML='<h5>'+title+'</h5><span class="info">'+event+'</span>';
       if(view==='medals'){
-        if(group.medals.length)section.insertAdjacentHTML('beforeend',medalRows(group.medals));
-        section.insertAdjacentHTML('beforeend',uncertainMedalRows(group.distinctions));
-      }else{
-        resultRows(group.races,section);
-      }
+        if(group.medals.length)content.insertAdjacentHTML('beforeend',medalRows(group.medals,{personal}));
+        content.insertAdjacentHTML('beforeend',uncertainMedalRows(group.distinctions));
+      }else resultRows(group.races,content);
       list.append(section);
     }
     if(!groups.size){
@@ -1238,7 +1249,7 @@ function careerResults(target,races,medals,distinctions){
     for(const toggle of buttons)toggle.setAttribute('aria-pressed',String(button===toggle));
     show(button.dataset.careerResults);
   });
-  show('all');
+  show(initial);
 }
 function renderSwimmers(has,scope,root){
   const selectedEditions=new Set(scope.map(item=>item.e.id));
@@ -1629,8 +1640,11 @@ main.wrap { width: 100%; margin: 0; padding: 0; }
 .summary-grid { gap: 8px; }
 .stats-panel { margin-block: 0 8px; }
 .card { border-radius: 9px; }
+html:has(body.unified-career), body.unified-career { overflow: clip; }
+.unified-career main.wrap { display: flow-root; padding-bottom: 8px; }
+.unified-career { font-size: 14px; }
 .unified-career :is(#filter-panel,.result-header,.athlete-card > summary) { display: none; }
-.unified-career .athlete-card { border: 0; background: transparent; padding: 0; }
+.unified-career .athlete-card { border: 0; background: transparent; padding: 0; margin: 0; overflow: visible; }
 .unified-career .athlete-card > .body { border: 0; padding: 0; }
 .unified-career .career-selection {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 0 0 9px;
@@ -1642,6 +1656,26 @@ main.wrap { width: 100%; margin: 0; padding: 0; }
 .unified-career .career-selection dd { margin: 2px 0 0; font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .unified-career .career-editions { margin-top: 8px; }
 .unified-career .body h4 { margin: 9px 0 3px; }
+.unified-career .career-result-filters { gap: 4px; margin: 5px 0 7px; }
+.unified-career .career-result-filters button { padding: 3px 8px; min-height: 34px; font-size: 12px; }
+.unified-career .career-result-list { gap: 5px; }
+.unified-career .career-result-edition { padding: 0; border-radius: 6px; }
+.unified-career .career-result-edition > summary {
+  display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 7px;
+  list-style: none; font-size: 13px; line-height: 1.15;
+}
+.unified-career .career-result-edition > summary::-webkit-details-marker { display: none; }
+.unified-career .career-result-edition > summary::before { content: '+'; font-size: 16px; color: var(--teal); }
+.unified-career .career-result-edition[open] > summary::before { content: '−'; }
+.unified-career .career-result-edition summary small { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
+.unified-career .career-edition-count { margin-left: auto; text-align: right; font-size: 11px; color: var(--muted); }
+.unified-career .career-edition-content { padding: 0 7px 5px; border-top: 1px solid var(--line); }
+.unified-career .career-edition-content .medal-list { margin: 0; display: block; }
+.unified-career .career-edition-content .medal-list > li {
+  padding: 5px 0; margin: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; font-size: 13px;
+}
+.unified-career .career-edition-content .medal-list > li:last-child { border-bottom: 0; }
+.unified-career .career-edition-content .info { font-size: 11px; }
 @media(max-width:620px) {
   .summary-head .summary-toggle { min-height: 40px; }
 }
