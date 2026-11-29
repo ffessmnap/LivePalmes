@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/assets/public/livepalmes-public-shell.css?v=20261119-a6-1">
     <script src="/assets/public/livepalmes-public-shell.js?v=20261126-records-regionaux" defer></script>
     <link rel="stylesheet" href="public/swimmer-explorer.css?v=20261125-10" />
+    <link rel="stylesheet" href="public/swimmer-profile.css?v=20261129-1" />
   </head>
   <body class="swimmer-page public-shell-page" data-public-section="performances" data-public-parent="/performances/records.html" data-public-parent-label="Performances" data-public-label="Recherche nageur">
     <header class="topbar simple performance-public-topbar">
@@ -29,7 +30,7 @@
     </header>
 
     <main>
-      <section class="toolbar swimmer-toolbar" aria-label="Filtres nageur">
+      <section class="toolbar swimmer-toolbar swimmer-search-toolbar" aria-label="Recherche nageur">
         <div class="field swimmer-filter-search">
           <label for="swimmerSearchInput">Nageur</label>
           <span class="swimmer-search-input-wrap">
@@ -40,6 +41,19 @@
         <div class="swimmer-search-panel" aria-label="R&eacute;sultats de recherche nageur">
           <div id="swimmerSearchResults" class="suggestions-list"></div>
         </div>
+      </section>
+
+      <section class="records-shell swimmer-card-shell" id="swimmerCard">
+        <div class="table-head">
+          <div class="swimmer-identity-head">
+            <h2 id="swimmerTitle">Performances du nageur</h2>
+            <p id="swimmerStatus" aria-live="polite">Recherchez puis s&eacute;lectionnez un nageur.</p>
+          </div>
+        </div>
+
+        <section id="swimmerProfilePanel" class="swimmer-profile-panel" aria-label="Profil du nageur" hidden></section>
+
+        <section class="toolbar swimmer-toolbar swimmer-performance-filters" aria-label="Filtres des performances" hidden>
         <div class="field swimmer-filter-season">
           <label for="swimmerSeasonFilter">Saison</label>
           <select id="swimmerSeasonFilter"></select>
@@ -67,17 +81,7 @@
             <button type="button" class="segment" data-value="all">Toutes les perfs</button>
           </div>
         </div>
-      </section>
-
-      <section class="records-shell swimmer-card-shell" id="swimmerCard">
-        <div class="table-head">
-          <div class="swimmer-identity-head">
-            <h2 id="swimmerTitle">Performances du nageur</h2>
-            <p id="swimmerStatus">Recherchez puis s&eacute;lectionnez un nageur.</p>
-          </div>
-        </div>
-
-        <section id="swimmerProfilePanel" class="swimmer-profile-panel" aria-label="Profil du nageur" hidden></section>
+        </section>
 
         <p class="swim-explore-hint" id="swimmerExploreHint" hidden><strong>Voir les courbes de progression</strong> Sélectionnez le nom d’une course dans le tableau pour voir ses chronos et sa carrière par catégorie.</p>
         <section id="progressPanel" class="progress-panel swim-explorer" aria-label="Progression du nageur">
@@ -143,8 +147,9 @@
     <script src="../assets/livepalmes-environment.js?v=20261009-nap-source-2"></script>
     <script src="public/reference.js?v=20261012-public-reference-1"></script>
     <script src="public/store.js?v=20261012-records-cleanup-2"></script>
+    <script src="public/swimmer-history.js?v=20261129-1"></script>
     <script src="public/swimmer-explorer.js?v=20261125-10"></script>
-    <script src="public/swimmer.js?v=20261125-7"></script>
+    <script src="public/swimmer.js?v=20261129-1"></script>
     <script src="../assets/livepalmes-legal-footer.js?v=20260920-legal-1"></script>
   </body>
 </html>

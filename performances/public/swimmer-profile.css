@@ -1,0 +1,204 @@
+.swimmer-page .swimmer-search-toolbar {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding-block: .55rem;
+}
+
+.swimmer-page .swimmer-search-toolbar .swimmer-filter-search,
+.swimmer-page .swimmer-search-toolbar .swimmer-search-panel {
+  grid-column: 1 / -1;
+}
+
+.swimmer-page .swimmer-search-toolbar .swimmer-filter-search {
+  max-width: 30rem;
+}
+
+.swimmer-page .swimmer-search-toolbar .swimmer-search-panel:has(.suggestions-list:empty),
+.swimmer-page .swimmer-performance-filters[hidden],
+.swimmer-page .swimmer-profile-records[hidden] {
+  display: none;
+}
+
+.swimmer-page .swimmer-card-shell .table-head {
+  padding-bottom: .25rem;
+}
+
+.swimmer-page .swimmer-card-shell:has(.swimmer-profile-panel:not([hidden])) .table-head {
+  border-bottom: 0;
+}
+
+.swimmer-page .swimmer-identity-head h2 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.7vw, 2rem);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+#swimmerStatus:empty {
+  display: none;
+}
+
+.swimmer-page .swimmer-profile-panel {
+  margin-bottom: .5rem;
+  padding: 0 .72rem;
+}
+
+.swimmer-profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.15rem;
+  row-gap: .25rem;
+  margin: 0 0 .62rem;
+  color: #3c5972;
+  font-size: .82rem;
+}
+
+.swimmer-profile-meta b {
+  font-weight: 600;
+}
+
+.swimmer-profile-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .45rem .65rem;
+}
+
+.swimmer-profile-overview:has([data-swimmer-history][hidden]):not(:has(.swimmer-profile-honors)) {
+  display: none;
+}
+
+.swimmer-page .swimmer-profile-overview .swimmer-profile-honors {
+  margin: 0;
+  padding: .55rem .65rem;
+  background: #f3f8fd;
+  border: 1px solid #cfdfec;
+  border-radius: .65rem;
+}
+
+.swimmer-page .swimmer-profile-overview .swimmer-profile-honors-head {
+  display: grid;
+  justify-items: start;
+  gap: .26rem;
+}
+
+.swimmer-page .swimmer-profile-overview .swimmer-profile-records {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.swimmer-overview-label,
+.swimmer-medal-card h3 {
+  color: #203e58;
+  font-size: .83rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.swimmer-page .swimmer-profile-overview .swimmer-profile-record-summary {
+  color: #16344f;
+  font-size: .96rem;
+}
+
+.swimmer-page .swimmer-profile-overview .swimmer-records-toggle,
+.swimmer-palmares-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: .26rem .62rem;
+  border: 1px solid #c1d3e2;
+  border-radius: .42rem;
+  background: #fff;
+  color: #174a77;
+  font-weight: 700;
+  font-size: .8rem;
+}
+
+.swimmer-palmares-link {
+  justify-self: end;
+  text-decoration: none;
+}
+
+.swimmer-palmares-link:hover,
+.swimmer-palmares-link:focus-visible {
+  text-decoration: underline;
+}
+
+[data-swimmer-history]:not([hidden]) {
+  display: grid;
+  gap: .45rem;
+  align-content: start;
+}
+
+.swimmer-medal-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+.swimmer-medal-card {
+  min-width: 0;
+  padding: .53rem .6rem;
+  border: 1px solid #cfdfec;
+  border-radius: .65rem;
+  background: #fff;
+}
+
+.swimmer-medal-international {
+  border-top: .2rem solid transparent;
+  background: linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(90deg, #255aa2 33.3%, #eef2f7 33.3% 66.6%, #cd4055 66.6%) border-box;
+}
+
+.swimmer-medal-card p {
+  margin: .2rem 0 .34rem;
+  color: #16344f;
+  font-size: .96rem;
+  font-weight: 700;
+}
+
+.swimmer-medal-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem;
+}
+
+.swimmer-medal-breakdown span {
+  border-radius: .25rem;
+  padding: .12rem .28rem;
+  font-size: .71rem;
+  white-space: nowrap;
+}
+
+.swimmer-demo-notice {
+  margin: 0;
+  color: #62470c;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.swimmer-medal-0 { background: #fff1c8; color: #614303; }
+.swimmer-medal-1 { background: #eaf0f5; color: #3e536a; }
+.swimmer-medal-2 { background: #faede2; color: #713b1b; }
+
+.swimmer-page .swimmer-performance-filters {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  margin: .6rem .72rem;
+  padding: .6rem;
+}
+
+.swimmer-page .swimmer-performance-filters > :is(.field, label) {
+  grid-area: auto;
+  min-width: 0;
+}
+
+@media (min-width: 730px) {
+  .swimmer-profile-overview:has(.swimmer-profile-honors):has([data-swimmer-history]:not([hidden])) {
+    grid-template-columns: minmax(13rem, 1fr) minmax(20rem, 2fr);
+    align-items: start;
+  }
+
+  .swimmer-page .swimmer-performance-filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

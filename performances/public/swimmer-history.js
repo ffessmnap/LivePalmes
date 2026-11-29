@@ -1,0 +1,94 @@
+(function (global, document) {
+  "use strict";
+
+  const archivePath = "/docs/historique-nap-test/";
+  const cache = new Map();
+  const metals = ["Or", "Argent", "Bronze"];
+  const demo = {international: [2, 1, 1], national: [5, 3, 2]};
+
+  function readSummary(id) {
+    if (!cache.has(id)) {
+      const request = fetch(archivePath + "bilans/" + id + ".json")
+        .then(response => {
+          if (response.status === 404) return null;
+          if (!response.ok) throw new Error("Bilan indisponible");
+          return response.json();
+        })
+        .catch(error => {
+          cache.delete(id);
+          throw error;
+        });
+      if (cache.size >= 16) cache.delete(cache.keys().next().value);
+      cache.set(id, request);
+    }
+    return cache.get(id);
+  }
+
+  function medalCard(label, counts, kind) {
+    const card = document.createElement("section");
+    card.className = "swimmer-medal-card " + kind;
+    const title = document.createElement("h3");
+    title.textContent = label;
+    const total = document.createElement("p");
+    const sum = counts.reduce((value, count) => value + count, 0);
+    total.textContent = sum + (sum === 1 ? " médaille" : " médailles");
+    const breakdown = document.createElement("div");
+    breakdown.className = "swimmer-medal-breakdown";
+    counts.forEach((count, index) => {
+      const item = document.createElement("span");
+      item.className = "swimmer-medal-" + index;
+      item.textContent = metals[index] + " " + count;
+      breakdown.append(item);
+    });
+    card.append(title, total, breakdown);
+    return card;
+  }
+
+  function validCounts(values) {
+    return Array.isArray(values) && values.length === 3 &&
+      values.every(value => Number.isSafeInteger(value) && value >= 0);
+  }
+
+  async function render(slot, swimmerId) {
+    const id = String(swimmerId || "");
+    if (!slot || !global.LivePalmesEnvironment?.isTest || !/^\d{1,10}$/.test(id)) return;
+    const mode = new URLSearchParams(global.location.search).get("palmares");
+    const isDemo = mode === "demo";
+    if (!isDemo && (mode !== "local" || !["localhost", "127.0.0.1", "[::1]"].includes(global.location.hostname))) return;
+    const link = document.createElement("a");
+    link.className = "swimmer-palmares-link";
+    link.href = isDemo ? "/performances/historique-apercu.html#nageur" : archivePath + "historique.html";
+    link.textContent = isDemo ? "Voir le palmarès de démonstration" : "Chercher dans l’historique";
+    slot.append(link);
+    slot.hidden = false;
+    try {
+      const summary = isDemo ? demo : await readSummary(id);
+      if (!slot.isConnected || !summary || !validCounts(summary.international) ||
+          !validCounts(summary.national)) return;
+      if (isDemo) {
+        const notice = document.createElement("p");
+        notice.className = "swimmer-demo-notice";
+        notice.textContent = "Démonstration · Médailles fictives";
+        slot.prepend(notice);
+      } else {
+        if (typeof summary.athlete !== "string" || typeof summary.name !== "string") return;
+        const query = new URLSearchParams({
+          vue: "Par nageur", discipline: "Piscine et eau libre", nageur: summary.name, athlete: summary.athlete
+        });
+        link.href += "#" + query;
+        link.textContent = "Voir le palmarès";
+      }
+      const cards = document.createElement("div");
+      cards.className = "swimmer-medal-cards";
+      cards.append(
+        medalCard("Équipes de France", summary.international, "swimmer-medal-international"),
+        medalCard("Championnats de France", summary.national, "swimmer-medal-national")
+      );
+      slot.insertBefore(cards, link);
+    } catch {
+      // La recherche historique reste accessible si le bilan individuel manque.
+    }
+  }
+
+  global.LivePalmesSwimmerHistory = { render };
+})(window, document);
