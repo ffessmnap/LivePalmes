@@ -111,6 +111,8 @@
     displayMode: document.querySelector("#swimmerDisplayMode"),
     progress: document.querySelector("#progressPanel"),
     title: document.querySelector("#swimmerTitle"),
+    latestClub: document.querySelector("#swimmerLatestClub"),
+    quickStats: document.querySelector("#swimmerQuickStats"),
     status: document.querySelector("#swimmerStatus"),
     recordLegend: document.querySelector("#personalBestLegend"),
     profile: document.querySelector("#swimmerProfilePanel"),
@@ -238,7 +240,7 @@
 
   function latestKnownClub(swimmer, perfs) {
     const latestPerf = perfs.find((perf) => displayClubLabel(perf));
-    return displayClubLabel(latestPerf) || displayClubLabel(swimmer) || "-";
+    return displayClubLabel(latestPerf) || displayClubLabel(swimmer);
   }
 
   function competitionCount(perfs) {
@@ -371,6 +373,11 @@
     const perfsCount = performanceCount(perfs);
     const competitions = competitionCount(perfs);
     const latestClub = latestKnownClub(swimmer, perfs);
+    elements.latestClub.hidden = !latestClub;
+    elements.latestClub.textContent = latestClub;
+    elements.latestClub.title = latestClub ? `Dernier club connu : ${latestClub}` : "";
+    elements.quickStats.hidden = false;
+    elements.quickStats.textContent = `${perfsCount.toLocaleString("fr-FR")} performance${perfsCount === 1 ? "" : "s"} en bassin · ${competitions.toLocaleString("fr-FR")} compétition${competitions === 1 ? "" : "s"}`;
     const recordCards = mergedSwimmerRecordCards(records);
     const franceRecordCount = rfCount + rfjCount;
     const recordSummaryParts = [];
@@ -383,18 +390,13 @@
 
     elements.profile.hidden = false;
     elements.profile.innerHTML = `
-      <div class="swimmer-profile-meta">
-        <span><b>Dernier club connu</b> ${escapeHtml(latestClub)}</span>
-        <span>${perfsCount.toLocaleString("fr-FR")} performance${perfsCount === 1 ? "" : "s"} en bassin</span>
-        <span>${competitions.toLocaleString("fr-FR")} compétition${competitions === 1 ? "" : "s"}</span>
-      </div>
       <div class="swimmer-profile-overview">
       ${records.length ? `<div class="swimmer-profile-honors">
-        <div class="swimmer-profile-honors-head">
+        <button type="button" class="swimmer-records-toggle" data-swimmer-records-toggle aria-expanded="false" aria-controls="swimmerRecordsPanel">
           <span class="swimmer-overview-label">Records et MPF en vigueur</span>
           <strong class="swimmer-profile-record-summary">${escapeHtml(recordSummaryParts.join(" · "))}</strong>
-          <button type="button" class="swimmer-records-toggle" data-swimmer-records-toggle aria-expanded="false" aria-controls="swimmerRecordsPanel" data-collapsed-label="Afficher les records" data-expanded-label="Masquer les records">Afficher les records</button>
-        </div>
+          <span class="swimmer-records-chevron" aria-hidden="true"></span>
+        </button>
       </div>` : ""}
       <div data-swimmer-history hidden></div>
       ${records.length ? `<div class="swimmer-profile-records" id="swimmerRecordsPanel" hidden>
@@ -1214,7 +1216,6 @@
 
   function renderProgress(filters) {
     const show = selectedSwimmer && filters.course && selectedPerfs.length;
-    document.getElementById("swimmerExploreHint").hidden = !selectedPerfs.length || Boolean(filters.course);
     explorer.update(show ? {
       swimmer:selectedSwimmer, filters, history:selectedPerfs,
       visible:filteredPerfs(selectedPerfs, filters), label:courseShortLabel(filters.course), records:recordData
@@ -1227,6 +1228,7 @@
     elements.recordLegend.hidden = true;
     if (!selectedSwimmer) {
       elements.title.textContent = "Performances du nageur";
+      elements.latestClub.hidden = elements.quickStats.hidden = true;
       elements.status.textContent = "Recherchez puis s\u00e9lectionnez un nageur.";
       elements.body.innerHTML = `<tr class="pending-row"><td class="empty" colspan="6">Choisissez un nageur.</td></tr>`;
       if (elements.profile) {
@@ -1243,7 +1245,6 @@
     elements.status.textContent = "";
 
     if (!rows.length) {
-      document.getElementById("swimmerExploreHint").hidden = true;
       elements.body.innerHTML = `<tr class="pending-row"><td class="empty" colspan="6">Aucune performance ne correspond aux filtres.</td></tr>`;
       return;
     }
@@ -1262,6 +1263,7 @@
   async function selectSwimmer(swimmer, {detail, openPalmares=false, keepProfile=false}={}) {
     selectedSwimmer = swimmer;
     selectedPerfs = [];
+    elements.latestClub.hidden = elements.quickStats.hidden = true;
     if (elements.profile) elements.profile.hidden = true;
     renderProgress(currentFilters());
     elements.search.value = displayName(swimmer);
@@ -1430,7 +1432,6 @@
       const expanded = panel.hidden;
       panel.hidden = !expanded;
       button.setAttribute("aria-expanded", expanded ? "true" : "false");
-      button.textContent = expanded ? button.dataset.expandedLabel : button.dataset.collapsedLabel;
     });
 
     elements.body.addEventListener("click", (event) => {

@@ -1,6 +1,4 @@
-.swim-explore-hint, .swim-caption, .swim-category small { color: var(--muted); font-size: .85rem; }
-.swim-explore-hint { margin: 12px clamp(12px, 2vw, 20px); line-height: 1.45; }
-.swim-explore-hint strong { display: block; color: var(--ink); font-size: 1rem; }
+.swim-caption, .swim-category small { color: var(--muted); font-size: .85rem; }
 .swimmer-page .course-progress-trigger { text-decoration: underline; text-underline-offset: .19em; }
 .swimmer-page .course-progress-trigger:focus-visible { outline: 2px solid var(--accent); }
 .swimmer-page .swim-explorer {

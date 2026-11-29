@@ -787,7 +787,9 @@ Les formulaires complexes sont organisés en grille sur ordinateur puis en une o
 
 Dans les pages publiques Performances, les segments actifs neutres utilisent un texte blanc sur `--accent-strong` (`#0b6668`) pour garder un contraste suffisant à petite taille. Les variantes Femmes et Hommes conservent leurs couleurs propres. Les choix de course du TOP conservent leur présentation compacte de 26 px de haut ; leur focus clavier utilise un contour plein de 2 px.
 
-La navigation des pages de palmarès utilise la même rangée de liens sur chaque page. La rangée défile horizontalement quand l’espace manque. Le lien actif reste visible à l’ouverture et porte `aria-current="page"`. Dans la fiche nageur, Chronos et Palmarès partagent un groupe de deux boutons de 34 px sous le nom. Le bouton actif a le fond bleu pétrole du site et porte `aria-pressed="true"`. Le groupe s’affiche quand les deux vues sont disponibles.
+Les pages de palmarès reprennent le même titre compact et la même rangée de liens gris. La rangée défile horizontalement quand l’espace manque. Le lien actif reste visible à l’ouverture, utilise le bleu pétrole et porte `aria-current="page"`.
+
+La fiche nageur place le club à côté du nom et les compteurs de bassin sous l’identité. Chronos et Palmarès forment un groupe de deux boutons de 34 px, affiché quand les deux vues sont disponibles. Le bouton actif garde le bleu pétrole et porte `aria-pressed="true"`. Le résumé des Records et MPF forme une commande dépliante munie d’un chevron. Dans le classement, les deux en-têtes de médailles sont des boutons et la colonne triée porte `aria-sort`.
 
 Sur Chronos, le bilan des médailles et, selon le cas, des sélections s’affiche sous le nom dans une liste compacte. Chaque total positif est accompagné d’un libellé court qui identifie son circuit. Dans Palmarès, le détail international regroupe les résultats par édition dans des lignes qui se déplient au même endroit.
 
