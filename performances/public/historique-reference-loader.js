@@ -55,7 +55,7 @@
   async function load() {
     const [archive, template] = await Promise.all([
       readArchive(),
-      fetch("public/historique-international-cadre.html?v=ordre-annees-1").then(response => {
+      fetch("public/historique-international-cadre.html?v=selections-edf-1").then(response => {
         if (!response.ok) throw new Error("Frise indisponible.");
         return response.text();
       })

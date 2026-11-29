@@ -86,6 +86,12 @@ Sur la fiche nageur, Palmarès s’affiche dès la première sélection ou méda
 
 Le tableau des podiums affiche les sigles des clubs, dont P-A-N pour Pays d’Aix Natation. Le classement des clubs conserve leur nom complet en première colonne.
 
+La [PR #1175](https://github.com/ffessmnap/LivePalmes/pull/1175) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46292236070) au commit `a76c467d`. Chrome à 320, 390 et 1 440 px a confirmé l’ordre des années, les sélections repliées, les fiches avec sélections seules ou chronos seuls, les palmarès uniquement nationaux et les liens des clubs dans les podiums. Les neuf fichiers servis contrôlés correspondent au candidat. Validation utilisateur attendue.
+
+### Sélections internationales par édition sur la fiche nageur
+
+Le volet Équipes de France présente toutes les sélections et les résultats dans une seule liste d’éditions repliées, de la plus récente à la plus ancienne. Une pastille indique le nombre de médailles d’une édition lorsqu’il est positif. Les courses et médailles de l’édition sont accessibles en dépliant sa ligne.
+
 Publication TEST et validation utilisateur à suivre.
 
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
