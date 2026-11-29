@@ -30,7 +30,7 @@ async function main() {
     await client.send("Page.addScriptToEvaluateOnNewDocument", { source: `
       window.__privacyReads=[];window.__privacyErrors=[];window.__historyReads=[];
       const historyTest=new URLSearchParams(location.search).has('historyTest');
-      if(historyTest)window.LIVEPALMES_ENVIRONMENT='test';
+      if(historyTest || new URLSearchParams(location.search).get('palmares')==='nap-test')window.LIVEPALMES_ENVIRONMENT='test';
       window.addEventListener('error',event=>__privacyErrors.push(event.message));window.addEventListener('unhandledrejection',event=>__privacyErrors.push(String(event.reason)));const originalFetch=window.fetch.bind(window),profile=${JSON.stringify(payload)};
       window.fetch=async function(input,options){const url=new URL(String(input),location.href);if(url.origin===location.origin){
         if(url.pathname.includes('/historique-nap-test/'))__historyReads.push(url.pathname);
@@ -48,6 +48,11 @@ async function main() {
           data={source:'nap',groups:[{category:"J",pool,count:19},{category:"S",pool,count:url.searchParams.get('period')==='all'?67:20,lower:1900,median:2100,upper:2250}]};
         }
         else if(url.searchParams.get('action')==='search')data={source:'nap',swimmers:[profile.swimmer]};
+        else if(url.searchParams.get('action')==='palmares'){
+          const napId=url.searchParams.get('nap');
+          if(!['1','714'].includes(napId))throw Error('Unexpected palmares read');
+          data={athlete:'a'.repeat(64),selections:napId==='714'?1:0,international:[0,0,0],national:[0,0,0]};
+        }
         else throw Error('External network forbidden in A1 fixture');
         return new Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json'}});
       };` });
@@ -62,6 +67,17 @@ async function main() {
       assert.ok(!proof.body.includes("Année de naissance"));
       assert.ok(!proof.body.includes(birthday) && !proof.body.includes("17/06/2004"));
       assert.ok(proof.reads.includes("swimmer") && proof.reads.includes("records"));
+      const seasons = await evaluate(client, `const field=id=>document.getElementById(id);
+        const values=id=>[...field(id).options].map(option=>option.value);
+        return {all:values('swimmerSeasonFilter'), from:values('swimmerFirstSeason'), to:values('swimmerLastSeason'),
+          starts:field('swimmerFirstSeason').value, ends:field('swimmerLastSeason').value};`);
+      const recentFirst=seasons.all.filter(value=>/^\d{4}$/.test(value));
+      assert.equal(seasons.all[0],"");
+      assert.deepEqual(recentFirst,[...recentFirst].sort((a,b)=>Number(b)-Number(a)));
+      assert.deepEqual(seasons.from,recentFirst);
+      assert.deepEqual(seasons.to,recentFirst);
+      assert.equal(seasons.starts,recentFirst.at(-1));
+      assert.equal(seasons.ends,recentFirst[0]);
       const shot = await client.send("Page.captureScreenshot", { format: "png" });
       fs.writeFileSync(path.join(output, `profile-${width}.png`), Buffer.from(shot.data, "base64"));
       const entry = await evaluate(client, `const trigger=document.querySelector('[data-progress-course]');
@@ -247,6 +263,12 @@ async function main() {
     const international = await evaluate(client,"return document.querySelector('.swimmer-medal-international').innerText");
     assert.equal(international.replace(/\s+/g, " "), "Équipes de France 1 sélection");
     assert.equal(await evaluate(client,"return document.querySelectorAll('.swimmer-medal-national').length"),0);
+    await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=714&historyTest=1&palmares=nap-test"});
+    assert.ok(await waitFor(client,"!document.querySelector('#swimmerViewTabs').hidden && document.querySelector('#swimmerMedalSummary').textContent.trim()==='1 sélection en équipe de France'",6000));
+    await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=1&historyTest=1&palmares=nap-test&vue=palmares"});
+    assert.ok(await waitFor(client,"window.__privacyReads.includes('palmares') && !document.querySelector('#swimmerChronos').hidden && !new URLSearchParams(location.search).has('vue')",6000));
+    const emptyCareer = await evaluate(client,"return {tabs:document.querySelector('#swimmerViewTabs').hidden,medals:document.querySelector('#swimmerMedalSummary').hidden,frame:!!document.querySelector('#swimmerPalmares iframe')};");
+    assert.deepEqual(emptyCareer,{tabs:true,medals:true,frame:false});
     await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=713&historyTest=1&palmares=demo"});
     assert.ok(await waitFor(client,"document.querySelector('.swimmer-demo-notice')?.textContent.includes('Sélections et médailles fictives')",6000));
     const demo = await evaluate(client,"return {reads:__historyReads,url:document.querySelector('.swimmer-palmares-link').href};");

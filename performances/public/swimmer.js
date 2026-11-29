@@ -775,7 +775,8 @@
       .map((course) => course.code);
     addOptions(elements.season, seasons, "Toutes", (season) => `Saison ${season}`);
     if (seasons.length > 1) elements.season.append(new Option("Plusieurs saisons…", "range"));
-    firstSeason.replaceChildren(...[...seasons].reverse().map(y => new Option(y, y)));
+    firstSeason.replaceChildren(...seasons.map(y => new Option(y, y)));
+    firstSeason.value = String(seasons.at(-1) ?? "");
     lastSeason.replaceChildren(...seasons.map(y => new Option(y, y)));
     addOptions(elements.course, courses, "Toutes", courseShortLabel);
   }

@@ -80,6 +80,14 @@ Recherche nageur et TOP ouvrent le menu Performances. Viennent ensuite les Recor
 
 La [PR #1173](https://github.com/ffessmnap/LivePalmes/pull/1173) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46289410424) au commit `0cfa0b27`. Contrôles Chrome à 320, 390 et 1 440 px sur l’ordre du menu, les sept pages et l’accueil. L’ouverture des cinq courses sur mobile et le tri d’une course sur ordinateur ont été vérifiés sur le Trophée publié. Les onze fichiers contrôlés correspondent au candidat. Validation utilisateur attendue.
 
+### Filtres d’année, palmarès nageur et clubs dans les podiums
+
+Sur la fiche nageur, Palmarès s’affiche dès la première sélection ou médaille. Le volet Équipes de France apparaît dès la première sélection ou médaille internationale et s’ouvre avec ses éditions repliées. Les filtres d’année de l’Historique affichent « Toutes les années » avant les années classées de la plus récente à la plus ancienne. La frise place son invite de navigation en tête. Les filtres de saison et les bornes de période suivent aussi l’ordre décroissant.
+
+Le tableau des podiums affiche les sigles des clubs, dont P-A-N pour Pays d’Aix Natation. Le classement des clubs conserve leur nom complet en première colonne.
+
+Publication TEST et validation utilisateur à suivre.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).

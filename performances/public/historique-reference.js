@@ -4,7 +4,7 @@ const {rows,docs,teams,clubs:archiveClubs}=JSON.parse(document.querySelector('#d
 const clubs={
  ...archiveClubs,
  pan:{
-  name:"Pays d'Aix Natation",code:'PAN',
+  name:"Pays d'Aix Natation",code:'P-A-N',
   aliases:[...new Set(['PAN',"Pays d'Aix Natation",'AN','Aix Natation',...(archiveClubs.pan?.aliases??[]),...(archiveClubs.an?.aliases??[])])]
  }
 };
@@ -131,7 +131,10 @@ function filterButtons(caption,key,values,choices,preferred=''){
  $('filters').append(field);
 }
 function select(caption,key,values,all=null,preferred=null,container=$('filters')){
-  const options=unique(values);if(key==='age')options.sort((a,b)=>bandOrder.indexOf(a)-bandOrder.indexOf(b));if(key==='year')options.reverse();if(all!==null)options.splice(key==='year'&&options.length?1:0,0,'');
+  const options=unique(values);
+  if(key==='age')options.sort((a,b)=>bandOrder.indexOf(a)-bandOrder.indexOf(b));
+  if(key==='year')options.reverse();
+  if(all!==null)options.unshift('');
   if(!options.includes(state[key]))state[key]=options.includes(preferred)?preferred:(options[0]??'');
   const l=document.createElement('label');l.textContent=caption;const el=document.createElement('select');el.id='f-'+key;
   for(const v of options)el.add(new Option(key==='event'&&v?courseLabel(v):String(v||all),v));
@@ -233,12 +236,14 @@ function clubLabel(result,label=result.cl){
  if(clubKey(result.club)!=='pan')return label;
  return (label||clubs.pan.name).replace(/^(?:Pays d['’]Aix Natation|Aix Natation|PAN|AN)(?=$|\s)/i,clubs.pan.name);
 }
-function clubLink(result,description=result.cl){
- const label=h(clubLabel(result,description));
+function clubLink(result,description=result.cl,{compact=false}={}){
  const key=clubKey(result.club);
+ const club=clubs[key];
+ const label=h(compact&&club?.code?club.code:clubLabel(result,description));
  if(!key)return label;
  const route=new URLSearchParams({vue:'Par club',discipline:result.d,club:key});
- return '<a class="club-link" data-open-club="'+h(key)+'" href="#'+h(route.toString())+'">'+label+'</a>';
+ const title=compact&&club?.name?' title="'+h(club.name)+'"':'';
+ return '<a class="club-link" data-open-club="'+h(key)+'" href="#'+h(route.toString())+'"'+title+'>'+label+'</a>';
 }
 function podiumSources(group){
  const distinct=new Map(group.map(result=>[result.id+'|'+result.p,result]));
@@ -257,7 +262,7 @@ function podiumMedal(result, matches){
   const name=h(nameOf(r));
   const heading=state.query&&matches.has(r)?'<mark>'+name+'</mark>':name;
   const tied=r.exAequo?' <small>ex æquo</small>':'';
-  const club=r.cl?' · '+clubLink(r):'';
+  const club=r.cl||r.club?' · '+clubLink(r,r.cl,{compact:true}):'';
   return '<div class="podium-medal"><strong>'+athleteLink(r,heading,'podium-athlete-link')+'</strong>'+tied
    +'<br><span class="podium-time">'+h(fmt(r.t))+'</span><span class="muted">'+club+'</span></div>';
  }).join('');
@@ -429,7 +434,7 @@ function clubTable(){
  const note='<p class="note career-coverage">Les médailles individuelles reviennent au club représenté lors de la course. Chaque place collective compte une fois. Les anciens résultats qui indiquent seulement un comité ou un club incertain restent dans les podiums.</p>';
  if(active&&Object.hasOwn(clubs,active))return clubProfile(active,byClub.get(active)??[])+note;
  return paged(listed,({key,results,counts})=>[
-  '<button class="athlete-link" type="button" data-club="'+h(key)+'"><span>'+clubCaption(clubs[key])+'</span><span class="athlete-chevron" aria-hidden="true">›</span></button>',
+  '<button class="athlete-link" type="button" data-club="'+h(key)+'"><span>'+h(clubs[key].name||clubs[key].code)+'</span><span class="athlete-chevron" aria-hidden="true">›</span></button>',
   ...counts,String(results.length)
  ],['Club','Or','Argent','Bronze','Total'],'career-list club-list')+note;
 }
@@ -643,16 +648,19 @@ function profileChronos(profile){
 }
 function renderSharedProfile(profile){
  displayedAthlete=profile;
- const isIntl=profilePane!=='national';
  const internationalCounts=medalCounts(profile.medals.map(({row})=>({r:row.rank})));
  const nationalCounts=medalCounts(profile.national);
  const reference=window.LivePalmesHistoryReference;
  const live=reference.byHistorical.get(profile.id);
  const napId=profileChronos(profile);
- const selections=discipline===bothDisciplines?live?.selections:0;
+ const selections=discipline===bothDisciplines?live?.selections??reference.careerSelections:0;
+ const hasInternational=Boolean(profile.medals.length||selections||
+  (selections==null&&(profile.results.length||profile.proofs.length)));
+ const isIntl=hasInternational&&profilePane!=='national';
  reference.report('identity',{name:profile.name,birthYear:profile.birth,napId,
   summary:{international:internationalCounts,national:nationalCounts,selections}});
- const tabs=profileMedals('international',intLabel,profile.medals.length,internationalCounts,isIntl,selections)
+ if(!hasInternational&&!profile.national.length)return '<p>Aucun palmarès recensé pour cette identité.</p>';
+ const tabs=(hasInternational?profileMedals('international',intLabel,profile.medals.length,internationalCounts,isIntl,selections):'')
   +profileMedals('national',natLabel,profile.national.length,nationalCounts,!isIntl);
  let details='';
  if(isIntl){
@@ -889,7 +897,7 @@ function lineupNameMatches(printed,member){
  });
 }
 function collectivePodiumMedal(team,rankEntries){
- const club=clubLink(team,team.n||team.cl);
+ const club=clubLink(team,team.n||team.cl,{compact:true});
  const tied=team.exAequo||(team.t&&rankEntries.some(other=>other!==team&&other.t===team.t));
  const time=team.t?'<br>'+relayTime(team):'';
  const members=medalsForTeam(team);

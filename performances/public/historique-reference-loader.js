@@ -55,7 +55,7 @@
   async function load() {
     const [archive, template] = await Promise.all([
       readArchive(),
-      fetch("public/historique-international-cadre.html?v=fiche-classement-1").then(response => {
+      fetch("public/historique-international-cadre.html?v=ordre-annees-1").then(response => {
         if (!response.ok) throw new Error("Frise indisponible.");
         return response.text();
       })
@@ -79,6 +79,18 @@
       location.replace(swimmerProfileUrl(legacy, previous.get("volet")));
       return;
     }
+    const database = byDatabase.get(direct.get("athlete"));
+    if (embedded && !database) {
+      status.textContent = "";
+      report("error",{missing:true});
+      return;
+    }
+    const historical = database && (archive["international-data"].people[database.historical]?.national || database.historical);
+    const careerSelections = embedded && historical && !byHistorical.has(historical)
+      ? await query({athlete:historicalKeys.get(historical) || directAthlete})
+        .then(result => result.summary?.selections)
+        .catch(() => undefined)
+      : undefined;
     const searches = new Map();
     window.LivePalmesHistoryReference = {
       embedded,
@@ -86,6 +98,7 @@
       report,
       byHistorical,
       byDatabase,
+      careerSelections,
       profileHref(historical, pane) {
         const database = historicalKeys.get(historical);
         return database ? swimmerProfileUrl(database,pane) : null;
@@ -102,15 +115,10 @@
         return searches.get(value);
       }
     };
-    const database = byDatabase.get(direct.get("athlete"));
     let hash;
     if (database) {
       hash = new URLSearchParams({vue:"Par nageur", discipline:"Piscine et eau libre", athlete:database.historical});
       if (["international","national"].includes(direct.get("volet"))) hash.set("volet",direct.get("volet"));
-    } else if (embedded) {
-      status.textContent = "";
-      report("error",{missing:true});
-      return;
     } else if (direct.has("club") || direct.has("clubs")) {
       hash = new URLSearchParams({vue:"Par club", discipline:direct.get("discipline") || "Piscine et eau libre"});
       if (direct.has("club")) hash.set("club", direct.get("club"));
@@ -121,7 +129,7 @@
     }
     if (hash && !location.hash) history.replaceState(history.state, "", location.pathname + location.search + "#" + hash);
     const script = document.createElement("script");
-    script.src = "public/historique-reference.js?v=fiche-classement-1";
+    script.src = "public/historique-reference.js?v=ordre-annees-1";
     script.onload = () => { status.hidden = true; };
     script.onerror = unavailable;
     document.body.appendChild(script);

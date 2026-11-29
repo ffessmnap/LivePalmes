@@ -793,7 +793,11 @@ Le menu Performances suit cet ordre. Recherche nageur, TOP, Records de France, M
 
 La fiche nageur place le club à côté du nom et les compteurs de bassin sous l’identité. Chronos et Palmarès forment un groupe de deux boutons de 34 px, affiché quand les deux vues sont disponibles. Le bouton actif garde le bleu pétrole et porte `aria-pressed="true"`. Le résumé des Records et MPF forme une commande dépliante munie d’un chevron. Dans le classement, les deux en-têtes de médailles sont des boutons et la colonne triée porte `aria-sort`.
 
-Sur Chronos, le bilan des médailles et, selon le cas, des sélections s’affiche sous le nom dans une liste de boutons compacts. Chaque total positif ouvre le volet correspondant du palmarès. Dans Palmarès, le détail international regroupe les résultats par édition dans des lignes qui se déplient au même endroit.
+Sur Chronos, le bilan des médailles et, selon le cas, des sélections s’affiche sous le nom dans une liste de boutons compacts. Chaque total positif ouvre le volet correspondant du palmarès. Une médaille ou une sélection suffit pour afficher l’onglet Palmarès. Le volet Équipes de France apparaît dès la première sélection ou médaille internationale. Il regroupe les résultats par édition dans des lignes repliées à l’ouverture, qui se déplient au même endroit.
+
+Les listes de filtres d’année et de saison commencent par « Toutes », puis présentent les dates de la plus récente à la plus ancienne. Les listes de bornes d’une période proposent les années dans le même ordre. Le raccourci de la frise place « Aller à l’année… » en premier.
+
+Les podiums des Championnats de France affichent le sigle disponible dans l’archive, avec le nom complet du club au survol. Le classement des clubs affiche le nom complet dans la première colonne.
 
 L’en-tête de la courbe donne accès au retour vers les meilleures performances et à la copie du lien. Le retour conserve les filtres Saison et Bassin et rend le focus à la ligne de la course si elle est toujours visible. Le lien ouvre la même course avec ces filtres.
 

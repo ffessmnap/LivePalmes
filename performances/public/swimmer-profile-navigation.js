@@ -41,6 +41,7 @@
         return row;
       }));
       medals.hidden=!entries.length;
+      return entries.length>0;
     }
 
     function updateUrl() {
@@ -136,9 +137,8 @@
       history.findAthleteSummary(swimmer).then(summary => {
         if (current !== profile) return;
         const athlete = summary?.athlete;
-        if (validAthlete(athlete)) {
+        if (validAthlete(athlete) && showMedalSummary(summary)) {
           profile.athlete = athlete;
-          showMedalSummary(summary);
           display(pane);
         } else if (pane === "palmares") {
           display("chronos");
@@ -152,8 +152,8 @@
       });
     }
 
-    buttons[0].addEventListener("click", () => {
-      if (!current || pane === "chronos") return;
+    function openChronos() {
+      if (!current?.napId || pane === "chronos") return;
       const profile = current;
       display("chronos");
       updateUrl();
@@ -162,7 +162,8 @@
           .then(loaded => { profile.nativeLoaded = loaded; })
           .finally(() => { profile.loading = null; });
       }
-    });
+    }
+    buttons[0].addEventListener("click", openChronos);
     buttons[1].addEventListener("click", () => openPalmares());
 
     global.addEventListener("message", event => {
@@ -174,13 +175,18 @@
       } else if (message.type === "identity" && typeof message.name === "string") {
         status.textContent = "";
         if (!current.nativeLoaded && !current.loading) {
-          showMedalSummary(message.summary);
+          const hasPalmares = showMedalSummary(message.summary);
           setIdentity(message);
-        }
-        if (!current.napId && validNapId(message.napId)) {
-          current.napId = String(message.napId);
-          display(pane);
-          updateUrl();
+          if (!current.napId && validNapId(message.napId)) {
+            current.napId = String(message.napId);
+            if (hasPalmares) {
+              display(pane);
+              updateUrl();
+            } else {
+              current.athlete = null;
+              openChronos();
+            }
+          }
         }
         selectDetail();
       } else if (message.type === "error") {

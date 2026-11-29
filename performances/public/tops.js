@@ -57,10 +57,11 @@
       if (request !== napRequest) return;
       if (facet) {
         const selected = filters.birthYear;
-        addOptions(elements.birthYear, facet.years, "Toutes les années");
-        elements.birthYear.value = facet.years.includes(selected) ? selected : "";
+        const years = seasonOptions(facet.years);
+        addOptions(elements.birthYear, years, "Toutes les années");
+        elements.birthYear.value = years.includes(selected) ? selected : "";
         elements.birthYear.disabled = false;
-        if (selected && !facet.years.includes(selected)) { render(); return; }
+        if (selected && !years.includes(selected)) { render(); return; }
       }
       renderRows(data.rows, filters);
       elements.status.textContent = `${data.rows.length}${data.total > data.rows.length ? " / " + data.total : ""} lignes - ${data.hasMore ? "Liste partielle" : "Tous les temps"} - ${filters.pool ? "Bassin " + filters.pool + " m" : "Tous bassins"}`;
