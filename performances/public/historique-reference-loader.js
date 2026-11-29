@@ -55,7 +55,7 @@
   async function load() {
     const [archive, template] = await Promise.all([
       readArchive(),
-      fetch("public/historique-international-cadre.html?v=1").then(response => {
+      fetch("public/historique-international-cadre.html?v=palmares-compact-1").then(response => {
         if (!response.ok) throw new Error("Frise indisponible.");
         return response.text();
       })
@@ -121,7 +121,7 @@
     }
     if (hash && !location.hash) history.replaceState(history.state, "", location.pathname + location.search + "#" + hash);
     const script = document.createElement("script");
-    script.src = "public/historique-reference.js?v=fiche-unifiee-1";
+    script.src = "public/historique-reference.js?v=palmares-compact-1";
     script.onload = () => { status.hidden = true; };
     script.onerror = unavailable;
     document.body.appendChild(script);

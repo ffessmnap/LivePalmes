@@ -789,6 +789,8 @@ Dans les pages publiques Performances, les segments actifs neutres utilisent un 
 
 La navigation des pages de palmarès utilise la même rangée de liens sur chaque page. La rangée défile horizontalement quand l’espace manque. Le lien actif reste visible à l’ouverture et porte `aria-current="page"`. Dans la fiche nageur, Chronos et Palmarès partagent un groupe de deux boutons de 34 px sous le nom. Le bouton actif a le fond bleu pétrole du site et porte `aria-pressed="true"`. Le groupe s’affiche quand les deux vues sont disponibles.
 
+Sur Chronos, les actifs du palmarès sont indiqués dans une liste compacte sous le nom. Chaque total positif tient dans un libellé court avec son circuit. Le détail international, dans Palmarès, regroupe les résultats par édition dans des lignes repliables qui se déplient au même endroit.
+
 Le conteneur `.segmented` regroupe deux à quatre boutons `.segment`. L’option active utilise l’accent sur fond plein. Les segments liés au sexe emploient les couleurs féminin et masculin propres aux performances.
 
 Ce composant convient à un petit nombre de choix mutuellement exclusifs. Un `select` reste préférable pour une liste longue.

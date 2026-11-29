@@ -634,8 +634,9 @@ function renderSharedProfile(profile){
  const reference=window.LivePalmesHistoryReference;
  const live=reference.byHistorical.get(profile.id);
  const napId=profileChronos(profile);
- reference.report('identity',{name:profile.name,birthYear:profile.birth,napId});
  const selections=discipline===bothDisciplines?live?.selections:0;
+ reference.report('identity',{name:profile.name,birthYear:profile.birth,napId,
+  summary:{international:internationalCounts,national:nationalCounts,selections}});
  const tabs=profileMedals('international',intLabel,profile.medals.length,internationalCounts,isIntl,selections)
   +profileMedals('national',natLabel,profile.national.length,nationalCounts,!isIntl);
  let details='';

@@ -48,20 +48,22 @@
     return rows;
   }
 
-  function findAthlete(swimmer) {
+  function findAthleteSummary(swimmer) {
     const id = String(swimmer.id);
-    if (historyFromSearch.has(id)) return Promise.resolve(historyFromSearch.get(id));
     if (!athleteLookups.has(id)) {
       if (athleteLookups.size >= 16) athleteLookups.delete(athleteLookups.keys().next().value);
       const pending = (async () => {
         const direct = await readHistory({nap:id});
-        if (direct?.athlete) return direct.athlete;
+        if (direct?.athlete) return direct;
+        let athlete = historyFromSearch.get(id);
         const name = swimmer.name;
         const identity = global.LivePalmesHistoryNames.key(name,swimmer.birthYear);
-        if (!identity || name.length > 80) return null;
-        const candidates = await search(name);
-        return candidates.find(row => row.napId === id && row.historyId &&
-          global.LivePalmesHistoryNames.key(row.name,row.birthYear) === identity)?.historyId || null;
+        if (!athlete && identity && name.length <= 80) {
+          const candidates = await search(name);
+          athlete = candidates.find(row => row.napId === id && row.historyId &&
+            global.LivePalmesHistoryNames.key(row.name,row.birthYear) === identity)?.historyId;
+        }
+        return athlete ? (await readHistory({athlete}))?.summary || null : null;
       })().catch(error => {
         if (athleteLookups.get(id) === pending) athleteLookups.delete(id);
         throw error;
@@ -175,5 +177,5 @@
     }
   }
 
-  global.LivePalmesSwimmerHistory = { render, mode, isTest, workshop, interactive, unified, search, findAthlete, readHistory, historyHref, careerHref, medalCards };
+  global.LivePalmesSwimmerHistory = { render, mode, isTest, workshop, interactive, unified, search, findAthleteSummary, readHistory, historyHref, careerHref, medalCards };
 })(window, document);

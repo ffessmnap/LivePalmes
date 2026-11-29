@@ -119,6 +119,16 @@ async function main() {
       assert.ok(await waitFor(client, "location.pathname==='/calendrier.html' && document.querySelector('.public-site-menu-toggle')?.getAttribute('aria-expanded')==='false'"));
       await open("documents"); await follow(".public-site-documents a", "reopen after back");
     }
+    const headerGeometry = () => evaluate(client, `const header=document.getElementById("publicSiteHeader");
+      const inner=header.querySelector(".public-site-header-inner");
+      return [header.offsetHeight, inner.offsetLeft, inner.offsetWidth];`);
+    for (const width of [320, 390, 1440]) {
+      await client.send("Emulation.setDeviceMetricsOverride", {width,height:900,deviceScaleFactor:1,mobile:width<700});
+      await load("/performances/records.html");
+      const reference = await headerGeometry();
+      await load("/performances/historique.html");
+      assert.deepEqual(await headerGeometry(), reference, "Même hauteur et mêmes marges du bandeau à "+width+" px");
+    }
     // Modifier/new-tab activation must retain the browser's native behaviour.
     await load("/index.html"); await open("performances");
     const expected = baseUrl + "/performances/records.html";
