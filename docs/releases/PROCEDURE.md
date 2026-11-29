@@ -224,6 +224,12 @@ La [finition Hosting SB](../../.github/releases/evidence/20261122-import-sb-host
 
 La qualification en lecture utilise `livepalmes-production-readiness.yml` avec `preparation_run=45062448992` et `recovery_run=45062801612`. Les deux identités existantes qualifient le Hosting initial et le backend. Les 119 identités et les six archives gérées sont comparées aux reçus d’origine. L’accord PROD du lot reste applicable au même candidat et à Hosting seul si les faits de reprise sont conformes. Présenter la qualification dans Infra avant de décider du lancement. Le mode explicite `sb_hosting_completion` est réservé à ce run et conserve `confirmation=true`. Le workflow PROD protégé ouvre la sauvegarde V2 originale, compare configurations et liaisons, répète les contrôles frais et publie seulement Hosting. La dernière étape compare les 119 révisions après Hosting et conserve `production-sb-hosting-completion`. Aucun import, invocation métier, règle/index, droit, mail ou source écrite.
 
+### Clôture en lecture seule de l’Historique du 29 novembre
+
+Le lancement `46302263618` conserve son statut d’échec. Le contrôleur de l’époque suivait la redirection déclarée de `public.html` et comparait l’accueil rendu avec le fichier d’origine. La vérification des sources standard lit désormais le statut et la destination des redirections déclarées, avec le reste des comparaisons d’octets et des contrôles de l’accueil.
+
+Le mode `history_closure=true` du workflow des prérequis est réservé à cette tentative et utilise les identités temporaires existantes. Il authentifie les artefacts et la réussite de la sauvegarde rouverte avant les écritures, contrôle les 119 révisions et l’archive gérée du lecteur, relit la version Hosting et vérifie toutes les routes prévues. Seul le reçu d’un contrôle réussi sur `main`, avec l’inventaire et le plan exacts, permet de reprendre cette référence. Toute nouvelle tentative ou dérive bloque ce mode. La procédure n’invoque aucune opération de données et conserve la correction de l’Historique effectuée depuis la mise en ligne du code.
+
 ## Mesurer le délai complet
 
 Conserver dans le point de reprise les jalons `requested`, `code-ready`, `test-verified`, `user-validated`, `production-ready`, `production-approved`, `published`, `verified`, `closed`, avec heure et fuseau explicites et source vérifiable. Ne renseigner que les jalons réellement atteints. Annoter séparément attentes externes et reprises ; aucune minute attribuée sans preuve.

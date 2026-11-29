@@ -235,7 +235,55 @@ def home_head(url):
         return 0, b'', {}
 
 
-def hosting(candidate, plan, receipt, fetch=None, head=None):
+def declared_redirects(candidate, read_blob):
+    config = json.loads(read_blob(candidate, 'firebase.json'))['hosting']
+    require(isinstance(config, dict), 'Configuration Hosting ambigue')
+    return config.get('redirects', [])
+
+
+def redirect_rule(redirects, name):
+    matches = [row for row in redirects if row.get('source') == '/'+name]
+    if not matches:
+        return None
+    require(len(matches) == 1, 'Redirection Hosting ambigue : '+name)
+    row = matches[0]
+    destination = row.get('destination')
+    require(not row.get('regex') and row.get('type') in (301, 302) and isinstance(destination, str)
+            and re.fullmatch(r'/(?:[A-Za-z0-9._~-]+/)*[A-Za-z0-9._~-]*', destination)
+            and not any(part in {'.', '..'} for part in destination.split('/'))
+            and destination != '/'+name, 'Redirection Hosting hors contrat : '+name)
+    return row
+
+
+def redirect_head(url):
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+
+    opener = urllib.request.build_opener(NoRedirect())
+    try:
+        with opener.open(urllib.request.Request(url, method='HEAD'), timeout=30) as response:
+            return response.status, b'', response.headers
+    except urllib.error.HTTPError as error:
+        with error:
+            return error.code, b'', error.headers
+    except (urllib.error.URLError, TimeoutError):
+        return 0, b'', {}
+
+
+def redirect_matches(row, rule):
+    location = row.get('location')
+    if row.get('status') != rule['type'] or not isinstance(location, str) or not location:
+        return False
+    base = 'https://livepalmes.web.app'
+    source = base+rule['source']
+    actual = urllib.parse.urlsplit(urllib.parse.urljoin(source, location))
+    expected = urllib.parse.urlsplit(base+rule['destination'])
+    return (actual.scheme, actual.netloc, actual.path, actual.fragment) == (
+        expected.scheme, expected.netloc, expected.path, '') and actual.query == 'release='+str(row.get('run'))
+
+
+def hosting(candidate, plan, receipt, fetch=None, head=None, read_redirect=None, archive_sha=None):
     plan = Path(plan)
     request = json.loads((plan/'request.json').read_text(encoding='utf8'))
     policy = release_policy(request)
@@ -245,6 +293,12 @@ def hosting(candidate, plan, receipt, fetch=None, head=None):
     common = load('check-production-hosting.py')
     fetch = fetch or common.fetch
     head = head or home_head
+    read_redirect = read_redirect or redirect_head
+    run_id = os.environ['GITHUB_RUN_ID']
+    def read_blob(commit, name):
+        return subprocess.check_output(['git', 'show', commit+':'+name], cwd=candidate)
+
+    redirects = declared_redirects(value['candidate'], read_blob)
     results = []
     try:
         if 'a6ReliabilityRelease' in request:
@@ -252,7 +306,8 @@ def hosting(candidate, plan, receipt, fetch=None, head=None):
         for name in value['staticPaths']:
             if name == 'index.html' and request.get('standardSources', {}).get('schema') == 2:
                 presentation = home_sources(candidate, value)
-                archive_sha = home_archive(plan, value)
+                managed_sha = archive_sha if archive_sha is not None else home_archive(plan, value)
+                require(re.fullmatch('[a-f0-9]{64}', managed_sha), 'Empreinte accueil non attestee')
                 for route in ['/', '/index.html']:
                     for delay in common.DELAYS:
                         if delay:
@@ -266,14 +321,28 @@ def hosting(candidate, plan, receipt, fetch=None, head=None):
                         results.append({'path': route, 'mode': 'server-home', 'status': status,
                             'candidate': value['candidate'], 'sourceHtmlSha256': presentation['sourceHtmlSha256'],
                             'packagedTemplateSha256': presentation['packagedTemplateSha256'],
-                            'managedArchiveSha256': archive_sha, 'allSourcePathsAndBytesAttested': True,
+                            'managedArchiveSha256': managed_sha, 'allSourcePathsAndBytesAttested': True,
                             'publicHeadersValid': valid})
                         if valid:
                             break
                     else:
                         raise ValueError('Accueil serveur different ou indisponible : '+route)
                 continue
-            expected = subprocess.check_output(['git', 'show', value['candidate']+':'+name], cwd=candidate)
+            redirect = redirect_rule(redirects, name)
+            if redirect:
+                for delay in common.DELAYS:
+                    if delay:
+                        time.sleep(delay)
+                    status, _, headers = read_redirect('https://livepalmes.web.app'+redirect['source']+'?release='+run_id)
+                    observation = {'path': name, 'mode': 'redirect', 'status': status,
+                                   'location': headers.get('Location'), 'run': run_id}
+                    results.append(observation)
+                    if redirect_matches(observation, redirect):
+                        break
+                else:
+                    raise ValueError('Redirection Hosting differente : '+name)
+                continue
+            expected = read_blob(value['candidate'], name)
             for delay in common.DELAYS:
                 if delay:
                     time.sleep(delay)

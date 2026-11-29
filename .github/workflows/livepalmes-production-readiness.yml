@@ -1,7 +1,13 @@
 name: Controler les prerequis PROD sans ecriture
+run-name: ${{ inputs.history_closure && 'Attester la PROD Historique sans ecriture' || 'Controler les prerequis PROD sans ecriture' }}
 'on':
   workflow_dispatch:
     inputs:
+      history_closure:
+        description: Attester en lecture seule la publication Historique 46302263618
+        required: false
+        type: boolean
+        default: false
       optional_access_completion:
         description: Complement ferme du seul run44405688714,110sources deja attestees, Hosting seulement
         required: false
@@ -76,9 +82,50 @@ jobs:
           VERIFIED: ${{ steps.ci.outputs.verified }}
         run: test "$VERIFIED" = true
 
+  history_closure:
+    needs: verify_controller
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.history_closure && !inputs.identity_only && !inputs.rules_observation_only && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.recovery_run == '0' && inputs.discovery_json == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Authentifier le run original avant acces Cloud
+        run: python tools/history-production-closure.py prepare "$RUNNER_TEMP/history-closure"
+      - uses: ./.github/actions/production-delivery-identity
+        with:
+          kind: backend
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+        with:
+          version: '593.0.0'
+      - name: Relire les 119 fonctions et leur archive geree
+        run: python tools/history-production-closure.py backend "$RUNNER_TEMP/history-closure"
+      - uses: ./.github/actions/production-delivery-identity
+        with:
+          kind: hosting
+      - name: Relire Hosting les pages et la redirection
+        run: python tools/history-production-closure.py hosting "$RUNNER_TEMP/history-closure"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: production-history-closure
+          path: |
+            ${{ runner.temp }}/history-closure/closure.json
+            ${{ runner.temp }}/history-closure/pages.json
+          if-no-files-found: error
+          retention-days: 14
+
   prerequisites:
     needs: verify_controller
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && !inputs.session_enforcement_completion && !inputs.identity_only && !inputs.rules_observation_only && inputs.discovery_json == '' && !inputs.optional_access_completion
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && !inputs.session_enforcement_completion && !inputs.identity_only && !inputs.rules_observation_only && inputs.discovery_json == '' && !inputs.optional_access_completion && !inputs.history_closure
     permissions:
       actions: read
       contents: read

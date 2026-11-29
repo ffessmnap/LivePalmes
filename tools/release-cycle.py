@@ -416,7 +416,7 @@ def needs_function(function, name, candidate, *, project='livepalmes'):
     return previous.get(name) != desired[name]
 
 
-def latest_run(workflow, skip=0, reuse_revisions=False):
+def latest_run_info(workflow, skip=0, reuse_revisions=False):
     require(not reuse_revisions or workflow == 'livepalmes-test-common.yml', 'Reutilisation par revision reservee aux preuves TEST')
     runs = gh(f'repos/{os.environ["GITHUB_REPOSITORY"]}/actions/workflows/{workflow}/runs?branch=main&event=workflow_dispatch&per_page=20')['workflow_runs']
     runs = [r for r in runs if r['id'] != int(skip)]
@@ -440,7 +440,15 @@ def latest_run(workflow, skip=0, reuse_revisions=False):
             print(f'Lancement TEST {runs[0]["id"]} de coordination sans publication exclu des preuves')
             runs.pop(0)
     require(runs, 'Aucune publication de reference')
-    current = runs[0]
+    return runs[0]
+
+
+def latest_run(workflow, skip=0, reuse_revisions=False, verify_failed_reference=None):
+    current = latest_run_info(workflow, skip, reuse_revisions)
+    if (workflow == 'livepalmes-production-release.yml' and not skip and verify_failed_reference
+            and current['status'] == 'completed' and current['conclusion'] == 'failure'
+            and verify_failed_reference(current)):
+        return current['id']
     require(current['status'] == 'completed' and current['conclusion'] == 'success', 'Derniere publication non terminee ou en echec : examen requis')
     return current['id']
 
@@ -1446,7 +1454,7 @@ def prepare_selection(directory, candidate):
     write(directory / 'selection.json', selected)
 
 
-def reviewed_blocked_production_run(root):
+def reviewed_blocked_production_run(root, verify_failed_reference=None):
     """Recognize only the reviewed 12 October stop before any deployment."""
     request = read(root / 'request.json') if (root / 'request.json').exists() else {}
     if grouped.all_mail_preservation(request) is not None:
@@ -1456,7 +1464,9 @@ def reviewed_blocked_production_run(root):
         return standard_sources.load('a5-legacy-direct-no-write-attempt.py').review(root, SimpleNamespace(**globals()))
     reference = request.get('productionBlockedAttemptEvidence')
     if reference is None:
-        return latest_run('livepalmes-production-release.yml')
+        if verify_failed_reference is None:
+            return latest_run('livepalmes-production-release.yml')
+        return latest_run('livepalmes-production-release.yml', verify_failed_reference=verify_failed_reference)
     require(isinstance(reference, dict) and set(reference) == {'path', 'sha256'}, 'Reference tentative invalide')
     path = reference['path']
     require(isinstance(path, str) and re.fullmatch(r'\.github/releases/evidence/[A-Za-z0-9_-]+\.json', path),
@@ -1523,11 +1533,20 @@ def reviewed_blocked_production_run(root):
 
 def production_evidence(directory):
     root = Path(directory)
-    run_id = reviewed_blocked_production_run(root)
-    path = '.github/workflows/livepalmes-production-release.yml'
-    artifact(run_id, 'release-plan', root / 'production-plan', path)
-    artifact(run_id, 'production-after', root / 'production-state', path)
-    artifact(run_id, 'production-hosting-after', root / 'production-hosting', path)
+    recovered = False
+
+    def try_history_closure(current):
+        nonlocal recovered
+        closure = standard_sources.load('history-production-closure.py')
+        recovered = closure.accept(SimpleNamespace(**globals()), root, current)
+        return recovered
+
+    run_id = reviewed_blocked_production_run(root, try_history_closure)
+    if not recovered:
+        path = '.github/workflows/livepalmes-production-release.yml'
+        artifact(run_id, 'release-plan', root / 'production-plan', path)
+        artifact(run_id, 'production-after', root / 'production-state', path)
+        artifact(run_id, 'production-hosting-after', root / 'production-hosting', path)
     plan = read(root / 'production-plan/request.json')
     old = read(root / 'production-plan/prod-before.json')
     selected = set(read(root / 'production-plan/selection.json'))
@@ -1543,7 +1562,7 @@ def production_evidence(directory):
     state = {'hosting': {**hosting, 'message': f'LivePalmes {plan["candidate"]} run {run_id}'},
              'functions': sorted(functions, key=lambda f: f['name'])}
     state = apply_cleanup_evidence(root, state, run_id)
-    write(root / 'baseline.json', {'productionRun': run_id, 'productionCommit': plan['candidate'], 'source': 'verified-publication-artifacts'})
+    write(root / 'baseline.json', {'productionRun': run_id, 'productionCommit': plan['candidate'], 'source': 'verified-history-closure' if recovered else 'verified-publication-artifacts'})
     return state
 
 

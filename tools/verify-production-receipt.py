@@ -29,7 +29,7 @@ def read_git(candidate, path):
     return subprocess.check_output(['git', 'show', f'{candidate}:{path}'], cwd=ROOT)
 
 
-def verify(cycle, directory, run, job, read_blob=read_git):
+def verify_deployment(cycle, directory, run, job):
     def read(path):
         return cycle.read(directory/path)
 
@@ -59,29 +59,6 @@ def verify(cycle, directory, run, job, read_blob=read_git):
             and re.fullmatch(r'sites/livepalmes/versions/[A-Za-z0-9_-]+', hosting['version'])
             and hosting['version'] != request['productionHosting'], 'Version Hosting finale non confirmee')
 
-    checks = read('hosting/production-standard-hosting-check.json')
-    static, home = {}, {}
-    for row in checks:
-        (home if row.get('mode') == 'server-home' else static)[row['path']] = row
-    expected_paths = set(manifest['staticPaths'])
-    has_home = 'index.html' in expected_paths
-    if has_home:
-        expected_paths.remove('index.html')
-    require(static.keys() == expected_paths and home.keys() == ({'/', '/index.html'} if has_home else set()),
-            'Recu Hosting incomplet ou hors manifeste')
-    for path, row in static.items():
-        require(row['status'] == 200 and row['actualSha256'] == row['expectedSha256'] == sha256(read_blob(candidate, path)),
-                'Octets Hosting differents : '+path)
-    if has_home:
-        presentation = cycle.standard_sources.load('standard-source-publish.py').home_sources(ROOT, manifest)
-        require(len({row.get('managedArchiveSha256') for row in home.values()}) == 1, 'Archives accueil differentes')
-        for path, row in home.items():
-            require(row['status'] == 200 and row['candidate'] == candidate
-                    and row['allSourcePathsAndBytesAttested'] is True and row['publicHeadersValid'] is True
-                    and re.fullmatch('[a-f0-9]{64}', row.get('managedArchiveSha256', ''))
-                    and all(row[k] == presentation[k] for k in ('sourceHtmlSha256', 'packagedTemplateSha256')),
-                    'Recu accueil non conforme : '+path)
-
     backup_path = directory/'backup/code-backup-context.json'
     backup = read('backup/code-backup-context.json')
     cipher_sha = sha256((directory/'backup/prod-backup.enc').read_bytes())
@@ -97,7 +74,7 @@ def verify(cycle, directory, run, job, read_blob=read_git):
     backup_step = steps['Chiffrer puis tester la sauvegarde']
     sources_step = steps['Publier les Functions par petits lots']
     hosting_step = steps['Publier Hosting apres les controles']
-    require(job['run_id'] == run['id'] and job['conclusion'] == 'success'
+    require(job['run_id'] == run['id']
             and backup_step['conclusion'] == hosting_step['conclusion'] == 'success'
             and (sources_step['conclusion'] == 'success' if selected else sources_step['conclusion'] == 'skipped')
             and backup_step['completed_at'] <= (sources_step if selected else hosting_step)['started_at'],
@@ -107,11 +84,58 @@ def verify(cycle, directory, run, job, read_blob=read_git):
     release_duration = release_finished - datetime.fromisoformat(job['started_at'])
     return {'productionRun': run['id'], 'candidate': candidate, 'toolingCommit': run['head_sha'],
             'hosting': hosting, 'selectedSources': selected, 'activeFunctions': len(actual),
-            'retainedFunctions': len(actual)-len(selected), 'staticFilesVerified': len(static),
-            'serverHomeHeadVerified': len(home), 'backupCiphertextSha256': cipher_sha,
+            'retainedFunctions': len(actual)-len(selected), 'backupCiphertextSha256': cipher_sha,
             'backupVerifiedBeforePublication': True,
             'runCreatedToReleaseEndSeconds': int(elapsed_to_release_end.total_seconds()),
             'releaseJobSeconds': int(release_duration.total_seconds())}
+
+
+
+def verify_pages(cycle, manifest, checks, run_id, read_blob=read_git):
+    require = cycle.require
+    candidate = manifest['candidate']
+    static, home = {}, {}
+    for row in checks:
+        (home if row.get('mode') == 'server-home' else static)[row['path']] = row
+    expected_paths = set(manifest['staticPaths'])
+    has_home = 'index.html' in expected_paths
+    if has_home:
+        expected_paths.remove('index.html')
+    require(static.keys() == expected_paths and home.keys() == ({'/', '/index.html'} if has_home else set()),
+            'Recu Hosting incomplet ou hors manifeste')
+    source = cycle.standard_sources.load('standard-source-publish.py')
+    redirects = source.declared_redirects(candidate, read_blob)
+    redirect_count = 0
+    for path, row in static.items():
+        rule = source.redirect_rule(redirects, path)
+        if rule:
+            require(row.get('mode') == 'redirect' and str(row.get('run')) == str(run_id)
+                    and source.redirect_matches(row, rule), 'Redirection Hosting differente : '+path)
+            redirect_count += 1
+        else:
+            require(row['status'] == 200 and row['actualSha256'] == row['expectedSha256'] == sha256(read_blob(candidate, path)),
+                    'Octets Hosting differents : '+path)
+    if has_home:
+        presentation = source.home_sources(ROOT, manifest)
+        require(len({row.get('managedArchiveSha256') for row in home.values()}) == 1, 'Archives accueil differentes')
+        for path, row in home.items():
+            require(row['status'] == 200 and row['candidate'] == candidate
+                    and row['allSourcePathsAndBytesAttested'] is True and row['publicHeadersValid'] is True
+                    and re.fullmatch('[a-f0-9]{64}', row.get('managedArchiveSha256', ''))
+                    and all(row[k] == presentation[k] for k in ('sourceHtmlSha256', 'packagedTemplateSha256')),
+                    'Recu accueil non conforme : '+path)
+
+    return {'staticFilesVerified': len(static)-redirect_count, 'redirectsVerified': redirect_count,
+            'serverHomeHeadVerified': len(home)}
+
+
+def verify(cycle, directory, run, job, read_blob=read_git):
+    cycle.require(run['conclusion'] == job['conclusion'] == 'success', 'Publication officielle non reussie')
+    result = verify_deployment(cycle, directory, run, job)
+    request = cycle.read(directory/'plan/request.json')
+    manifest = cycle.source_policy(request).manifest(directory/'plan', request)
+    checks = cycle.read(directory/'hosting/production-standard-hosting-check.json')
+    return {**result, **verify_pages(cycle, manifest, checks, run['id'], read_blob)}
 
 
 def main():

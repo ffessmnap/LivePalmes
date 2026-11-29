@@ -451,6 +451,7 @@
     "tests/validated-20261027-publication-tests.py",
     "tests/scheduler-iam-preparation-tests.py",
     "tests/production-release-source-tests.py",
+    "tests/history-production-closure-tests.py",
     "tests/production-backup-crypto-tests.js",
     "tests/production-code-backup-crypto-tests.js",
     "tests/production-code-backup-key-check-tests.js",
