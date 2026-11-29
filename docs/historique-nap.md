@@ -20,4 +20,4 @@ Contrôler la liste des rapprochements, les compteurs par nageur et les liens ve
 
 Dans l’aperçu local, la fiche sélectionnée effectue au plus une lecture statique du bilan par identifiant, y compris si les Records et MPF terminent leur chargement après la fiche. La démonstration sur TEST ne demande aucune lecture de palmarès. Le détail de l’historique se charge à l’ouverture de sa page. Les lectures NAP et Firestore suivent le parcours habituel.
 
-Le dépôt étant public, le lot de résultats réels se prépare hors du dépôt. Pour le publier sur TEST, il faut valider un canal de remise privé puis contrôler le lot livré depuis le Hosted TEST. La mise en ligne publique exige la validation de l’aperçu, des rapprochements et des liens de protocoles.
+Le dépôt étant public, le lot de résultats réels se prépare hors du dépôt. Pour le publier sur TEST, il faut valider un canal de remise privé puis vérifier le lot sur le site TEST. La mise en ligne publique exige la validation de l’aperçu, des rapprochements et des liens de protocoles.
