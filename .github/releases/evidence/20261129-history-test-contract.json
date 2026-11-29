@@ -4,13 +4,13 @@
   "baselineRun": 46235427260,
   "baselineCandidate": "5f16626646e250cba4cdcacfb1976ceeff819f3a",
   "baselineHosting": "sites/livepalmes-test/versions/095215a260495d0b",
-  "applicationCommit": "412109c65a60798db71c4f4008ae8a165eecad1e",
+  "applicationCommit": "ab28718456ffb9983c96eaaae023bbf8993c8786",
   "allowedFunctions": [
     "exportNapPublicPage",
     "readNapPublicSwimmer"
   ],
   "fingerprints": {
-    "exportNapPublicPage": "7d97661975a0a4719dfcd6185d82132cce7c30b6120cf406fc3989cf8b9e3742",
+    "exportNapPublicPage": "f54d13049e075f9d3aa99571663f607e53a35198bc5346fea6de47795a17559c",
     "readNapPublicSwimmer": "2432715fc2d8f4e63fdf03a59b4ebda8a01ca32421b5933bc575a6b55fe1b884"
   },
   "approval": {

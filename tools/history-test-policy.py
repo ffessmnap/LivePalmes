@@ -8,7 +8,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 OPTION = 'historyArchive'
 CONTRACT_PATH = '.github/releases/evidence/20261129-history-test-contract.json'
-CONTRACT_SHA256 = 'd9d3270b54d9715bb916409cdc76f0eafb1191b109049a3e44d1f0f16528882c'
+CONTRACT_SHA256 = '77829c3830415a6b1ab871a99956903c1f8a6d6d1bcc312ff03df0dea29e9e85'
 INDEX = 'functions/index.js'
 FUNCTIONS = ['exportNapPublicPage', 'readNapPublicSwimmer']
 
