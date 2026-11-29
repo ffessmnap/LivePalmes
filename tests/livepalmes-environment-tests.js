@@ -36,6 +36,9 @@ assert.equal(production.portalSessionEnabled, true);
 assert.equal(production.firebaseConfig.projectId, "livepalmes");
 assert.equal(production.sportingDataSource, "nap");
 assert.equal(production.napReaderUrl, "https://europe-west1-livepalmes.cloudfunctions.net/readNapPublicSwimmer");
+assert.equal(production.napHistoryMode, "nap");
+assert.equal(browserContext("livepalmes.firebaseapp.com").config.napHistoryMode, "nap");
+assert.equal(browserContext("localhost").config.napHistoryMode, null);
 assert.equal(production.publicStorageUrl("calendar/index.json"), "https://storage.googleapis.com/livepalmes-public-data-718081132564/calendar/index.json");
 assert.deepEqual(Array.from(production.legacyAdminUids), ["AgvWJjvLOfe3uB0lz0Xr3wwJxzT2"]);
 
@@ -48,8 +51,10 @@ const testPage = browserContext("livepalmes-test.web.app", "", source, "/portail
 const preview = browserContext("livepalmes-test--pr-112-5bx9w11z.web.app").config;
 assert.equal(preview.isTest, true);
 assert.equal(preview.firebaseConfig.projectId, "livepalmes-test");
+assert.equal(preview.napHistoryMode, "nap-test");
 assert.throws(() => browserContext("livepalmes-test--pr-112-5bx9w11z.web.app", "production"), /domaine TEST/);
 assert.equal(browserContext("livepalmes-test--pr-112-5bx9w11z.web.app.example.com").config.isTest, false);
+assert.equal(browserContext("livepalmes.web.app.example.com").config.napHistoryMode, null);
 const test = testPage.config;
 assert.equal(test.isTest, true);
 assert.equal(test.portalSessionEnabled, true);

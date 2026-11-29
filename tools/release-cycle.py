@@ -1976,6 +1976,8 @@ def fetch_plan(preparation, resume, directory):
             'Reprise du contrat officiels/TOP non autorisee')
     require(not (resume != '0' and 'regionalRecordsCareerRelease' in value.get('standardSources', {})),
             'Reprise du contrat records regionaux/fiche non autorisee')
+    require(not (resume != '0' and 'historyPublicRelease' in value.get('standardSources', {})),
+            'Reprise du contrat Historique public non autorisee')
     require(not value.get('verificationOnly'), 'Bilan de verification uniquement : publication interdite')
     require(SHA.fullmatch(value['candidate']), 'Commit invalide')
     selected = read(root / 'selection.json')

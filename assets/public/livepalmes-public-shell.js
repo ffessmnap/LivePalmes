@@ -53,10 +53,9 @@
   };
   const hostname=global.location?.hostname||"";
   const local=["localhost","127.0.0.1","[::1]"].includes(hostname);
-  const test=global.LivePalmesEnvironment?.isTest||/^livepalmes-test(?:(?:--[a-z0-9-]+)?\.web\.app|\.firebaseapp\.com)$/.test(hostname);
   const reference=local&&new global.URLSearchParams(global.location.search).get("palmares")==="reference";
-  const historyMode=reference?"reference":test?"nap-test":"";
-  const historyUrl=historyMode&&"/performances/historique.html?palmares="+historyMode;
+  const historyMode=reference?"reference":global.LivePalmesEnvironment?.napHistoryMode;
+  const historyUrl=historyMode&&("/performances/historique.html"+(historyMode==="nap"?"":"?palmares="+historyMode));
   if(historyUrl)shortcuts.performances.splice(-1,0,["Historique",historyUrl]);
   performanceLinks(section,shortcuts.performances,historyUrl);
   for(const [key,title,href]of [["home","Accueil","/"],["calendar","Calendrier","/calendrier.html"],["performances","Performances","/performances/records.html"],["documents","Documents","/bibliotheque.html"]]){

@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "history-public-reader-v1",
+  "applicationCommit": "3d7afeca3acafeb9bb57bb6f79e9293ab4f43cdc",
+  "allowedFunctions": [
+    "readNapPublicSwimmer"
+  ],
+  "approval": {
+    "threadId": "01a2213c-ee19-7070-957b-25062d2bec6c",
+    "messageId": "01a228a5-e4a1-7813-a755-f8b5786548a3",
+    "text": "J’autorise passe l’info"
+  },
+  "test": {
+    "baselineRun": 46293778985,
+    "baselineCandidate": "1e7b2eb3e5bf5c448ae40d9b023d659cd524c384",
+    "baselineHosting": "sites/livepalmes-test/versions/a2d462a4b1a35036",
+    "index": "54042368d82680d5b4c5a79f959498364cb63b51",
+    "readerFingerprint": "2ef37e9d3f10f478a94bb8aaeebf59d868b0c5780c90fe2c7e77893c21eddb8f"
+  },
+  "production": {
+    "productionRun": 46016070615,
+    "productionCommit": "a55d3fe46fd0187c6cf9d3b360de0d80d8653a61",
+    "productionHosting": "sites/livepalmes/versions/195b3f3537c75771",
+    "inventoryCount": 119,
+    "originsSha256": "896a0a4b34781c87307713f400b57b79a7f1e031384f6fc75f0d66b90dfedf07",
+    "readerFingerprint": "2259660c85c5093a96adccbdf8836118ebefea6048e8dc4a49e103b1b264e0cf",
+    "readerConservativeFingerprint": "53f5a2d97589edd3d63c2a881de44f0e7f2964bee2baa9866dbe9c5d0bcf923c"
+  },
+  "indexAfter": "07d954f966d8831438ef5c40bc1281640e6dc197",
+  "updateMask": [
+    "build_config.source",
+    "labels"
+  ],
+  "resumeAllowed": false,
+  "archiveVersion": "416bda5d3324d2fce41ae6efae162e9fb49eed8e7780a4f20072aab9861d3ff9",
+  "archiveSha256": {
+    "core": "a7133dc07e84b1fa7ac80c40a7ff6a0a2dd1ff8bb1176e0005612b3f7f712035",
+    "frise": "c035a236cc916afad3eae6a9384cb0d1f4a6f39d728476d654ec4ad0c6557321"
+  },
+  "toolingPaths": [
+    ".github/releases/evidence/20261129-history-publication-contract.json",
+    "docs/releases/EVOLUTIONS.md",
+    "docs/releases/PROCEDURE.md",
+    "tests/history-publication-policy-tests.py",
+    "tools/history-publication-policy.py",
+    "tools/prepare-release-draft.py",
+    "tools/production-source-policy.py",
+    "tools/publish-test-standard-sources.py",
+    "tools/release-cycle.py",
+    "tools/standard-source-publish.py",
+    "tools/verification-tests.json"
+  ]
+}

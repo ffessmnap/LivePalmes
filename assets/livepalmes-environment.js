@@ -101,8 +101,11 @@
   }
 
   const selected = environments[selectedEnvironmentName()];
+  const hostname = String(global.location?.hostname || "").toLowerCase();
   const config = {
     ...selected,
+    napHistoryMode: selected.isTest ? "nap-test" :
+      ["livepalmes.web.app", "livepalmes.firebaseapp.com"].includes(hostname) ? "nap" : null,
     firebaseConfig: { ...selected.firebaseConfig },
     legacyAdminUids: [...selected.legacyAdminUids]
   };

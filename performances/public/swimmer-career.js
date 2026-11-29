@@ -4,11 +4,11 @@
   const history = global.LivePalmesSwimmerHistory;
   const status = document.getElementById("career-status");
   if (!history.interactive) {
-    status.textContent = "Historique disponible sur LivePalmes TEST.";
+    status.textContent = "Le palmarès est momentanément indisponible.";
     return;
   }
   const params = new URLSearchParams(global.location.search);
-  if (history.mode === "nap-test" && history.isTest) {
+  if (history.unified) {
     global.location.replace(history.historyHref(Object.fromEntries(params)));
     return;
   }
