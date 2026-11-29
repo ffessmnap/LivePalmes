@@ -1,6 +1,14 @@
 
 'use strict';
-const {rows,docs,teams,clubs}=JSON.parse(document.querySelector('#data').textContent);
+const {rows,docs,teams,clubs:archiveClubs}=JSON.parse(document.querySelector('#data').textContent);
+const clubs={
+ ...archiveClubs,
+ pan:{
+  name:"Pays d'Aix Natation",code:'PAN',
+  aliases:[...new Set(['PAN',"Pays d'Aix Natation",'AN','Aix Natation',...(archiveClubs.pan?.aliases??[]),...(archiveClubs.an?.aliases??[])])]
+ }
+};
+const clubKey=key=>key==='an'?'pan':key;
 const byId=new Map(docs.map(d=>[d.id,d]));
 const $=id=>document.getElementById(id);
 const h=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -30,7 +38,7 @@ function availableViews(d){
 }
 function medalsForTeam(t){
  return t.members.map(member=>({
-  d:t.d, y:t.y, division:t.c, raw:t.raw, e:t.e, r:t.r, cl:t.cl, t:t.t, id:t.id, p:t.p,
+  d:t.d, y:t.y, division:t.c, raw:t.raw, e:t.e, r:t.r, cl:t.cl, club:t.club, t:t.t, id:t.id, p:t.p,
   n:member.n, canonical:member.canonical, s:member.s, b:member.b, collective:t.f, leg:member.t, team:t.n, evidence:member.evidence
  }));
 }
@@ -212,11 +220,16 @@ function athleteDisplayName(result){
 }
 function printedName(r){return h(nameOf(r))+(r.canonical&&r.canonical!==r.n?'<br><small>Protocole : '+h(r.n)+'</small>':'');}
 function eventCell(r){return r.epreuveSource?'<span title="'+h(r.epreuveSource)+'">'+h(courseLabel(r.e))+'</span>':h(courseLabel(r.e));}
-function clubLink(result){
- const label=h(result.cl);
- if(!result.club)return label;
- const route=new URLSearchParams({vue:'Par club',discipline:result.d,club:result.club});
- return '<a class="club-link" data-open-club="'+h(result.club)+'" href="#'+h(route.toString())+'">'+label+'</a>';
+function clubLabel(result,label=result.cl){
+ if(clubKey(result.club)!=='pan')return label;
+ return (label||clubs.pan.name).replace(/^(?:Pays d['’]Aix Natation|Aix Natation|PAN|AN)(?=$|\s)/i,clubs.pan.name);
+}
+function clubLink(result,description=result.cl){
+ const label=h(clubLabel(result,description));
+ const key=clubKey(result.club);
+ if(!key)return label;
+ const route=new URLSearchParams({vue:'Par club',discipline:result.d,club:key});
+ return '<a class="club-link" data-open-club="'+h(key)+'" href="#'+h(route.toString())+'">'+label+'</a>';
 }
 function podiumSources(group){
  const distinct=new Map(group.map(result=>[result.id+'|'+result.p,result]));
@@ -305,7 +318,7 @@ function careerProfile({id, results, counts},embedded=false){
   const type=r.collective==='Relais'?'Relais':r.collective?'Équipe':'';
   const teamLabel=type?'<span class="relay-label">'+type+'</span> ':'';
   const head=teamLabel+eventCell(r);
-  const context=[r.division,r.cl,discipline===bothDisciplines?r.d:''].filter(Boolean).join(' · ');
+  const context=[r.division,clubLabel(r),discipline===bothDisciplines?r.d:''].filter(Boolean).join(' · ');
   const team=r.team?'<br>'+h(r.team):'';
   const leg=r.collective==='Relais'&&r.leg?'<br>Temps individuel '+h(fmt(r.leg)):'';
   const rank=medal[r.r]+(r.exAequo?' ex æquo':'');
@@ -376,7 +389,7 @@ function clubProfile(key,results){
  const races=paged(medals,r=>{
   const type=r.collective==='Relais'?'Relais':r.collective?'Équipe':'';
   const context=[r.division,discipline===bothDisciplines?r.d:'',type].filter(Boolean).join(' · ');
-  const people=r.collective?h(r.n):h(athleteDisplayName(r));
+  const people=r.collective?h(clubLabel(r,r.n)):h(athleteDisplayName(r));
   return [String(r.y),'<strong>'+eventCell(r)+'</strong><br><small>'+h(context)+'</small>',
    '<span class="medal-pill medal-'+r.r+'">'+h(medal[r.r]+(r.exAequo?' ex æquo':''))+'</span>',
    people+'<small class="row-protocol">'+h(fmt(r.t))+' · '+source(r)+'</small>'];
@@ -393,8 +406,9 @@ function clubTable(){
  const byClub=new Map();
  for(const r of clubMedals){
   if(!inScope(r)||state.cat&&r.division!==state.cat||state.year&&String(r.y)!==state.year)continue;
-  if(!byClub.has(r.club))byClub.set(r.club,[]);
-  byClub.get(r.club).push(r);
+  const key=clubKey(r.club);
+  if(!byClub.has(key))byClub.set(key,[]);
+  byClub.get(key).push(r);
  }
  const words=norm(state.query).split(/\s+/).filter(Boolean);
  const listed=[...byClub].filter(([key])=>{
@@ -880,7 +894,7 @@ function readChartRoute(route){
  chartFilters.sex=route.get('sexe');
 }
 function chartWinnerName(result){
- return result.collective?(result.n||result.cl):athleteDisplayName(result);
+ return result.collective?clubLabel(result,result.n||result.cl):athleteDisplayName(result);
 }
 function relayTime(team){
  if(!team.t)return h(fmt(team.t));
@@ -893,9 +907,9 @@ function chartResultsTable(results){
  if(!relay)heads.push('Naissance','Club ou comité');
  heads.push('Protocole');
  const detail=results.map(r=>{
-  const line=[h(r.y),relay?clubLink({...r,cl:chartWinnerName(r)}):printedName(r),
+  const line=[h(r.y),relay?clubLink(r,r.n||r.cl):printedName(r),
    relay?relayTime(r):h(fmt(r.t)),eventCell(r),h(r.division),h(r.raw)];
-  if(!relay)line.push(birthCell(r),h(r.cl));
+  if(!relay)line.push(birthCell(r),h(clubLabel(r)));
   return [...line,source(r)];
  });
  return table(heads,detail,'chart-results');
@@ -916,7 +930,7 @@ function lineupNameMatches(printed,member){
  });
 }
 function collectivePodiumMedal(team,rankEntries){
- const club=clubLink({...team,cl:team.n||team.cl});
+ const club=clubLink(team,team.n||team.cl);
  const tied=team.exAequo||(team.t&&rankEntries.some(other=>other!==team&&other.t===team.t));
  const time=team.t?'<br>'+relayTime(team):'';
  const members=medalsForTeam(team);
@@ -1064,7 +1078,7 @@ if(view==='Frise')timelineDiscipline=discipline;
 else if(!isDirectory(view)&&discipline===bothDisciplines)discipline=lastDiscipline;
 historySection=sectionFor(view);
 if(view==='Par club'){
- const key=initialLink.get('club');
+ const key=clubKey(initialLink.get('club'));
  if(key&&Object.hasOwn(clubs,key))selected=key;
  if(initialLink.has('annee'))clubFilters.year=initialLink.get('annee');
 }

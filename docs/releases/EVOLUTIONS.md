@@ -28,6 +28,10 @@ La [PR #1159](https://github.com/ffessmnap/LivePalmes/pull/1159) a remis en plac
 
 Après [publication des deux sources TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46248655554), l’[ajout autorisé](https://github.com/ffessmnap/LivePalmes/actions/runs/46248977304) a créé la seule table supplémentaire `livepalmes_history_view`, rattachée au lot déjà actif. Les reçus confirment les deux parties, relues depuis le lecteur TEST. Les archives contiennent 142 éditions internationales et 1 533 identités historiques. Le contrôle sur le site publié, aux largeurs 320, 390 et 1 440 px, couvre la frise, les podiums individuels et de relais, l’infobulle des courbes, le détail par nageur dans la fiche d’un club et la navigation entre les palmarès de Valérie Morin et Valérie Esclangon et la même fiche LivePalmes. Les quatre fichiers de l’interface correspondent aux octets Git. Environ 25 minutes entre l’accord sur l’ajout final et la publication TEST. [Vérification finale du candidat TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46249386291). Validation utilisateur attendue.
 
+### Pays d’Aix Natation
+
+Sur confirmation d’Antoine, le palmarès réunit les médailles d’Aix Natation et de Pays d’Aix Natation sous le nom actuel. Les deux noms et les anciens liens ouvrent la même fiche.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).

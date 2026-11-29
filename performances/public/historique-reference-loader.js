@@ -72,7 +72,7 @@
     }
     if (hash && !location.hash) history.replaceState(null, "", location.pathname + location.search + "#" + hash);
     const script = document.createElement("script");
-    script.src = "public/historique-reference.js?v=1";
+    script.src = "public/historique-reference.js?v=2";
     script.onload = () => { status.hidden = true; };
     script.onerror = unavailable;
     document.body.appendChild(script);

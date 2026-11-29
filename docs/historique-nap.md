@@ -56,3 +56,5 @@ node tools/preparer-historique-reference.js dossier-local chemin-prive/affichage
 ```
 
 La préparation contrôle les 1 533 identités du lot actif et les années de naissance. Les données d’affichage sont associées à cette même version dans la table dédiée `livepalmes_history_view`. Celle-ci complète les données de la frise qui ne figurent pas dans les seules places médaillées et sélections. L’opération `view` réutilise le canal d’import privé et compare l’empreinte du fichier avant tout ajout. Son lecteur public TEST fait deux lectures indexées, une pour la page principale et une pour la frise. Les deux réponses sont compressées et portent le même identifiant de version. L’application accède aux chronos et aux compteurs via les lecteurs NAP en place.
+
+Aix Natation (`AN`) et Pays d’Aix Natation (`PAN`) partagent le palmarès de Pays d’Aix Natation. La fiche et ses anciens liens regroupent les médailles sous les deux noms. L’application applique ce rapprochement à la lecture et conserve les libellés des protocoles dans le lot source.
