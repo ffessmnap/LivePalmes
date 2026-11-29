@@ -4,7 +4,7 @@
   const status = document.getElementById("archive-loading");
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const direct = new URLSearchParams(location.search);
-  const mode = direct.get("palmares");
+  const mode = direct.get("palmares") ?? (window.LivePalmesEnvironment?.isTest ? "nap-test" : null);
   const localPreview = local && mode === "reference";
   const test = window.LivePalmesEnvironment?.isTest && mode === "nap-test";
   if (!localPreview && !test) {
@@ -51,13 +51,23 @@
     }
     const byHistorical = new Map(archive.links.map(link => [link.historical, link]));
     const byDatabase = new Map((archive.identities || archive.links).map(link => [link.database, link]));
+    const searches = new Map();
     window.LivePalmesHistoryReference = {
       byHistorical,
       byDatabase,
-      search: value => query({q:value}),
+      search(value) {
+        if (!searches.has(value)) {
+          if (searches.size >= 16) searches.delete(searches.keys().next().value);
+          const result = query({q:value}).catch(error => {
+            if (searches.get(value) === result) searches.delete(value);
+            throw error;
+          });
+          searches.set(value, result);
+        }
+        return searches.get(value);
+      },
       swimmerHref: id => "/performances/nageur.html?" + new URLSearchParams({palmares:mode, id})
     };
-    document.querySelector(".page-header a[rel=up]").href = "/performances/nageur.html?" + new URLSearchParams({palmares:mode});
     const database = byDatabase.get(direct.get("athlete"));
     let hash;
     if (database) {
@@ -72,7 +82,7 @@
     }
     if (hash && !location.hash) history.replaceState(null, "", location.pathname + location.search + "#" + hash);
     const script = document.createElement("script");
-    script.src = "public/historique-reference.js?v=1";
+    script.src = "public/historique-reference.js?v=4";
     script.onload = () => { status.hidden = true; };
     script.onerror = unavailable;
     document.body.appendChild(script);

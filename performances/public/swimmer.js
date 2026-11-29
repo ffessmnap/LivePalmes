@@ -412,7 +412,7 @@
         </div>` : ""}
       </div>
     `;
-    global.LivePalmesSwimmerHistory?.render(elements.profile.querySelector("[data-swimmer-history]"), swimmer.id);
+    global.LivePalmesSwimmerHistory?.render(elements.profile.querySelector("[data-swimmer-history]"), swimmer);
   }
 
   function rawSwimmers() {
@@ -630,8 +630,7 @@
 
   async function searchPerformanceBaseSwimmers(query) {
     if (global.LivePalmesSwimmerHistory?.interactive) {
-      const result = await global.LivePalmesSwimmerHistory.readHistory({q: query});
-      return result?.swimmers || [];
+      return global.LivePalmesSwimmerHistory.search(query);
     }
     if (usesNapDirectData) {
       const payload = await readNap({ action: "search", q: query });
@@ -1295,14 +1294,6 @@
     resetFilters();
     render();
     updateSearchClearButton();
-    if (global.LivePalmesSwimmerHistory?.isTest) {
-      const link = document.createElement("a");
-      const mode = params.get("palmares") === "reference" ? "reference" : "nap-test";
-      link.href = global.LivePalmesSwimmerHistory.historyHref({palmares:mode});
-      link.textContent = "Historique";
-      document.querySelector(".performance-public-topbar .main-nav").append(link);
-    }
-
     elements.search.addEventListener("input", () => {
       updateSearchClearButton();
       if (selectedSwimmer && normalize(elements.search.value) !== normalize(displayName(selectedSwimmer))) {
