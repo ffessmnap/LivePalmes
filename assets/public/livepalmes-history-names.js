@@ -4,8 +4,10 @@
   function key(name, year) {
     if (typeof name !== "string" || !/^(?:18|19|20)\d{2}$/.test(String(year))) return null;
     const words = name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
-      .replaceAll("œ", "oe").replaceAll("æ", "ae").match(/[a-z]+/g) || [];
-    return words.length < 2 ? null : JSON.stringify([String(year), ...words.sort()]);
+      .replaceAll("œ", "oe").replaceAll("æ", "ae").match(/[a-z0-9]+/g) || [];
+    if (words.filter(word => /[a-z]/.test(word)).length < 2) return null;
+    const orders = words.map((_, split) => [...words.slice(split), ...words.slice(0, split)].join(" "));
+    return JSON.stringify([String(year), orders.sort()[0]]);
   }
 
   function linkRows(result) {

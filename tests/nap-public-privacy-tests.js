@@ -57,6 +57,11 @@ const historyMatch = { name:"Fictif Paul", birthYear:2004, historyId:"history" }
 const nativeMatch = { name:"Paul Fíctif", birthYear:"2004", napId:"1" };
 const pair = [historyMatch,nativeMatch];
 assert.deepEqual(linkRows({swimmers:pair,hasMore:false}), [{...nativeMatch,historyId:"history"}]);
+const namedHistory = {...historyMatch,name:"Le Gall Anne Marie"};
+const namedNative = {...nativeMatch,name:"Anne Marie Le Gall"};
+assert.deepEqual(linkRows({swimmers:[namedHistory,namedNative],hasMore:false}), [{...namedNative,historyId:"history"}]);
+const differentOrder = {...namedNative,name:"Marie Anne Le Gall"};
+assert.equal(linkRows({swimmers:[namedHistory,differentOrder],hasMore:false}).length, 2);
 assert.deepEqual(linkRows({swimmers:pair,hasMore:true}), pair, "A truncated search cannot establish a link");
 for (const unresolved of [
   [...pair,{...nativeMatch,napId:"2"}],
