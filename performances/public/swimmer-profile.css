@@ -28,6 +28,23 @@
   border-bottom: 0;
 }
 
+.swimmer-title-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25rem .6rem;
+}
+
+.swimmer-latest-club {
+  max-width: 100%;
+  padding: .12rem .4rem;
+  border-radius: .3rem;
+  background: #edf1f3;
+  color: #3c5972;
+  font-size: .78rem;
+  overflow-wrap: anywhere;
+}
+
 .swimmer-page .swimmer-identity-head h2 {
   margin: 0;
   font-size: clamp(1.35rem, 2.7vw, 2rem);
@@ -45,17 +62,9 @@
 }
 
 .swimmer-profile-meta {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 1.15rem;
-  row-gap: .25rem;
-  margin: 0 0 .62rem;
+  margin: .22rem 0 0;
   color: #3c5972;
-  font-size: .82rem;
-}
-
-.swimmer-profile-meta b {
-  font-weight: 600;
+  font-size: .78rem;
 }
 
 .swimmer-profile-overview {
@@ -70,17 +79,9 @@
 
 .swimmer-page .swimmer-profile-overview .swimmer-profile-honors {
   margin: 0;
-  padding: .55rem .65rem;
-  background: #f3f8fd;
-  border: 1px solid #cfdfec;
-  border-radius: .65rem;
-}
-
-.swimmer-page .swimmer-profile-overview .swimmer-profile-honors-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: start;
-  gap: .26rem;
+  padding: 0;
+  background: transparent;
+  border: 0;
 }
 
 .swimmer-page .swimmer-profile-overview .swimmer-profile-records {
@@ -98,13 +99,49 @@
 
 .swimmer-page .swimmer-profile-overview .swimmer-profile-record-summary {
   color: #16344f;
-  font-size: .96rem;
+  font-size: .82rem;
   text-align: start;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.swimmer-page .swimmer-profile-overview .swimmer-records-toggle,
+.swimmer-page .swimmer-profile-overview .swimmer-records-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .12rem .55rem;
+  width: 100%;
+  min-height: 2.25rem;
+  margin: 0;
+  padding: .32rem 1.55rem .32rem .55rem;
+  position: relative;
+  border: 1px solid #d8e4ec;
+  border-radius: .42rem;
+  background: #f3f8fb;
+  text-align: start;
+  line-height: 1.22;
+  cursor: pointer;
+}
+
+.swimmer-page .swimmer-profile-overview .swimmer-records-toggle:hover {
+  background: #eaf2f7;
+}
+
+.swimmer-records-chevron {
+  position: absolute;
+  inset-inline-end: .7rem;
+  top: 50%;
+  width: .4rem;
+  height: .4rem;
+  border: solid #174a77;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+}
+
+.swimmer-records-toggle[aria-expanded="true"] .swimmer-records-chevron {
+  transform: translateY(-30%) rotate(225deg);
+}
+
 .swimmer-palmares-link {
   display: inline-flex;
   align-items: center;

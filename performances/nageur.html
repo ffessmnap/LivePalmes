@@ -6,10 +6,10 @@
     <title>LivePalmes - Performances du nageur</title>
     <link rel="icon" type="image/png" href="/favicon.png?v=20260819-hosting-2">
     <link rel="stylesheet" href="public/styles.css?v=20261123-personal-best-portrait-2" />
-    <link rel="stylesheet" href="/assets/public/livepalmes-public-shell.css?v=20261129-performance-nav">
+    <link rel="stylesheet" href="/assets/public/livepalmes-public-shell.css?v=palmares-compact-2">
     <script src="/assets/public/livepalmes-public-shell.js?v=20261129-performance-nav" defer></script>
-    <link rel="stylesheet" href="public/swimmer-explorer.css?v=20261125-10" />
-    <link rel="stylesheet" href="public/swimmer-profile.css?v=palmares-compact-1" />
+    <link rel="stylesheet" href="public/swimmer-explorer.css?v=fiche-compacte-3" />
+    <link rel="stylesheet" href="public/swimmer-profile.css?v=fiche-compacte-3" />
   </head>
   <body class="swimmer-page public-shell-page" data-public-section="performances" data-public-parent="/performances/records.html" data-public-parent-label="Performances" data-public-label="Recherche nageur">
     <header class="topbar simple performance-public-topbar">
@@ -46,8 +46,12 @@
       <section class="records-shell swimmer-card-shell" id="swimmerCard">
         <div class="table-head">
           <div class="swimmer-identity-head">
-            <h2 id="swimmerTitle">Performances du nageur</h2>
+            <div class="swimmer-title-row">
+              <h2 id="swimmerTitle">Performances du nageur</h2>
+              <span id="swimmerLatestClub" class="swimmer-latest-club" hidden></span>
+            </div>
             <p id="swimmerStatus" aria-live="polite">Recherchez puis s&eacute;lectionnez un nageur.</p>
+            <p id="swimmerQuickStats" class="swimmer-profile-meta" hidden></p>
             <ul id="swimmerMedalSummary" class="swimmer-medal-summary" aria-label="Bilan du palmarès" hidden></ul>
             <div id="swimmerViewTabs" class="swimmer-view-tabs" role="group" aria-label="Vues de la fiche nageur" hidden>
               <button type="button" aria-controls="swimmerChronos" aria-pressed="true">Chronos</button>
@@ -89,7 +93,6 @@
         </div>
         </section>
 
-        <p class="swim-explore-hint" id="swimmerExploreHint" hidden><strong>Voir les courbes de progression</strong> Sélectionnez le nom d’une course dans le tableau pour voir ses chronos et sa carrière par catégorie.</p>
         <section id="progressPanel" class="progress-panel swim-explorer" aria-label="Progression du nageur">
           <div class="progress-head"><h2 id="swimEventTitle" tabindex="-1">Progression</h2><button class="progress-reset-button" type="button" data-progress-reset>Retour aux MP</button></div>
           <div class="swim-result">
@@ -161,7 +164,7 @@
     <script src="public/swimmer-history.js?v=palmares-compact-1"></script>
     <script src="public/swimmer-profile-navigation.js?v=palmares-compact-1"></script>
     <script src="public/swimmer-explorer.js?v=20261125-10"></script>
-    <script src="public/swimmer.js?v=fiche-unifiee-1"></script>
+    <script src="public/swimmer.js?v=fiche-compacte-3"></script>
     <script src="../assets/livepalmes-legal-footer.js?v=20260920-legal-1"></script>
   </body>
 </html>

@@ -65,8 +65,8 @@ async function main() {
       const shot = await client.send("Page.captureScreenshot", { format: "png" });
       fs.writeFileSync(path.join(output, `profile-${width}.png`), Buffer.from(shot.data, "base64"));
       const entry = await evaluate(client, `const trigger=document.querySelector('[data-progress-course]');
-        return {hint:document.querySelector('#swimmerExploreHint').innerText,action:trigger.getAttribute('aria-label'),decoration:getComputedStyle(trigger).textDecorationLine};`);
-      assert.match(entry.hint,/nom d’une course/);
+        return {hint:!!document.querySelector('#swimmerExploreHint'),action:trigger.getAttribute('aria-label'),decoration:getComputedStyle(trigger).textDecorationLine};`);
+      assert.equal(entry.hint,false);
       assert.match(entry.action,/Voir la courbe de progression/);
       assert.ok(entry.decoration.includes("underline"));
       const explorer = await evaluate(client, `document.querySelector('[data-progress-course]').click();
@@ -173,8 +173,8 @@ async function main() {
           filter33:!!document.querySelector('#swimmerPoolFilter [data-value="33"]')};`);
       assert.deepEqual(overview,{labels:["Cadets","Juniors","Senior"],mpf:"▲ MPF 18.50",filter33:false});
       const back = await evaluate(client,`document.querySelector('[data-progress-reset]').click();
-        return {course:document.activeElement.dataset.progressCourse,hint:!document.querySelector('#swimmerExploreHint').hidden};`);
-      assert.deepEqual(back,{course:"50SF",hint:true});
+        return document.activeElement.dataset.progressCourse;`);
+      assert.equal(back,"50SF");
       assert.ok(await evaluate(client,`document.activeElement.click();
         return document.querySelector('#swimComparisonPeriod input:checked').value==='all' && !document.querySelector('#swimRefs').checked;`));
       assert.deepEqual(await evaluate(client,"return window.__historyReads"),[]);
@@ -188,9 +188,9 @@ async function main() {
         const box=summary.closest('.swimmer-profile-honors').getBoundingClientRect();
         const text=document.createRange();text.selectNodeContents(summary);
         const lines=[...text.getClientRects()];
-        return {lineCount:lines.length, fits:lines.length>0 && lines.every(line=>line.left>=box.left && line.right<=box.right)};`);
+        return {fits:lines.length>0 && lines.every(line=>line.left>=box.left && line.right<=box.right),height:box.height};`);
       assert.ok(recordFit.fits,"Le résumé Records et MPF déborde à "+width+" px");
-      if (width === 320) assert.ok(recordFit.lineCount > 1,"Le résumé doit se scinder sur petit écran");
+      assert.ok(recordFit.height<=65,"Le bloc Records et MPF doit rester compact à "+width+" px");
       const compactTabs = await evaluate(client,`const controls=document.getElementById("swimmerViewTabs");
         const hidden=controls.hidden;
         controls.hidden=false;

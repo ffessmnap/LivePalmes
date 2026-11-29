@@ -282,10 +282,6 @@ footer { padding-block: 27px; }
 .athlete-career p { font-size: .8rem; }
 .career-editions { margin-top: 12px; }
 .career-editions > summary { font-weight: 690; }
-.career-meta { display: block; }
-.career-entries { display: grid; gap: 4px; }
-.career-entries li { padding: 8px 0; }
-.career-entries li:first-child { margin-top: 3px; }
 .career-result-filters { display: flex; flex-wrap: wrap; gap: 5px; margin: 7px 0 10px; }
 .career-result-filters button { min-height: 36px; padding: 4px 11px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--teal); font-weight: 690; }
 .career-result-filters button[aria-pressed=true] { background: #006f73; border-color: #006f73; color: white; }
@@ -1170,21 +1166,6 @@ function careerMetrics(entries,medals,uncertainCount,selectedWater){
     '<p class="info">Carrière · '+esc(selectedWater||'Tous milieux')+'</p>'+
     selection+'</div>';
 }
-function careerDetails(entries){
-  if(!entries.length)return '';
-  return '<details class="career-editions"><summary>Éditions et sources</summary><ul class="rows career-entries">'+
-    entries.map(({edition,levels,references,water})=>{
-      const categories=[...levels].join(' et ');
-      const links=references.map(reference=>{
-        const source=String(reference.source).match(/https?:\/\/[^\s|;,]+/)?.[0];
-        const label=references.length>1&&reference.level?reference.label+' · '+reference.level:reference.label;
-        return link(source,label)||esc(label);
-      });
-      return '<li><strong>'+esc(edition.annee+' · '+editionLocation(edition))+'</strong><span class="info career-meta">'+
-        esc([edition.famille,categories||'Autre ou à préciser',...water].join(' · '))+
-        '</span>'+links.join(' / ')+'</li>';
-    }).join('')+'</ul></details>';
-}
 function finalResult(row){
   const phase=norm(row.phase);
   return !phase.startsWith('finale prevue')&&(
@@ -1270,7 +1251,6 @@ function renderSwimmers(has,scope,root){
     const visibleUncertain=uncertain.filter(visible);
     const countText=races.length+' '+(races.length===1?'résultat':'résultats')+' dans les filtres affichés';
     const profile=card(athlete.name,countText,'',body=>{
-      body.innerHTML=careerDetails(allEntries);
       if(athlete.identity?.sources?.length){
         const spellings=verification?athlete.identity.variantes.map(esc).join(' · ')+'<br>':'';
         const proof=athlete.identity.sources.map((url,i)=>link(url,'Source '+(i+1))).join(' · ');

@@ -121,13 +121,18 @@ async function main() {
     }
     const headerGeometry = () => evaluate(client, `const header=document.getElementById("publicSiteHeader");
       const inner=header.querySelector(".public-site-header-inner");
-      return [header.offsetHeight, inner.offsetLeft, inner.offsetWidth];`);
+      const title=document.querySelector(".performance-public-topbar h1");
+      const nav=document.querySelector(".performance-page-nav");
+      const inactive=nav.querySelector("a:not([aria-current])");
+      return [header.offsetHeight, inner.offsetLeft, inner.offsetWidth, getComputedStyle(title).font,
+        Math.round(nav.getBoundingClientRect().top-title.getBoundingClientRect().bottom),
+        getComputedStyle(inactive).backgroundColor, inactive.offsetHeight];`);
     for (const width of [320, 390, 1440]) {
       await client.send("Emulation.setDeviceMetricsOverride", {width,height:900,deviceScaleFactor:1,mobile:width<700});
       await load("/performances/records.html");
       const reference = await headerGeometry();
       await load("/performances/historique.html");
-      assert.deepEqual(await headerGeometry(), reference, "Même hauteur et mêmes marges du bandeau à "+width+" px");
+      assert.deepEqual(await headerGeometry(), reference, "Même bandeau, titre et navigation du palmarès à "+width+" px");
     }
     // Modifier/new-tab activation must retain the browser's native behaviour.
     await load("/index.html"); await open("performances");

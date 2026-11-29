@@ -32,6 +32,7 @@ const clubMedals=[...rows.filter(r=>r.club),...collectivePodiums.filter(t=>t.clu
 const isDirectory=v=>v==='Par nageur'||v==='Par club'||v==='Frise';
 const canOpenView=(d,v)=>['Archives','Frise','Par nageur'].includes(v)||availableViews(d).includes(v);
 let view='Frise',discipline=bothDisciplines,lastDiscipline='Piscine',state={},page=0,selected=null;
+let rankingSort=null;
 function availableViews(d){
  const pool=d==='Piscine'||d===bothDisciplines&&lastDiscipline==='Piscine';
  return pool?['Podiums','Par club','Courbes']:['Podiums','Par club'];
@@ -149,7 +150,15 @@ function search(caption,container=$('filters')){
 }
 const source=r=>{const d=byId.get(r.id);if(!d)return '';const web=d.format==='web';const label=web?'Compte rendu':'p. '+r.p;return '<a target="_blank" rel="noopener" href="'+h(d.local?d.local+(web?'':'#page='+r.p):d.url+(!web&&/\.pdf$/i.test(d.url)?'#page='+r.p:''))+'\">'+label+'</a>';};
 const poolTitle=r=>r.raw+(r.b?' · '+age(r)+' ans':'');
-function table(head,body,layout=''){return '<div class="table"><table class="'+layout+'"><thead><tr>'+head.map(v=>'<th scope="col">'+h(v)+'</th>').join('')+'</tr></thead><tbody>'+body.map(tr=>'<tr>'+tr.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+function table(head,body,layout=''){
+ const headings=head.map(column=>{
+  if(typeof column==='string')return '<th scope="col">'+h(column)+'</th>';
+  const active=column.sort===rankingSort;
+  return '<th scope="col"'+(active?' aria-sort="descending"':'')+'><button type="button" data-ranking-sort="'+h(column.sort)+'">'
+   +h(column.label)+' <span aria-hidden="true">'+(active?'↓':'↕')+'</span></button></th>';
+ }).join('');
+ return '<div class="table"><table class="'+layout+'"><thead><tr>'+headings+'</tr></thead><tbody>'+body.map(tr=>'<tr>'+tr.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
 function paged(a,fn,head,layout=''){
   let pages=Math.max(1,Math.ceil(a.length/35));page=Math.min(page,pages-1);
   if(!a.length)return '<p>Aucun résultat pour cette sélection.</p>';
@@ -444,6 +453,12 @@ function renderBody(){
  }}
  $('content').innerHTML=markup;bindPager();
  registerUnifiedActions();
+ $('content').querySelectorAll('[data-ranking-sort]').forEach(button=>button.onclick=()=>{
+  rankingSort=button.dataset.rankingSort;
+  page=0;
+  renderBody();
+  $('content').querySelector(`[data-ranking-sort="${rankingSort}"]`)?.focus({preventScroll:true});
+ });
  if(openClubRecap&&$('club-name')?.dataset.club===openClubRecap){
   const recap=document.querySelector('.club-athletes');
   if(recap)recap.open=true;
@@ -671,13 +686,16 @@ function sharedCareer(){
   const scoped=scopedProfile(profile);
   if(scoped.national.length||scoped.results.length||scoped.medals.length||scoped.proofs.length)profiles.push(scoped);
  }
- profiles.sort((a,b)=>b.national.length+b.medals.length-a.national.length-a.medals.length||order(a.name,b.name));
+ profiles.sort((a,b)=>
+  (rankingSort?b[rankingSort].length-a[rankingSort].length:0)
+  ||b.national.length+b.medals.length-a.national.length-a.medals.length
+  ||order(a.name,b.name));
  return (words.length?'<button id="full-ranking" type="button" class="link">Voir le classement complet</button>':'')
   +paged(profiles,p=>[
    '<a class="archive-identity" href="'+h(reference.profileHref(p.id))+'">'+h(p.name)+'</a>'
     +(p.birth?'<small class="career-birth"> · '+h(p.birth)+'</small>':''),
    p.medals.length,p.national.length,p.results.length
-  ],['Nageur','Médailles internationales','Médailles de France','Résultats internationaux'],'career-list shared-athletes');
+  ],['Nageur',{label:'Médailles internationales',sort:'medals'},{label:'Médailles aux championnats de France',sort:'national'},'Résultats internationaux'],'career-list shared-athletes');
 }
 function fromInternational(name,edition){
  if(typeof name!=='string')return;
@@ -979,7 +997,7 @@ function registerUnifiedActions(){
 
 function saveHistoryLocation(){
  history.replaceState({...history.state,archiveLocation:{view,discipline,lastDiscipline,timelineDiscipline,
-  filter:{...preferences()},selected,page}},'');
+  filter:{...preferences()},selected,page,rankingSort}},'');
 }
 const reference=window.LivePalmesHistoryReference;
 const initialLink=new URLSearchParams(location.hash.slice(1));
@@ -1016,6 +1034,7 @@ if(preceding){
  Object.assign(preferences(),preceding.filter);
  if(view==='Par club'&&Object.hasOwn(clubs,preceding.selected))selected=preceding.selected;
  page=preceding.page||0;
+ if(['medals','national'].includes(preceding.rankingSort))rankingSort=preceding.rankingSort;
 }
 if(!reference.embedded)document.addEventListener('click',event=>{
  const link=event.target.closest('a[href^="/performances/nageur.html"]');
