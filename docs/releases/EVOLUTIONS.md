@@ -86,13 +86,15 @@ Sur la fiche nageur, Palmarès s’affiche dès la première sélection ou méda
 
 Le tableau des podiums affiche les sigles des clubs, dont P-A-N pour Pays d’Aix Natation. Le classement des clubs conserve leur nom complet en première colonne.
 
-La [PR #1175](https://github.com/ffessmnap/LivePalmes/pull/1175) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46292236070) au commit `a76c467d`. Chrome à 320, 390 et 1 440 px a confirmé l’ordre des années, les sélections repliées, les fiches avec sélections seules ou chronos seuls, les palmarès uniquement nationaux et les liens des clubs dans les podiums. Les neuf fichiers servis contrôlés correspondent au candidat. Validation utilisateur attendue.
+La [PR #1175](https://github.com/ffessmnap/LivePalmes/pull/1175) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46292236070) au commit `a76c467d`. Chrome à 320, 390 et 1 440 px a confirmé l’ordre des années, les sélections repliées, les fiches avec sélections seules ou chronos seuls, les palmarès uniquement nationaux et les liens des clubs dans les podiums. Les neuf fichiers servis contrôlés correspondent au candidat. Antoine a validé ces retouches dans la version regroupée du 29 novembre 2026.
 
 ### Sélections internationales par édition sur la fiche nageur
 
 Le volet Équipes de France présente toutes les sélections et les résultats dans une seule liste d’éditions repliées, de la plus récente à la plus ancienne. Une pastille indique le nombre de médailles d’une édition lorsqu’il est positif. Les courses et médailles de l’édition sont accessibles en dépliant sa ligne.
 
-La [PR #1176](https://github.com/ffessmnap/LivePalmes/pull/1176) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46293778985) au commit `1e7b2eb3`. Chrome à 320, 390 et 1 440 px a confirmé l’ordre des éditions, le nombre de médailles sur la pastille, la présence des épreuves et des sources dans les lignes ouvertes ainsi que la présence d’une sélection sans résultat disponible. Vérification des neuf fichiers servis et des liens des clubs. Validation utilisateur attendue.
+La [PR #1176](https://github.com/ffessmnap/LivePalmes/pull/1176) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46293778985) au commit `1e7b2eb3`. Chrome à 320, 390 et 1 440 px a confirmé l’ordre des éditions, le nombre de médailles sur la pastille, la présence des épreuves et des sources dans les lignes ouvertes ainsi que la présence d’une sélection sans résultat disponible. Vérification des neuf fichiers servis et des liens des clubs. Antoine a validé l’interface TEST le 29 novembre 2026.
+
+Le passage en PROD requiert encore d’ouvrir l’action publique du lecteur NAP et d’activer l’Historique dans la navigation et les fiches, puis de vérifier la lecture du lot validé par l’identité de production. Le périmètre lecteur et interface doit être présenté dans Infra avant publication.
 
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
