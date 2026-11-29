@@ -22,6 +22,8 @@ Le lot complet est importé dans neuf tables dédiées. La relecture confirme 7 
 
 Les [PR #1156](https://github.com/ffessmnap/LivePalmes/pull/1156) et [#1157](https://github.com/ffessmnap/LivePalmes/pull/1157) sont publiées sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46245356440) au commit `e8fe978a`, après publication des [deux fonctions TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46244904717). La recherche sous les deux noms de Valérie, les sélections de Camille et de Katie, le palmarès d’une personne sans fiche NAP et le total d’un club avec un relais sans composition ont été vérifiés avec les résultats réels. Validation utilisateur avant l’ouverture de l’affichage en PROD.
 
+La [PR #1158](https://github.com/ffessmnap/LivePalmes/pull/1158) a corrigé la pagination de cette vue sur [TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46246732419). Antoine a confirmé la reprise de l’interface historique complète et l’ajout de ses données d’affichage dans une table dédiée à la version existante. Préparation et validation du remplacement de la vue TEST en cours.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).

@@ -1,0 +1,1731 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Équipes de France · Nage avec palmes</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #102d43;
+  --deep: #062336;
+  --muted: #516976;
+  --teal: #006f73;
+  --aqua: #68e4d1;
+  --line: #d6e5eb;
+  --paper: #f1f6f8;
+  --panel: #fff;
+  --gold: #f9edce;
+  --silver: #e9eff6;
+  --bronze: #f7e8de;
+  --shadow: 0 8px 28px rgba(13, 49, 67, .06);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+a { color: #075b78; text-underline-offset: 3px; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #0878a1; outline-offset: 3px; }
+.wrap { width: min(1160px, calc(100% - 48px)); margin-inline: auto; }
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 90% 12%, #105867, transparent 64%), var(--deep);
+  color: white;
+  padding-block: 29px 36px;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: -125% -15% -115% 38%;
+  background: repeating-radial-gradient(ellipse at center, transparent 0 49px, rgba(115, 224, 211, .14) 50px 51px, transparent 52px 64px);
+  transform: rotate(-21deg);
+  pointer-events: none;
+  mask-image: linear-gradient(to right, transparent, #000);
+}
+.hero .wrap { position: relative; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 720; letter-spacing: .12em; text-transform: uppercase; font-size: .72rem; color: #d7eff1; }
+.flag { width: 25px; height: 11px; background: linear-gradient(90deg, #508ef5 33%, white 33% 66%, #ff7186 66%); border-radius: 2px; }
+h1 { margin: .23em 0 .19em; font-size: clamp(2.5rem, 6.35vw, 5.4rem); line-height: 1; letter-spacing: -.062em; }
+.hero p { margin: 0; max-width: 57ch; color: #d4e8ee; }
+.controls { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+.tabs { display: flex; gap: 26px; }
+.tabs button { position: relative; border: 0; background: none; padding: 15px 2px; color: var(--muted); font-weight: 690; white-space: nowrap; }
+.tabs button[aria-pressed=true] { color: var(--teal); }
+.tabs button[aria-pressed=true]::after { content: ""; height: 3px; position: absolute; inset: auto 0 0; background: var(--teal); border-radius: 3px 3px 0 0; }
+.panel { border: 1px solid var(--line); border-radius: 18px; background: var(--panel); box-shadow: var(--shadow); padding: 17px 20px; min-width: 0; }
+.period-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.period-head h2, .stats-head, .summary-head h2 { font-size: 1rem; margin: 0; }
+.period-head output { color: var(--teal); font-size: 1.25rem; font-weight: 780; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.range-control { position: relative; height: 35px; margin: 4px 0 2px; --start: 0%; --end: 100%; }
+.range-track { position: absolute; inset: 50% 12px auto; height: 30px; transform: translateY(-50%); cursor: pointer; }
+.range-track::before {
+  content: ""; position: absolute; inset: 50% 0 auto; height: 7px; transform: translateY(-50%); border-radius: 20px;
+  background: linear-gradient(90deg, #e2ebef 0 var(--start), #007e83 var(--start) var(--end), #e2ebef var(--end) 100%);
+}
+.range-control input { position: absolute; inset: 0; width: 100%; height: 35px; margin: 0; background: transparent; appearance: none; pointer-events: none; }
+.range-control input::-webkit-slider-runnable-track { height: 24px; background: transparent; }
+.range-control input::-moz-range-track { height: 24px; background: transparent; }
+.range-control input::-webkit-slider-thumb {
+  appearance: none; width: 24px; height: 24px; background: white; box-shadow: 0 2px 6px #15374830;
+  border: 3px solid #007e83; border-radius: 50%; cursor: grab; pointer-events: auto;
+}
+.range-control input::-moz-range-thumb {
+  width: 18px; height: 18px; background: white; box-shadow: 0 2px 6px #15374830;
+  border: 3px solid #007e83; border-radius: 50%; cursor: grab; pointer-events: auto;
+}
+.range-control input:active::-webkit-slider-thumb { cursor: grabbing; }
+.range-control input:active::-moz-range-thumb { cursor: grabbing; }
+.range-control input:focus-visible { border-radius: 8px; }
+.range-control input:focus-visible::-webkit-slider-thumb { outline: 2px solid #17394c; outline-offset: 2px; }
+.range-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.year-fields { display: flex; align-items: center; gap: 6px; }
+.year-fields label { font-size: .8rem; font-weight: 650; }
+.year-fields input { width: 67px; min-height: 36px; border: 1px solid #bdcfd6; border-radius: 7px; padding: 4px 5px; background: white; color: var(--ink); font-variant-numeric: tabular-nums; }
+.presets { display: flex; flex-wrap: wrap; gap: 5px; }
+.presets button, .clear-filter { border: 1px solid var(--line); background: #f5f9fa; color: var(--ink); border-radius: 20px; padding: 5px 10px; font-weight: 650; font-size: .79rem; min-height: 34px; }
+.presets button[aria-pressed=true] { color: #005f62; background: #dcf1ed; border-color: #88cfc5; }
+.stats-panel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 9px; padding: 6px 10px; border: 1px solid #c6e4de; border-radius: 8px; background: #e8f6f3; }
+.stats-panel .stats-head { font-size: .8rem; color: #3c6163; }
+.stats { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: .81rem; color: #3c6163; }
+.stats strong { margin-right: 4px; color: #075f64; font-variant-numeric: tabular-nums; }
+.summary { margin-top: 20px; }
+.summary-head { display: flex; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; align-items: baseline; margin-bottom: 9px; }
+.summary-head h2 { font-size: 1.35rem; letter-spacing: -.025em; }
+.summary-head p { margin: 0; }
+.summary-toggle { display: none; }
+.summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.summary-grid.single-family { grid-template-columns: minmax(0, 1fr); max-width: 34rem; }
+.family-panel { padding: 0; overflow: hidden; }
+.family-heading { display: flex; justify-content: space-between; align-items: center; gap: 7px; padding: 13px 16px; background: #edf7f7; border-bottom: 1px solid #dcebec; }
+.family-panel.games .family-heading { background: #e3f4ef; border-color: #cce8df; }
+.family-panel.europe .family-heading { background: #eff3fb; border-color: #e3eaf4; }
+.family-heading h3 { font-size: 1rem; margin: 0; letter-spacing: -.01em; }
+.family-tag { color: var(--teal); background: white; border: 1px solid #cae3e2; border-radius: 20px; padding: 3px 7px; white-space: nowrap; font-size: .73rem; font-weight: 700; }
+.family-panel.europe .family-tag { color: #315481; border-color: #d9e3f2; }
+.family-rows { padding: 1px 16px; }
+.family-calendar { margin: 3px 0 10px; }
+.category-row { display: grid; grid-template-columns: minmax(58px, .85fr) repeat(3, minmax(0, 1fr)); gap: 6px; align-items: stretch; padding: 8px 0; }
+.category-row + .category-row { border-top: 1px solid #e8eff1; }
+.category-heading { display: grid; align-content: center; }
+.category-heading strong { font-size: .89rem; }
+.category-heading span { font-size: .73rem; color: var(--muted); }
+.medal-button, .medal-figure { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1px; min-height: 42px; min-width: 0; border-radius: 8px; padding: 4px 8px; background: var(--tint); border: 1px solid transparent; color: var(--ink); text-align: left; }
+.medal-button:hover { border-color: var(--medal-ink); }
+.medal-button strong, .medal-figure strong { color: var(--medal-ink); font-size: 1.1rem; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.medal-button span, .medal-figure span { font-size: .73rem; }
+.gold { --tint: var(--gold); --medal-ink: #765006; }
+.silver { --tint: var(--silver); --medal-ink: #405871; }
+.bronze { --tint: var(--bronze); --medal-ink: #884c30; }
+.other-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 12px; margin: 8px 2px 0; }
+.other-summary strong { color: var(--ink); }
+.filter-panel { margin: 14px 0 0; padding: 9px 12px; }
+.filter-quick { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) auto; align-items: end; gap: 6px 9px; }
+.filter-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+#jump-year, #filter-toggle { min-height: 39px; padding: 4px 8px; background: var(--panel); color: var(--teal); border: 1px solid var(--line); border-radius: 8px; font-weight: 650; }
+#filter-toggle { display: inline-flex; gap: 5px; align-items: center; }
+#filter-toggle::after { content: "+"; }
+#filter-toggle[aria-expanded=true]::after { content: "−"; }
+#filter-period { color: var(--muted); font-size: .82rem; }
+#filter-context { margin: 5px 0 0; }
+#filter-options:not([hidden]) ~ #filter-context { display: none; }
+#filter-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 20px; padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--line); }
+.filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 7px 10px; }
+.filters label, .filter-quick label { display: grid; gap: 2px; min-width: 0; font-weight: 670; font-size: .79rem; color: var(--ink); }
+.query-filter input, .filter-quick select, .filters select { min-width: 0; width: 100%; min-height: 39px; padding: 7px 8px; background: white; color: var(--ink); border: 1px solid #bfced6; border-radius: 7px; }
+.filters:not(:has(> :not([hidden]))) { display: none; }
+#filter-options:not(:has(.filters > :not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
+.filter-actions #jump-year { width: auto; }
+.clear-filter { justify-self: start; border-radius: 7px; }
+.note, .info { color: var(--muted); font-size: .87rem; }
+.result-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; margin-block: 15px 5px; }
+.result-header p { margin: 0; }
+#timeline-return { position: sticky; top: 54px; z-index: 4; padding: 6px 0; background: var(--paper); }
+#return-edition, .roster-podium-head button { padding: 6px 10px; min-height: 36px; background: var(--panel); color: var(--teal); border: 1px solid var(--line); border-radius: 8px; font-weight: 690; }
+#timeline-return:not([hidden]) ~ #view .athlete-card { scroll-margin-top: 112px; }
+#feedback { font-weight: 660; }
+.empty { padding: 17px; background: white; border: 1px solid var(--line); border-radius: 12px; }
+.timeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 13px; }
+.year { grid-column: 1/-1; display: flex; align-items: center; gap: 10px; font-size: 1.45rem; letter-spacing: -.035em; margin: 10px 0 1px; }
+.year::after { content: ""; height: 1px; background: var(--line); flex: 1; }
+.card { background: white; border: 1px solid var(--line); border-radius: 13px; overflow: hidden; min-width: 0; }
+.card > summary { cursor: pointer; list-style: none; padding: 13px 15px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+.card > summary::-webkit-details-marker { display: none; }
+.card > summary:after { content: '+'; font-size: 1.25rem; grid-row: 1; grid-column: 2; color: var(--teal); }
+.card[open] > summary:after { content: '−'; }
+.card h3 { margin: 0; font-size: 1.03rem; }
+.card .info, .card .badges { grid-column: 1/-1; }
+.badge { display: inline-block; background: var(--tint, #e8f2f7); color: var(--medal-ink, var(--ink)); border-radius: 7px; padding: 3px 8px; margin: 3px 5px 0 0; font-size: .77rem; font-weight: 670; }
+.body { padding: 0 15px 15px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.body h4 { margin: 15px 0 4px; }
+.body summary { cursor: pointer; }
+.edition-roster { margin-top: 12px; }
+.edition-roster-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 7px; }
+.edition-roster-heading h4 { margin: 0; }
+.edition-roster-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 5px; list-style: none; padding: 0; margin: 0; }
+.edition-roster-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; padding: 2px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; }
+.edition-roster-list > li > .person-link { flex: 1 1 auto; min-height: 36px; text-align: left; }
+.edition-roster-actions { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.edition-roster-actions .badge { margin: 0; padding: 2px 5px; font-size: .72rem; min-height: 34px; border: 1px solid transparent; }
+.edition-roster-actions :is(.badge:hover, [aria-expanded=true]) { border-color: currentColor; }
+.edition-roster-actions .roster-results-button { background: var(--panel); color: var(--teal); border-color: var(--line); }
+.roster-preview { margin-top: 9px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.roster-podium-head { display: flex; justify-content: space-between; align-items: center; gap: 6px 10px; }
+.roster-podium-head h5 { margin: 0; font-size: .95rem; }
+.roster-preview h6 { margin: 8px 0 0; color: var(--teal); font-size: .84rem; }
+.roster-medals + .roster-races { margin-top: 8px; border-top: 1px solid var(--line); }
+.roster-rounds { list-style: none; margin: 3px 0 0; padding: 0; }
+.roster-events .roster-rounds > li { padding: 3px 0; border: 0; }
+.roster-rounds .compact-result-line .info { grid-column: auto; min-width: 0; }
+.roster-medals .compact-result-line > span:first-child { display: flex; align-items: baseline; gap: 6px; }
+.roster-medals .compact-result-line .badge { flex: none; margin: 0; }
+.compact-result-line { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(45%); align-items: baseline; gap: 2px 10px; } .compact-result-line .result { text-align: right; }
+.compact-swimmer { font-size: .9rem; }
+.edition-documents { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 10px; }
+.edition-documents details[open] { flex: 1 1 100%; }
+.edition-standings { margin-top: 9px; }
+.edition-standings > summary { font-weight: 690; }
+.rows { list-style: none; padding: 0; margin: 0; }
+.rows li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.rows li:last-child { border-bottom: none; }
+.medal-list { display: grid; gap: 8px; }
+.medal-list > li { background: var(--panel); padding: 11px 13px; border: 1px solid var(--line); border-radius: 11px; min-width: 0; overflow-wrap: anywhere; }
+.medal-list > li:last-child { border-bottom: 1px solid var(--line); }
+.medal-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 9px; }
+.medal-line .badge { margin: 0; }
+.medal-chrono { margin-left: auto; font-weight: 780; font-variant-numeric: tabular-nums; }
+.medal-swimmers { margin-block: 5px 2px; }
+.medal-list details { margin: 3px 0; }
+.result { font-weight: 750; font-variant-numeric: tabular-nums; }
+.grid .card { margin-bottom: 10px; }
+footer { padding-block: 27px; }
+.more { padding: 9px 13px; background: white; border: 1px solid var(--line); border-radius: 7px; margin-top: 10px; color: var(--ink); }
+@media (max-width: 1000px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 780px) {
+  .wrap { width: calc(100% - 32px); }
+  .timeline { grid-template-columns: 1fr; }
+  #filter-options { grid-template-columns: 1fr; }
+  .filter-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter-actions { grid-column: 1/-1; }
+}
+@media (max-width: 620px) {
+  .summary-grid { grid-template-columns: 1fr; gap: 9px; }
+  .panel.filter-panel { margin-top: 9px; padding: 8px 10px; }
+  .filter-quick { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .filter-quick label > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .filter-actions { flex-wrap: nowrap; justify-content: space-between; gap: 5px; }
+  .filter-actions #jump-year { min-width: 0; flex: 1 1 auto; }
+  #filter-toggle { flex: none; white-space: nowrap; }
+  .query-filter input, #family, .filters select, .year-fields input { font-size: 16px; }
+  .filter-actions button { font-size: .86rem; }
+  .hero { padding-block: 22px 26px; }
+  .panel { padding: 12px 13px; border-radius: 14px; }
+  .family-panel { padding: 0; }
+  .family-heading { padding: 10px 12px; }
+  .family-rows { padding-inline: 11px; }
+  .category-row { padding: 7px 0; }
+  .period-head output { font-size: 1.16rem; }
+  .summary { margin-top: 15px; }
+  .summary-head { margin-bottom: 0; }
+  .summary-desktop-label, .summary-head > p { display: none; }
+  .summary-toggle { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; width: 100%; min-height: 44px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--ink); font-size: .91rem; font-weight: 730; text-align: left; }
+  .summary-toggle::after { content: '+'; margin-left: auto; color: var(--teal); font-size: 1.2rem; }
+  .summary-toggle[aria-expanded=true]::after { content: '−'; }
+  .summary-toggle .info { font-weight: 600; }
+  .summary-head h2 { flex: 1; min-width: 0; }
+  .summary:not(.mobile-expanded) #summary-content { display: none; }
+  #summary-content { margin-top: 8px; }
+  .edition-roster-list > li { scroll-margin-top: 126px; }
+  .edition-roster-list > li > .roster-preview { flex: 1 0 100%; min-width: 0; margin: 0; padding: 6px 2px 8px; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+  .other-summary { margin-top: 7px; }
+}
+@media (max-width: 360px) {
+  .wrap { width: calc(100% - 22px); }
+  .range-actions { gap: 7px; }
+  .presets button { padding-inline: 8px; }
+}
+.navigation { display: flex; justify-content: space-between; align-items: center; gap: 10px 20px; }
+.water-switch {
+  display: flex; align-items: center; gap: 3px; padding: 3px;
+  border: 1px solid #c8dfdf; border-radius: 12px; background: #edf6f5;
+}
+.water-switch button {
+  min-height: 36px; border: 0; border-radius: 8px; padding: 4px 12px; background: transparent;
+  color: #325961; font-size: .86rem; font-weight: 700; white-space: nowrap;
+}
+.water-switch button[aria-pressed=true] { background: #006f73; color: white; }
+.person-link {
+  display: inline; background: none; border: 0; color: #075b78; padding: 0; text-align: left;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+}
+.person-link:hover { color: #003d50; text-decoration-thickness: 2px; }
+.athlete-card { margin-bottom: 12px; }
+#filter-panel, .athlete-card, .year, .roster-podium-head h5 { scroll-margin-top: 70px; }
+.athlete-card > summary { padding: 13px 17px 14px; }
+.athlete-card h3 { font-size: 1.24rem; letter-spacing: -.02em; }
+.athlete-card .info { margin: 0; }
+.athlete-career { grid-column: 1/-1; display: grid; gap: 8px; margin-top: 5px; }
+.athlete-career dl { display: grid; margin: 0; gap: 6px; }
+.athlete-career .career-medals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.athlete-career .career-selection { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.athlete-career dl > div { padding: 7px 9px; border-radius: 8px; min-width: 0; }
+.athlete-career dt { font-size: .74rem; color: #3c5864; }
+.athlete-career dd { margin: 0; color: #075f64; font-size: 1.12rem; font-weight: 800; line-height: 1.26; font-variant-numeric: tabular-nums; }
+.athlete-career .career-medals dd { font-size: 1.4rem; }
+.career-medal-total { background: #07666b; }
+.career-medal-total :is(dt, dd) { color: white; }
+.career-medal-color { background: var(--tint); }
+.career-medal-color dd { color: var(--medal-ink); }
+.career-selection > div { background: #edf4f6; }
+.career-selection dt { line-height: 1.22; margin-bottom: 3px; }
+.athlete-career p { font-size: .8rem; }
+.career-editions { margin-top: 12px; }
+.career-editions > summary { font-weight: 690; }
+.career-meta { display: block; }
+.career-entries { display: grid; gap: 4px; }
+.career-entries li { padding: 8px 0; }
+.career-entries li:first-child { margin-top: 3px; }
+.career-result-filters { display: flex; flex-wrap: wrap; gap: 5px; margin: 7px 0 10px; }
+.career-result-filters button { min-height: 36px; padding: 4px 11px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--teal); font-weight: 690; }
+.career-result-filters button[aria-pressed=true] { background: #006f73; border-color: #006f73; color: white; }
+.career-result-list { display: grid; gap: 10px; }
+.career-result-edition { padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; }
+.career-result-edition h5 { margin: 0; font-size: .95rem; }
+.career-result-edition .medal-list { margin-top: 7px; }
+@media (max-width: 620px) {
+  .navigation { flex-wrap: wrap; gap: 0; }
+  .navigation .tabs { width: 100%; }
+  #filter-panel, .athlete-card, .year, .roster-podium-head h5 { scroll-margin-top: 126px; }
+  #timeline-return { top: 118px; }
+  #timeline-return:not([hidden]) ~ #view .athlete-card { scroll-margin-top: 175px; }
+  .water-switch { margin: 7px 0 9px; width: 100%; }
+  .water-switch button { flex: 1; min-height: 40px; }
+  .athlete-card > summary { padding-inline: 12px; }
+  .athlete-career dl > div { padding-inline: 6px; }
+  .athlete-career .career-selection dt { min-height: 2.44em; }
+}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<div class="brand"><span class="flag"></span>Nage avec palmes · France</div>
+<h1>Équipes de France</h1>
+<p>Résultats internationaux, sélections et palmarès de la France, en piscine et en eau libre.</p>
+</div></header>
+<div class="controls"><div class="wrap navigation"><nav class="tabs" aria-label="Vues de l’historique">
+<button type="button" data-mode="timeline" aria-pressed="true">Frise</button>
+<button type="button" data-mode="swimmers" aria-pressed="false">Nageurs</button>
+</nav>
+<div class="water-switch" role="group" aria-label="Milieu">
+  <button type="button" data-water="" aria-pressed="true">Tous</button>
+  <button type="button" data-water="Piscine" aria-pressed="false">Piscine</button>
+  <button type="button" data-water="Eau libre" aria-pressed="false">Eau libre</button>
+</div>
+</div></div>
+<main class="wrap">
+<section class="panel filter-panel" id="filter-panel" aria-label="Recherche et filtres">
+  <div class="filter-quick">
+    <label class="query-filter"><span>Rechercher</span><input id="q" type="search" placeholder="Nageur, ville, épreuve…"></label>
+    <label class="competition-filter"><span>Compétition</span>
+      <select id="family">
+        <option value="">Toutes les compétitions</option>
+        <option value="Européens">Championnats d’Europe</option>
+        <option value="Mondiaux">Championnats du monde</option>
+        <option value="Jeux méditerranéens">Jeux méditerranéens</option>
+        <option value="World Games">World Games</option>
+        <option value="Universitaires">Universitaires</option>
+        </select>
+    </label>
+    <div class="filter-actions">
+      <select id="jump-year" aria-label="Aller à l’année" hidden><option value="">Aller à l’année…</option></select>
+      <button type="button" id="filter-toggle" aria-expanded="false" aria-controls="filter-options">Filtres <span id="filter-period"></span></button>
+    </div>
+  </div>
+  <div id="filter-options" hidden>
+    <section class="period-panel" aria-labelledby="period-title">
+      <div class="period-head">
+        <h2 id="period-title">Période</h2>
+        <output id="period-value" for="range-from range-to"></output>
+      </div>
+      <div class="range-control" id="range-control">
+        <div class="range-track" id="range-track" aria-hidden="true"></div>
+        <input type="range" id="range-from" aria-label="Curseur de début de période">
+        <input type="range" id="range-to" aria-label="Curseur de fin de période">
+      </div>
+      <div class="range-actions">
+        <div class="year-fields">
+          <label for="year-from">De</label><input type="number" id="year-from" aria-label="Année de début" inputmode="numeric">
+          <label for="year-to">à</label><input type="number" id="year-to" aria-label="Année de fin" inputmode="numeric">
+        </div>
+        <div class="presets" id="presets" aria-label="Périodes rapides">
+          <button type="button" data-period="all" aria-label="Tout l’historique" aria-pressed="true">Tout</button>
+          <button type="button" data-period="2000" aria-pressed="false">Depuis 2000</button>
+          <button type="button" data-period="recent" aria-pressed="false">10 dernières saisons</button>
+        </div>
+      </div>
+    </section>
+    <div class="filters">
+      <label data-view-filter="medals" hidden>Catégorie<select id="category"><option value="">Toutes</option><option value="Senior">Seniors</option><option value="Junior">Juniors</option><option value="other">Autres catégories</option></select></label>
+      <label data-view-filter="medals" hidden>Médaille<select id="medal-rank"><option value="">Toutes</option><option value="1">Or · titres</option><option value="2">Argent</option><option value="3">Bronze</option></select></label>
+      <button type="button" id="clear-filter" class="clear-filter" hidden>Effacer les filtres</button>
+    </div>
+  </div>
+  <p id="filter-context" class="info" hidden></p>
+</section>
+<section class="summary" id="summary-panel" aria-labelledby="summary-title">
+  <div class="summary-head">
+    <h2 id="summary-title"><span class="summary-desktop-label">Bilan des médailles</span>
+      <button type="button" id="summary-toggle" class="summary-toggle" aria-expanded="false" aria-controls="summary-content">
+        Bilan des médailles <span class="info" id="summary-total"></span>
+      </button>
+    </h2>
+    <p class="note">Choisissez une médaille pour voir les résultats.</p>
+  </div>
+  <div id="summary-content">
+  <section class="stats-panel" id="stats-panel" aria-labelledby="stats-title">
+    <h3 class="stats-head" id="stats-title">Tous les résultats de la période</h3>
+    <div class="stats" id="stats"></div>
+  </section>
+    <div class="summary-grid" id="summary-grid"></div>
+    <p class="other-summary note" id="other-summary"></p>
+  </div>
+</section>
+<div id="timeline-return" hidden><button type="button" id="return-edition"></button></div>
+<div class="result-header">
+  <p id="feedback" class="info" aria-live="polite" tabindex="-1"></p>
+
+</div>
+<div id="view"></div>
+<noscript><p>Activez JavaScript pour consulter la frise et le palmarès.</p></noscript>
+</main>
+<footer class="wrap"><a href="https://www.cmas.org/finswimming/results.html" target="_blank" rel="noopener noreferrer">Archives officielles CMAS</a></footer>
+<script type="application/json" id="archive"></script>
+<script>
+'use strict';
+const data=JSON.parse(document.querySelector('#archive').textContent);
+const $=id=>document.getElementById(id);
+const verification=document.body.dataset.verification==='true';
+const medals=new Map(data.medailles.map(m=>[m.id,m]));
+const editionsById=new Map(data.editions.map(e=>[String(e.id),e]));
+const medalEditions=new Map(data.editions.flatMap(e=>e.medailles.map(id=>[id,e])));
+const rawNameOf=n=>n.nomComplet||[n.prenom,n.nom].filter(Boolean).join(' ');
+const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll('œ','oe').replaceAll('æ','ae').trim();
+const nameKey=x=>norm(x).split(/[^a-z0-9]+/).filter(Boolean).sort().join(' ');
+const surnameFirstName=(first,last)=>[first,last?.toLocaleUpperCase('fr-FR')].filter(Boolean).join(' ');
+const identitiesByName=new Map();
+for(const identity of data.identitesNageurs||[]){
+  const display=surnameFirstName(identity.prenom,identity.nom);
+  const aliases=[display,...identity.variantes,...(identity.recherche||[])];
+  const profile={...identity,display,aliases};
+  for(const alias of aliases)identitiesByName.set(nameKey(alias),profile);
+}
+const identityOf=name=>identitiesByName.get(nameKey(name));
+const displaySwimmer=name=>identityOf(name)?.display||name;
+const nameOf=n=>identityOf(rawNameOf(n))?.display||(n.prenom&&n.nom?surnameFirstName(n.prenom,n.nom):rawNameOf(n));
+const eventLabel=row=>row.epreuveAffichee||row.epreuve;
+const individualEventLabel=row=>eventLabel(row).replace(/\s+(?:femmes|hommes)(?=\s|$)/gi,'');
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe=x=>/^https?:\/\//i.test(x||'')?esc(x):'';
+const link=(x,label)=>safe(x)?'<a href="'+safe(x)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>':'';
+const sourceUrls=x=>String(x||'').match(/https?:\/\/[^\s|;,]+/g)||[];
+const sourceLinks=x=>[...new Set(sourceUrls(x))].map((url,i)=>link(url,i?'Source '+(i+1):'Protocole')).join(' · ');
+const marks=['','Or','Argent','Bronze'], colors=['','gold','silver','bronze'];
+const medList=e=>e.medailles.map(id=>medals.get(id)).filter(Boolean);
+let mode=document.body.dataset.initialMode||'timeline';
+const formatNumber=new Intl.NumberFormat('fr-FR');
+const compactLayout=window.matchMedia('(max-width: 620px)');
+const seasons=data.editions.map(e=>e.annee);
+const firstYear=Math.min(...seasons), lastYear=Math.max(...seasons);
+const yearInputs=['range-from','year-from','range-to','year-to'];
+const presets=$('presets');
+const presetYears={all:firstYear,2000:Math.max(firstYear,2000),recent:Math.max(firstYear,lastYear-9)};
+const ages=[['Senior','Seniors'],['Junior','Juniors']];
+const families=[
+  {key:'World Games',label:'World Games',style:'games',seniorOnly:true},
+  {key:'Mondiaux',label:'Championnats du monde',style:'world'},
+  {key:'Européens',label:'Championnats d’Europe',style:'europe'}
+];
+const mediterraneanFamilies=new Set(['Jeux méditerranéens','Beach Games','Méditerranée']);
+const resultFilters=['q','family','category','medal-rank'];
+let lowerYear=firstYear, upperYear=lastYear, water='';
+let activeScopeKey, activeScope, timelineReturn, timelineHistory;
+for(const id of yearInputs) {
+  $(id).min=firstYear;
+  $(id).max=lastYear;
+}
+function displayPeriod(){
+  for(const id of yearInputs)$(id).value=id.endsWith('from')?lowerYear:upperYear;
+  for(const id of ['range-from','range-to'])$(id).setAttribute('aria-valuetext',$(id).value);
+  const period=lowerYear===upperYear?String(lowerYear):lowerYear+'–'+upperYear;
+  $('period-value').value=period;
+  $('filter-period').textContent='· '+period;
+  const range=$('range-control');
+  const span=lastYear-firstYear||1;
+  range.style.setProperty('--start',(lowerYear-firstYear)*100/span+'%');
+  range.style.setProperty('--end',(upperYear-firstYear)*100/span+'%');
+  for(const button of presets.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed',String(lowerYear===presetYears[button.dataset.period]&&upperYear===lastYear));
+  }
+}
+function updatePeriod(from,to){
+  lowerYear=from;
+  upperYear=to;
+  displayPeriod();
+}
+function changeYear(input){
+  const value=input.valueAsNumber;
+  if(!Number.isFinite(value)){
+    displayPeriod();
+    return;
+  }
+  const year=Math.min(lastYear,Math.max(firstYear,Math.round(value)));
+  if(input.id.endsWith('from')){
+    updatePeriod(Math.min(year,upperYear),upperYear);
+  }else{
+    updatePeriod(lowerYear,Math.max(year,lowerYear));
+  }
+}
+function matchingMedalsByAge(medal,category){
+  return !category||(category==='other'? !ages.some(([id])=>id===medal.categorie) : medal.categorie===category);
+}
+function matchesCompetition(family,selection){
+  return !selection||(selection==='Jeux méditerranéens'?mediterraneanFamilies.has(family):family===selection);
+}
+function syncSummary(scope,selection){
+  const editionMedals=scope.flatMap(({ms})=>ms);
+  const titles=editionMedals.filter(item=>item.rang===1).length;
+  $('summary-total').textContent='· '+formatNumber.format(editionMedals.length)+' '+(editionMedals.length===1?'podium':'podiums');
+  $('stats-title').textContent=selection||water?['Bilan de la période',water].filter(Boolean).join(' · '):'Toutes les compétitions de la période';
+  $('stats').innerHTML=[
+    [scope.length,'éditions recensées'],
+    [editionMedals.length,'podiums'],
+    [titles,'titres']
+  ].map(([value,label])=>'<div><strong>'+formatNumber.format(value)+'</strong><span>'+label+'</span></div>').join('');
+  const selected=selection&&(families.find(f=>f.key===selection)||
+    {key:selection,label:$('family').selectedOptions[0].textContent,style:'',allAges:true});
+  $('summary-grid').classList.toggle('single-family',Boolean(selected));
+  $('summary-grid').innerHTML=(selected?[selected]:families).map(({key,label,style,seniorOnly,allAges})=>{
+    const competition=editionMedals.filter(m=>matchesCompetition(m.famille,key));
+    const groups=allAges?[['','Toutes catégories']]:seniorOnly?[ages[0]]:ages;
+    const rows=groups.map(([category,categoryLabel])=>{
+      const items=competition.filter(m=>matchingMedalsByAge(m,category));
+      const ranks=[1,2,3].map(rank=>{
+        const count=items.filter(m=>m.rang===rank).length;
+        const badge='<strong>'+formatNumber.format(count)+'</strong><span>'+marks[rank]+'</span>';
+        if(!count)return '<span class="medal-figure '+colors[rank]+'">'+badge+'</span>';
+        const label=['','Voir les titres','Voir les médailles d’argent','Voir les médailles de bronze'][rank];
+        return '<button type="button" class="medal-button '+colors[rank]+'" data-family="'+esc(key)+'" data-age="'+category+'" data-rank="'+rank+'" aria-label="'+
+          esc(label+' · '+key+' · '+categoryLabel+' ('+count+')')+'">'+badge+'</button>';
+      }).join('');
+      return '<div class="category-row" data-family="'+esc(key)+'" data-age="'+category+'"><div class="category-heading"><strong>'+categoryLabel+
+        '</strong><span>'+formatNumber.format(items.length)+' '+(items.length===1?'podium':'podiums')+'</span></div>'+ranks+'</div>';
+    }).join('');
+    const editions=seniorOnly?scope.filter(({e})=>e.famille===key):[];
+    const calendar=editions.length?'<p class="family-calendar info">'+editions.length+' '+(editions.length===1?'édition':'éditions')+' dans la période</p>':'';
+    return '<section class="panel family-panel '+style+'"><div class="family-heading"><h3>'+label+'</h3><span class="family-tag">'+
+      formatNumber.format(competition.length)+' '+(competition.length===1?'podium':'podiums')+'</span></div><div class="family-rows">'+rows+calendar+'</div></section>';
+  }).join('');
+  $('other-summary').hidden=Boolean(selected);
+  if(selected)return;
+  const others=editionMedals.filter(m=>!families.some(f=>f.key===m.famille));
+  const otherTitles=others.filter(m=>m.rang===1).length;
+  $('other-summary').innerHTML='<strong>Autres compétitions</strong> <span>'+formatNumber.format(others.length)+' '+(others.length===1?'podium':'podiums')+
+    ' · '+formatNumber.format(otherTitles)+' '+(otherTitles===1?'titre':'titres')+'</span>';
+}
+function currentScope(water){
+  const selection=$('family').value;
+  const key=[lowerYear,upperYear,water,selection].join('|');
+  if(key===activeScopeKey)return activeScope;
+  activeScope=data.editions.filter(e=>e.annee>=lowerYear&&e.annee<=upperYear&&matchesCompetition(e.famille,selection))
+    .map(e=>({e,ms:water?medList(e).filter(m=>m.milieu===water):medList(e),
+      rs:water?e.resultats.filter(r=>resultWater(r,e)===water):e.resultats}))
+    .filter(({e,ms,rs})=>!water||norm(e.milieu).includes(norm(water))||ms.length||rs.length);
+  activeScopeKey=key;
+  syncSummary(activeScope,selection);
+  return activeScope;
+}
+function selectView(){
+  $('summary-panel').hidden=mode!=='timeline';
+  $('timeline-return').hidden=mode==='timeline'||!timelineReturn;
+  if(timelineReturn)$('return-edition').textContent='← '+timelineReturn.label;
+  $('jump-year').hidden=mode!=='timeline'||$('jump-year').options.length===1;
+  $('q').placeholder=mode==='swimmers'?'Nom du nageur':'Ville, épreuve, résultat…';
+  const activeTab=mode==='swimmers'?'swimmers':'timeline';
+  for(const button of viewButtons)button.setAttribute('aria-pressed',String(button.dataset.mode===activeTab));
+  for(const row of document.querySelectorAll('[data-view-filter]'))row.hidden=row.dataset.viewFilter!==mode;
+}
+function setMode(next){
+  mode=next;
+  selectView();
+  draw();
+}
+function resultWater(r,e){
+  if(r.milieu)return r.milieu;
+  if(/\d\s*km|open water|eau libre/i.test(r.epreuve))return 'Eau libre';
+  if(e.milieu==='Eau libre'||e.milieu==='Piscine')return e.milieu;
+  if(/\d+\s*m\b/i.test(r.epreuve))return 'Piscine';
+  return '';
+}
+function verificationNote(title, prose){
+  return verification&&prose?'<details class="verification-note"><summary>'+esc(title)+'</summary><p class="note">'+esc(prose)+'</p></details>':'';
+}
+function medalIdentityDetails(swimmers){
+  if(!verification)return '';
+  const documented=swimmers.filter(n=>n.naissance||n.profil||n.profilNAPCandidat||n.sourcesNaissanceDivergentes?.length||n.datesNaissanceDivergentes?.length);
+  if(!documented.length)return '';
+  return '<details class="info"><summary>Identités et sources</summary><ul class="rows">'+
+    documented.map(n=>{
+      const birthValue=/^\d{4}-\d{2}-\d{2}$/.test(n.naissance||'')?dateFormatter.format(new Date(n.naissance)):n.naissance;
+      const birth=birthValue?(link(n.sourceNaissance,birthValue)||esc(birthValue)):'';
+      const variants=(n.sourcesNaissanceDivergentes||n.datesNaissanceDivergentes||[]).map(item=>{
+        const value=typeof item==='string'?item:(item.date||item.annee||item.naissance);
+        return value&&(link(item.source,value)||esc(value));
+      }).filter(Boolean).join(' / ');
+      const profile=n.profilNAPCandidat||n.profil;
+      const candidate=Boolean(n.profilNAPCandidat||/candidat|confirmer/i.test(n.statutRapprochement||''));
+      const match=n.statutRapprochement||'Rapprochement à vérifier';
+      const profileText=(candidate?'Identifiant NAP candidat ':'Identifiant NAP ')+profile;
+      return '<li>'+esc(nameOf(n))+(birth?' · '+birth:'')+
+        (variants?' · '+esc(n.statutNaissance||'Sources divergentes')+' ('+variants+')':'')+
+        (profile?'<br>'+(candidate?esc(profileText):(link(n.sourceProfilNAP,profileText)||esc(profileText)))+' · '+esc(match):'')+'</li>';
+    }).join('')+'</ul></details>';
+}
+function editionRowMeta(item,edition){
+  const mixedAge=['Mondiaux','Européens'].includes(edition.famille)&&!editionAge(edition);
+  const mixedWater=/piscine/i.test(edition.milieu)&&/eau libre/i.test(edition.milieu);
+  return [mixedAge?item.categorie:null,mixedWater?item.milieu:null].filter(Boolean);
+}
+function medalRows(items,{edition}={}){
+  const compact=Boolean(edition);
+  return '<ul class="rows medal-list">'+items.map(m=>'<li data-medal-id="'+esc(m.id)+'"><div class="medal-line"><span class="badge '+colors[m.rang]+'">'+esc(marks[m.rang])+
+    '</span> <strong>'+esc(eventLabel(m))+'</strong> '+(m.temps?'<span class="medal-chrono">'+esc(m.temps)+'</span>':
+      '<span class="info">'+esc((verification&&m.statutChrono)||'Chrono non renseigné')+'</span>')+'</div>'+
+    '<div class="medal-swimmers">'+(m.nageurs.length?m.nageurs.map(person=>mode==='swimmers'?esc(nameOf(person)):nameLink(nameOf(person))).join(', '):
+      esc((verification&&m.statutComposition)||'Composition non renseignée'))+'</div>'+
+    medalIdentityDetails(m.nageurs)+
+    (!compact&&m.passagesRelais?.some(p=>p.temps)?'<div class="info">'+m.passagesRelais.map((p,i)=>esc((i+1)+'. '+displaySwimmer(p.nom)+(p.temps?' · '+p.temps:''))).join(' / ')+' '+link(m.sourceTempsRelayeurs,'Chronos')+'</div>':'')+
+    (compact?editionMeta(editionRowMeta(m,edition)):
+      '<div class="info">'+esc([m.lieu,m.categorie,m.milieu,medalDate(m)||m.annee].filter(Boolean).join(' · '))+' '+sourceLinks(m.source)+' '+link(m.sourceComposition,'Composition')+'</div>')+
+    verificationNote('Justification de la médaille',m.observations)+'</li>').join('')+'</ul>';
+}
+function uncertainMedalRows(items,{edition}={}){
+  if(!items.length)return '';
+  return '<ul class="rows">'+items.map(d=>'<li><strong>'+esc(eventLabel(d))+'</strong> · '+esc(d.nageurs.map(displaySwimmer).join(', '))+
+    '<br><span class="info">'+esc((verification&&d.statut)||'Médaille attestée · métal à confirmer')+'</span> '+(edition?'':link(d.source,'Source'))+'</li>').join('')+'</ul>';
+}
+function resultDetails(r){
+  const names=r.rel||[];
+  const times=r.tempsRelayeurs||[];
+  const passages=r.tempsParPassage||(!names.length?times.filter(t=>typeof t==='string'&&t):[]);
+  const positions=r.positionsRelayeurs||[];
+  const details=[];
+  if(r.rangToutesSeries!=null){
+    const note=r.rangToutesSeriesCalcule?' (d’après les chronos des séries)':'';
+    details.push(r.rangToutesSeries+'ᵉ toutes séries confondues'+note);
+  }
+  if(positions.length){
+    const namesByPosition=new Map(positions.map((position,i)=>[position,names[i]]));
+    details.push(passages.map((time,i)=>[
+      'Passage '+(i+1),displaySwimmer(namesByPosition.get(i+1))||'Nom à retrouver',time
+    ].join(' · ')).join(' / '));
+  }else if(names.length){
+    details.push(names.map((name,i)=>{
+      const time=times[i];
+      const split=typeof time==='string'?time:time?.nom===name?time.temps:null;
+      const displayedName=displaySwimmer(name);
+      return split?displayedName+' · '+split:displayedName;
+    }).join(' / '));
+  }
+  if(passages.length&&!positions.length){
+    details.push('Temps par passage · '+passages.join(' / '));
+  }
+  const heatRank=r.rangSerie??r.rangDansSerieChronometree;
+  if(heatRank!=null){
+    details.push(heatRank+'ᵉ '+(r.rangDansSerieChronometree!=null?'de la série chronométrée':'de sa série'));
+  }
+  if(r.rangGeneral!=null&&r.rangGeneral!==r.rang){
+    details.push(r.rangGeneral+'ᵉ au classement général'+(r.rangGeneralCalcule?' · place déduite du tour d’élimination':''));
+  }
+  if(r.tempsPartielsImprimes?.length){
+    details.push('Temps partiels imprimés · '+r.tempsPartielsImprimes.join(' / '));
+  }
+  if(r.tempsCumulesIndividuels?.length>1){
+    details.push('Temps intermédiaires cumulés · '+r.tempsCumulesIndividuels.slice(0,-1).join(' / '));
+  }else if(r.passagesChronometres?.length){
+    details.push('Temps intermédiaires · '+r.passagesChronometres.map(p=>p.distance+' m · '+p.temps).join(' / '));
+  }
+  if(r.tempsParPassageHorsClassement?.length){
+    details.push('Passages hors classement · '+r.tempsParPassageHorsClassement.join(' / '));
+  }
+  if(r.tempsHorsClassement){
+    details.push('Chrono hors classement · '+r.tempsHorsClassement);
+  }
+  if(r.tempsPairesRelais?.length){
+    details.push('Temps par paire de relayeurs · '+r.tempsPairesRelais.join(' / '));
+  }
+  if(r.tempsParTour?.length){
+    details.push('Temps par kilomètre · '+r.tempsParTour.join(' / '));
+  }
+  if(r.tempsCumulesParTour?.length){
+    details.push('Temps cumulés à chaque kilomètre · '+r.tempsCumulesParTour.join(' / '));
+  }
+  if(r.contributionsEquipe?.length){
+    details.push('Temps individuels cumulés · '+r.contributionsEquipe.map(n=>displaySwimmer(n.nom)+' '+n.temps).join(' / '));
+    if(verification&&r.ecartTempsEquipeSecondes){
+      details.push('Écart avec le total officiel · +'+r.ecartTempsEquipeSecondes+' s');
+    }
+  }else if(r.compositionEquipe?.length){
+    details.push('Équipe · '+r.compositionEquipe.map(displaySwimmer).join(', '));
+  }
+  if(r.contributionsPoints?.length){
+    details.push(r.contributionsPoints.map(race=>eventLabel(race)+' · '+race.points+' points').join(' / '));
+  }
+  return details.map(detail=>'<div class="info">'+esc(detail)+'</div>').join('');
+}
+function resultSources(r){
+  return [
+    [r.source,'Protocole'],[r.sourceConfirmation,'Confirmation'],[r.sourceComposition,'Composition'],
+    [r.sourceInterpretationPhase,'Règlement'],[r.sourceFeuilleOriginale,'Feuille originale'],
+    [r.sourceComplementaire,'Feuille détaillée'],[r.sourceRangGeneral,'Classement général'],
+    [r.sourceRangToutesSeries,'Séries'],[r.sourceSerieVerifiee||r.sourceRangSerie,'Classement de la série'],
+    [r.sourceTempsCumulesIndividuels,'Temps intermédiaires'],[r.sourceRangDansSerieChronometree,'Série chronométrée']
+  ];
+}
+function editionMeta(items){
+  const text=items.filter(Boolean).join(' · ');
+  return text?'<div class="info">'+esc(text)+'</div>':'';
+}
+const phaseLabels=new Map([
+  ['final','Finale'],['finale directe','Finale directe'],
+  ['serie','Série'],['series','Séries'],['heats','Séries'],
+  ['qualification','Qualifications'],['qualifications','Qualifications'],
+  ['qualification pour les finales','Qualifications pour les finales'],
+  ['classement final toutes series','Classement final toutes séries confondues']
+]);
+function phaseLabel(value){
+  const phase=String(value??'').trim();
+  return phaseLabels.get(norm(phase))??phase
+    .replace(/^final(?=\s|$)/i,'Finale')
+    .replace(/^demi[-\s]finale\b/i,'Demi-finale')
+    .replace(/^heat (?=\d)/i,'Série ')
+    .replace(/\s+[–—-]\s+(?=manche\b)/i,' · ');
+}
+function resultPhase(row,compact){
+  const phase=phaseLabel(row.phase);
+  if(!row.numeroSerie)return phase;
+  if(phase==='Séries')return 'Série '+row.numeroSerie;
+  if(phase==='Demi-finale')return phase+' '+row.numeroSerie;
+  if(compact||/^(?:Série|Demi-finale) \d+\b/.test(phase))return phase;
+  return [phase,'Série '+row.numeroSerie].filter(Boolean).join(' · ');
+}
+function resultSummary(row){
+  const rank=row.rang!=null?row.rang+'ᵉ'+(row.rangExAequo?' ex æquo':''):
+    row.rangChronometriqueCalcule!=null?row.rangChronometriqueCalcule+'ᵉ (calculé)':null;
+  return [rank,row.temps,row.statut==='Classé'?null:row.statut].filter(Boolean).join(' · ');
+}
+function compactResultSummary(row){
+  const unofficialTime=!row.temps&&row.tempsHorsClassement?row.tempsHorsClassement+' hors classement':null;
+  return [resultSummary(row),unofficialTime].filter(Boolean).join(' · ');
+}
+function compactResultNotes(row){
+  const overallRank=row.rangGeneral!=null&&row.rangGeneral!==row.rang?row.rangGeneral+'ᵉ au général':null;
+  return [overallRank,row.ocr?'Transcription à vérifier':null];
+}
+function resultRows(rows, target, {edition}={}){
+  const chunk=40;
+  let count=0;
+  const list=document.createElement('ul');
+  list.className=edition?'rows compact-results':'rows';
+  const more=document.createElement('button');
+  more.className='more';
+  more.type='button';
+  function appendResults(){
+    const part=rows.slice(count,count+chunk);
+    list.insertAdjacentHTML('beforeend',part.map(r=>{
+      const swimmer=r.nom==='France'||mode==='swimmers'?esc(displaySwimmer(r.nom)):nameLink(r.nom);
+      if(edition){
+        const members=r.rel?.length||r.compositionEquipe?.length?resultSwimmerNames(r).map(displaySwimmer):[];
+        const names=members.length
+          ?'<div class="info">'+esc([...new Set(members)].join(', '))+'</div>'
+          :'<div class="compact-swimmer">'+swimmer+'</div>';
+        const details=editionMeta([resultPhase(r,true),...editionRowMeta(r,edition),...compactResultNotes(r)]);
+        return '<li><div class="compact-result-line"><strong>'+esc(eventLabel(r))+'</strong><span class="result">'+
+          esc(compactResultSummary(r))+'</span></div>'+names+details+'</li>';
+      }
+      const sources=new Map();
+      for(const [value,label] of resultSources(r)){
+        for(const url of sourceUrls(value))if(!sources.has(url))sources.set(url,label);
+      }
+      return '<li><strong>'+swimmer+'</strong> <span class="result">'+esc(resultSummary(r))+'</span><br>'+esc(eventLabel(r))+
+        resultDetails(r)+
+        '<div class="info">'+esc([resultPhase(r,false),r.couloir?'Couloir '+r.couloir:null,r.date,r.ocr?'Transcription à vérifier':null].filter(Boolean).join(' · '))+' '+Array.from(sources,([url,label])=>link(url,label)).join(' ')+
+        '</div>'+
+        verificationNote('Motif au protocole',r.motifStatut)+'</li>';
+    }).join(''));
+    count+=part.length;
+    more.hidden=count>=rows.length;
+    more.textContent='Afficher '+Math.min(chunk,rows.length-count)+' résultats supplémentaires';
+  }
+  more.addEventListener('click',appendResults);
+  target.append(list,more);
+  appendResults();
+}
+function editionDocuments(edition){
+  const documents=new Map();
+  function add(value,label){
+    for(const url of sourceUrls(value)){
+      const key=url.replace(/#page=.*$/i,'');
+      const current=documents.get(key);
+      if(!current){
+        documents.set(key,{url,label});
+        continue;
+      }
+      if(url===key)current.url=url;
+      if(current.label==='Source de l’édition'&&(label==='Protocole'||label==='Protocole des médailles')){
+        current.label='Protocole de l’édition';
+      }
+    }
+  }
+  add(edition.source,'Source de l’édition');
+  add(edition.sourceComplementaire,'Livret de finales');
+  for(const item of edition.sources||[])add(item.url,item.label);
+  add(edition.sourceDates,'Dates de l’édition');
+  for(const medal of medList(edition)){
+    add(medal.source,'Protocole des médailles');
+    add(medal.sourceComposition,'Composition du relais');
+    add(medal.sourceTempsRelayeurs,'Chronos du relais');
+  }
+  for(const medal of edition.distinctionsAQualifier||[])add(medal.source,'Source de la médaille');
+  for(const row of edition.resultats){
+    for(const [url,label] of resultSources(row))add(url,label);
+  }
+  for(const url of edition.sourcesRecherche||[])add(url,'Archive complémentaire');
+  const [main,...others]=documents.values();
+  if(!main)return '';
+  return '<div class="edition-documents">'+link(main.url,main.label)+
+    (others.length?'<details><summary>Autres documents ('+others.length+')</summary><ul class="rows">'+
+      others.map(({url,label})=>'<li>'+link(url,label)+'</li>').join('')+'</ul></details>':'')+'</div>';
+}
+const dateFormatter=new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'UTC'});
+function editionPeriod(e){
+  const start=e.dateDebut ? new Date(e.dateDebut) : null;
+  const end=e.dateFin ? new Date(e.dateFin) : null;
+  if(start&&end&&e.dateDebut!==e.dateFin)return dateFormatter.formatRange(start,end);
+  return end||start?dateFormatter.format(end||start):'';
+}
+function medalDate(m){
+  if(/^\d{4}-\d{2}-\d{2}$/.test(m.date||''))return dateFormatter.format(new Date(m.date));
+  const edition=medalEditions.get(m.id);
+  const period=edition ? editionPeriod(edition) : '';
+  return period ? 'Compétition · '+period : '';
+}
+function nationsDetails(rankings){
+  if(!rankings)return '';
+  const line=({genre,phase,rang,nations,nationsClassees,points,source})=>{
+    const label=[genre,phaseLabel(phase)].filter(Boolean).join(' · ');
+    const items=[rang==null?null:rang+(rang===1?'er':'e')+((nations||nationsClassees)?' sur '+(nations||nationsClassees):''),
+      points==null?null:points+' points'].filter(Boolean);
+    if(!items.length)return '';
+    return '<li>'+(label?esc(label)+' · ':'')+esc(items.join(' · '))+' '+link(source,'Source')+'</li>';
+  };
+  const rows=Array.isArray(rankings)?rankings:[
+    {...rankings,genre:'Général',points:rankings.points??rankings.pointsImprimes},
+    {genre:'Femmes',rang:rankings.rangFemmes,points:rankings.pointsFemmes,source:rankings.source},
+    {genre:'Hommes',rang:rankings.rangHommes,points:rankings.pointsHommes,source:rankings.source}
+  ];
+  const items=rows.map(line).join('');
+  return items?'<details><summary>Classement par nations</summary><ul class="rows">'+items+'</ul></details>':'';
+}
+function card(title,info,badges,bodyBuilder){
+  const d=document.createElement('details');
+  d.className='card';
+  d.innerHTML='<summary><h3>'+esc(title)+'</h3><span class="info">'+esc(info)+'</span><span class="badges">'+badges+'</span></summary><div class="body"></div>';
+  d.addEventListener('toggle',()=>{
+    const b=d.lastElementChild;
+    if(d.open&&!b.hasChildNodes())bodyBuilder(b);
+  });
+  return d;
+}
+function nameLink(name){
+  name=displaySwimmer(name);
+  return '<button type="button" class="person-link" data-athlete="'+esc(name)+'">'+esc(name)+'</button>';
+}
+function resultSwimmerNames(row){
+  const names=[...(row.rel||[]),...(row.compositionEquipe||[]),...(row.contributionsEquipe||[]).map(person=>person.nom)];
+  return names.length?names:[row.nom];
+}
+function selectionProof(proof){
+  return /\b(?:selection|delegation officielle|delegation ffessm)\b/.test(norm(proof.type));
+}
+const editionRosters=new WeakMap();
+function editionRoster(edition){
+  if(editionRosters.has(edition))return editionRosters.get(edition);
+  const roster=new Map();
+  function add(rawName){
+    const name=displaySwimmer(rawName);
+    const key=nameKey(name);
+    if(!key||key==='france'||/^cmas(?: [ivx0-9]+)?$/i.test(name))return null;
+    if(!roster.has(key))roster.set(key,{name,medals:[],results:[]});
+    return roster.get(key);
+  }
+  for(const name of edition.selectionFederale?.nageurs||[])add(name);
+  for(const person of edition.nageursEdition||[]){
+    if(person.preuves?.some(selectionProof))add(person.nom);
+  }
+  for(const row of edition.resultats){
+    if(row.equipeInternationale)continue;
+    for(const swimmer of new Set(resultSwimmerNames(row).map(add).filter(Boolean)))swimmer.results.push(row);
+  }
+  function addMedal(medal,names){
+    for(const swimmer of new Set(names.map(add).filter(Boolean)))swimmer.medals.push(medal);
+  }
+  for(const medal of medList(edition))addMedal(medal,medal.nageurs.map(nameOf));
+  for(const medal of edition.distinctionsAQualifier||[])addMedal({...medal,rang:0},medal.nageurs);
+  const sortName=person=>identityOf(person.name)?.nom||person.name;
+  const sorted=[...roster.values()].sort((a,b)=>sortName(a).localeCompare(sortName(b),'fr')||a.name.localeCompare(b.name,'fr'));
+  editionRosters.set(edition,sorted);
+  return sorted;
+}
+function rosterSection(edition){
+  const roster=editionRoster(edition);
+  if(!roster.length)return '';
+  const entries=roster.map(swimmer=>{
+    function button(label,style,rank){
+      return '<button type="button" class="badge '+style+'"'+(rank==null?'':' data-roster-rank="'+rank+'"')+
+        ' data-roster-person="'+esc(swimmer.name)+'" aria-expanded="false" aria-controls="roster-preview-'+
+        esc(edition.id)+'" aria-label="'+esc(label+' · '+swimmer.name)+'">'+label+'</button>';
+    }
+    const medals=[1,2,3,0].map(rank=>{
+      const count=swimmer.medals.filter(m=>m.rang===rank).length;
+      const label=rank?marks[rank]:'Médaille à préciser';
+      return count?button(label+(count>1?' ×'+count:''),colors[rank],rank):'';
+    }).join('');
+    const action=medals||(swimmer.results.length?button('Résultats','roster-results-button'):'');
+    return '<li>'+nameLink(swimmer.name)+(action?'<span class="edition-roster-actions">'+action+'</span>':'')+'</li>';
+  }).join('');
+  return '<section class="edition-roster"><div class="edition-roster-heading"><h4>Sélection française ('+roster.length+')</h4>'+
+    link(edition.selectionFederale?.source,'Annonce de sélection')+'</div><ul class="edition-roster-list" role="list">'+entries+'</ul>'+
+    '<div id="roster-preview-'+esc(edition.id)+'" class="roster-preview" hidden></div></section>';
+}
+function rosterRoundOrder(row){
+  const phase=norm(phaseLabel(row.phase));
+  if(finalResult(row)||phase.startsWith('finale prevue'))return 2;
+  return /^(?:demi-finale\b|barrage\b)/.test(phase)?1:0;
+}
+function rosterRaceGroups(rows){
+  if(!rows.length)return '<p class="info">Aucun résultat détaillé publié.</p>';
+  const events=new Map();
+  for(const row of rows){
+    const key=eventLabel(row);
+    if(!events.has(key))events.set(key,[]);
+    events.get(key).push(row);
+  }
+  const entries=[...events.values()].map(rounds=>{
+    const phases=rounds.sort((a,b)=>rosterRoundOrder(a)-rosterRoundOrder(b)).map(row=>
+      '<li><div class="compact-result-line"><span class="info">'+esc(resultPhase(row,true))+'</span>'+
+      '<span class="result">'+esc(compactResultSummary(row))+'</span></div>'+editionMeta(compactResultNotes(row))+'</li>'
+    ).join('');
+    return '<li class="roster-event"><strong>'+esc(individualEventLabel(rounds[0]))+'</strong>'+
+      '<ul class="roster-rounds" role="list">'+phases+'</ul></li>';
+  }).join('');
+  return '<ul class="rows roster-events" role="list">'+entries+'</ul>';
+}
+function positionRosterPreview(roster){
+  const panel=roster.querySelector('.roster-preview');
+  const active=roster.querySelector('[data-roster-person][aria-expanded="true"]');
+  const parent=compactLayout.matches&&active?active.closest('li'):roster;
+  if(panel.parentElement!==parent)parent.append(panel);
+}
+function positionOpenRosterPreviews(){
+  for(const panel of $('view').querySelectorAll('.roster-preview:not([hidden])')){
+    positionRosterPreview(panel.closest('.edition-roster'));
+  }
+}
+function showRosterPreview(button){
+  const roster=button.closest('.edition-roster');
+  const panel=roster.querySelector('.roster-preview');
+  const current=roster.querySelector('[data-roster-person][aria-expanded="true"]');
+  if(current)current.setAttribute('aria-expanded','false');
+  const name=button.dataset.rosterPerson;
+  if(!name||current===button){
+    panel.hidden=true;
+    panel.replaceChildren();
+    positionRosterPreview(roster);
+    current?.focus();
+    return;
+  }
+  const edition=editionsById.get(roster.closest('[data-edition]').dataset.edition);
+  const swimmer=editionRoster(edition).find(person=>person.name===name);
+  panel.innerHTML='<div class="roster-podium-head"><h5 tabindex="-1">'+esc(name)+'</h5>'+
+    '<button type="button" data-close-roster-preview>Fermer</button></div>';
+  if(swimmer.medals.length){
+    const rank=Number(button.dataset.rosterRank);
+    const ranks=[rank,...[1,2,3,0].filter(value=>value!==rank)];
+    const medals=[...swimmer.medals].sort((a,b)=>ranks.indexOf(a.rang)-ranks.indexOf(b.rang));
+    const rows=medals.map(m=>'<li><div class="compact-result-line"><span><span class="badge '+colors[m.rang]+'">'+
+      (marks[m.rang]||'Métal à confirmer')+'</span> <strong>'+esc(individualEventLabel(m))+'</strong></span><span class="result">'+
+      esc(m.temps||(m.rang?'Chrono non renseigné':''))+'</span></div>'+
+      editionMeta(editionRowMeta(m,edition))+'</li>').join('');
+    panel.insertAdjacentHTML('beforeend','<section class="roster-medals"><h6>Médailles</h6>'+
+      '<ul class="rows">'+rows+'</ul></section>');
+  }
+  panel.insertAdjacentHTML('beforeend','<section class="roster-races"><h6>Résultats</h6>'+
+    rosterRaceGroups(swimmer.results)+'</section>');
+  panel.hidden=false;
+  button.setAttribute('aria-expanded','true');
+  positionRosterPreview(roster);
+  const heading=panel.querySelector('h5');
+  if(compactLayout.matches)button.closest('li').scrollIntoView({block:'start'});
+  else heading.scrollIntoView({block:'nearest'});
+  heading.focus({preventScroll:true});
+}
+function explicitAge(value){
+  const label=norm(value);
+  const juniors=/\b(?:juniors?|cadets?|cadettes?)\b/.test(label);
+  const seniors=/\bseniors?\b/.test(label);
+  return juniors===seniors?'':juniors?'Junior':'Senior';
+}
+function editionAge(e){
+  const title=norm(e.titre);
+  const championship=e.famille==='Mondiaux'||e.famille==='Européens';
+  const juniors=/\bjuniors?\b/.test(title);
+  const seniors=/\bseniors?\b/.test(title);
+  const mixed=(juniors&&seniors)||/(?:&|\bet\b|\band\b)\s*(?:\d+(?:st|nd|rd|th|e|es)?\s+)?juniors?\b/.test(title)
+    ||new Set(medList(e).filter(m=>m.categorie==='Junior'||m.categorie==='Senior').map(m=>m.categorie)).size>1;
+  if(mixed)return '';
+  return explicitAge(title)||(championship||e.famille==='World Games'?'Senior':'');
+}
+const countryNames={
+  austria:'Autriche',china:'Chine','chinese taipei':'Taïpei chinois',colombia:'Colombie',
+  'czech republic':'République tchèque',egypt:'Égypte',finland:'Finlande',france:'France',
+  germany:'Allemagne',greece:'Grèce',hungary:'Hongrie',italy:'Italie',japan:'Japon',
+  lithuania:'Lituanie',netherland:'Pays-Bas','the netherlands':'Pays-Bas',poland:'Pologne',
+  'republic of korea':'Corée du Sud','south korea':'Corée du Sud',russia:'Russie',
+  'san marino':'Saint-Marin',serbia:'Serbie',slovakia:'Slovaquie',spain:'Espagne',
+  sweden:'Suède',switzerland:'Suisse',turkey:'Turquie',uk:'Royaume-Uni',usa:'États-Unis',
+  ussr:'URSS',ukraina:'Ukraine'
+};
+const locationNames={
+  chios:'Chios',klaipeda:'Klaipėda','carry-le-rouet':'Carry-le-Rouet',
+  'st. petersburg':'Saint-Pétersbourg',poznan:'Poznań'
+};
+function editionLocation(edition){
+  const place=edition.lieu||'';
+  if(!place)return edition.titre;
+  const parts=place==='Taranto-Italy'?['Taranto','Italy']:place.split(/\s+(?:[-–·])\s+|,\s*/);
+  const country=parts.length>1?parts.pop():place==='Ostrowiec'?'Pologne':'';
+  const city=parts.map(part=>locationNames[norm(part)]||part).join(' – ');
+  return [city,countryNames[norm(country)]||country].filter(Boolean).join(' · ');
+}
+function editionDescriptor(edition){
+  const family={Européens:'Europe',Méditerranée:'Championnat méditerranéen',
+    'Beach Games':'Jeux méditerranéens de la plage'}[edition.famille]||edition.famille;
+  const championship=edition.famille==='Mondiaux'||edition.famille==='Européens';
+  const level=editionAge(edition);
+  const age=championship?(level?level.toLowerCase()+'s':'seniors et juniors'):null;
+  const competition=[family,age].filter(Boolean).join(' ');
+  const medium=['Piscine','Eau libre','Piscine et eau libre'].includes(edition.milieu)?edition.milieu:null;
+  const demonstration=/\bdemonstration\b/.test(norm(edition.titre))?'Démonstration':null;
+  return [competition,medium,demonstration].filter(Boolean).join(' · ');
+}
+function profileMedium(value){
+  return value==='Piscine'||value==='Eau libre'?value:'';
+}
+function resultAge(row,fallback){
+  if(row.categorie)return explicitAge(row.categorie);
+  const documentName=String(row.source||'').split(/[?#]/,1)[0].split('/').at(-1).replaceAll('%20',' ');
+  return explicitAge(row.epreuve)||explicitAge(documentName)||fallback;
+}
+let profileArchive;
+function swimmerIndex(){
+  if(profileArchive)return profileArchive;
+  profileArchive=new Map();
+  function profile(rawName){
+    const raw=String(rawName||'').trim();
+    const identity=identityOf(raw);
+    const name=identity?.display||raw;
+    const key=nameKey(name);
+    if(!key||key==='france')return null;
+    if(!profileArchive.has(key))profileArchive.set(key,{name,identity,aliases:new Set(identity?.aliases),entries:new Map(),results:[],medals:[],distinctions:[],mentions:[]});
+    const athlete=profileArchive.get(key);
+    athlete.aliases.add(raw);
+    return athlete;
+  }
+  for(const e of data.editions){
+    const demonstration=/\bdemonstration\b/.test(norm(e.titre));
+    const age=editionAge(e);
+    const medium=profileMedium(e.milieu);
+    function add(athlete,{source,label,level=age,water=medium,weight}){
+      if(!athlete||!source||demonstration)return;
+      if(!athlete.entries.has(e.id))athlete.entries.set(e.id,{edition:e,proofs:new Map()});
+      athlete.entries.get(e.id).proofs.set([source,label,level,water].join('|'),{source,label,level,water,weight});
+    }
+    for(const name of e.selectionFederale?.nageurs||[]){
+      add(profile(name),{source:e.selectionFederale.source,label:'Sélection publiée',weight:3});
+    }
+    for(const proof of e.preuvesCategories||[]){
+      const label=proof.engagement?'Engagement au protocole':'Sélection publiée';
+      const weight=proof.engagement?2:3;
+      for(const name of proof.nageurs)add(profile(name),{source:proof.source,label,weight,level:proof.categorie});
+    }
+    for(const entry of e.engagesProtocole||[]){
+      add(profile(entry.nom),{source:entry.source,label:'Engagement au protocole',weight:2});
+    }
+    for(const person of e.nageursEdition||[]){
+      const athlete=profile(person.nom);
+      if(!athlete)continue;
+      for(const proof of person.preuves||[]){
+        const type=norm(proof.type);
+        if(selectionProof(proof)){
+          add(athlete,{source:proof.source,label:'Sélection publiée',level:explicitAge(type)||age,weight:3});
+        }else if(/^(engag|inscrit)/.test(type)){
+          add(athlete,{source:proof.source,label:'Engagement au protocole',level:explicitAge(type)||age,weight:2});
+        }else if(/^(resultat|podium|participation confirmee)/.test(type)&&!type.includes('ocr')){
+          add(athlete,{source:proof.source,label:'Participation documentée',level:explicitAge(type)||age,
+            water:/eau libre/.test(type)?'Eau libre':medium,weight:1});
+        }
+      }
+    }
+    for(const row of e.resultats){
+      const water=profileMedium(resultWater(row,e));
+      const swimmers=new Set(resultSwimmerNames(row).map(profile).filter(Boolean));
+      for(const athlete of swimmers){
+        athlete.results.push({edition:e,water,row});
+        if(!row.ocr)add(athlete,{source:row.source,label:'Résultat au protocole',level:resultAge(row,age),water,weight:1});
+      }
+    }
+    for(const medal of medList(e)){
+      const water=profileMedium(medal.milieu);
+      const swimmers=new Set(medal.nageurs.map(person=>profile(rawNameOf(person))).filter(Boolean));
+      for(const athlete of swimmers){
+        athlete.medals.push({edition:e,water,row:medal});
+        add(athlete,{source:medal.source,label:'Podium documenté',level:medal.categorie?explicitAge(medal.categorie):age,water,weight:1});
+      }
+    }
+    for(const item of e.distinctionsAQualifier||[]){
+      for(const name of item.nageurs){
+        const athlete=profile(name);
+        if(!athlete)continue;
+        athlete.distinctions.push({edition:e,water:profileMedium(item.milieu)||medium,row:item});
+      }
+    }
+    for(const person of e.participantsArchives||[]){
+      const variants=[person.nom,person.autreGraphieSource,person.graphieSource].filter(Boolean);
+      const athlete=profile(variants[0]);
+      if(!athlete)continue;
+      variants.forEach(name=>athlete.aliases.add(name));
+      athlete.mentions.push({edition:e,water:medium,label:person.discipline,source:person.source});
+    }
+  }
+  return profileArchive;
+}
+const careerCategoryConfirmations = data.careerCategoryConfirmations || {};
+function careerEntries(athlete,selectedWater){
+  const scoped=[];
+  for(const {edition,proofs} of athlete.entries.values()){
+    const relevant=[...proofs.values()].filter(proof=>!selectedWater||proof.water===selectedWater);
+    if(!relevant.length)continue;
+    const levels=new Set(relevant.map(proof=>proof.level).filter(Boolean));
+    const bestProof=proofs=>proofs.reduce((best,proof)=>proof.weight>best.weight?proof:best,proofs[0]);
+    const references=levels.size>1?[...levels].map(level=>bestProof(relevant.filter(proof=>proof.level===level))):[bestProof(relevant)];
+    const supportedWater=[...new Set(relevant.map(proof=>proof.water).filter(Boolean))];
+    const confirmation=careerCategoryConfirmations[edition.id];
+    if(confirmation?.names.some(name=>nameKey(name)===nameKey(athlete.name))){
+      levels.add(confirmation.category);
+      for(const source of confirmation.sources){
+        if(!references.some(reference=>reference.source===source.source))references.push(source);
+      }
+    }
+    scoped.push({edition,levels,references,water:supportedWater});
+  }
+  return scoped.sort((a,b)=>b.edition.annee-a.edition.annee);
+}
+function careerMedals(athlete,selectedWater){
+  const medals=athlete.medals.filter(item=>!selectedWater||item.water===selectedWater);
+  return [...new Map(medals.map(({row})=>[row.id,row])).values()].sort((a,b)=>b.annee-a.annee);
+}
+function careerMetrics(entries,medals,uncertainCount,selectedWater){
+  const total=medals.length+uncertainCount;
+  const medalTiles=[['Médailles',total,'total','career-medal-total'],...[1,2,3].map(rank=>
+    [marks[rank],medals.filter(m=>m.rang===rank).length,colors[rank],'career-medal-color '+colors[rank]])];
+  const medalBar='<dl class="career-medals">'+medalTiles.map(([label,value,key,style])=>
+    '<div class="'+style+'"><dt>'+label+'</dt><dd data-career-medal="'+key+'">'+value+'</dd></div>').join('')+'</dl>';
+  const uncertain=uncertainCount?'<p class="info" data-career-uncertain>Dont '+uncertainCount+' '+(uncertainCount===1?'médaille au métal à confirmer.':'médailles au métal à confirmer.')+'</p>':'';
+  let selection='<p class="info">Aucune sélection ou participation documentée'+(selectedWater?' pour ce milieu':'')+'.</p>';
+  if(entries.length){
+    const from=entries.at(-1).edition.annee, to=entries[0].edition.annee;
+    const seniors=entries.filter(item=>item.levels.has('Senior')).length;
+    const juniors=entries.filter(item=>item.levels.has('Junior')).length;
+    const metrics=[
+      ['Sélections en équipe de France seniors',seniors,'senior'],
+      ['Sélections en équipe de France juniors',juniors,'junior'],
+      ['Première et dernière sélection en équipe de France',from===to?from:from+'–'+to,'years']
+    ];
+    selection='<dl class="career-selection">'+metrics.map(([label,value,key])=>
+      '<div><dt>'+label+'</dt><dd data-career="'+key+'">'+value+'</dd></div>').join('')+'</dl>'+
+      (verification&&entries.some(item=>item.levels.size>1)?'<p class="info">Une édition peut figurer dans les deux catégories.</p>':'');
+  }
+  return '<div class="athlete-career">'+medalBar+uncertain+
+    '<p class="info">Carrière · '+esc(selectedWater||'Tous milieux')+'</p>'+
+    selection+'</div>';
+}
+function careerDetails(entries){
+  if(!entries.length)return '';
+  return '<details class="career-editions"><summary>Éditions et sources</summary><ul class="rows career-entries">'+
+    entries.map(({edition,levels,references,water})=>{
+      const categories=[...levels].join(' et ');
+      const links=references.map(reference=>{
+        const source=String(reference.source).match(/https?:\/\/[^\s|;,]+/)?.[0];
+        const label=references.length>1&&reference.level?reference.label+' · '+reference.level:reference.label;
+        return link(source,label)||esc(label);
+      });
+      return '<li><strong>'+esc(edition.annee+' · '+editionLocation(edition))+'</strong><span class="info career-meta">'+
+        esc([edition.famille,categories||'Autre ou à préciser',...water].join(' · '))+
+        '</span>'+links.join(' / ')+'</li>';
+    }).join('')+'</ul></details>';
+}
+function finalResult(row){
+  const phase=norm(row.phase);
+  return !phase.startsWith('finale prevue')&&(
+    /^(?:finale?\b|demonstration · finale\b|classement final\b|classement de l[’']epreuve a elimination\b)/.test(phase)||
+    ['classement','classement general','classement junior','classement au temps (interprete)'].includes(phase));
+}
+function careerResults(target,races,medals,distinctions){
+  target.insertAdjacentHTML('beforeend','<section class="career-results"><h4>Courses et médailles</h4>'+
+    '<div class="career-result-filters" role="group" aria-label="Résultats du nageur">'+
+    [['all','Toutes'],['finals','Finales'],['medals','Médailles']].map(([key,label])=>
+      '<button type="button" data-career-results="'+key+'" aria-pressed="'+(key==='all')+'">'+label+'</button>').join('')+
+    '</div><div class="career-result-list"></div></section>');
+  const wrapper=target.lastElementChild;
+  const list=wrapper.querySelector('.career-result-list');
+  function show(view){
+    const groups=new Map();
+    const add=(items,kind)=>{
+      for(const {edition,row} of items){
+        if(!groups.has(edition.id))groups.set(edition.id,{edition,races:[],medals:[],distinctions:[]});
+        groups.get(edition.id)[kind].push(row);
+      }
+    };
+    if(view==='medals'){
+      add(medals,'medals');
+      add(distinctions,'distinctions');
+    }else{
+      add(view==='finals'?races.filter(({row})=>finalResult(row)):races,'races');
+    }
+    list.replaceChildren();
+    for(const group of [...groups.values()].sort((a,b)=>b.edition.annee-a.edition.annee)){
+      const section=document.createElement('section');
+      section.className='career-result-edition';
+      section.dataset.edition=String(group.edition.id);
+      section.innerHTML='<h5>'+esc(group.edition.annee+' · '+editionLocation(group.edition))+'</h5>'+
+        '<span class="info">'+esc(editionDescriptor(group.edition))+'</span>';
+      if(view==='medals'){
+        if(group.medals.length)section.insertAdjacentHTML('beforeend',medalRows(group.medals));
+        section.insertAdjacentHTML('beforeend',uncertainMedalRows(group.distinctions));
+      }else{
+        resultRows(group.races,section);
+      }
+      list.append(section);
+    }
+    if(!groups.size){
+      const message={all:'Aucune course pour cette sélection.',finals:'Aucune finale pour cette sélection.',medals:'Aucune médaille pour cette sélection.'};
+      list.innerHTML='<p class="info">'+message[view]+'</p>';
+    }
+  }
+  const buttons=[...wrapper.querySelectorAll('button[data-career-results]')];
+  for(const button of buttons)button.addEventListener('click',()=>{
+    for(const toggle of buttons)toggle.setAttribute('aria-pressed',String(button===toggle));
+    show(button.dataset.careerResults);
+  });
+  show('all');
+}
+function renderSwimmers(has,scope,root){
+  const selectedEditions=new Set(scope.map(item=>item.e.id));
+  const found=[...swimmerIndex().values()].filter(athlete=>[...athlete.aliases].some(name=>has(name)));
+  if(!found.length){
+    $('feedback').textContent='Aucun nageur trouvé';
+    return;
+  }
+  $('feedback').textContent=found.length+' '+(found.length===1?'nageur trouvé':'nageurs trouvés');
+  for(const athlete of found){
+    const allEntries=careerEntries(athlete,water);
+    const medals=careerMedals(athlete,water);
+    const uncertain=athlete.distinctions.filter(item=>!water||item.water===water);
+    const visible=item=>selectedEditions.has(item.edition.id)&&(!water||item.water===water);
+    const races=athlete.results.filter(visible);
+    const mentions=athlete.mentions.filter(visible);
+    const visibleMedals=athlete.medals.filter(visible);
+    const visibleUncertain=uncertain.filter(visible);
+    const countText=races.length+' '+(races.length===1?'résultat':'résultats')+' dans les filtres affichés';
+    const profile=card(athlete.name,countText,'',body=>{
+      body.innerHTML=careerDetails(allEntries);
+      if(athlete.identity?.sources?.length){
+        const spellings=verification?athlete.identity.variantes.map(esc).join(' · ')+'<br>':'';
+        const proof=athlete.identity.sources.map((url,i)=>link(url,'Source '+(i+1))).join(' · ');
+        body.insertAdjacentHTML('beforeend','<details class="career-editions"><summary>Sources du nom</summary>'+
+          '<p>'+spellings+proof+'</p></details>');
+      }
+      careerResults(body,races,visibleMedals,visibleUncertain);
+      if(medals.length>visibleMedals.length||uncertain.length>visibleUncertain.length){
+        const items=medals.map(row=>({...row,epreuveAffichee:row.annee+' · '+eventLabel(row)}));
+        const other=uncertain.map(({edition,row})=>({...row,epreuveAffichee:edition.annee+' · '+edition.lieu+' · '+eventLabel(row)}));
+        body.insertAdjacentHTML('beforeend','<details class="career-editions"><summary>Tout le palmarès de carrière</summary>'+
+          (items.length?medalRows(items):'')+uncertainMedalRows(other)+'</details>');
+      }
+      if(mentions.length)body.insertAdjacentHTML('beforeend','<h4>Participations citées</h4><ul class="rows">'+
+        mentions.map(({edition,label,source})=>'<li>'+(link(source,[edition.annee,edition.lieu,label].filter(Boolean).join(' · '))||esc(edition.lieu))+'</li>').join('')+'</ul>');
+    });
+    profile.classList.add('athlete-card');
+    const header=profile.querySelector('summary');
+    header.querySelector('.badges').remove();
+    header.insertAdjacentHTML('beforeend',careerMetrics(allEntries,medals,uncertain.length,water));
+    root.append(profile);
+    if(found.length===1)profile.open=true;
+  }
+}
+
+function setFilterDrawer(open){
+  $('filter-options').hidden=!open;
+  $('filter-toggle').setAttribute('aria-expanded',String(open));
+}
+function syncFilterClear(){
+  const active=resultFilters.some(id=>!$(id).closest('[data-view-filter]')?.hidden&&$(id).value);
+  $('clear-filter').hidden=!water&&!active;
+  const selected=['category','medal-rank'].map(id=>$(id)).filter(field=>
+    field.value&&!field.closest('[data-view-filter]')?.hidden).map(field=>field.selectedOptions[0].textContent);
+  $('filter-context').textContent=selected.join(' · ');
+  $('filter-context').hidden=!selected.length;
+}
+function syncYearJump(){
+  const select=$('jump-year');
+  const years=[...$('view').querySelectorAll('.year')].map(year=>year.textContent).sort((a,b)=>Number(b)-Number(a));
+  const options=years.map(year=>new Option(year,year));
+  options.splice(years.length?1:0,0,new Option('Aller à l’année…',''));
+  select.replaceChildren(...options);
+  select.value='';
+  select.hidden=!years.length;
+}
+function draw(){
+  const query=norm(displaySwimmer($('q').value));
+  const has=(...xs)=>!query||norm(xs.join(' ')).includes(query)||(nameKey(query)&&nameKey(xs[0]).includes(nameKey(query)));
+  const ev=currentScope(water);
+  syncFilterClear();
+  const root=$('view');root.replaceChildren();root.className=mode==='timeline'?'timeline':'grid';
+  if(mode==='timeline'){
+    let last,count=0;
+    for(const {e,ms,rs} of ev){
+      const location=editionLocation(e);
+      const descriptor=editionDescriptor(e);
+      const matchEdition=has(location,descriptor,e.lieu,e.titre,e.famille,e.annee);
+      const found=matchEdition?rs:rs.filter(r=>has(displaySwimmer(r.nom),eventLabel(r),r.epreuve,r.nom,...(r.rel||[]))||
+        (r.rel||[]).some(name=>has(displaySwimmer(name))));
+      const podiums=matchEdition?ms:ms.filter(m=>has(m.nageurs.map(nameOf).join(' '),eventLabel(m),m.epreuve));
+      const unqualified=(e.distinctionsAQualifier||[]).filter(d=>matchEdition||has(d.nageurs.map(displaySwimmer).join(' '),eventLabel(d),d.epreuve));
+      const archiveMatch=(e.participantsArchives||[]).some(person=>
+        [person.nom,person.autreGraphieSource,person.graphieSource].some(name=>name&&has(displaySwimmer(name),name)));
+      if(!matchEdition&&!found.length&&!podiums.length&&!unqualified.length&&!archiveMatch&&
+        !editionRoster(e).some(swimmer=>has(swimmer.name)))continue;
+      if(e.annee!==last){
+        const y=document.createElement('h2');
+        y.className='year';
+        y.id='year-'+e.annee;
+        y.tabIndex=-1;
+        y.textContent=e.annee;
+        root.append(y);
+        last=e.annee;
+      }
+      const badges=[1,2,3].map(r=>{const n=podiums.filter(m=>m.rang===r).length;return n?'<span class="badge '+colors[r]+'">'+n+' '+marks[r].toLowerCase()+'</span>':'';}).join('')+
+        (unqualified.length?'<span class="badge">'+unqualified.length+(unqualified.length===1?' médaille attestée, métal à confirmer':' médailles attestées, métal à confirmer')+'</span>':'')+
+        (found.length?'<span class="badge">'+found.length+' résultats relevés</span>':'')+
+        (e.statutResultatsFrance?'<span class="badge">'+esc(e.statutResultatsFrance)+'</span>':'');
+      const editionCard=card(location,[descriptor,editionPeriod(e),verification?e.couverture:null].filter(Boolean).join(' · '),badges,b=>{
+        const rowOptions=verification?{}:{edition:e};
+        b.innerHTML=rosterSection(e)+'<p><strong>'+esc(e.titre)+'</strong></p>'+editionDocuments(e)+
+          verificationNote('Notes sur l’édition',e.note)+
+          nationsDetails(e.classementNations)+
+          uncertainMedalRows(unqualified,rowOptions)+
+          (e.participantsArchives?.length?'<details><summary>Participants cités dans les archives</summary><ul class="rows">'+
+            e.participantsArchives.map(person=>{
+              const name=displaySwimmer(person.nom||person.autreGraphieSource||person.graphieSource);
+              const description=[person.discipline,...(verification?[person.graphieSource,person.detail]:[])].filter(Boolean).join(' · ');
+              const candidates=verification?(person.nomsCandidats||[]).join(' ou '):'';
+              return '<li>'+(link(person.source,name)||esc(name))+
+                (description?'<br><span class="info">'+esc(description)+'</span>':'')+
+                (candidates?'<br><span class="info">Identité à confirmer · '+(link(person.sourceNomsCandidats,candidates)||esc(candidates))+'</span>':'')+
+                '</li>';
+            }).join('')+'</ul></details>':'')+
+          (e.couvertureEpreuves?.length?'<details><summary>Épreuves couvertes par les extraits</summary><ul class="rows">'+
+            e.couvertureEpreuves.map(item=>'<li>'+link(item.source,eventLabel(item))+'<br><span class="info">'+
+              esc('Places publiées : '+item.rangsPublies.join(', ')+(item.presenceFranceDansExtrait===false?' · Aucune place française dans l’extrait':''))+
+              '</span></li>').join('')+'</ul></details>':'')+
+          (e.encadrement?.length?'<details><summary>Encadrement ('+e.encadrement.length+')</summary><ul class="rows">'+
+            e.encadrement.map(person=>'<li><strong>'+esc(person.nom)+'</strong> · '+esc(person.role)+' '+link(person.source,'Source')+'</li>').join('')+'</ul></details>':'')+
+          (e.engagementsSansResultat?.length?'<details><summary>Engagements sans résultat publié</summary><ul class="rows">'+
+            e.engagementsSansResultat.map(entry=>'<li>'+esc(displaySwimmer(entry.nom)+' · '+eventLabel(entry))+'<br>'+
+              link(entry.source,'Liste de départ')+' '+link(entry.sourceResultats,'Classement')+'</li>').join('')+'</ul></details>':'')+
+          (e.engagesProtocole?.length?'<details><summary>Engagements au protocole</summary><p>'+e.engagesProtocole.map(n=>link(n.source,displaySwimmer(n.nom))).join(' · ')+'</p></details>':'')+
+          (verification&&e.nageursEdition?.length?'<details><summary>Sources par nageur</summary><ul class="rows">'+e.nageursEdition.map(n=>'<li>'+nameLink(n.nom)+'<br><span class="info">'+n.preuves.map(p=>sourceLinks(p.source)?link((p.source.match(/https?:\/\/[^\s|;,]+/)||[])[0],p.type):esc(p.type)).join(' · ')+'</span></li>').join('')+'</ul></details>':'')+
+          (verification&&e.relectureScan?'<p class="note">'+e.relectureScan.pagesAnalysees+' pages analysées, '+e.relectureScan.pagesAvecOccurrences+' avec une mention française à relire.</p>':verification&&e.indicesScans?.length?'<p class="note">'+e.indicesScans.length+' lignes de scan à relire dans les données de travail.</p>':'')+
+          (podiums.length?'<details class="edition-standings"><summary>Podiums ('+podiums.length+')</summary>'+medalRows(podiums,rowOptions)+'</details>':'');
+        if(found.length){
+          const allResults=document.createElement('details');
+          allResults.className='edition-standings edition-results';
+          allResults.innerHTML='<summary>Résultats de l’édition ('+found.length+')</summary>';
+          allResults.addEventListener('toggle',()=>{
+            if(allResults.open&&allResults.childElementCount===1)resultRows(found,allResults,rowOptions);
+          });
+          b.append(allResults);
+        }
+      });
+      editionCard.dataset.edition=String(e.id);
+      root.append(editionCard);
+      count++;
+    }
+    syncYearJump();
+    $('feedback').textContent=formatNumber.format(count)+' '+(count===1?'édition':'éditions');
+  }else if(mode==='medals'){
+    const category=$('category').value, rank=$('medal-rank').value;
+    const items=ev.flatMap(({ms})=>ms.filter(m=>matchingMedalsByAge(m,category)&&(!rank||String(m.rang)===rank)
+      &&has(m.nageurs.map(nameOf).join(' '),m.lieu,eventLabel(m),m.epreuve,m.famille,m.annee))).sort((a,b)=>b.annee-a.annee);
+    const uncertain=(rank||(category&&category!=='other'))?[]:ev.filter(({e})=>!water||e.milieu===water).flatMap(({e})=>(e.distinctionsAQualifier||[])
+      .filter(d=>has(d.nageurs.map(displaySwimmer).join(' '),e.lieu,eventLabel(d),d.epreuve,e.annee))
+      .map(d=>({...d,epreuveAffichee:[e.annee,e.lieu,eventLabel(d)].join(' · ')})));
+    root.innerHTML=(items.length?medalRows(items):'')+(uncertain.length?'<h2>Médailles attestées à préciser</h2>'+uncertainMedalRows(uncertain):'');
+    const unit=rank==='1'?(items.length===1?'titre':'titres'):(items.length===1?'podium documenté':'podiums documentés');
+    $('feedback').textContent=formatNumber.format(items.length)+' '+unit;
+  }else{
+    if(!query){$('feedback').textContent='Saisissez un nom pour retrouver ses sélections, ses courses et ses podiums.';return;}
+    renderSwimmers(has,ev,root);
+  }
+  if(!root.hasChildNodes())root.innerHTML='<p class="info empty">Aucun résultat pour cette sélection.</p>';
+}
+const viewButtons=[...document.querySelectorAll('[data-mode]')];
+const waterButtons=[...document.querySelectorAll('[data-water]')];
+function displayWater(){
+  for(const button of waterButtons)button.setAttribute('aria-pressed',String(button.dataset.water===water));
+}
+for(const button of waterButtons)button.addEventListener('click',()=>{
+  if(water===button.dataset.water)return;
+  water=button.dataset.water;
+  displayWater();
+  draw();
+});
+$('jump-year').addEventListener('change',event=>{
+  const select=event.currentTarget;
+  const year=$('year-'+select.value);
+  if(!year)return;
+  select.value='';
+  year.scrollIntoView({block:'start'});
+  year.focus({preventScroll:true});
+});
+function captureFilters(){
+  return {filters:resultFilters.map(id=>[id,$(id).value]),filtersOpen:!$('filter-options').hidden,
+    lowerYear,upperYear,water,scroll:window.scrollY};
+}
+function restoreFilters(previous){
+  if(pendingDraw){cancelAnimationFrame(pendingDraw);pendingDraw=0;}
+  for(const [id,value] of previous.filters)$(id).value=value;
+  setFilterDrawer(previous.filtersOpen);
+  updatePeriod(previous.lowerYear,previous.upperYear);
+  water=previous.water;
+  displayWater();
+}
+function captureTimeline(label,findTrigger){
+  // Keep the rendered editions, including expanded results and roster previews.
+  return {...captureFilters(),label,findTrigger,top:findTrigger()?.getBoundingClientRect().top,
+    contents:[...$('view').childNodes],feedback:$('feedback').textContent,
+    summaryOpen:$('summary-panel').classList.contains('mobile-expanded')};
+}
+function rememberTimeline(trigger,label,findTrigger=()=>trigger){
+  timelineReturn=captureTimeline(label,findTrigger);
+  timelineHistory=null;
+  const entry=Date.now().toString(36)+Math.random().toString(36).slice(2);
+  const previousScroll=history.scrollRestoration;
+  try{
+    // Create the entry directly in the click handler so Safari keeps it in its Back stack.
+    if(previousScroll)history.scrollRestoration='manual';
+    history.pushState({equipesFranceDetail:entry},'');
+    if(previousScroll)history.scrollRestoration='manual';
+    timelineHistory={entry,label,findTrigger,detail:null,returning:false};
+  }catch{
+    if(previousScroll)history.scrollRestoration=previousScroll;
+  }
+}
+function restoreTimeline(){
+  if(!timelineReturn)return;
+  const previous=timelineReturn;
+  timelineReturn=null;
+  restoreFilters(previous);
+  mode='timeline';
+  selectView();
+  currentScope(water);
+  const root=$('view');
+  root.className='timeline';
+  root.replaceChildren(...previous.contents);
+  positionOpenRosterPreviews();
+  syncFilterClear();
+  syncYearJump();
+  $('feedback').textContent=previous.feedback;
+  const trigger=previous.findTrigger();
+  const openSummary=previous.summaryOpen||(compactLayout.matches&&Boolean(trigger?.closest('#summary-grid')));
+  setSummaryOpen(openSummary);
+  if(trigger?.getClientRects().length&&previous.top!=null){
+    window.scrollBy(0,trigger.getBoundingClientRect().top-previous.top);
+    trigger.focus({preventScroll:true});
+  }else{
+    window.scrollTo(0,previous.scroll);
+  }
+}
+function returnToTimeline(){
+  if(timelineHistory&&history.state?.equipesFranceDetail===timelineHistory.entry){
+    if(!timelineHistory.returning){
+      timelineHistory.returning=true;
+      history.back();
+    }
+  }else{
+    restoreTimeline();
+  }
+}
+window.addEventListener('popstate',event=>{
+  if(!timelineHistory)return;
+  timelineHistory.returning=false;
+  if(event.state?.equipesFranceDetail===timelineHistory.entry){
+    const detail=timelineHistory.detail;
+    if(!timelineReturn&&detail){
+      timelineReturn=captureTimeline(timelineHistory.label,timelineHistory.findTrigger);
+      restoreFilters(detail);
+      setMode(detail.mode);
+      window.scrollTo(0,detail.scroll);
+    }
+  }else if(timelineReturn){
+    timelineHistory.detail={...captureFilters(),mode};
+    restoreTimeline();
+  }
+});
+$('return-edition').addEventListener('click',returnToTimeline);
+$('view').addEventListener('click',event=>{
+  const previewButton=event.target.closest('button[data-roster-person], button[data-close-roster-preview]');
+  if(previewButton){showRosterPreview(previewButton);return;}
+  const swimmer=event.target.closest('button[data-athlete]');
+  if(!swimmer)return;
+  const fromEdition=swimmer.closest('details[data-edition]');
+  if(fromEdition){
+    const edition=editionsById.get(fromEdition.dataset.edition);
+    const city=edition.lieu?editionLocation(edition).split(' · ')[0]:'';
+    rememberTimeline(swimmer,'Retour à '+(city?city+' '+edition.annee:edition.titre));
+  }
+  $('q').value=swimmer.dataset.athlete;
+  $('family').value='';
+  setMode('swimmers');
+  const cards=[...$('view').querySelectorAll('.athlete-card')];
+  const target=cards.find(card=>nameKey(card.querySelector('h3').textContent)===nameKey(swimmer.dataset.athlete))||cards[0];
+  if(!target)return;
+  const reveal=()=>{
+    target.scrollIntoView({block:'start'});
+    target.querySelector('summary').focus({preventScroll:true});
+  };
+  if(target.lastElementChild.hasChildNodes())reveal();
+  else{
+    target.addEventListener('toggle',reveal,{once:true});
+    target.open=true;
+  }
+});
+
+for(const button of viewButtons)button.addEventListener('click',()=>{
+  if(button.dataset.mode==='timeline'&&timelineReturn){
+    returnToTimeline();
+    return;
+  }
+  const scrolled=window.scrollY>$('filter-panel').offsetTop;
+  setMode(button.dataset.mode);
+  if(scrolled)$('filter-panel').scrollIntoView({block:'start'});
+});
+for(const id of resultFilters)$(id).addEventListener(id==='q'?'input':'change',draw);
+$('clear-filter').addEventListener('click',()=>{
+  for(const id of resultFilters)$(id).value='';
+  water='';
+  displayWater();
+  draw();
+  $('q').focus();
+});
+let pendingDraw=0;
+function queuePeriodDraw(){
+  if(pendingDraw)return;
+  pendingDraw=requestAnimationFrame(()=>{
+    pendingDraw=0;
+    draw();
+  });
+}
+for(const id of yearInputs) {
+  $(id).addEventListener(id.startsWith('range')?'input':'change',event=>{
+    changeYear(event.target);
+    if(id.startsWith('range'))queuePeriodDraw();
+    else draw();
+  });
+}
+$('range-track').addEventListener('click',event=>{
+  const track=event.currentTarget.getBoundingClientRect();
+  const fraction=Math.min(1,Math.max(0,(event.clientX-track.left)/track.width));
+  const year=Math.round(firstYear+fraction*(lastYear-firstYear));
+  const id=Math.abs(year-lowerYear)<Math.abs(year-upperYear)?'range-from':'range-to';
+  const input=$(id);
+  input.value=year;
+  changeYear(input);
+  input.focus({preventScroll:true});
+  draw();
+});
+presets.addEventListener('click',event=>{
+  const button=event.target.closest('[data-period]');
+  if(!button)return;
+  updatePeriod(presetYears[button.dataset.period],lastYear);
+  draw();
+});
+compactLayout.addEventListener('change',positionOpenRosterPreviews);
+$('filter-toggle').addEventListener('click',()=>setFilterDrawer($('filter-options').hidden));
+function setSummaryOpen(open){
+  $('summary-panel').classList.toggle('mobile-expanded',open);
+  $('summary-toggle').setAttribute('aria-expanded',String(open));
+}
+$('summary-toggle').addEventListener('click',()=>setSummaryOpen(!$('summary-panel').classList.contains('mobile-expanded')));
+$('summary-grid').addEventListener('click',event=>{
+  const button=event.target.closest('button[data-rank]');
+  if(!button)return;
+  const {family,age,rank}=button.dataset;
+  const findButton=()=>[...$('summary-grid').querySelectorAll('button[data-rank]')].find(item=>
+    item.dataset.family===family&&item.dataset.age===age&&item.dataset.rank===rank);
+  rememberTimeline(button,'Retour à la frise',findButton);
+  $('q').value='';
+  $('family').value=family;
+  $('category').value=age;
+  $('medal-rank').value=rank;
+  setMode('medals');
+  $('filter-panel').scrollIntoView({block:'start'});
+  const target=$('filter-options').hidden?$('feedback'):$('category');
+  target.focus({preventScroll:true});
+});
+displayPeriod();
+selectView();
+draw();
+</script>
+<style>:root {
+  --ink: #153c4a;
+  --teal: #086f7e;
+  --muted: #56717d;
+  --line: #d5e4e8;
+  --paper: #f5f8fa;
+  --gold: #fbf3dc;
+  --silver: #edf2f6;
+  --bronze: #f8ede5;
+  --shadow: none;
+}
+body { font: 16px/1.48 Inter, system-ui, 'Segoe UI', Arial, sans-serif; background: transparent; }
+a { color: #06636b; }
+.hero, .controls, main > footer, body > footer { display: none; }
+main.wrap { width: 100%; margin: 0; padding: 0; }
+.summary { margin-top: 0; }
+.summary-head h2, .year { font-weight: 750; }
+#filter-panel { margin-block: 12px 8px; padding: 0; border: 0; background: transparent; }
+.summary-grid { gap: 8px; }
+.stats-panel { margin-block: 0 8px; }
+.card { border-radius: 9px; }
+.unified-career :is(#filter-panel,.result-header,.athlete-card > summary) { display: none; }
+.unified-career .athlete-card { border: 0; background: transparent; padding: 0; }
+.unified-career .athlete-card > .body { border: 0; padding: 0; }
+.unified-career .career-selection {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 0 0 9px;
+}
+.unified-career .career-selection > div {
+  border-radius: 6px; padding: 5px 7px; font-size: 12px; font-weight: 650;
+}
+.unified-career .career-selection dt { line-height: 1.3; }
+.unified-career .career-selection dd { margin: 2px 0 0; font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.unified-career .career-editions { margin-top: 8px; }
+.unified-career .body h4 { margin: 9px 0 3px; }
+@media(max-width:620px) {
+  .summary-head .summary-toggle { min-height: 40px; }
+}
+
+</style><script>// Le document international conserve ses filtres, composants et données d’origine.
+let reportPending=false;
+let athleteTrigger=null;
+let settingScope=false;
+const nativeDisplayWater=displayWater;
+displayWater=()=>{
+ nativeDisplayWater();
+ if(!settingScope&&!document.body.classList.contains('unified-career')){
+  parent.postMessage({historyFrame:'scope',scope:water},'*');
+ }
+};
+$('filter-panel').before($('summary-panel'));
+$('view').addEventListener('click',event=>{
+ if(document.body.classList.contains('unified-career'))return;
+ const button=event.target.closest('button[data-athlete]');
+ if(!button)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ athleteTrigger=button;
+ const edition=button.closest('[data-edition]')?.dataset.edition??'';
+ parent.postMessage({historyFrame:'athlete',name:button.dataset.athlete,edition},'*');
+},true);
+function reportHeight(){
+ if(reportPending)return;
+ reportPending=true;
+ requestAnimationFrame(()=>{
+  reportPending=false;
+  if(document.documentElement.clientWidth>0)
+   parent.postMessage({historyFrame:'size',height:Math.ceil(document.body.getBoundingClientRect().height)},'*');
+ });
+}
+new ResizeObserver(reportHeight).observe(document.body);
+window.addEventListener('resize',reportHeight);
+window.addEventListener('message',event=>{
+ if(event.source!==parent)return;
+ if(event.data?.historyFrame==='restore-focus'){
+  athleteTrigger?.focus({preventScroll:true});
+  reportHeight();
+  return;
+ }
+ if(event.data?.historyFrame!=='display')return;
+ const {name,scope}=event.data;
+ if(typeof name==='string'){
+  document.body.classList.add('unified-career');
+  for(const id of resultFilters)$(id).value='';
+  $('q').value=name;
+  updatePeriod(firstYear,lastYear);
+  water=scope==='Piscine'||scope==='Eau libre'?scope:'';
+  displayWater();
+  setMode('swimmers');
+  const candidates=[...$('view').querySelectorAll('.athlete-card')];
+  const selected=candidates.find(card=>nameKey(card.querySelector('h3').textContent)===nameKey(name));
+  if(selected){
+   for(const card of candidates)if(card!==selected)card.hidden=true;
+   selected.open=true;
+   const metrics=selected.querySelector('.athlete-career');
+   const details=selected.querySelector('.body');
+   const uncertain=metrics.querySelector('[data-career-uncertain]');
+   if(uncertain)uncertain.textContent=uncertain.textContent.replace(/^Dont /,'');
+   details.before(...metrics.querySelectorAll('.career-selection,[data-career-uncertain]'));
+  }else{
+   const empty=document.createElement('p');
+   empty.className='info';
+   empty.textContent='Fiche détaillée à rapprocher dans les archives internationales.';
+   $('view').replaceChildren(empty);
+  }
+ }else{
+  const next=scope==='Piscine'||scope==='Eau libre'?scope:'';
+  if(next!==water){
+   water=next;
+   settingScope=true;
+   displayWater();
+   settingScope=false;
+   draw();
+  }
+ }
+ reportHeight();
+});
+parent.postMessage({historyFrame:'ready'},'*');
+reportHeight();
+
+</script></body>
+</html>

@@ -5764,7 +5764,14 @@ if (ENVIRONMENT.sportingDataSource === "nap") {
         return;
       }
       if (action === "palmares" && ENVIRONMENT.projectId === "livepalmes-test") {
-        const result = await require("./nap-history-reader").readPublic(napPool, request.query);
+        const history = require("./nap-history-reader");
+        if (Object.hasOwn(request.query, "archive")) {
+          const source = await history.readArchive(napPool, request.query.archive);
+          if (!source) { response.status(404).json({error:"Archive introuvable."}); return; }
+          response.set("Content-Encoding", "gzip").type("application/json").send(source);
+          return;
+        }
+        const result = await history.readPublic(napPool, request.query);
         if (!result) { response.status(404).json({error:"Palmarès introuvable."}); return; }
         response.json(result);
         return;
@@ -5831,11 +5838,13 @@ if (ENVIRONMENT.projectId === "livepalmes-test") {
     secrets: [napPassword], maxInstances: 2, concurrency: 4, timeoutSeconds: 180
   }, async (request, response) => {
     response.set("Cache-Control", "no-store");
-    if (request.query.action === "approved-history-archive") {
+    if (["approved-history-archive", "approved-history-view"].includes(request.query.action)) {
       if (request.method !== "POST") { response.status(405).json({error:"Methode interdite."}); return; }
       try {
         if (!napPool) napPool = createNapPool(napPassword.value());
-        response.json(await require("./nap-history-operation").approvedHistoryOperation(napPool, request.body));
+        const operation = request.query.action === "approved-history-view"
+          ? require("./nap-history-view-operation").approvedHistoryViewOperation : require("./nap-history-operation").approvedHistoryOperation;
+        response.json(await operation(napPool, request.body));
       } catch (error) {
         const code = error.historyCode || (["ER_DBACCESS_DENIED_ERROR", "ER_TABLEACCESS_DENIED_ERROR", "ER_SPECIFIC_ACCESS_DENIED_ERROR",
           "ER_BAD_FIELD_ERROR", "ER_NO_SUCH_TABLE", "ER_LOCK_WAIT_TIMEOUT", "ER_LOCK_DEADLOCK"].includes(error.code) ? error.code : "HISTORY_OPERATION");

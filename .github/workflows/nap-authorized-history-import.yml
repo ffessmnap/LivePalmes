@@ -12,7 +12,7 @@ on:
       mode:
         required: true
         type: choice
-        options: [import, deactivate]
+        options: [import, deactivate, view]
         default: import
 
 permissions:
@@ -31,6 +31,7 @@ jobs:
     env:
       EXPECTED_COMMIT: ${{ inputs.expected_commit }}
       NAP_HISTORY_CONFIRMATION: ${{ inputs.confirmation }}
+      NAP_HISTORY_MODE: ${{ inputs.mode }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -51,7 +52,7 @@ jobs:
           project_id: livepalmes-test
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db
       - name: Simuler l’import et vérifier les rapprochements
-        if: inputs.mode == 'import'
+        if: inputs.mode != 'deactivate'
         env:
           NAP_HISTORY_LOT_01: ${{ secrets.NAP_HISTORY_LOT_01 }}
           NAP_HISTORY_LOT_02: ${{ secrets.NAP_HISTORY_LOT_02 }}
@@ -86,7 +87,7 @@ jobs:
           NAP_HISTORY_LOT_31: ${{ secrets.NAP_HISTORY_LOT_31 }}
         run: NAP_HISTORY_PHASE=prepare node tools/run-nap-history-first-import.js
       - name: Conserver la preuve avant écriture
-        if: inputs.mode == 'import'
+        if: inputs.mode != 'deactivate'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: nap-history-before
@@ -94,7 +95,7 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Créer les tables dédiées et importer la version validée
-        if: inputs.mode == 'import'
+        if: inputs.mode != 'deactivate'
         run: NAP_HISTORY_PHASE=apply node tools/run-nap-history-first-import.js
       - name: Relire les compteurs dans la base
         run: NAP_HISTORY_PHASE=verify node tools/run-nap-history-first-import.js

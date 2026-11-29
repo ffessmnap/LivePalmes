@@ -8,6 +8,10 @@
     return;
   }
   const params = new URLSearchParams(global.location.search);
+  if (history.mode === "nap-test" && history.isTest) {
+    global.location.replace(history.historyHref(Object.fromEntries(params)));
+    return;
+  }
   const athlete = params.get("athlete");
   const club = params.get("club");
   const clubMode = params.has("clubs") || params.has("club");

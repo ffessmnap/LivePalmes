@@ -2,9 +2,11 @@
 
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
+const { gzipSync, gunzipSync } = require("node:zlib");
 const mysql = require("../functions/node_modules/mysql2/promise");
-const { career, clubCareer, clubs, search, summaryByNapId, readPublic } = require("../functions/nap-history-reader");
+const { career, clubCareer, clubs, search, summaryByNapId, readPublic, readArchive } = require("../functions/nap-history-reader");
 const { approvedHistoryOperation, confirmation } = require("../functions/nap-history-operation");
+const { approvedHistoryViewOperation } = require("../functions/nap-history-view-operation");
 const { applyLot, preview, restoreVersion } = require("../tools/nap-history-import");
 const { startStaticServer, launchBrowser, evaluate, waitFor } = require("../tools/capture-portal-design");
 
@@ -187,6 +189,26 @@ async function main() {
     await assert.rejects(career(pool, people[0].id, page.next), /mis à jour/);
     await restoreVersion(pool, correction.version, first.version);
     assert.equal((await career(pool, people[1].id)).awards[0].chrono, "2:34.12");
+    const view = {version:first.version, data:{rows:[]}, "international-data":{editions:[]},
+      identities:[], links:[], internationalArchive:{editions:[{id:"2015-a"}]}};
+    const original = JSON.stringify(view);
+    const expected = {version:first.version, digest:id(original)};
+    const payload = gzipSync(original).toString("base64");
+    const viewOperation = (phase, extra = {}) => approvedHistoryViewOperation(pool, {phase, confirmation, ...expected, ...extra}, expected);
+    await assert.rejects(viewOperation("prepare", {payload:gzipSync("{}").toString("base64")}), /Empreinte/);
+    const viewBefore = await viewOperation("prepare", {payload});
+    assert.equal(viewBefore.exists,false);
+    await assert.rejects(viewOperation("apply", {payload, planHash:viewBefore.planHash}), /simulation/);
+    const installedView = await viewOperation("apply", {payload, planHash:viewBefore.planHash, schemaHash:viewBefore.schemaHash});
+    assert.equal(installedView.created,true);
+    assert.equal((await viewOperation("verify")).parts.length,2);
+    for (const [part, key] of [["core","data"],["frise","internationalArchive"]]) {
+      const publicView = JSON.parse(gunzipSync(await readArchive(pool,part)).toString("utf8"));
+      assert.equal(publicView.version,first.version);
+      assert.deepEqual(publicView[key],view[key]);
+    }
+    const retryView = await viewOperation("prepare", {payload});
+    assert.equal((await viewOperation("apply", {payload, planHash:retryView.planHash, schemaHash:retryView.schemaHash})).parts.length,2);
     assert.deepEqual(await nativeSnapshot(), nativeBefore);
     await browserProof(pool);
     const verified = await operation("verify");
