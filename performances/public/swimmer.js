@@ -10,7 +10,6 @@
   let napSearchTimer;
   const historical = global.LivePalmesSwimmerHistory;
   async function readNap(parameters) {
-    if (historical?.testPreview) return (await historical.demoModule).readNap(parameters);
     const url = new URL(napReaderUrl);
     url.searchParams.set("action", "swimmer");
     Object.entries(parameters).forEach(([key, value]) => url.searchParams.set(key, String(value)));
@@ -27,6 +26,11 @@
     }
   }
   const usesLegacyPublicData = params.get("base") === "legacy" || params.get("data") === "legacy";
+
+  async function readSwimmerData(parameters) {
+    if (historical?.testPreview) return (await historical.demoModule).readNap(parameters);
+    return readNap(parameters);
+  }
   const usesFirestorePublicData = !usesLegacyPublicData;
   const usesLocalFirestorePublicData = usesFirestorePublicData && params.get("data") === "local";
   const publicStoragePerformanceBase = window.LivePalmesEnvironment.publicStorageUrl("performance-public-firestore");
@@ -549,7 +553,7 @@
         delete swimmer.napInitialRows;
         return rows;
       }
-      const payload = await readNap({ id: swimmer.id });
+      const payload = await readSwimmerData({ id: swimmer.id });
       if (!payload.swimmer) return [];
       const { rows, ...profile } = payload.swimmer;
       Object.assign(swimmer, profile);
@@ -662,7 +666,7 @@
 
   async function loadPerformanceBaseSwimmerById(swimmerId) {
     if (usesNapDirectData) {
-      const payload = await readNap({ id: swimmerId });
+      const payload = await readSwimmerData({ id: swimmerId });
       if (!payload.swimmer) return null;
       const { rows, ...profile } = payload.swimmer;
       return { ...profile, napInitialRows: rows };
@@ -1293,7 +1297,7 @@
   function init() {
     explorer = global.LivePalmesSwimmerExplorer.create({
       panel:elements.progress, escapeHtml, poolOf:performancePool, time:formatSwimTime,
-      date:formatDate, read:readNap, refresh:render
+      date:formatDate, read:readSwimmerData, refresh:render
     });
     resetFilters();
     render();
