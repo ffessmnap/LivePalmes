@@ -60,7 +60,7 @@ Les pages de palmarès partagent un titre compact et une rangée de liens gris, 
 
 La fiche nageur rapproche le dernier club et les compteurs de l’identité. Une ligne dépliante résume les Records et MPF en vigueur. Les noms des courses ouvrent leurs courbes directement. Le détail Équipes de France retire le bloc « Éditions et sources » et conserve les liens de protocole sur les résultats.
 
-Contrôle Chromium à 320, 390 et 1 440 px sur les sept pages de palmarès. Les deux tris, le résumé dépliant des Records et MPF et l’accès au protocole depuis une médaille ont été vérifiés. Publication TEST et validation utilisateur à suivre.
+La [PR #1168](https://github.com/ffessmnap/LivePalmes/pull/1168) est publiée sur [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46260661245) au commit `cf161afb`. Contrôle Chrome à 320, 390 et 1 440 px sur les sept pages de palmarès. Les deux tris, le résumé dépliant des Records et MPF et l’accès au protocole depuis une médaille ont été vérifiés sur le site publié. Chez Camille Heitz, le résumé replié mesure 62 px sur mobile et 36 px sur ordinateur, contre 121 et 100 px auparavant. Les seize fichiers servis contrôlés correspondent au candidat. Validation utilisateur attendue.
 
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
