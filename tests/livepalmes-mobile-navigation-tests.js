@@ -10,12 +10,13 @@ class Element {
   querySelectorAll() { return this.consultation || []; }
   querySelector(s) { return this.selectors?.[s] || null; }
 }
-function fixture({portal=false,club=true,locked=false}={}) {
+function fixture({portal=false,club=true,locked=false,embedded=false}={}) {
   const body=new Element("body"), header=new Element("header"), clubMenu=new Element("div"), events={}, observers=[], storage=new Map();
   clubMenu.hidden=!club; body.dataset={adminAuth:locked?"locked":"unlocked",portalHome:club?"club":"overview"}; if(portal)body.classes.add("admin-portal-page");
   const document={body,activeElement:null,getElementById:id=>id==="publicSiteHeader"?header:null,querySelector:s=>s==="[data-engagements-club-menu]"?clubMenu:null,createElement:t=>new Element(t),createElementNS:(_ns,t)=>new Element(t),addEventListener:(n,f)=>events[n]=f};
   const mobile={matches:true,addEventListener:(n,f)=>events.media=f};
   const window={location:{origin:"https://test.invalid",pathname:portal?"/portail.html":"/",hash:portal?"#club-competitions":""},innerHeight:800,matchMedia:()=>mobile,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},addEventListener:(n,f)=>events[n]=f,setTimeout:f=>f(),crypto:{randomUUID:()=>"unique-portal"},visualViewport:{height:800,addEventListener:(n,f)=>events.viewport=f}};
+  window.parent=embedded?{}:window;
   function run(){vm.runInNewContext(source,{document,window,MutationObserver:class{constructor(f){observers.push(f)}observe(){}}});}
   return {body,header,clubMenu,document,window,mobile,events,observers,storage,run,rail:()=>body.children[0]};
 }
@@ -25,6 +26,12 @@ p.mobile.matches=false;p.events.media();assert.equal(rail.children[2].rel,"noope
 p.clubMenu.hidden=true;p.body.dataset.portalHome="overview";p.observers[1]();assert.equal(rail.children[1].hidden,true);assert.equal(rail.children[0].href,"#accueil");
 p.body.dataset.adminAuth="locked";p.observers[0]();assert.equal(rail.hidden,true);assert.equal(p.storage.size,0);
 const guest=fixture();guest.run();assert.equal(guest.rail().hidden,true);
+const embedded=fixture({embedded:true});
+embedded.storage.set("livepalmes:portal-session-display:v1","connected");
+embedded.storage.set("livepalmes:mobile-navigation-display:v1",JSON.stringify({club:true,home:"#espace-club"}));
+embedded.run();
+assert.equal(embedded.rail(),undefined);
+assert.equal(embedded.body.classes.has("has-mobile-portal-navigation"),false);
 const connected=fixture();connected.storage.set("livepalmes:portal-session-display:v1","connected");connected.storage.set("livepalmes:mobile-navigation-display:v1",JSON.stringify({club:true,home:"#espace-club"}));connected.run();rail=connected.rail();assert.equal(rail.hidden,false);assert.equal(rail.children[2].attributes["aria-current"],"page");
 // Public returns are ordinary same-tab navigation, with no opener or draft access.
 assert.equal(rail.children[1].href,"/portail.html#club-competitions");assert.equal(rail.children[1].target,undefined);
