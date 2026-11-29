@@ -4,7 +4,7 @@
   const archivePath = "/docs/historique-nap-test/";
   const cache = new Map();
   const metals = ["Or", "Argent", "Bronze"];
-  const demo = {international: [2, 1, 1], national: [5, 3, 2]};
+  const demo = {selections: 3, international: [2, 1, 1], national: [5, 3, 2]};
 
   function readSummary(id) {
     if (!cache.has(id)) {
@@ -24,14 +24,23 @@
     return cache.get(id);
   }
 
-  function medalCard(label, counts, kind) {
+  function medalCard(label, counts, kind, selections = 0) {
     const card = document.createElement("section");
     card.className = "swimmer-medal-card " + kind;
     const title = document.createElement("h3");
     title.textContent = label;
+    card.append(title);
+    if (selections > 0) {
+      const selection = document.createElement("p");
+      selection.className = "swimmer-selection-count";
+      selection.textContent = selections + (selections === 1 ? " sélection" : " sélections");
+      card.append(selection);
+    }
     const total = document.createElement("p");
     const sum = counts.reduce((value, count) => value + count, 0);
-    total.textContent = sum + (sum === 1 ? " médaille" : " médailles");
+    total.textContent = sum + (sum <= 1 ? " médaille" : " médailles");
+    card.append(total);
+    if (!sum) return card;
     const breakdown = document.createElement("div");
     breakdown.className = "swimmer-medal-breakdown";
     counts.forEach((count, index) => {
@@ -40,7 +49,7 @@
       item.textContent = metals[index] + " " + count;
       breakdown.append(item);
     });
-    card.append(title, total, breakdown);
+    card.append(breakdown);
     return card;
   }
 
@@ -68,7 +77,7 @@
       if (isDemo) {
         const notice = document.createElement("p");
         notice.className = "swimmer-demo-notice";
-        notice.textContent = "Démonstration · Médailles fictives";
+        notice.textContent = "Démonstration · Sélections et médailles fictives";
         slot.prepend(notice);
       } else {
         if (typeof summary.athlete !== "string" || typeof summary.name !== "string") return;
@@ -80,10 +89,10 @@
       }
       const cards = document.createElement("div");
       cards.className = "swimmer-medal-cards";
-      cards.append(
-        medalCard("Équipes de France", summary.international, "swimmer-medal-international"),
-        medalCard("Championnats de France", summary.national, "swimmer-medal-national")
-      );
+      const selections = Number.isSafeInteger(summary.selections) ? summary.selections : 0;
+      if (selections > 0 || summary.international.some(Boolean))
+        cards.append(medalCard("Équipes de France", summary.international, "swimmer-medal-international", selections));
+      cards.append(medalCard("Championnats de France", summary.national, "swimmer-medal-national"));
       slot.insertBefore(cards, link);
     } catch {
       // La recherche historique reste accessible si le bilan individuel manque.

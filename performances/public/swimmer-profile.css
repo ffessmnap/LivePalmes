@@ -160,6 +160,14 @@
   font-weight: 700;
 }
 
+.swimmer-medal-card .swimmer-selection-count {
+  color: #195470;
+}
+
+.swimmer-medal-cards > :only-child {
+  grid-column: 1 / -1;
+}
+
 .swimmer-medal-breakdown {
   display: flex;
   flex-wrap: wrap;

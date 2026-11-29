@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 from shutil import copyfile
+import subprocess
 from unicodedata import normalize
 
 
@@ -54,7 +55,7 @@ def check_data(data):
         raise ValueError('Un chemin local figure dans les données')
 
 
-def summaries(national, international, bindings):
+def summaries(national, international, bindings, selection_editions):
     names = {}
     by_alias = defaultdict(set)
     national_medals = defaultdict(Counter)
@@ -121,6 +122,10 @@ def summaries(national, international, bindings):
         if target:
             person['national'] = target
     international_medals = defaultdict(set)
+    international_selections = defaultdict(set)
+    for ident, person in people.items():
+        linked = person.get('national') or ident
+        international_selections[linked].update(selection_editions[person['name']])
     for edition in international['editions']:
         for award in edition['medals']:
             for ident in award['athletes']:
@@ -135,6 +140,7 @@ def summaries(national, international, bindings):
         result[live_id] = dict(
             name=names[ident], athlete=ident,
             international=[intl[rank] for rank in (1, 2, 3)],
+            selections=len(international_selections[ident]),
             national=[national_medals[ident][rank] for rank in (1, 2, 3)],
         )
     return result
@@ -157,7 +163,18 @@ def build(source, bindings, output):
     check_data(national)
     check_data(archive['international-data'])
     check_data(read_script(archive['international-document'], 'archive'))
-    figures = summaries(national, archive['international-data'], bindings)
+    international = archive['international-data']
+    selections = subprocess.run(
+        ['node', str(Path(__file__).with_name('historique-nap-selections.js'))],
+        input=json.dumps(dict(
+            archive=archive['international-document'],
+            names=sorted({person['name'] for person in international['people'].values()}),
+        ), ensure_ascii=False),
+        encoding='utf-8', capture_output=True, timeout=60,
+    )
+    if selections.returncode:
+        raise ValueError(f'Calcul des sélections impossible\n{selections.stderr.strip()}')
+    figures = summaries(national, international, bindings, json.loads(selections.stdout))
 
     scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
     if len(scripts) != 1:
