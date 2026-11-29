@@ -114,6 +114,7 @@
     status: document.querySelector("#swimmerStatus"),
     recordLegend: document.querySelector("#personalBestLegend"),
     profile: document.querySelector("#swimmerProfilePanel"),
+    performanceFilters: document.querySelector(".swimmer-performance-filters"),
     body: document.querySelector("#swimmerBestBody"),
     card: document.querySelector("#swimmerCard")
   };
@@ -380,17 +381,21 @@
 
     elements.profile.hidden = false;
     elements.profile.innerHTML = `
-      <div class="swimmer-profile-stats">
-        <div><span>Dernier club connu</span><strong>${escapeHtml(latestClub)}</strong></div>
-        <div><span>Performances bassin</span><strong>${perfsCount.toLocaleString("fr-FR")}</strong></div>
-        <div><span>Comp&eacute;titions</span><strong>${competitions.toLocaleString("fr-FR")}</strong></div>
+      <div class="swimmer-profile-meta">
+        <span><b>Dernier club connu</b> ${escapeHtml(latestClub)}</span>
+        <span>${perfsCount.toLocaleString("fr-FR")} performance${perfsCount === 1 ? "" : "s"} en bassin</span>
+        <span>${competitions.toLocaleString("fr-FR")} compétition${competitions === 1 ? "" : "s"}</span>
       </div>
+      <div class="swimmer-profile-overview">
       ${records.length ? `<div class="swimmer-profile-honors">
         <div class="swimmer-profile-honors-head">
+          <span class="swimmer-overview-label">Records et MPF en vigueur</span>
           <strong class="swimmer-profile-record-summary">${escapeHtml(recordSummaryParts.join(" · "))}</strong>
           <button type="button" class="swimmer-records-toggle" data-swimmer-records-toggle aria-expanded="false" aria-controls="swimmerRecordsPanel" data-collapsed-label="Afficher les records" data-expanded-label="Masquer les records">Afficher les records</button>
         </div>
-        <div class="swimmer-profile-records" id="swimmerRecordsPanel">
+      </div>` : ""}
+      <div data-swimmer-history hidden></div>
+      ${records.length ? `<div class="swimmer-profile-records" id="swimmerRecordsPanel" hidden>
           ${recordCards.map((card) => `
             <article class="swimmer-record-card">
               <div class="swimmer-record-card-head">
@@ -404,9 +409,10 @@
               </div>
             </article>
           `).join("")}
-        </div>
-      </div>` : ""}
+        </div>` : ""}
+      </div>
     `;
+    global.LivePalmesSwimmerHistory?.render(elements.profile.querySelector("[data-swimmer-history]"), swimmer.id);
   }
 
   function rawSwimmers() {
@@ -1208,6 +1214,7 @@
   }
 
   function render() {
+    elements.performanceFilters.hidden = !selectedSwimmer;
     range.hidden = elements.season.value !== "range";
     elements.recordLegend.hidden = true;
     if (!selectedSwimmer) {
@@ -1247,6 +1254,7 @@
   async function selectSwimmer(swimmer) {
     selectedSwimmer = swimmer;
     selectedPerfs = [];
+    if (elements.profile) elements.profile.hidden = true;
     renderProgress(currentFilters());
     elements.search.value = displayName(swimmer);
     updateSearchClearButton();
@@ -1347,9 +1355,10 @@
     elements.profile?.addEventListener("click", (event) => {
       const button = event.target.closest("[data-swimmer-records-toggle]");
       if (!button) return;
-      const honors = button.closest(".swimmer-profile-honors");
-      const expanded = !honors?.classList.contains("is-expanded");
-      honors?.classList.toggle("is-expanded", expanded);
+      const panel = document.getElementById(button.getAttribute("aria-controls"));
+      if (!panel) return;
+      const expanded = panel.hidden;
+      panel.hidden = !expanded;
       button.setAttribute("aria-expanded", expanded ? "true" : "false");
       button.textContent = expanded ? button.dataset.expandedLabel : button.dataset.collapsedLabel;
     });
@@ -1417,7 +1426,7 @@
     }
 
     loadRecordData().then(() => {
-      if (selectedSwimmer) {
+      if (selectedSwimmer && !elements.profile?.hidden) {
         renderSwimmerProfile(selectedSwimmer, selectedPerfs);
         render();
       }

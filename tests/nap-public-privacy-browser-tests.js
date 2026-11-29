@@ -12,18 +12,33 @@ const rows = [row,{...row,id:"2",seasonYear:2021,date:"2021-05-01",category:"J",
   {...row,id:"6",pool:"25",category:"J",categoryLabel:"Juniors",seasonYear:2021,date:"2021-06-01",timeValue:2142,time:"21.42"}];
 const payload = publicSportingPayload({ source: "nap", swimmer: { ...person, rows, rowCount:6,performanceCount:5 } }, "offline-browser-fixture");
 async function main() {
-  const { server, baseUrl } = await startStaticServer(); let browser;
+  const localHistory = "/docs/historique-nap-test/";
+  const { server, baseUrl } = await startStaticServer(new Map([
+    [localHistory+"bilans/713.json",JSON.stringify({
+      name:"Alex FICTIF",athlete:"H|fictifalex|1992",international:[0,1,0],national:[3,4,2]
+    })],
+    [localHistory+"historique.html",'<main><h1 id="athlete-name">Alex FICTIF</h1></main>']
+  ])); let browser;
   const output = path.resolve("tmp/audit-a1-browser"); fs.mkdirSync(output, { recursive: true });
   try {
     browser = await launchBrowser(); const client = browser.client;
     await client.send("Network.enable");
     await client.send("Network.setBlockedURLs", { urls: ["https://*"] });
     await client.send("Page.addScriptToEvaluateOnNewDocument", { source: `
-      window.__privacyReads=[];window.__privacyErrors=[];window.addEventListener('error',event=>__privacyErrors.push(event.message));window.addEventListener('unhandledrejection',event=>__privacyErrors.push(String(event.reason)));const originalFetch=window.fetch.bind(window),profile=${JSON.stringify(payload)};
-      window.fetch=async function(input,options){const url=new URL(String(input),location.href);if(url.origin===location.origin)return originalFetch(input,options);
+      window.__privacyReads=[];window.__privacyErrors=[];window.__historyReads=[];
+      const historyTest=new URLSearchParams(location.search).has('historyTest');
+      if(historyTest)window.LIVEPALMES_ENVIRONMENT='test';
+      window.addEventListener('error',event=>__privacyErrors.push(event.message));window.addEventListener('unhandledrejection',event=>__privacyErrors.push(String(event.reason)));const originalFetch=window.fetch.bind(window),profile=${JSON.stringify(payload)};
+      window.fetch=async function(input,options){const url=new URL(String(input),location.href);if(url.origin===location.origin){
+        if(url.pathname.includes('/historique-nap-test/'))__historyReads.push(url.pathname);
+        return originalFetch(input,options);
+      }
         window.__privacyReads.push(url.searchParams.get('action'));let data;
-        if(url.searchParams.get('action')==='swimmer')data=profile;
-        else if(url.searchParams.get('action')==='records')data={source:'nap',revision:1,data:{records:[{category:"C",sex:"M",course:"50SF",value:1850,time:"18.50"}],franceRecords:[{recordType:"RF",sex:"M",course:"50SF",bassin:"50",value:1750,time:"17.50"}],filters:{}}};
+        const id=url.searchParams.get('id');
+        if(url.searchParams.get('action')==='swimmer')data=historyTest
+          ? {...profile,swimmer:{...profile.swimmer,id,name:id==='713'?'Alex FICTIF':profile.swimmer.name,birthYear:id==='713'?'1992':'2004'}}
+          : profile;
+        else if(url.searchParams.get('action')==='records')data={source:'nap',revision:1,data:{records:[{category:"C",sex:"M",course:"50SF",value:1850,time:"18.50"}],franceRecords:[{recordType:"RF",sex:"M",course:"50SF",bassin:"50",value:1750,time:"17.50",...(historyTest&&{swimmerId:'713'})}],filters:{}}};
         else if(url.searchParams.get('action')==='category-benchmarks'){
           const pool=url.searchParams.get('pool');
           if(url.searchParams.get('grouping')!=='category')throw Error('Expected one row per category');
@@ -159,7 +174,48 @@ async function main() {
       assert.deepEqual(back,{course:"50SF",hint:true});
       assert.ok(await evaluate(client,`document.activeElement.click();
         return document.querySelector('#swimComparisonPeriod input:checked').value==='all' && !document.querySelector('#swimRefs').checked;`));
+      assert.deepEqual(await evaluate(client,"return window.__historyReads"),[]);
     }
+    for (const width of [390,1440]) {
+      await client.send("Emulation.setDeviceMetricsOverride", {width,height:900,deviceScaleFactor:1,mobile:width<700});
+      await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=713&historyTest=1&palmares=local"});
+      assert.ok(await waitFor(client,"document.querySelector('.swimmer-medal-national')?.innerText.includes('9 médailles')",8000));
+      const summary=await evaluate(client,`const panel=document.querySelector('#swimmerRecordsPanel');
+        const toggle=document.querySelector('[data-swimmer-records-toggle]');
+        const closed=panel?.hidden;
+        toggle?.click();
+        const expanded=panel && !panel.hidden && toggle.getAttribute('aria-expanded')==='true';
+        toggle?.click();
+        window.scrollTo(0,0);
+        return {closed,expanded,reads:__historyReads,layout:document.documentElement.scrollWidth<=innerWidth,
+          international:document.querySelector('.swimmer-medal-international')?.innerText,
+          link:document.querySelector('.swimmer-palmares-link').href};`);
+      assert.deepEqual(summary.reads,[localHistory+"bilans/713.json"]);
+      assert.match(summary.international,/1 médaille/);
+      assert.ok(summary.closed&&summary.expanded&&summary.layout);
+      const shot=await client.send("Page.captureScreenshot",{format:"png"});
+      fs.writeFileSync(path.join(output,`palmares-${width}.png`),Buffer.from(shot.data,"base64"));
+      assert.equal(new URLSearchParams(new URL(summary.link).hash.slice(1)).get("athlete"),"H|fictifalex|1992");
+      await client.send("Page.navigate",{url:summary.link});
+      const historicalProfile = await waitFor(client,"document.querySelector('#athlete-name')?.textContent.includes('Alex FICTIF')",12000);
+      assert.ok(historicalProfile, JSON.stringify(await evaluate(client,`return {
+        url:location.href, name:document.querySelector('#athlete-name')?.textContent,
+        status:document.querySelector('#archive-loading')?.innerText, errors:__privacyErrors
+      };`)));
+      assert.deepEqual(await evaluate(client,"return window.__privacyErrors"),[]);
+      assert.ok(await evaluate(client,"return document.documentElement.scrollWidth<=innerWidth"));
+      const historyShot = await client.send("Page.captureScreenshot",{format:"png"});
+      fs.writeFileSync(path.join(output,`historique-${width}.png`),Buffer.from(historyShot.data,"base64"));
+    }
+    await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=1&historyTest=1&palmares=local"});
+    assert.ok(await waitFor(client,"document.querySelector('.swimmer-palmares-link')?.textContent==='Chercher dans l’historique'",6000));
+    assert.equal(await evaluate(client,"return document.querySelectorAll('.swimmer-medal-card').length"),0);
+    await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=713&historyTest=1&palmares=demo"});
+    assert.ok(await waitFor(client,"document.querySelector('.swimmer-demo-notice')?.textContent.includes('Médailles fictives')",6000));
+    const demo = await evaluate(client,"return {reads:__historyReads,url:document.querySelector('.swimmer-palmares-link').href};");
+    assert.deepEqual(demo.reads,[]);
+    await client.send("Page.navigate",{url:demo.url});
+    assert.ok(await waitFor(client,"document.querySelector('#demo-athlete')?.textContent === 'Palmarès de démonstration'",6000));
     console.log("Public profile: actual page at 390/1440px, year-only display, profile/history and synthetic reads verified; external HTTPS blocked.");
   } finally { browser?.cleanup(); server.close(); }
 }

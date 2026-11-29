@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Fiche nageur et historique de la nage avec palmes
+
+Le haut de fiche réunit l’identité et les Records et MPF en vigueur. Sur TEST, la démonstration montre les deux bilans de médailles et l’accès au palmarès. L’aperçu local contient douze rapprochements vérifiés, dont Valérie Morin et Valérie Esclangon. Voir la [préparation de l’historique](../historique-nap.md).
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).
