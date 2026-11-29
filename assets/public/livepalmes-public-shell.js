@@ -45,10 +45,11 @@
    // Existing library theme routes: no extra catalogue request when opening a menu.
    documents:[["Tous les documents","/bibliotheque.html"],["Comités/clubs","/bibliotheque.html?theme=2"],["Compétitions","/bibliotheque.html?theme=3"],["Entraîneurs","/bibliotheque.html?theme=4"],["Juges","/bibliotheque.html?theme=5"],["Haut Niveau","/bibliotheque.html?theme=6"]]
   };
-  const params=new URLSearchParams(global.location.search);
-  const local=["localhost","127.0.0.1","[::1]"].includes(global.location.hostname);
-  const test=global.LivePalmesEnvironment?.isTest||/^livepalmes-test(?:--[a-z0-9-]+)?\.web\.app$|^livepalmes-test\.firebaseapp\.com$/.test(global.location.hostname);
-  const historyMode=local&&params.get("palmares")==="reference"?"reference":test?"nap-test":"";
+  const hostname=global.location?.hostname||"";
+  const local=["localhost","127.0.0.1","[::1]"].includes(hostname);
+  const test=global.LivePalmesEnvironment?.isTest||/^livepalmes-test(?:(?:--[a-z0-9-]+)?\.web\.app|\.firebaseapp\.com)$/.test(hostname);
+  const reference=local&&new global.URLSearchParams(global.location.search).get("palmares")==="reference";
+  const historyMode=reference?"reference":test?"nap-test":"";
   const historyUrl=historyMode&&"/performances/historique.html?palmares="+historyMode;
   if(historyUrl)shortcuts.performances.splice(-1,0,["Historique",historyUrl]);
   performanceLinks(section,shortcuts.performances,historyUrl);
