@@ -6,6 +6,8 @@
 
 Les podiums affichent « PAN » pour Pays d’Aix Natation. Le classement des clubs affiche le nom complet. La correction porte sur le libellé d’interface et la version des scripts servis.
 
+La [PR #1182](https://github.com/ffessmnap/LivePalmes/pull/1182) est intégrée et [publiée sur TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46320946812). Le contrôle de la version servie, à 390 et 1 440 px, confirme le sigle sur les podiums individuels et les relais, ainsi que le nom complet dans le classement. Validation utilisateur attendue.
+
 ## Historique · ouverture publique du 29 novembre 2026
 
 Le raccord de la [PR #1179](https://github.com/ffessmnap/LivePalmes/pull/1179) utilise le lecteur NAP du domaine courant. Il ouvre l’Historique depuis l’accueil et les pages Performances et relie les fiches nageur à leurs palmarès. La validation utilisateur du 29 novembre portait sur l’interface TEST précédente. Antoine a ensuite autorisé la préparation du contrat du seul lecteur public.
