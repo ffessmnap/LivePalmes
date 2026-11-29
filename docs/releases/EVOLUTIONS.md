@@ -2,6 +2,14 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Historique · raccord public vérifié sur TEST le 29 novembre 2026
+
+Le raccord de la [PR #1179](https://github.com/ffessmnap/LivePalmes/pull/1179) utilise le lecteur NAP du domaine courant. Il ouvre l’Historique depuis l’accueil et les pages Performances et relie les fiches nageur à leurs palmarès. La validation utilisateur du 29 novembre portait sur l’interface TEST précédente. Antoine a ensuite autorisé la préparation du contrat du seul lecteur public.
+
+Le candidat `0fa7913b` a réussi la [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/46299300028). Seules les sources et labels de `readNapPublicSwimmer` ont été actualisés sur TEST. Les 120 autres révisions et les configurations ont été conservées. Les deux parties du lot ont été relues avec les mêmes empreintes après mise à jour du lecteur, puis Hosting a été publié en version `7f10b11d2603eb97`. Les sept fichiers contrôlés correspondent au commit et l’accueil renvoie le témoin du rendu NAP. [Source TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46299506291) · [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46299842140) · [Vérification finale sans déploiement](https://github.com/ffessmnap/LivePalmes/actions/runs/46300388245).
+
+Le contrat PROD borne la promotion au même lecteur existant, à ses sources et labels et à Hosting. Il exige les preuves habituelles, la sauvegarde et la comparaison des deux archives servies par le lecteur avant la bascule Hosting. Le parcours ne réalise aucune opération sur le lot NAP. La décision de mise en production du nouveau candidat et le préflight final restent à faire dans Infra.
+
 ## Fiche nageur et historique de la nage avec palmes
 
 Le haut de fiche réunit l’identité et les Records et MPF en vigueur. Sur TEST, la démonstration montre les deux bilans de médailles et l’accès au palmarès. L’aperçu local s’appuie sur les rapprochements vérifiés, dont Valérie Morin et Valérie Esclangon. Voir la [préparation de l’historique](../historique-nap.md).
