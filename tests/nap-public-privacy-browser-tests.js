@@ -38,7 +38,7 @@ async function main() {
         if(url.searchParams.get('action')==='swimmer')data=historyTest
           ? {...profile,swimmer:{...profile.swimmer,id,name:id==='713'?'Alex FICTIF':profile.swimmer.name,birthYear:id==='713'?'1992':'2004'}}
           : profile;
-        else if(url.searchParams.get('action')==='records')data={source:'nap',revision:1,data:{records:[{category:"C",sex:"M",course:"50SF",value:1850,time:"18.50"}],franceRecords:[{recordType:"RF",sex:"M",course:"50SF",bassin:"50",value:1750,time:"17.50",...(historyTest&&{swimmerId:'713'})}],filters:{}}};
+        else if(url.searchParams.get('action')==='records')data={source:'nap',revision:1,data:{records:[{category:"C",sex:"M",course:"50SF",value:1850,time:"18.50",...(historyTest&&{swimmerId:'713'})}],franceRecords:[{recordType:"RF",sex:"M",course:"50SF",bassin:"50",value:1750,time:"17.50",...(historyTest&&{swimmerId:'713'})}],filters:{}}};
         else if(url.searchParams.get('action')==='category-benchmarks'){
           const pool=url.searchParams.get('pool');
           if(url.searchParams.get('grouping')!=='category')throw Error('Expected one row per category');
@@ -176,10 +176,18 @@ async function main() {
         return document.querySelector('#swimComparisonPeriod input:checked').value==='all' && !document.querySelector('#swimRefs').checked;`));
       assert.deepEqual(await evaluate(client,"return window.__historyReads"),[]);
     }
-    for (const width of [390,1440]) {
+    for (const width of [320,390,1440]) {
       await client.send("Emulation.setDeviceMetricsOverride", {width,height:900,deviceScaleFactor:1,mobile:width<700});
       await client.send("Page.navigate",{url:baseUrl+"/performances/nageur.html?id=713&historyTest=1&palmares=local"});
       assert.ok(await waitFor(client,"document.querySelector('.swimmer-medal-national')?.innerText.includes('9 médailles')",8000));
+      assert.ok(await waitFor(client,"document.querySelector('.swimmer-profile-record-summary')?.textContent.includes('1 MPF détenue')",5000));
+      const recordFit = await evaluate(client,`const summary=document.querySelector('.swimmer-profile-record-summary');
+        const box=summary.closest('.swimmer-profile-honors').getBoundingClientRect();
+        const text=document.createRange();text.selectNodeContents(summary);
+        const lines=[...text.getClientRects()];
+        return {lineCount:lines.length, fits:lines.length>0 && lines.every(line=>line.left>=box.left && line.right<=box.right)};`);
+      assert.ok(recordFit.fits,"Le résumé Records et MPF déborde à "+width+" px");
+      if (width === 320) assert.ok(recordFit.lineCount > 1,"Le résumé doit se scinder sur petit écran");
       const summary=await evaluate(client,`const panel=document.querySelector('#swimmerRecordsPanel');
         const toggle=document.querySelector('[data-swimmer-records-toggle]');
         const closed=panel?.hidden;
@@ -216,7 +224,7 @@ async function main() {
     assert.deepEqual(demo.reads,[]);
     await client.send("Page.navigate",{url:demo.url});
     assert.ok(await waitFor(client,"document.querySelector('#demo-athlete')?.textContent === 'Palmarès de démonstration'",6000));
-    console.log("Public profile: actual page at 390/1440px, year-only display, profile/history and synthetic reads verified; external HTTPS blocked.");
+    console.log("Public profile: layout at 320/390/1440px, year-only display, profile, history and synthetic reads verified; external HTTPS blocked.");
   } finally { browser?.cleanup(); server.close(); }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

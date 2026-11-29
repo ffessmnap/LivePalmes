@@ -77,6 +77,7 @@
 
 .swimmer-page .swimmer-profile-overview .swimmer-profile-honors-head {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: .26rem;
 }
@@ -97,6 +98,9 @@
 .swimmer-page .swimmer-profile-overview .swimmer-profile-record-summary {
   color: #16344f;
   font-size: .96rem;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .swimmer-page .swimmer-profile-overview .swimmer-records-toggle,
