@@ -497,6 +497,7 @@ function renderBody(){
  };
 }
 function render(){
+ hideAthleteSuggestions();
  state={query:'',...preferences()};
  switches('history-sections',[intLabel,natLabel,swimmersLabel],historySection,section=>{
   if(section===historySection)return;
@@ -519,7 +520,13 @@ function render(){
  const caption=clubMode?'Rechercher un club':'Rechercher un nageur';
  $('quick-caption').textContent=caption;
  $('quick-search').setAttribute('aria-label',caption);
- $('quick-name').placeholder=clubMode?'Nom ou sigle':'Nom ou prénom';
+ const searchInput=$('quick-name');
+ searchInput.placeholder=clubMode?'Nom ou sigle':'Nom ou prénom';
+ const combobox={role:'combobox','aria-autocomplete':'list','aria-controls':'history-suggestions','aria-expanded':'false'};
+ for(const [attribute,value] of Object.entries(combobox)){
+  if(view==='Par nageur')searchInput.setAttribute(attribute,value);
+  else searchInput.removeAttribute(attribute);
+ }
  $('clear-search').hidden=clubMode?!clubFilters.query:!lookup;
  switches('disc',isDirectory(view)?scopes:disciplines,discipline,v=>{
   if(v===discipline)return;
@@ -667,7 +674,10 @@ function liveOnlyProfiles(query){
     lookup.linked=results.map(row=>reference.byDatabase.get(row.historyId)?.historical).filter(Boolean);
    }catch{/* Les résultats issus des archives restent consultables. */}
    lookup.pending=false;
-   if(view==='Par nageur'&&!selected&&state.query.trim()===query&&liveProfileQuery===lookup)renderBody();
+   if(view==='Par nageur'&&liveProfileQuery===lookup){
+    if(document.activeElement===$('quick-name')&&$('quick-name').value.trim()===query&&suggestionsRequested)renderAthleteSuggestions(query);
+    if(!selected&&state.query.trim()===query)renderBody();
+   }
   },250);
  }
  return liveProfileQuery;
@@ -677,30 +687,84 @@ function liveOnlyRow(profile){
  return ['<a class="archive-identity" href="'+h(reference.swimmerHref(profile.napId))+'">'+h(profile.name)+'</a>'
    +(profile.birthYear?' <small class="career-birth"> · '+h(profile.birthYear)+'</small>':'')+' <small>· Chronos</small>', '—','—','—'];
 }
-function sharedCareer(){
- const raw=state.query.trim();
+function matchingAthletes(raw,linked){
  const query=norm(raw).split(/[\s-]+/).filter(Boolean);
- const index=allAthletes();
- if(selected&&index.has(linkedId(selected)))return renderSharedProfile(scopedProfile(index.get(linkedId(selected))));
  const profiles=[];
- const live=liveOnlyProfiles(raw);
- for(const profile of index.values()){
+ for(const profile of allAthletes().values()){
   const label=norm([profile.name,...profile.aliases].join(' '));
-  if(!query.every(word=>label.includes(word))&&!live.linked.includes(profile.id))continue;
+  if(!query.every(word=>label.includes(word))&&!linked.includes(profile.id))continue;
   const scoped=scopedProfile(profile);
   if(scoped.national.length||scoped.results.length||scoped.medals.length||scoped.proofs.length)profiles.push(scoped);
  }
- const active=selected===null&&query.length&&profiles.length===1&&!live.pending&&!live.rows.length?profiles[0]:null;
+ return profiles;
+}
+function sharedCareer(){
+ const raw=state.query.trim(),index=allAthletes();
+ if(selected&&index.has(linkedId(selected)))return renderSharedProfile(scopedProfile(index.get(linkedId(selected))));
+ const live=liveOnlyProfiles(raw);
+ const profiles=matchingAthletes(raw,live.linked);
+ const active=selected===null&&raw&&profiles.length===1&&!live.pending&&!live.rows.length?profiles[0]:null;
  if(active)return renderSharedProfile(scopedProfile(active));
- profiles.sort((a,b)=>query.length?order(a.name,b.name)||order(a.birth,b.birth):
+ profiles.sort((a,b)=>raw?order(a.name,b.name)||order(a.birth,b.birth):
   b.national.length+b.medals.length-a.national.length-a.medals.length||order(a.name,b.name));
  const rows=[...profiles,...live.rows.map(profile=>({liveOnly:profile,name:profile.name,birth:profile.birthYear}))];
- if(query.length)rows.sort((a,b)=>order(a.name,b.name)||order(a.birth,b.birth));
+ if(raw)rows.sort((a,b)=>order(a.name,b.name)||order(a.birth,b.birth));
  return (returnPoint?returnToHistoryButton():'')+paged(rows,p=>p.liveOnly?liveOnlyRow(p.liveOnly):[
    '<a class="archive-identity" data-shared-athlete="'+h(p.id)+'" href="'+h(profilePath(p))+'">'+h(p.name)+'</a>'
    +(p.birth?'<small class="career-birth"> · '+p.birth+'</small>':''),p.medals.length,p.national.length,p.results.length],
   ['Nageur','Médailles internationales','Médailles de France','Résultats internationaux'],'career-list shared-athletes')
   +'<p class="note">Les rapprochements entre les deux historiques s’appuient sur les graphies recoupées et l’année de naissance.</p>';
+}
+let suggestionsRequested=false,suggestionIndex=-1;
+function hideAthleteSuggestions(){
+ suggestionsRequested=false;
+ suggestionIndex=-1;
+ $('history-suggestions').hidden=true;
+ $('history-suggestions').replaceChildren();
+ const input=$('quick-name');
+ input.removeAttribute('aria-activedescendant');
+ if(view==='Par nageur')input.setAttribute('aria-expanded','false');
+}
+function renderAthleteSuggestions(query){
+ const live=liveOnlyProfiles(query);
+ const matches=[...matchingAthletes(query,live.linked),...live.rows.map(profile=>({
+  napId:profile.napId,name:profile.name,birth:profile.birthYear
+ }))];
+ matches.sort((a,b)=>order(a.name,b.name)||order(a.birth,b.birth));
+ const list=$('history-suggestions'),input=$('quick-name');
+ const highlighted=list.children[suggestionIndex]?.dataset.athlete;
+ const options=matches.slice(0,10).map((profile,index)=>{
+  const item=document.createElement('li');
+  item.id='history-suggestion-'+index;
+  item.dataset.athlete=profile.id??'nap:'+profile.napId;
+  item.setAttribute('role','option');
+  item.setAttribute('aria-selected',String(item.dataset.athlete===highlighted));
+  item.textContent=profile.name;
+  if(profile.birth||profile.napId){
+   const detail=document.createElement('small');
+   detail.textContent=[profile.birth,profile.napId&&'Chronos'].filter(Boolean).join(' · ');
+   item.append(detail);
+  }
+  item.onclick=()=>{
+   hideAthleteSuggestions();
+   if(profile.napId)location.assign(window.LivePalmesHistoryReference.swimmerHref(profile.napId));
+   else showSharedAthlete(profile.id);
+  };
+  return item;
+ });
+ suggestionIndex=options.findIndex(option=>option.dataset.athlete===highlighted);
+ if(suggestionIndex>=0)input.setAttribute('aria-activedescendant',options[suggestionIndex].id);
+ else input.removeAttribute('aria-activedescendant');
+ list.replaceChildren(...options);
+ list.hidden=!options.length;
+ input.setAttribute('aria-expanded',String(options.length>0));
+}
+function updateAthleteSuggestions(){
+ const query=$('quick-name').value.trim();
+ if(view!=='Par nageur'||query.length<2||query.length>80){hideAthleteSuggestions();return;}
+ suggestionsRequested=true;
+ suggestionIndex=-1;
+ renderAthleteSuggestions(query);
 }
 function showSharedAthlete(id,pane=''){
  const profile=allAthletes().get(linkedId(id));
@@ -1093,6 +1157,35 @@ if(view==='Par nageur'&&initialLink.has('athlete')){
  if(allAthletes().has(linkedId(key)))selected=linkedId(key);
 }
 $('quick-search').hidden=false;
+$('quick-name').oninput=updateAthleteSuggestions;
+$('quick-name').onkeydown=event=>{
+ const list=$('history-suggestions');
+ if(list.hidden)return;
+ if(event.key==='Escape'||event.key==='Tab'){
+  hideAthleteSuggestions();
+  if(event.key==='Escape')event.preventDefault();
+  return;
+ }
+ if(event.key==='Enter'&&suggestionIndex>=0){
+  event.preventDefault();
+  list.children[suggestionIndex].click();
+  return;
+ }
+ if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
+ event.preventDefault();
+ list.children[suggestionIndex]?.setAttribute('aria-selected','false');
+ const step=event.key==='ArrowDown'?1:-1;
+ suggestionIndex=suggestionIndex<0?(step===1?0:list.children.length-1):
+  (suggestionIndex+step+list.children.length)%list.children.length;
+ const option=list.children[suggestionIndex];
+ option.setAttribute('aria-selected','true');
+ event.currentTarget.setAttribute('aria-activedescendant',option.id);
+ option.scrollIntoView({block:'nearest'});
+};
+$('history-suggestions').addEventListener('mousedown',event=>event.preventDefault());
+document.addEventListener('pointerdown',event=>{
+ if(suggestionsRequested&&!$('quick-search').contains(event.target))hideAthleteSuggestions();
+});
 $('quick-search').onsubmit=event=>{
  event.preventDefault();
  returnPoint=null;

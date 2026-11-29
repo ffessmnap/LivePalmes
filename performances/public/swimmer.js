@@ -1295,14 +1295,6 @@
     resetFilters();
     render();
     updateSearchClearButton();
-    if (global.LivePalmesSwimmerHistory?.isTest) {
-      const link = document.createElement("a");
-      const mode = params.get("palmares") === "reference" ? "reference" : "nap-test";
-      link.href = global.LivePalmesSwimmerHistory.historyHref({palmares:mode});
-      link.textContent = "Historique";
-      document.querySelector(".performance-public-topbar .main-nav").append(link);
-    }
-
     elements.search.addEventListener("input", () => {
       updateSearchClearButton();
       if (selectedSwimmer && normalize(elements.search.value) !== normalize(displayName(selectedSwimmer))) {

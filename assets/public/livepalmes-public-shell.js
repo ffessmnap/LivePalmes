@@ -1,5 +1,32 @@
 (function(document,global){
  "use strict";
+ function performanceLinks(section,links,historyUrl){
+  const homeActions=section==="home"&&document.querySelector(".performance-card .public-home-card-actions");
+  if(homeActions&&historyUrl){
+   const link=document.createElement("a");link.className="ghost-button compact performance-history-button";link.href=historyUrl;link.textContent="Historique";
+   const trophy=homeActions.querySelector(".performance-trophy-button");
+   homeActions.insertBefore(link,trophy);
+  }
+  const tabs=section==="performances"&&document.querySelector(".performance-public-topbar .main-nav, [data-performance-nav]");
+  if(!tabs)return;
+  tabs.classList.add("performance-page-nav");
+  tabs.setAttribute("aria-label","Pages de palmarès");
+  const current=global.location.pathname;
+  const historyMode=historyUrl&&new URL(historyUrl,global.location.href).search;
+  tabs.replaceChildren(...links.map(([text,url])=>{
+   const link=document.createElement("a");
+   link.textContent=text;
+   link.href=url.endsWith("/nageur.html")&&historyMode?url+historyMode:url;
+   if(current===url.split("?")[0]){
+    link.classList.add("active");link.setAttribute("aria-current","page");
+   }
+   return link;
+  }));
+  const active=tabs.querySelector("[aria-current=page]");
+  if(active&&active.getBoundingClientRect().right>tabs.getBoundingClientRect().right){
+   tabs.scrollLeft+=active.getBoundingClientRect().right-tabs.getBoundingClientRect().right+12;
+  }
+ }
  function init(){
   const body=document.body;
   const isPortal=body?.classList.contains("admin-portal-page");
@@ -18,6 +45,13 @@
    // Existing library theme routes: no extra catalogue request when opening a menu.
    documents:[["Tous les documents","/bibliotheque.html"],["Comités/clubs","/bibliotheque.html?theme=2"],["Compétitions","/bibliotheque.html?theme=3"],["Entraîneurs","/bibliotheque.html?theme=4"],["Juges","/bibliotheque.html?theme=5"],["Haut Niveau","/bibliotheque.html?theme=6"]]
   };
+  const params=new URLSearchParams(global.location.search);
+  const local=["localhost","127.0.0.1","[::1]"].includes(global.location.hostname);
+  const test=global.LivePalmesEnvironment?.isTest||/^livepalmes-test(?:--[a-z0-9-]+)?\.web\.app$|^livepalmes-test\.firebaseapp\.com$/.test(global.location.hostname);
+  const historyMode=local&&params.get("palmares")==="reference"?"reference":test?"nap-test":"";
+  const historyUrl=historyMode&&"/performances/historique.html?palmares="+historyMode;
+  if(historyUrl)shortcuts.performances.splice(-1,0,["Historique",historyUrl]);
+  performanceLinks(section,shortcuts.performances,historyUrl);
   for(const [key,title,href]of [["home","Accueil","/"],["calendar","Calendrier","/calendrier.html"],["performances","Performances","/performances/records.html"],["documents","Documents","/bibliotheque.html"]]){
    if(shortcuts[key]){
     const details=document.createElement("details"),summary=document.createElement("summary"),links=document.createElement("div");details.className="public-site-"+key;summary.textContent=title;links.className="public-site-dropdown";

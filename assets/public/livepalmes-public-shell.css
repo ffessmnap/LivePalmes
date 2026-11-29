@@ -42,6 +42,14 @@ body.public-shell-page{margin:0;background:#f3f9fa;color:#153c4a;font-family:Int
 .public-shell-page .performance-public-topbar .main-nav,.public-shell-page .topbar.simple .main-nav{position:static;display:flex;flex-wrap:wrap;justify-content:flex-start;width:100%;margin:0;padding:0 0 10px;gap:6px;border-bottom:1px solid #d5e4e8}
 .public-shell-page .main-nav a{background:#e4f3f5;border:1px solid transparent;border-radius:6px;color:#086f7e;padding:8px 11px;min-height:36px;font-size:.8rem;line-height:1.3;text-decoration:none}
 .public-shell-page .main-nav a.active{background:#086f7e;color:#fff}
+.public-shell-page .performance-public-topbar .main-nav.performance-page-nav,.public-shell-page .performance-page-nav[data-performance-nav]{position:static;display:flex;flex-wrap:nowrap;justify-content:flex-start;width:100%;min-width:0;max-width:100%;margin:0;padding:2px 2px 9px;gap:6px;border-bottom:1px solid #d5e4e8;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;overscroll-behavior-x:contain}
+.public-shell-page .performance-page-nav a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:40px;white-space:nowrap}
+.public-shell-page .performance-page-nav a:focus-visible{outline:2px solid #086f7e;outline-offset:-3px}
+.public-home-page .performance-card .public-home-card-actions:has(.performance-history-button){grid-template-columns:repeat(3,minmax(0,160px))}
+.public-home-page .performance-card .public-home-card-actions:has(.performance-history-button) .performance-trophy-button{grid-column:auto;width:100%;white-space:normal}
+@media(max-width:620px){
+ .public-home-page .performance-card .public-home-card-actions:has(.performance-history-button){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .public-shell-page .public-header-actions{position:static;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .public-shell-page .public-page-switch{background:#e4f3f5;color:#086f7e;border-color:#d5e4e8}
 .public-shell-page .firebase-header-status{color:#56717d;background:#e4f3f5}

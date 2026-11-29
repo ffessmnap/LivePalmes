@@ -57,7 +57,6 @@
       search: value => query({q:value}),
       swimmerHref: id => "/performances/nageur.html?" + new URLSearchParams({palmares:mode, id})
     };
-    document.querySelector(".page-header a[rel=up]").href = "/performances/nageur.html?" + new URLSearchParams({palmares:mode});
     const database = byDatabase.get(direct.get("athlete"));
     let hash;
     if (database) {
@@ -72,7 +71,7 @@
     }
     if (hash && !location.hash) history.replaceState(null, "", location.pathname + location.search + "#" + hash);
     const script = document.createElement("script");
-    script.src = "public/historique-reference.js?v=2";
+    script.src = "public/historique-reference.js?v=3";
     script.onload = () => { status.hidden = true; };
     script.onerror = unavailable;
     document.body.appendChild(script);

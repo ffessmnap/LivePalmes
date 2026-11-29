@@ -32,6 +32,8 @@ Après [publication des deux sources TEST](https://github.com/ffessmnap/LivePalm
 
 Sur confirmation d’Antoine, le palmarès réunit les médailles d’Aix Natation et de Pays d’Aix Natation sous le nom actuel. Les deux noms et les anciens liens ouvrent la même fiche.
 
+L’Historique devient accessible depuis l’accueil et les autres pages de palmarès sur TEST. La rangée commune défile sur mobile. La recherche Nageurs suggère les noms des archives et de la recherche LivePalmes sous le champ.
+
 ## Portail · reprise d’une action sur un relais · PROD du 27 novembre 2026
 
 Quand l’enregistrement d’un relais reste à vérifier, le portail permet de reprendre la même action avec les mêmes informations. Il bloque une action différente et invite à recharger le dossier pour vérifier l’état enregistré. [PR #1149](https://github.com/ffessmnap/LivePalmes/pull/1149).
