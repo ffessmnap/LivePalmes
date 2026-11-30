@@ -25,6 +25,7 @@
     "tests/foreign-club-access-tests.js",
     "tests/nap-club-reference-cleanup-tests.js",
     "tests/nap-swimmer-reference-cleanup-tests.js",
+    "tests/nap-history-identity-review-tests.js",
     "tests/historical-migration-retirement-tests.js",
     "tests/backend-module-boundaries-tests.js",
     "tests/backend-dependency-isolation-tests.js",
