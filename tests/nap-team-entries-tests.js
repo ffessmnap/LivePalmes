@@ -30,7 +30,7 @@ const wrongOrder=structuredClone(m);
 wrongOrder.teams[0].relays[0].members=['1','8','2','9'];
 assert.throws(()=>model.normalize(wrongOrder,master,pack,{age:()=>47}),/ordre obligatoire/);
 wrongOrder.teams[0].relays[0].members=[];
-assert.deepEqual(model.normalize(wrongOrder,master,pack,{age:()=>47}).teams[0].relays[0].members,[]);
+assert.throws(()=>model.normalize(wrongOrder,master,pack,{age:()=>47}),/quatre titulaires/);
 assert.throws(()=>model.normalize({...m,outside:['3']},master,pack,{age:()=>47}),/hors concours/);
 assert.throws(()=>model.normalize(m,master,pack,{age:()=>29}),/30 ans/);
 assert.throws(()=>model.profile({...comp,entryRulesVersion:'unknown'}),/règlement/);

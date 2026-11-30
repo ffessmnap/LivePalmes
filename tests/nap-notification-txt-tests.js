@@ -55,9 +55,10 @@ async function run() {
   const poolCompetition={...competition,competitionType:"pool"},poolEntries=entries.map(entry=>({...entry,swimmers:entry.swimmers.map(person=>({...person,
     individualEntries:person.individualEntries.map(course=>({...course,eventCode:"50SF"}))}))}));
   const {createCompetitionHandlers_generateEngagementCompetitionTxtExport}=require("../functions/backend/portal-competition-handlers/generate-engagement-competition-txt-export");
-  const downloadPool=async downloadEntries=>createCompetitionHandlers_generateEngagementCompetitionTxtExport({...builders,ENVIRONMENT:{sportingDataSource:"nap"},
+  const downloadPool=async (downloadEntries, selectedCompetition=poolCompetition)=>createCompetitionHandlers_generateEngagementCompetitionTxtExport({...builders,ENVIRONMENT:{sportingDataSource:"nap"},
+    HttpsError:class extends Error {constructor(code,message){super(message);this.code=code;}},
     cleanText:value=>String(value||""),engagementAccessContext:async()=>({}),engagementClubEntryHasParticipants:()=>true,
-    nativeAdminCompetitionEntries:async()=>({competition:poolCompetition,entries:downloadEntries,clubsById:clubs,sqlBudget:{queriesMax:24}})})
+    nativeAdminCompetitionEntries:async()=>({competition:selectedCompetition,entries:downloadEntries,clubsById:clubs,sqlBudget:{queriesMax:24}})})
     .generateEngagementCompetitionTxtExport({data:{competitionId:competition.id}});
   const downloaded=await downloadPool(poolEntries);
   const mailed=await build(poolCompetition,poolEntries,clubs,{...services,poolTxt:builders.buildEngagementCompetitionTxt});
@@ -65,6 +66,30 @@ async function run() {
   assert.deepEqual(content(downloadedBuffer),content(mailed.buffer),"Real manual pool handler and mail serializer keep identical content");
   assert.match(downloadedBuffer.toString("utf8"),/\r\nOFF;FICTIF;Élodie;TEST;29\/02\/1980;\r\n/);
   assert.equal(downloaded.sqlBudget.queriesMax,24);assert.equal(reads,0,"Shared OFF serialization adds no data access");
+  // The format drives the manual download, including teams entered before this change.
+  const teamCompetition = {...poolCompetition, entryFormat:"clubs_masters", date:"2026-12-12"};
+  const memberIds = ["1","2","3","4"];
+  const team = {letter:"A", members:memberIds, relays:[{nativeRelayId:"7"}]};
+  const membersAt = (ages, season = 2027) => ages.map((age, i) => ({
+    swimmerIndexId:memberIds[i], sex:i % 2 ? "F" : "M", birthDate:`${season-age}-12-31`
+  }));
+  const downloadTeam = (members, competition = teamCompetition) => downloadPool([{...poolEntries[0], clubCode:"TEST",
+    teamEntries:{teams:[team]}, relays:[{relayId:"7",category:"S",genderMode:"mixed",eventCode:"4X100SB",members}]}],competition);
+  for (const [sum, code] of [[140,"X140"],[179,"X140"],[180,"X180"],[219,"X180"],[220,"X220"],[259,"X220"],[260,"X260"]]) {
+    const age = Math.floor(sum / 4);
+    const members = membersAt([age, age, age, sum - 3*age]);
+    const txt = await downloadTeam(members);
+    assert.ok(Buffer.from(txt.txtBase64,"base64").toString("utf8").includes(`;${code};4X100SB;`));
+    assert.equal(txt.sqlBudget.queriesMax,24);
+  }
+  const borderline = membersAt([45,45,45,45]);
+  const summer = await downloadTeam(borderline, {...teamCompetition,id:"edition-ete",date:"2026-08-31"});
+  assert.match(Buffer.from(summer.txtBase64,"base64").toString("utf8"),/;X140;4X100SB;/);
+  for (const [members, reason] of [[[], /quatre titulaires/],[membersAt([34,35,35,35]),/139 ans/],
+    [[borderline[1],borderline[0],...borderline.slice(2)],/ordre/],
+    [[{...borderline[0],birthDate:""},...borderline.slice(1)],/naissance/]]) {
+    await assert.rejects(downloadTeam(members), error => error.code === "failed-precondition" && /TEST · équipe A/.test(error.message) && reason.test(error.message));
+  }
   const masterCategories=["R140","R180","R220","R260"];
   const masterEntries=poolEntries.map(entry=>({...entry,relays:["mixed","female","male"].flatMap(genderMode=>masterCategories.map(category=>({
     category,genderMode,eventCode:"4X100SB",entryTime:"4:40.00",members:["1","2","3","4"].map(swimmerIndexId=>({swimmerIndexId}))

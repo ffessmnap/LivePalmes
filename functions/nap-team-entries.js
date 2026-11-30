@@ -36,6 +36,12 @@ function normalize(raw,competition,pack,services={}){
       const eventCode=code(r.eventCode),match=relayKey(eventCode,p),event=competition.events?.find(e=>e.code===eventCode&&e.type==='relay');
       if(!match||seen.has(eventCode)||!event)throw new TypeError('Relais absent du programme ou dupliqué.');seen.add(eventCode);
       if(members.length!==p.size)throw new TypeError('Une équipe incomplète ne peut pas engager de relais.');
+      if (p.format === 'clubs_masters') {
+        if (!Array.isArray(r.members) || r.members.length !== p.size || r.members.some(key => !key)) {
+          throw new TypeError('Indiquez l’ordre de passage des quatre titulaires pour engager ce relais.');
+        }
+        require('./nap-clubs-masters-relay').mastersRelayCategory(members.map(key => people.get(key)), competition.date);
+      }
       if(!Array.isArray(r.members)||![0,p.size].includes(r.members.length))throw new TypeError('Complétez tous les relayeurs ou laissez la composition vide.');
       const relayMembers=r.members.map(id);if(new Set(relayMembers).size!==relayMembers.length||relayMembers.some(x=>!members.includes(x)))throw new TypeError('Les relayeurs doivent être les titulaires de cette équipe.');
       if (p.relaySexes && relayMembers.some((key, index) => people.get(key).sex !== p.relaySexes[index])) {

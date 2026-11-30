@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Clubs Masters · catégorie et ordre du relais · préparation locale du 30 novembre 2026
+
+Le club prépare l’ordre des quatre titulaires avant d’engager le relais. La catégorie affichée et le TXT manuel WinPalme utilisent la somme de leurs âges sportifs. Périmètre limité au profil Clubs Masters. Données fictives pour la vérification locale, aucune opération sur un dossier réel. Relecture locale demandée avant TEST commun.
+
 ## Fiche nageur · bandeau mobile du palmarès · PROD vérifiée le 30 novembre 2026
 
 Le bandeau mobile du portail s’affiche dans la page principale. Le palmarès intégré conserve les résultats en pleine largeur sans ajouter de bandeau ni d’espace réservé en bas.
