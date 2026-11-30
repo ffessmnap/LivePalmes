@@ -72,7 +72,7 @@ const navigationEvents=events.slice(events.indexOf('        portalContext.elemen
         testState.selectedEngagementCompetitionId='fixture-competition';testState.selectedEngagementCompetition={};
         testState.activeEngagementsDetailTab='courses';testState.dirtyEngagementDetailTabs.add('courses');
         testContext.elements.engagementsView.dataset.engagementsMode='admin';
-        for(const hash of ['#administration-nationale','#administration-annuaires','#administration-notifications']){
+        for(const hash of ['#administration-nationale','#administration-annuaires','#administration-notifications','#administration-palmares']){
           history.replaceState(null,'',hash);testNav.syncEngagementRouteFromHash();
           results.push(location.hash==='#competitions-calendrier'&&testState.selectedEngagementCompetitionId==='fixture-competition');
         }
@@ -80,7 +80,7 @@ const navigationEvents=events.slice(events.indexOf('        portalContext.elemen
         testState.activeEngagementsDetailTab='general';testState.dirtyEngagementDetailTabs.clear();
         history.replaceState(null,'','#administration-nationale');testNav.updateNavigationView();return results;
       });
-      assert.deepEqual(protectedDeparture,[true,true,true],'New landing routes preserve a dossier when departure is cancelled');
+      assert.deepEqual(protectedDeparture,[true,true,true,true],'New landing routes preserve a dossier when departure is cancelled');
       await openMenu();
       await page.locator('#adminPortalNationalDisclosure').click();
       assert.equal(await page.locator('#adminPortalNationalSubmenu').isVisible(),false);
@@ -148,6 +148,19 @@ const navigationEvents=events.slice(events.indexOf('        portalContext.elemen
       await page.evaluate(()=>{testCaps=['admin.full'];history.replaceState(null,'','#administration-nationale');testNav.updateCapabilityView();testNav.updateNavigationView();});
       assert.equal(await page.locator('#adminNationalWorkspace [data-national-module="audit"]').isVisible(),true);
       assert.equal(await page.locator('#adminNationalWorkspace [data-national-module="requests"]').isVisible(),false);
+      await page.evaluate(()=>{
+        window.LivePalmesEnvironment={historyIdentityManagement:true};
+        history.replaceState(null,'','#administration-palmares');
+        testNav.updateNavigationView();
+      });
+      assert.equal(await page.locator('#adminHistoryIdentityView').isVisible(),false,'General administration alone cannot open historical identities');
+      await page.evaluate(()=>{
+        testCaps=['engagements.national.manage'];
+        testNav.updateCapabilityView();
+        testNav.updateNavigationView();
+      });
+      await page.getByRole('heading',{name:'Identités du palmarès'}).waitFor({state:'visible'});
+      assert.equal(await page.locator('#adminNationalModulesReturn').isVisible(),true);
       await page.evaluate(()=>{testCaps=['engagements.national.manage','admin.full'];testNav.updateCapabilityView();location.hash='administration-suppressions';});
       await page.locator('[data-engagements-national-panel="deletions"]').waitFor({state:'visible'});
       for(const theme of ['light','dark']){

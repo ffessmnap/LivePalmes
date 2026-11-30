@@ -28,6 +28,20 @@ function createHistoryIdentityReview({ db, HttpsError, store }) {
     return review;
   }
 
+  async function search(request) {
+    await actor(request);
+    const type = request.data?.type;
+    const query = typeof request.data?.query === "string" ? request.data.query.trim() : "";
+    if (!["history", "chronos"].includes(type) || query.length < 2 || query.length > 80)
+      throw new HttpsError("invalid-argument", "Saisis entre 2 et 80 caractères.");
+    return store.search({type, query, limit:20});
+  }
+
+  async function history(request) {
+    await actor(request);
+    return store.lastOperation();
+  }
+
   async function confirm(request) {
     const uid = await actor(request);
     const token = request.data?.token;
@@ -47,7 +61,16 @@ function createHistoryIdentityReview({ db, HttpsError, store }) {
     return store.restore({ token, uid });
   }
 
-  return { preview, confirm, undo };
+  const operations = { search, preview, confirm, undo, history };
+  return {
+    ...operations,
+    handle(request) {
+      const method = request.data?.operation;
+      if (!Object.hasOwn(operations, method))
+        throw new HttpsError("invalid-argument", "Action sur le palmarès inconnue.");
+      return operations[method](request);
+    }
+  };
 }
 
 module.exports = { createHistoryIdentityReview };

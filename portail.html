@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="styles.css?v=20260529-public-home">
     <link id="adminPerformanceStyles" rel="stylesheet" href="performances/public/styles.css?v=20261119-a6-1" disabled>
     <link id="adminImportStyles" rel="stylesheet" href="performances/public/import-competitions.css?v=20261109-import-resolution-1" disabled>
-    <meta name="portal-style-source" data-portal-style-source="assets/livepalmes-admin-portal.css?v=20261120-mobile-swimmers-1">
+    <meta name="portal-style-source" data-portal-style-source="assets/livepalmes-admin-portal.css?v=palmares-1">
     <link rel="stylesheet" data-portal-style="00" href="assets/portal/styles/00-foundation.css?v=20261029-readable-text-1">
     <link rel="stylesheet" data-portal-style="01" href="assets/portal/styles/01-competition-and-club-base.css?v=20261108-competition-status-1">
     <link rel="stylesheet" data-portal-style="02" href="assets/portal/styles/02-forms-and-responsive-base.css?v=20261029-readable-text-1">
@@ -22,7 +22,7 @@
     <link rel="stylesheet" data-portal-style="08" data-portal-style-src="assets/portal/styles/08-dtn.css?v=20261029-readable-text-1">
     <link rel="stylesheet" data-portal-style="09" data-portal-style-src="assets/portal/styles/09-entry-matrix.css?v=20261029-readable-text-1">
     <link rel="stylesheet" data-portal-style="10" data-portal-style-src="assets/portal/styles/10-account-and-performance.css?v=20261029-readable-text-1">
-    <link rel="stylesheet" data-portal-style="11" href="assets/portal/styles/11-overview-and-shared.css?v=20261029-readable-text-1">
+    <link rel="stylesheet" data-portal-style="11" href="assets/portal/styles/11-overview-and-shared.css?v=palmares-1">
     <link rel="stylesheet" data-portal-style="12" data-portal-style-src="assets/portal/styles/12-calendar-and-national.css?v=20261108-mail-templates-1">
     <link rel="stylesheet" data-portal-style="13" href="assets/portal/styles/13-mobile.css?v=20261108-decisions-1">
     <link rel="stylesheet" data-portal-style="14" href="assets/portal/styles/14-shell-and-detail.css?v=20261119-a6-1">
@@ -304,6 +304,7 @@
                 <a class="admin-national-module" href="#administration-licences" data-national-module="licenses"><span><strong>Vérification des licences</strong><span aria-hidden="true">→</span></span><small>Préparer et contrôler les lots de licences.</small></a>
                 <a class="admin-national-module" href="#administration-documents" data-national-module="documents"><span><strong>Documents</strong><span aria-hidden="true">→</span></span><small>Bibliothèque et documents mis en avant.</small></a>
                 <a class="admin-national-module" href="#administration-notifications" data-national-module="notifications"><span><strong>Notifications</strong><span aria-hidden="true">→</span></span><small>État et activation des mails automatiques.</small></a>
+                <a class="admin-national-module" href="#administration-palmares" data-national-module="historyIdentities" hidden><span><strong>Identités du palmarès</strong><span aria-hidden="true">→</span></span><small>Corriger, regrouper et rattacher les fiches historiques.</small></a>
                 <a class="admin-national-module" href="#administration-historique" data-national-module="audit"><span><strong>Journal d’activité</strong><span aria-hidden="true">→</span></span><small>Consulter les actions nationales.</small></a>
               </div>
               <details id="adminTrophy">
@@ -328,6 +329,51 @@
                 </form>
                 <section data-trophy-preview aria-label="Aperçu du classement" hidden></section>
               </details>
+            </section>
+            <section id="adminHistoryIdentityView" class="admin-national-workspace" data-admin-view="historyIdentities" aria-labelledby="adminHistoryIdentityTitle" hidden>
+              <div class="admin-portal-workspace-head"><h2 id="adminHistoryIdentityTitle">Identités du palmarès</h2></div>
+              <div class="admin-history-identity">
+                <label>Action
+                  <select data-history-identity-action>
+                    <option value="merge">Fusionner deux fiches</option>
+                    <option value="former-name">Rattacher un ancien nom</option>
+                    <option value="attach-chronos">Rattacher aux chronos</option>
+                    <option value="rename">Corriger le nom</option>
+                  </select>
+                </label>
+                <div class="admin-history-identity-pair">
+                  <form data-history-identity-search>
+                    <label>Fiche du palmarès<input type="search" autocomplete="off" maxlength="80"></label>
+                    <button type="submit" class="ghost-button">Rechercher</button>
+                    <div data-history-hits></div>
+                    <div data-history-selected></div>
+                  </form>
+                  <form data-history-identity-search>
+                    <label>
+                      <span data-history-identity-second-label>Deuxième fiche</span>
+                      <input type="search" autocomplete="off" maxlength="80">
+                    </label>
+                    <button type="submit" class="ghost-button">Rechercher</button>
+                    <div data-history-hits></div>
+                    <div data-history-selected></div>
+                  </form>
+                </div>
+                <label data-history-identity-rename hidden>Nom à afficher<input type="text" data-history-identity-name maxlength="190"></label>
+                <label data-history-identity-choice hidden>Identité à garder
+                  <select data-history-identity-keep>
+                    <option value="first">Première fiche</option>
+                    <option value="second">Deuxième fiche</option>
+                  </select>
+                </label>
+                <p data-history-identity-status role="status"></p>
+                <div class="admin-history-identity-preview" data-history-identity-preview aria-label="Aperçu de la modification"></div>
+                <div class="admin-history-identity-actions">
+                  <button type="button" class="ghost-button" data-history-identity-review disabled>Afficher l’aperçu</button>
+                  <button type="button" class="admin-primary-button" data-history-identity-confirm hidden>Confirmer</button>
+                  <button type="button" class="ghost-button" data-history-identity-history>Dernière modification</button>
+                  <button type="button" class="ghost-button" data-history-identity-undo hidden>Annuler la modification</button>
+                </div>
+              </div>
             </section>
             <section id="adminNationalDirectoriesView" class="admin-national-workspace" data-admin-view="nationalDirectories" aria-labelledby="adminNationalDirectoriesTitle" hidden>
               <div class="admin-portal-workspace-head"><h2 id="adminNationalDirectoriesTitle">Annuaires</h2></div>
@@ -2442,7 +2488,8 @@
   <script src="assets/livepalmes-club-identity.js?v=20261026-identity-1"></script>
     <script src="assets/livepalmes-portal-deferred.js?v=20261130-clubs-masters"></script>
     <script src="assets/livepalmes-portal-preload.js?v=20261102-prefetch-1"></script>
-    <script src="assets/portal/navigation.js?v=20261117-mfa-client-1"></script>
+    <script src="assets/portal/history-identities.js?v=palmares-1"></script>
+    <script src="assets/portal/navigation.js?v=palmares-1"></script>
     <script src="assets/portal/modules-and-clubs.js?v=20261124-officiels-1"></script>
     <script src="assets/portal/competition-settings.js?v=20261118-totp-admin-1"></script>
     <script src="assets/portal/club-people.js?v=20261102-startup-1"></script>
@@ -2456,7 +2503,7 @@
     <script src="assets/portal/club-and-competition.js?v=20261108-contacts-three-1"></script>
     <script src="assets/portal/account-and-access.js?v=20261118-mfa-required-1"></script>
     <script src="assets/portal/events.js?v=20261118-totp-test-1"></script>
-  <script src="assets/livepalmes-admin-portal.js?v=20261124-officiels-1"></script>
+    <script src="assets/livepalmes-admin-portal.js?v=palmares-1"></script>
     <script src="assets/livepalmes-portal-ux.js?v=20261031-national-workspace-3"></script>
 <script src="assets/livepalmes-legal-footer.js?v=20260920-legal-1"></script>
     <script src="assets/livepalmes-portal-shell.js?v=20261021-common-header"></script>

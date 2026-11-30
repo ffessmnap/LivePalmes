@@ -81,7 +81,7 @@ L’écran prévu dans l’administration nationale permet de corriger un nom, r
 
 Le service préparé vérifie le profil actif et la capacité explicite `engagements.national.manage` pour l’aperçu, la confirmation et l’annulation. Le droit régional, club, DTN ou d’administration générale seul ne suffit pas. La confirmation recalcule le plan et exige l’empreinte de l’aperçu. Le plan conserve l’ordre et le club des relais et regroupe les sélections identiques d’une même édition. Le comparatif ne publie aucune date de naissance complète.
 
-Les appels du portail ne sont pas raccordés. Les tests utilisent un dépôt de lots fictifs. L’activation réelle devra enregistrer ensemble le lot, les deux parties de l’affichage public, les anciens liens et le journal des corrections. L’annulation doit vérifier la version encore active. Elle refuse une modification suivie d’une autre correction. Le prochain import annuel devra rejouer le journal des rapprochements vérifiés lors de la construction du nouveau lot.
+L’écran du portail utilise les cinq opérations du service pour rechercher, prévisualiser, confirmer, consulter la dernière modification et l’annuler. Les tests utilisent un dépôt de lots fictifs avec un journal persistant. L’accès au module reste désactivé tant que le service n'est pas raccordé à NAP. L’activation réelle devra enregistrer ensemble le lot, les deux parties de l’affichage public, les anciens liens et le journal des corrections. L’annulation vérifie la version encore active et refuse une modification suivie d’une autre correction. Le prochain import annuel devra rejouer le journal des rapprochements vérifiés lors de la construction du nouveau lot.
 
 ### Budget visé pour l’intégration
 

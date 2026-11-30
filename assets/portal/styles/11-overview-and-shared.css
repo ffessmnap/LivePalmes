@@ -1002,3 +1002,26 @@
 #adminEngagementsView[data-engagements-mode="club"][data-engagements-tab="calendar"] {
   gap: 14px;
 }
+.admin-history-identity { display: grid; gap: 12px; max-width: 920px; padding: 12px 0; }
+.admin-history-identity label { display: grid; gap: 4px; font-weight: 650; }
+.admin-history-identity :is(input, select) { min-height: 40px; width: 100%; max-width: 100%; }
+.admin-history-identity-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.admin-history-identity form,
+.admin-history-identity-preview:not(:empty) {
+  border: 1px solid var(--portal-color-border);
+  border-radius: var(--portal-radius-card);
+  padding: 10px;
+  background: var(--portal-color-surface);
+  overflow-wrap: anywhere;
+}
+.admin-history-identity form { min-width: 0; display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.admin-history-identity form :is([data-history-hits], [data-history-selected]) { grid-column: 1 / -1; }
+.admin-history-identity form :is([data-history-hits], [data-history-selected]):empty,
+.admin-history-identity [data-history-identity-status]:empty { display: none; }
+.admin-history-identity form small { display: block; }
+.admin-history-identity [data-history-hits] button { width: 100%; display: block; text-align: left; margin: 3px 0; }
+.admin-history-identity-preview ul { margin: 5px 0 0; padding-left: 19px; }
+.admin-history-identity-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 680px) {
+  .admin-history-identity-pair { grid-template-columns: 1fr; }
+}
