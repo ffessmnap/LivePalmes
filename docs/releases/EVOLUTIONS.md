@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Clubs Masters · catégorie et ordre du relais · TEST autorisé le 30 novembre 2026
+
+Le club prépare l’ordre des quatre titulaires avant d’engager le relais. La catégorie affichée et le TXT manuel WinPalme utilisent la somme de leurs âges sportifs. Dans le parcours classique, une composition Masters doit également respecter la borne haute de la catégorie choisie. Accord d’Antoine pour TEST commun sur les deux corrections. Vérifications sur fixtures, zéro lecture supplémentaire par relais et aucune opération sur les dossiers réels.
+
 ## Fiche nageur · bandeau mobile du palmarès · PROD vérifiée le 30 novembre 2026
 
 Le bandeau mobile du portail s’affiche dans la page principale. Le palmarès intégré conserve les résultats en pleine largeur sans ajouter de bandeau ni d’espace réservé en bas.

@@ -82,6 +82,11 @@ function createEntryModelService_assertEngagementRelayMembers(backendContext) {
       }
       const minimumAge = Number(relay.category.replace(/\D/g, "")) || 0;
       const totalAge = members.reduce((sum, member) => sum + engagementRelayMemberAge(member, competition.date), 0);
+      const maximumAge = {R140:179, R180:219, R220:259}[relay.category];
+      if (totalAge > maximumAge) {
+        const expected = [260, 220, 180].find(minimum => totalAge >= minimum);
+        throw new backendContext.HttpsError("failed-precondition", `Relais ${relay.category} : ${totalAge} ans cumulés, maximum ${maximumAge}. Choisissez R${expected}.`);
+      }
       if (minimumAge && totalAge < minimumAge) {
         throw new backendContext.HttpsError("failed-precondition", `Relais ${relay.category} impossible : total d'age ${totalAge}, minimum ${minimumAge}.`);
       }

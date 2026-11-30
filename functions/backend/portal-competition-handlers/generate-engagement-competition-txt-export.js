@@ -12,7 +12,17 @@ function createCompetitionHandlers_generateEngagementCompetitionTxtExport(backen
       const entries=result.entries.filter(backendContext.engagementClubEntryHasParticipants).map(entry=>({...entry,swimmers:entry.swimmers.map(person=>({...person,individualEntries:person.individualEntries.map(course=>course.nativeTime==="599999"?{...course,entryTime:"",manualEntryTime:"",entryTimeValue:0,entryTimeMode:"default595999"}:course)}))}));
       // WinPalme's mixed master code omits the stored relay prefix R.
       // Project only the manual download; keep native entries and mail jobs intact.
+      const clubsMasters = result.competition.competitionType === "pool" && result.competition.entryFormat === "clubs_masters";
       entries.forEach(entry => {
+        if (clubsMasters) {
+          try {
+            entry.relays = (entry.relays || []).map(relay => ({...relay, genderMode: "mixed",
+              category: require("../../nap-clubs-masters-relay").manualRelayCategory(entry, relay, result.competition)}));
+          } catch (error) {
+            throw new backendContext.HttpsError("failed-precondition", error.message);
+          }
+          return;
+        }
         entry.relays = (entry.relays || []).map(relay => relay.genderMode === "mixed"
           ? {...relay, category: String(relay.category || "").trim().replace(/^R(\d+)$/i, "$1")}
           : relay);

@@ -24,7 +24,7 @@ Le secret NAP existant est déclaré pour les cinq endpoints d'annuaire/comptes 
 
 Périmètre approuvé : engagements avant compétition uniquement, deux compétitions distinctes Clubs et Clubs Masters, profils réglementaires fixes. L'administration nationale choisit le profil sur une compétition nationale piscine sans engagements existants. Aucun rattachement ni effacement automatique d'un ancien dossier. Source : [règlement validé 2026/2027](https://docs.google.com/document/d/1-_WA9g2t37W0D563kUZ_ocvoxL1y4musZTHiJTgolJY/edit).
 
-Le dossier global du club contient les équipes A, B, C… par sexe (Clubs : six titulaires et un remplaçant facultatif ; Masters : deux femmes et deux hommes, sans remplaçant ni HC). Deux individuels au plus par nageur et un titulaire par course et par équipe. Une équipe ou son programme incomplet reste enregistrable avec alerte ; les relais exigent une équipe complète. La composition d'un relais peut être entièrement renseignée ou entièrement vide : six positions Clubs, quatre Masters. Les remplaçants ne figurent pas dans les relais. Le 4 × 100 SB Masters se compose dans l’ordre BI homme, BI femme, SF homme, SF femme.
+Le dossier global du club contient les équipes A, B, C… par sexe (Clubs : six titulaires et un remplaçant facultatif ; Masters : deux femmes et deux hommes, sans remplaçant ni HC). Deux individuels au plus par nageur et un titulaire par course et par équipe. Une équipe ou son programme incomplet reste enregistrable avec alerte ; les relais exigent une équipe complète. En format Clubs, les six positions du relais peuvent rester vides ou être entièrement renseignées. En format Clubs Masters, le club peut enregistrer le reste du dossier pendant la préparation du relais. Pour engager le relais, il désigne les quatre titulaires dans leur ordre de passage. Les remplaçants ne figurent pas dans les relais. Le 4 × 100 SB Masters se compose dans l’ordre BI homme, BI femme, SF homme, SF femme. Le portail et le téléchargement TXT WinPalme calculent la catégorie à partir des quatre âges sportifs de la saison (X140, X180, X220 ou X260). Une composition ancienne incomplète doit être précisée avant export. Un cumul inférieur à 140 ans est signalé, aucune tranche n’étant définie.
 
 Dans les formats Clubs et Clubs Masters, « Ajouter l’équipe » et la confirmation de « Retirer cette équipe » envoient automatiquement le dossier du club. L’annulation ne déclenche aucun enregistrement. Le statut confirme la réponse du serveur. En cas de réponse incertaine, « Reprendre l’enregistrement » réutilise la même opération.
 
@@ -575,6 +575,8 @@ Referentiels :
 Les temps et records doivent venir des donnees connues dans LivePalmes. Aucune regle sportive ne doit etre inventee.
 
 ## Relais
+
+Dans le parcours classique, le club choisit la catégorie du relais Masters. Dès que la composition est renseignée, le portail et le serveur contrôlent le cumul des âges sportifs des relayeurs : R140 de 140 à 179 ans, R180 de 180 à 219, R220 de 220 à 259 et R260 à partir de 260 ans. Un dépassement indique la catégorie qui correspond au cumul. La saisie initiale sans composition conserve son fonctionnement.
 
 Les relais sont prevus dans la V1.
 
