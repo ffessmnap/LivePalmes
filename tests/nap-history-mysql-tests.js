@@ -7,6 +7,8 @@ const mysql = require("../functions/node_modules/mysql2/promise");
 const { career, clubCareer, clubs, search, summaryByNapId, readPublic, readArchive } = require("../functions/nap-history-reader");
 const { approvedHistoryOperation, confirmation } = require("../functions/nap-history-operation");
 const { approvedHistoryViewOperation } = require("../functions/nap-history-view-operation");
+const { planHistoryIdentityChange } = require("../functions/nap-history-identity-plan");
+const { createHistoryIdentityPublication, journalDdl } = require("../functions/nap-history-identity-publication");
 const { applyLot, preview, restoreVersion } = require("../tools/nap-history-import");
 const { startStaticServer, launchBrowser, evaluate, waitFor } = require("../tools/capture-portal-design");
 
@@ -209,6 +211,7 @@ async function main() {
     }
     const retryView = await viewOperation("prepare", {payload});
     assert.equal((await viewOperation("apply", {payload, planHash:retryView.planHash, schemaHash:retryView.schemaHash})).parts.length,2);
+    await identityPublicationProof(pool, view);
     assert.deepEqual(await nativeSnapshot(), nativeBefore);
     await browserProof(pool);
     const verified = await operation("verify");
@@ -220,6 +223,68 @@ async function main() {
     if (created) await admin.query(`DROP DATABASE ${database}`);
     await admin.end();
   }
+}
+
+async function identityPublicationProof(pool, originalView) {
+  await pool.query(journalDdl);
+  const {lot:next, ...review} = planHistoryIdentityChange(lot, {
+    kind:"rename", version:originalView.version, keep:people[1].id, name:"Denise RIVIÈRE"
+  });
+  const view = {...originalView, version:review.after,
+    data:{rows:[{n:people[1].name, canonical:review.name, b:people[1].birthYear}]}};
+  const publication = createHistoryIdentityPublication(pool);
+  const input = {lot:next, review, view, uid:"fixture-national"};
+  const active = async part => JSON.parse(gunzipSync(await readArchive(pool,part)));
+  const interrupted = createHistoryIdentityPublication({getConnection:async () => {
+    const connection = await pool.getConnection();
+    return {
+      beginTransaction:() => connection.beginTransaction(), commit:() => connection.commit(),
+      rollback:() => connection.rollback(), release:() => connection.release(), destroy:() => connection.destroy(),
+      execute(spec, values) {
+        if (spec.sql.startsWith("INSERT INTO livepalmes_history_identity_changes")) throw new Error("Échec du journal simulé");
+        return connection.execute(spec, values);
+      }
+    };
+  }});
+  await assert.rejects(publication.publish({...input, view:{...view, data:{rows:[{birthYear:"1963-01-03"}]}}}), /années de naissance/);
+  await assert.rejects(interrupted.publish(input), /Échec du journal simulé/);
+  assert.equal((await active("core")).version, originalView.version);
+  assert.equal((await publication.lastOperation()).operation, null);
+  const [[saved]] = await pool.execute(`SELECT
+    (SELECT COUNT(*) FROM livepalmes_history_versions WHERE id=?) AS versions,
+    (SELECT COUNT(*) FROM livepalmes_history_view WHERE version_id=?) AS parts`, [review.after, review.after]);
+  assert.equal(Number(saved.versions), 0);
+  assert.equal(Number(saved.parts), 0);
+
+  const attempts = await Promise.all([publication.publish(input), publication.publish(input)]);
+  assert.equal(attempts.filter(result => result.changed).length, 1);
+  assert.deepEqual((await active("core")).data.rows, view.data.rows);
+  assert.equal((await active("frise")).version, review.after);
+  assert.equal((await search(pool, "Denise Martin")).swimmers[0].name, review.name);
+  assert.equal((await publication.lastOperation()).operation.canUndo, true);
+  await assert.rejects(publication.publish({...input, view:{...view, data:{rows:[]}}}), /ne correspond pas/);
+
+  const second = planHistoryIdentityChange(next, {
+    kind:"rename", version:review.after, keep:people[1].id, name:"Denise LE GALL"
+  });
+  const {lot:secondLot, ...secondReview} = second;
+  const secondView = {...view, version:second.after,
+    data:{rows:[{...view.data.rows[0], canonical:second.name}]}};
+  await publication.publish({lot:secondLot, review:secondReview, view:secondView, uid:"fixture-national"});
+  await assert.rejects(publication.restore({token:review.token, uid:"fixture-national"}), /active a changé/);
+  await publication.restore({token:second.token, uid:"fixture-reviewer"});
+  const undo = {token:review.token, uid:"fixture-reviewer"};
+  assert.equal((await publication.restore(undo)).changed, true);
+  assert.equal((await publication.restore(undo)).changed, false);
+  assert.equal((await active("core")).version, originalView.version);
+  assert.equal((await active("frise")).version, originalView.version);
+  assert.equal((await career(pool, people[1].id)).summary.name, people[1].name);
+  assert.equal((await publication.lastOperation()).operation.canUndo, false);
+  const [journal] = await pool.query("SELECT actor_uid,undo_uid FROM livepalmes_history_identity_changes ORDER BY sequence_id");
+  assert.deepEqual(journal.map(row=>[row.actor_uid,row.undo_uid]), [
+    ["fixture-national","fixture-reviewer"],["fixture-national","fixture-reviewer"]
+  ]);
+  console.log("MySQL isolé : activation atomique des deux vues, journal, échec sans effet, concurrence et restauration vérifiés.");
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });

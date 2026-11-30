@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const {createHash} = require("node:crypto");
 const {prepare} = require("../functions/nap-history-import");
+const {validatePublicArchive} = require("../functions/nap-history-view-operation");
 
 const sha256 = value => createHash("sha256").update(value).digest("hex");
 const databaseId = historical => sha256(JSON.stringify(["person", historical]));
@@ -15,24 +16,6 @@ function historicalKey(person, year, club) {
 
 function readJSON(folder, name) {
   return JSON.parse(fs.readFileSync(path.join(folder, name), "utf8"));
-}
-
-function validatePublic(value) {
-  const birthKeys = new Set(["b", "birth", "birthdate", "birthyear", "dateofbirth", "dob", "naissance", "anneenaissance", "datedenaissance"]);
-  const privateKeys = new Set(["identitykey", "swimmeridentitykey", "email", "phone", "licence", "licensenumber"]);
-  function visit(item, field = "") {
-    if (birthKeys.has(field) && item && item !== "?" && !(Array.isArray(item) ? item : [item]).every(year => /^(?:18|19|20)\d\d$/.test(String(year))))
-      throw new Error("L’archive doit contenir uniquement des années de naissance.");
-    if (typeof item === "string" && /file:\/\/|[a-z]:[/\\](?:Users|Documents)[/\\]/i.test(item))
-      throw new Error("Un chemin local figure dans l’archive.");
-    if (Array.isArray(item)) for (const row of item) visit(row);
-    else if (item && typeof item === "object") for (const [key, fieldValue] of Object.entries(item)) {
-      const normalized = key.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "");
-      if (privateKeys.has(normalized)) throw new Error("Un champ privé figure dans l’archive.");
-      visit(fieldValue, normalized);
-    }
-  }
-  visit(value);
 }
 
 function packageReference(folder) {
@@ -64,7 +47,7 @@ function packageReference(folder) {
   });
   if (links.length !== linked.size) throw new Error("Rapprochements de la vue incomplets.");
   const view = {version:lot.id, data:national, "international-data":international, internationalArchive, identities, links};
-  validatePublic(view);
+  validatePublicArchive(view);
   return view;
 }
 
