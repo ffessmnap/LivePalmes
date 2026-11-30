@@ -11,6 +11,7 @@ const parse = source => acorn.parse(source, { ecmaVersion: "latest", sourceType:
 // Existing TEST wrapper implementation. A changed/unknown builder keeps the
 // whole backend until its behavior is reviewed, including future comparisons.
 const PREPARER = "f26331b307706c31ec5c205491a54e8afad57378";
+const HISTORY_IDENTITY_METADATA = "6d47eae9163f873b6790059629e601e8264b4c2dfc909af8438179643c770a13";
 const ACTIVE = canonical(parse(`function activeLotFunctions(lot) {
   if (!Object.prototype.hasOwnProperty.call(LOTS, lot)) throw new Error("Lot Firebase inconnu: " + lot);
   return LOTS[lot].filter(name => !retiredNapNames.has(name));
@@ -169,11 +170,22 @@ function registry(source, preparer = PREPARER) {
     }).concat(extra);
     if (new Set(names).size !== names.length) throw new Error("Export TEST duplique");
     const secrets = [...new Set(lots.flatMap(lot => strings(data.METADATA[lot]?.secrets)).concat("LIVEPALMES_NAP_PASSWORD"))].sort();
-    // Only membership/order is isolated. All other metadata, classification
-    // code, effects, identities and preparation code stay in the common hash.
+    // The pinned history lot is never staged by the common TEST workflow.
+    // Its metadata can be separated only while the two endpoints remain
+    // exclusive to that lot, with the reviewed metadata and no safe binding.
+    const historyLot = "history-identities";
+    const historyFunctions = ["initializeNapHistoryIdentityTest","manageNapHistoryIdentity"];
+    const isolatedHistory = !lots.includes(historyLot) &&
+      canonical(data.LOTS[historyLot]) === canonical(historyFunctions) &&
+      historyFunctions.every(name=>!names.includes(name) &&
+        Object.entries(data.LOTS).every(([lot,endpoints])=>lot === historyLot || !endpoints.includes(name))) &&
+      data.METADATA[historyLot] && hash(canonical(data.METADATA[historyLot])) === HISTORY_IDENTITY_METADATA;
+    // Keep every other metadata or preparation change in the common hash.
     const shared = JSON.parse(normalized);
     for (const statement of shared.body) for (const d of statement.declarations || []) {
       if (["LOTS", "ALL_SAFE_LOTS", "TEST_NON_MAIL_FUNCTIONS"].includes(d.id.name)) d.init.arguments[0] = { type: "ArrayExpression", elements: [] };
+      if (isolatedHistory && d.id.name === "METADATA")
+        d.init.arguments[0].properties = d.init.arguments[0].properties.filter(property=>(property.key.name || property.key.value) !== historyLot);
     }
     return { known: true, signature: canonical(shared), names: [...names].sort(), secrets };
   } catch {

@@ -7,7 +7,7 @@ const crypto = require("node:crypto");
 const test = require("../tools/release-test-function-fingerprints");
 const legacy = require("../tools/release-function-fingerprints");
 const root = path.resolve(__dirname, "..");
-const metadata = fs.readFileSync(path.join(root, "tools/firebase-test-backend-lots.js"), "utf8");
+const metadata = fs.readFileSync(path.join(root, "tools/firebase-test-backend-lots.js"), "utf8").replace(/\r\n/g,"\n");
 const environment = fs.readFileSync(path.join(root, "functions/livepalmes-environment.js"), "utf8");
 const changed = (a, b) => Object.keys(b.functions).filter(n => a.functions[n] !== b.functions[n]).sort();
 const source = `const {onCall}=require("firebase-functions/v2/https");
@@ -23,6 +23,15 @@ const untrustedPrint = source => test.analyse({ source, common: ["same"], files:
 assert.equal(untrustedPrint(source).mode, "whole-backend");
 assert.deepEqual(changed(untrustedPrint(source), untrustedPrint(source.replace('()=>1', '()=>3'))), ["getCurrentAccessUser", "other"]);
 const before = print();
+const historyFree = metadata.replace(/^  "history-identities": \["initializeNapHistoryIdentityTest".+\n/m,"")
+  .replace(/^  "history-identities": \{\n[\s\S]*?^  \},\n/m,"");
+assert.notEqual(historyFree,metadata);
+assert.deepEqual(changed(print(source,historyFree),before),[],"The dedicated endpoints and metadata never enter common TEST staging");
+for (const unsafe of [
+  metadata.replace('Object.freeze(["access", "engagement-core"','Object.freeze(["history-identities", "access", "engagement-core"'),
+  metadata.replace('access: [','access: ["manageNapHistoryIdentity",'),
+  metadata.replace('runtime: roles/secretmanager.secretAccessor limité au secret NAP TEST','runtime: roles/owner')
+]) assert.deepEqual(changed(before,print(source,unsafe)),["getCurrentAccessUser","other"],"Unproved dedicated metadata stays common");
 const moved = metadata.replace('"getCurrentAccessUser", ', '').replace('email: [', 'email: ["getCurrentAccessUser",')
   .replace('const TEST_NON_MAIL_FUNCTIONS = Object.freeze([', 'const TEST_NON_MAIL_FUNCTIONS = Object.freeze(["getCurrentAccessUser",');
 assert.equal(test.registry(moved).known, true);
