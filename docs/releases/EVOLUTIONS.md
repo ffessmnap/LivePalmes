@@ -6,7 +6,7 @@
 
 L’administration nationale peut préparer une correction, rapprocher un nom porté en compétition, fusionner deux palmarès ou rattacher les chronos. La confirmation régénère les vues, conserve les liens historiques et journalise l’annulation. Le module est réservé aux administrateurs nationaux du portail TEST. La base NAP est partagée avec PROD. Les essais de correction et d’annulation utilisent exclusivement des fiches fictives en MySQL isolé.
 
-Antoine a autorisé TEST, l’utilisation de NAP partagée et l’initialisation des deux tables dédiées par copie privée du lot déjà actif. Le lot backend `history-identities` borne l’installation à la seule fonction de ce module. Cette première livraison TEST ouvre la recherche et l’aperçu. La confirmation et l’annulation demandent le lecteur public compatible, puisque NAP est partagée. Le TEST commun et la recette utilisateur restent à confirmer par leurs preuves de publication.
+Antoine a autorisé TEST, l’utilisation de NAP partagée et l’initialisation des deux tables dédiées par copie privée du lot déjà actif. Le lot backend `history-identities` borne l’installation au service du module et à son initialisation privée. Cette première livraison TEST ouvre la recherche et l’aperçu. La confirmation et l’annulation demandent le lecteur public compatible, puisque NAP est partagée. Le TEST commun et la recette utilisateur restent à confirmer par leurs preuves de publication.
 
 ## Clubs Masters · catégorie et ordre du relais · TEST commun vérifié le 30 novembre 2026
 

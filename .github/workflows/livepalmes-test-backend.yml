@@ -446,18 +446,6 @@ jobs:
           node tools/prepare-test-public-access-guards.js verify "$RUNNER_TEMP/public-access-mail.json"
           python tools/test-public-access-guards-state.py preflight "$RUNNER_TEMP/public-access-before.json"
 
-      - name: Initialiser les identités de l’Historique sur le lot NAP approuvé
-        if: inputs.lot == 'history-identities'
-        env:
-          HISTORY_IDENTITY_VERSION: ${{ inputs.history_identity_version }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$HISTORY_IDENTITY_VERSION" =~ ^[0-9a-f]{64}$ ]]
-          LIVEPALMES_NAP_PASSWORD="$(gcloud secrets versions access latest --secret=LIVEPALMES_NAP_PASSWORD --project=livepalmes-test --quiet)"
-          export LIVEPALMES_NAP_PASSWORD
-          node tools/initialiser-identites-palmares.js initialiser-la-version-active "$HISTORY_IDENTITY_VERSION"
-
       - name: Déployer uniquement les Functions du lot TEST
         if: inputs.lot != 'bootstrap'
         shell: bash
@@ -465,6 +453,21 @@ jobs:
           set -euo pipefail
           selector="$(sed 's/[^,]*/functions:&/g' "$RUNNER_TEMP/function-selector.txt")"
           "$FIREBASE_CLI" deploy --config .firebase-test-functions/firebase.json --project livepalmes-test --only "$selector" --non-interactive --force
+
+      - name: Initialiser les identités de l’Historique sur le lot NAP approuvé
+        if: inputs.lot == 'history-identities' && inputs.history_identity_version != ''
+        env:
+          HISTORY_IDENTITY_VERSION: ${{ inputs.history_identity_version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$HISTORY_IDENTITY_VERSION" =~ ^[0-9a-f]{64}$ ]]
+          uri="$(gcloud functions describe initializeNapHistoryIdentityTest --gen2 --region=europe-west1 --project=livepalmes-test --format='value(serviceConfig.uri)')"
+          [[ "$uri" =~ ^https://[a-z0-9-]+\.a\.run\.app$ ]]
+          token="$(gcloud auth print-identity-token --audiences="$uri")"
+          curl --fail-with-body --silent --show-error --max-time 120 \
+            --header "Authorization: Bearer $token" --header "Content-Type: application/json" \
+            --data "{\"version\":\"$HISTORY_IDENTITY_VERSION\"}" "$uri"
 
       - name: Vérifier que les mails TEST restent désactivés
         if: inputs.notification_final_check

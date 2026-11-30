@@ -3,7 +3,7 @@
 const PROJECT_ID = "livepalmes-test";
 
 const LOTS = Object.freeze({
-  "history-identities": ["manageNapHistoryIdentity"],
+  "history-identities": ["initializeNapHistoryIdentityTest", "manageNapHistoryIdentity"],
   nap: ["getNapSwimmerPerformances", "exportNapPublicPage", "readNapPublicSwimmer", "syncNapClubAccountEmails", "manageDamienHebertEdition"],
   access: [
     "getCurrentAccessUser", "createOrUpdateAccessUser", "listAccessUsers", "setAccessUserStatus",

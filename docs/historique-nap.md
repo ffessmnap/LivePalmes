@@ -87,7 +87,7 @@ L’enregistrement préparé pour NAP a été vérifié sur MySQL 5.7 isolé. Le
 
 Le service de l’administration nationale est déclaré uniquement dans Firebase TEST. Il utilise la base NAP partagée. La première livraison ouvre la recherche et l’aperçu. Une confirmation réelle change la version officielle. Elle et l’annulation restent fermées jusqu’à la publication du lecteur compatible. La recette d’écriture utilise une base MySQL isolée avec des fiches fictives.
 
-Le lot backend TEST `history-identities` est indépendant. Il initialise les deux tables dédiées avec la version NAP approuvée, sans modifier le pointeur public, puis installe uniquement `manageNapHistoryIdentity`. Le service prépare les deux vues à partir de la version actuelle. Le nom porté en compétition reste lisible sur les résultats concernés et l’ancien lien d’un palmarès fusionné ouvre la fiche conservée. Le prochain import annuel devra rejouer les rapprochements vérifiés avant de publier le nouveau lot.
+Le lot backend TEST `history-identities` installe `manageNapHistoryIdentity` et le point d’entrée privé d’initialisation. Ce dernier accepte uniquement la version NAP approuvée et initialise les deux tables dédiées sans modifier le pointeur public. Le service prépare les deux vues à partir de la version actuelle. Le nom porté en compétition reste lisible sur les résultats concernés et l’ancien lien d’un palmarès fusionné ouvre la fiche conservée. Le prochain import annuel devra rejouer les rapprochements vérifiés avant de publier le nouveau lot.
 
 ### Budget visé pour l’intégration
 

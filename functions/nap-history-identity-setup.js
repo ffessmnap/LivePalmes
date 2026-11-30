@@ -1,9 +1,8 @@
 "use strict";
 
-const {createNapPool} = require("../functions/nap-connection");
-const {withStructureLock, verifyTable} = require("../functions/nap-history-operation");
-const {journalDdl} = require("../functions/nap-history-identity-publication");
-const {lotDdl, seedActiveIdentityLot} = require("../functions/nap-history-identity-store");
+const {withStructureLock, verifyTable} = require("./nap-history-operation");
+const {journalDdl} = require("./nap-history-identity-publication");
+const {lotDdl, seedActiveIdentityLot} = require("./nap-history-identity-store");
 
 const tables = [
   {name:"livepalmes_history_identity_changes",sql:journalDdl},
@@ -38,18 +37,5 @@ async function initialiseHistoryIdentity(pool, version) {
     return {...snapshot,created};
   });
 }
-
-async function main() {
-  if (process.env.GCLOUD_PROJECT !== "livepalmes-test" || process.argv[2] !== "initialiser-la-version-active" || process.argv.length !== 4)
-    throw new Error("Action réservée au lot TEST de gestion des identités du palmarès.");
-  const pool = createNapPool(process.env.LIVEPALMES_NAP_PASSWORD);
-  try { console.log(JSON.stringify(await initialiseHistoryIdentity(pool,process.argv[3]))); }
-  finally { await pool.end(); }
-}
-
-if (require.main === module) main().catch(error=>{
-  console.error("Initialisation de l’Historique interrompue.",error.code || error.name);
-  process.exitCode = 1;
-});
 
 module.exports = {initialiseHistoryIdentity};

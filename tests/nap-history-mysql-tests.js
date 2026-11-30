@@ -11,7 +11,7 @@ const { planHistoryIdentityChange } = require("../functions/nap-history-identity
 const { createHistoryIdentityPublication, journalDdl } = require("../functions/nap-history-identity-publication");
 const {createHistoryIdentityReview} = require("../functions/nap-history-identity-review");
 const {createHistoryIdentityStore} = require("../functions/nap-history-identity-store");
-const {initialiseHistoryIdentity} = require("../tools/initialiser-identites-palmares");
+const {initialiseHistoryIdentity} = require("../functions/nap-history-identity-setup");
 const { applyLot, preview, restoreVersion } = require("../tools/nap-history-import");
 const { startStaticServer, launchBrowser, evaluate, waitFor } = require("../tools/capture-portal-design");
 
