@@ -308,7 +308,7 @@ jobs:
           node - <<'NODE' > "$RUNNER_TEMP/required-apis.txt"
           const { ALL_SAFE_LOTS, METADATA } = require("./tools/firebase-test-backend-lots");
           const lot = process.env.SELECTED_LOT;
-          const lots = lot === "all-safe" ? ["bootstrap", ...ALL_SAFE_LOTS] : [lot];
+          const lots = lot === "all-safe" ? ["bootstrap", ...ALL_SAFE_LOTS] : [lot === "history-identities" ? "nap" : lot];
           console.log([...new Set(lots.flatMap(name => METADATA[name].apis))].join("\n"));
           NODE
           if [ "$NOTIFICATION_FINAL_CHECK" = "true" ]; then
@@ -329,7 +329,7 @@ jobs:
           SELECTED_LOT: ${{ inputs.lot }}
         run: |
           set -euo pipefail
-          node -e 'const metadata = require("./tools/firebase-test-backend-lots").METADATA; (process.env.NAP_NOTIFICATION_SCHEDULER_ONLY === "true" ? metadata.email.secrets : metadata[process.env.SELECTED_LOT].secrets).forEach(value => console.log(value))' |
+          node -e 'const metadata = require("./tools/firebase-test-backend-lots").METADATA; const lot = process.env.SELECTED_LOT === "history-identities" ? "nap" : process.env.SELECTED_LOT; (process.env.NAP_NOTIFICATION_SCHEDULER_ONLY === "true" ? metadata.email.secrets : metadata[lot].secrets).forEach(value => console.log(value))' |
           while IFS= read -r secret; do
             gcloud secrets describe "$secret" --project=livepalmes-test --format='value(name)' >/dev/null
           done
@@ -376,7 +376,11 @@ jobs:
           SELECTED_LOT: ${{ inputs.lot }}
         run: |
           set -euo pipefail
-          node tools/prepare-firebase-test-functions.js "$SELECTED_LOT" > "$RUNNER_TEMP/function-selector.txt"
+          if [ "$SELECTED_LOT" = "history-identities" ]; then
+            node tools/prepare-history-identities-test-functions.js > "$RUNNER_TEMP/function-selector.txt"
+          else
+            node tools/prepare-firebase-test-functions.js "$SELECTED_LOT" > "$RUNNER_TEMP/function-selector.txt"
+          fi
           npm ci --prefix .firebase-test-functions/functions
 
       - name: Verifier les mails TEST coupes et limiter la publication au perimetre autorise

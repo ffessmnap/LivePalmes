@@ -98,7 +98,9 @@ const stagedRoot = path.join(rootDir, ".firebase-test-functions");
 const manifestPath = path.join(stagedRoot, "access-manifest.json");
 try {
   for (const [selectedLot,napOnly] of [["access",false], ["nap",false], ["history-identities",false], ["all-safe",false], ["email",false], ["schedulers",true]]) {
-  childProcess.execFileSync(process.execPath, [path.join(rootDir, "tools", "prepare-firebase-test-functions.js"), selectedLot], {
+  const command = selectedLot === "history-identities" ? ["prepare-history-identities-test-functions.js"] :
+    ["prepare-firebase-test-functions.js",selectedLot];
+  childProcess.execFileSync(process.execPath, [path.join(rootDir, "tools", command[0]), ...command.slice(1)], {
     cwd: rootDir,
     env: { ...process.env, TARGET_FIREBASE_PROJECT: "livepalmes-test",NAP_NOTIFICATION_SCHEDULER_ONLY:String(napOnly) },
     stdio: "pipe"
@@ -139,7 +141,7 @@ try {
     }
   }
   const declaredSecrets = JSON.parse(manifest).params.filter(param => param.type === "secret").map(param => param.name).sort();
-  assert.deepEqual(declaredSecrets, napOnly?[...METADATA.email.secrets].sort():selectedLot==="all-safe"?["LIVEPALMES_NAP_PASSWORD"]:[...METADATA[selectedLot].secrets].sort());
+  assert.deepEqual(declaredSecrets, napOnly?[...METADATA.email.secrets].sort():selectedLot==="all-safe"?["LIVEPALMES_NAP_PASSWORD"]:[...METADATA[selectedLot==="history-identities"?"nap":selectedLot].secrets].sort());
   if(napOnly)assert.deepEqual(JSON.parse(manifest).endpoints.closeDueEngagementCompetitions.secretEnvironmentVariables.map(item=>item.key),["LIVEPALMES_NAP_PASSWORD",...require('../tools/firebase-test-backend-lots').METADATA.email.secrets.filter(name=>name!=="LIVEPALMES_NAP_PASSWORD")]);
   if(selectedLot==="all-safe") for (const name of TEST_NON_MAIL_FUNCTIONS) assert.deepEqual(JSON.parse(manifest).endpoints[name].secretEnvironmentVariables.map(item=>item.key),["LIVEPALMES_NAP_PASSWORD"]);
   if (selectedLot === "history-identities") {
