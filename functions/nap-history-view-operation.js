@@ -25,12 +25,40 @@ function splitView(encoded, expected) {
     throw new TypeError("Lot de présentation non valide.");
   const raw = gunzipSync(Buffer.from(encoded, "base64"), {maxOutputLength:7500000});
   if (sha256(raw) !== expected.digest) throw new TypeError("Empreinte de la présentation différente.");
-  const {version, internationalArchive, ...core} = JSON.parse(raw.toString("utf8"));
-  if (version !== expected.version || !Array.isArray(internationalArchive?.editions) ||
+  return archiveParts(JSON.parse(raw.toString("utf8")), expected.version);
+}
+
+function archiveParts({version, internationalArchive, ...core}, expectedVersion) {
+  if (version !== expectedVersion || !Array.isArray(internationalArchive?.editions) ||
       !Array.isArray(core.identities) || !Array.isArray(core.links) || !Array.isArray(core.data?.rows) ||
       !Array.isArray(core["international-data"]?.editions)) throw new TypeError("Structure de la présentation non valide.");
   const parts = {core:{version,...core}, frise:{version,internationalArchive}};
   return Object.entries(parts).map(([part, value]) => [part,gzipSync(JSON.stringify(value))]);
+}
+
+function validatePublicArchive(value) {
+  const birthKeys = new Set(["b", "birth", "birthdate", "birthyear", "dateofbirth", "dob", "naissance", "anneenaissance", "datedenaissance"]);
+  const privateKeys = new Set(["identitykey", "swimmeridentitykey", "email", "phone", "licence", "licensenumber"]);
+  function visit(item, field = "") {
+    if (birthKeys.has(field) && item && item !== "?" && !(Array.isArray(item) ? item : [item]).every(year => /^(?:18|19|20)\d\d$/.test(String(year))))
+      throw new Error("L’archive doit contenir uniquement des années de naissance.");
+    if (typeof item === "string" && /file:\/\/|[a-z]:[/\\](?:Users|Documents)[/\\]/i.test(item))
+      throw new Error("Un chemin local figure dans l’archive.");
+    if (Array.isArray(item)) for (const row of item) visit(row);
+    else if (item && typeof item === "object") for (const [key, fieldValue] of Object.entries(item)) {
+      const normalized = key.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "");
+      if (privateKeys.has(normalized)) throw new Error("Un champ privé figure dans l’archive.");
+      visit(fieldValue, normalized);
+    }
+  }
+  visit(value);
+}
+
+function prepareArchiveParts(value, version) {
+  validatePublicArchive(value);
+  const raw = JSON.stringify(value);
+  if (Buffer.byteLength(raw) > 7500000) throw new RangeError("Présentation du palmarès trop volumineuse.");
+  return { digest:sha256(raw), parts:archiveParts(value, version) };
 }
 
 async function inspect(connection, expected) {
@@ -82,4 +110,4 @@ async function approvedHistoryViewOperation(pool, input, expected = {version:app
   });
 }
 
-module.exports = {approvedHistoryViewOperation, approvedView, viewPlanHash};
+module.exports = {approvedHistoryViewOperation, approvedView, viewPlanHash, prepareArchiveParts, validatePublicArchive};

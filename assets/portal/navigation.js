@@ -1621,7 +1621,7 @@
           if (global.location.hash !== fallbackHash) global.history.replaceState(null, "", fallbackHash);
           route = portalConfig.ENGAGEMENT_ROUTE_BY_HASH[fallbackHash];
         }
-        const nationalLanding = ["#administration-nationale", "#administration-annuaires", "#administration-notifications"].includes(global.location.hash);
+        const nationalLanding = ["#administration-nationale", "#administration-annuaires", "#administration-notifications", "#administration-palmares"].includes(global.location.hash);
         if (!route && !nationalLanding) return false;
         const previousMode = portalContext.elements.engagementsView?.dataset.engagementsMode || "";
         const nextMode = route ? engagementNavigationMode(route.entry) : "admin";
@@ -1659,6 +1659,7 @@
         if (["#organisation-competitions", "#administration-competitions"].includes(global.location.hash)) return "engagementsAdminHome";
         if (global.location.hash === "#administration-nationale") return "nationalHome";
         if (global.location.hash === "#administration-annuaires") return "nationalDirectories";
+        if (global.location.hash === "#administration-palmares") return "historyIdentities";
         if (global.location.hash === "#administration-notifications") return "nationalNotifications";
         if (["#administration-documents", "#administration-documents-accueil"].includes(global.location.hash)) return "nationalDocuments";
         if (global.location.hash === "#engagements" || portalConfig.ENGAGEMENT_ROUTE_BY_HASH[global.location.hash]) return "engagements";
@@ -1686,9 +1687,11 @@
         const nationalHomeDenied = requestedView === "nationalHome" && !canDeleteEngagementCompetitionDirectly() && !canViewActivityLog();
         const nationalToolsDenied = ["nationalDirectories", "nationalNotifications"].includes(requestedView) && !canDeleteEngagementCompetitionDirectly();
         const nationalDocumentsDenied = requestedView === "nationalDocuments" && !canUse("engagements.national.manage");
+        const historyIdentitiesAllowed = global.LivePalmesEnvironment?.historyIdentityManagement === true && canUse("engagements.national.manage");
+        const historyIdentitiesDenied = requestedView === "historyIdentities" && !historyIdentitiesAllowed;
         const engagementsDenied = requestedView === "engagements" && !canAccessEngagementsView();
         const newsDenied = requestedView === "news" && !canCreateEngagementCompetition() && !canViewActivityLog();
-        const activeView = accessDenied || recordsDenied || importDenied || correctionDenied || performanceHomeDenied || clubHomeDenied || dtnDenied || engagementsAdminHomeDenied || nationalHomeDenied || nationalToolsDenied || nationalDocumentsDenied || engagementsDenied || newsDenied
+        const activeView = accessDenied || recordsDenied || importDenied || correctionDenied || performanceHomeDenied || clubHomeDenied || dtnDenied || engagementsAdminHomeDenied || nationalHomeDenied || nationalToolsDenied || nationalDocumentsDenied || historyIdentitiesDenied || engagementsDenied || newsDenied
           ? "dashboard"
           : requestedView;
         if (document.body.dataset.adminAuth === "unlocked" && global.LivePalmesPortalDeferred?.prepareView?.(portalContext, activeView, updateNavigationView) === false) return;
@@ -1715,7 +1718,7 @@
         const performanceSpaceActive = ["performanceHome", "records", "import", "correction"].includes(activeView);
         const dtnSpaceActive = ["dtnHome", "dtn"].includes(activeView);
         const clubSpaceActive = activeView === "clubHome" || (activeView === "engagements" && ["club", "clubSwimmers", "clubPeople"].includes(portalState.activeEngagementsNavEntry));
-        const nationalSpaceActive = ["nationalHome", "nationalDirectories", "nationalDocuments", "nationalNotifications"].includes(activeView) || (activeView === "engagements" && ["adminDeletionRequests", "adminAudit"].includes(portalState.activeEngagementsNavEntry));
+        const nationalSpaceActive = ["nationalHome", "nationalDirectories", "nationalDocuments", "nationalNotifications", "historyIdentities"].includes(activeView) || (activeView === "engagements" && ["adminDeletionRequests", "adminAudit"].includes(portalState.activeEngagementsNavEntry));
         const accessSpaceActive = activeView === "accessHome" || activeView === "access" || (activeView === "engagements" && portalState.activeEngagementsNavEntry === "adminAccessRequests");
         const engagementsAdminSpaceActive = activeView === "engagementsAdminHome" || (activeView === "engagements" && portalState.activeEngagementsNavEntry.startsWith("admin") && !["adminAccessRequests", "adminDeletionRequests", "adminAudit"].includes(portalState.activeEngagementsNavEntry));
         const activeMenu = clubSpaceActive ? "club" : performanceSpaceActive ? "performance" : dtnSpaceActive ? "dtn" : nationalSpaceActive ? "national" : accessSpaceActive ? "access" : engagementsAdminSpaceActive ? "engagementsAdmin" : "";
@@ -1733,7 +1736,8 @@
           else toggle?.removeAttribute("aria-current");
         });
         document.querySelectorAll("[data-national-module]").forEach((link) => {
-          link.hidden = link.dataset.nationalModule === "audit" ? !canViewActivityLog() : !canDeleteEngagementCompetitionDirectly();
+          if (link.dataset.nationalModule === "historyIdentities") link.hidden = !historyIdentitiesAllowed;
+          else link.hidden = link.dataset.nationalModule === "audit" ? !canViewActivityLog() : !canDeleteEngagementCompetitionDirectly();
         });
         document.querySelectorAll("[data-national-directory-menu]").forEach((menu) => { menu.hidden = !canDeleteEngagementCompetitionDirectly(); });
         const directoryActive = activeView === "nationalDirectories" || (activeView === "engagements" && ["clubs", "swimmers", "people"].includes(portalState.activeEngagementNationalTab));
@@ -1762,6 +1766,10 @@
         if (activeView === "nationalHome") loadPortalPendingOverview();
         if (activeView === "nationalNotifications") loadNationalAutomaticMailControl();
         global.LivePalmesNationalDocuments?.setActive(activeView === "nationalDocuments");
+        portalActions.setHistoryIdentityActive?.(document.getElementById("adminHistoryIdentityView"),
+          activeView === "historyIdentities" && portalState.activeAuthUid ? {
+            uid:portalState.activeAuthUid,callFunction,canWrite:global.LivePalmesEnvironment.historyIdentityWrites !== false
+          } : null);
         global.LivePalmesPortalNews?.setActive(activeView === "news");
         if (engagementsActive && portalState.activeEngagementsTab === "calendar") portalActions.loadEngagementCompetitions();
         if (engagementsActive && global.location.hash === "#club-competitions") void portalActions.restoreEngagementNavigation();

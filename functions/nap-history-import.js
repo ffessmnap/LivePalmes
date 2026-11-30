@@ -106,13 +106,14 @@ async function execute(connection, sql, values = []) {
   return (await connection.execute({ sql, timeout: 10000 }, values))[0];
 }
 
-async function withVersionLock(pool, expected, target, work) {
+async function withVersionLock(pool, expected, target, work, verifyUnchanged = null) {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
     const [current] = await execute(connection, "SELECT version_id FROM livepalmes_history_current WHERE singleton=1 FOR UPDATE");
     if (!current) throw new Error("Initialisation du schéma historique requise.");
     if (current.version_id === target) {
+      if (verifyUnchanged) await verifyUnchanged(connection);
       await connection.commit();
       return { version: target, changed: false };
     }
@@ -130,30 +131,32 @@ async function withVersionLock(pool, expected, target, work) {
   }
 }
 
+async function writePreparedVersion(connection, next) {
+  const version = next.id;
+  if ((await execute(connection, "SELECT id FROM livepalmes_history_versions WHERE id=? LIMIT 1", [version])).length) return;
+  await writeRows(connection, "versions", ["id"], [[version]]);
+  await writeRows(connection, "people", ["version_id", "id", "name", "birth_year", "nap_id"],
+    next.people.map(row => [version, row.id, row.name, row.birthYear, row.napId]));
+  await writeRows(connection, "aliases", ["version_id", "search_name", "person_id"],
+    next.people.flatMap(row => [...new Set([row.name, ...row.aliases].flatMap(nameVariants))].map(name => [version, name, row.id])));
+  await writeRows(connection, "sources", ["version_id", "id", "year", "title", "url", "coverage"],
+    next.sources.map(row => [version, row.id, row.year, row.title, row.url, row.coverage]));
+  await writeRows(connection, "clubs", ["version_id", "id", "name"], next.clubs.map(row => [version, row.id, row.name]));
+  await writeRows(connection, "awards", ["version_id", "id", "year", "circuit", "discipline", "kind", "event", "category", "sex",
+    "medal_rank", "chrono", "club", "entrant", "source_id", "source_page"],
+    next.awards.map(row => [version, row.id, row.year, row.circuit, row.discipline, row.kind, row.event, row.category, row.sex,
+      row.rank, row.time, row.club, row.label, row.source, row.page]));
+  await writeRows(connection, "members", ["version_id", "person_id", "year", "award_id", "member_order"],
+    next.awards.flatMap(row => row.people.map((id, index) => [version, id, row.year, row.id, index + 1])));
+  await writeRows(connection, "selections", ["version_id", "person_id", "edition_id", "year", "label"],
+    next.selections.map(row => [version, row.person, row.edition, row.year, row.label]));
+}
+
 // Called by the isolated integration test; the CLI below only previews a lot.
 async function applyLot(pool, lot, reviewed) {
   const next = prepare(lot);
-  const version = next.id;
-  if (reviewed?.version !== version) throw new Error("Le lot a changé depuis la vérification.");
-  return withVersionLock(pool, reviewed.previous, version, async connection => {
-    if ((await execute(connection, "SELECT id FROM livepalmes_history_versions WHERE id=? LIMIT 1", [version])).length) return;
-    await writeRows(connection, "versions", ["id"], [[version]]);
-    await writeRows(connection, "people", ["version_id", "id", "name", "birth_year", "nap_id"],
-      next.people.map(row => [version, row.id, row.name, row.birthYear, row.napId]));
-    await writeRows(connection, "aliases", ["version_id", "search_name", "person_id"],
-      next.people.flatMap(row => [...new Set([row.name, ...row.aliases].flatMap(nameVariants))].map(name => [version, name, row.id])));
-    await writeRows(connection, "sources", ["version_id", "id", "year", "title", "url", "coverage"],
-      next.sources.map(row => [version, row.id, row.year, row.title, row.url, row.coverage]));
-    await writeRows(connection, "clubs", ["version_id", "id", "name"], next.clubs.map(row => [version, row.id, row.name]));
-    await writeRows(connection, "awards", ["version_id", "id", "year", "circuit", "discipline", "kind", "event", "category", "sex",
-      "medal_rank", "chrono", "club", "entrant", "source_id", "source_page"],
-    next.awards.map(row => [version, row.id, row.year, row.circuit, row.discipline, row.kind, row.event, row.category, row.sex,
-      row.rank, row.time, row.club, row.label, row.source, row.page]));
-    await writeRows(connection, "members", ["version_id", "person_id", "year", "award_id", "member_order"],
-      next.awards.flatMap(row => row.people.map((id, index) => [version, id, row.year, row.id, index + 1])));
-    await writeRows(connection, "selections", ["version_id", "person_id", "edition_id", "year", "label"],
-      next.selections.map(row => [version, row.person, row.edition, row.year, row.label]));
-  });
+  if (reviewed?.version !== next.id) throw new Error("Le lot a changé depuis la vérification.");
+  return withVersionLock(pool, reviewed.previous, next.id, connection => writePreparedVersion(connection, next));
 }
 
 async function restoreVersion(pool, expected, target) {
@@ -164,4 +167,4 @@ async function restoreVersion(pool, expected, target) {
   });
 }
 
-module.exports = { prepare, preview, applyLot, restoreVersion };
+module.exports = { prepare, preview, applyLot, restoreVersion, withVersionLock, writePreparedVersion };

@@ -3,6 +3,7 @@
 const PROJECT_ID = "livepalmes-test";
 
 const LOTS = Object.freeze({
+  "history-identities": ["initializeNapHistoryIdentityTest", "manageNapHistoryIdentity"],
   nap: ["getNapSwimmerPerformances", "exportNapPublicPage", "readNapPublicSwimmer", "syncNapClubAccountEmails", "manageDamienHebertEdition"],
   access: [
     "getCurrentAccessUser", "createOrUpdateAccessUser", "listAccessUsers", "setAccessUserStatus",
@@ -141,6 +142,12 @@ function activeLotFunctions(lot) {
 }
 
 const METADATA = Object.freeze({
+  "history-identities": {
+    secrets: ["LIVEPALMES_NAP_PASSWORD"],
+    apis: ["cloudfunctions.googleapis.com", "run.googleapis.com", "cloudbuild.googleapis.com", "artifactregistry.googleapis.com", "secretmanager.googleapis.com", "firestore.googleapis.com"],
+    iam: ["roles/cloudfunctions.developer", "roles/iam.serviceAccountUser", "runtime: roles/secretmanager.secretAccessor limité au secret NAP TEST"],
+    dependencies: ["Projet livepalmes-test uniquement", "Session du portail et capacité nationale", "NAP partagée, tables dédiées à l’Historique", "Copie privée du lot courant", "Lot spécialisé exclu de all-safe"]
+  },
   nap: {
     secrets: ["LIVEPALMES_NAP_PASSWORD"],
     apis: ["cloudfunctions.googleapis.com", "run.googleapis.com", "cloudbuild.googleapis.com", "artifactregistry.googleapis.com", "secretmanager.googleapis.com"],

@@ -253,6 +253,10 @@
   };
   const portalContext = { state: portalState, actions: portalActions, config: portalConfig, get elements() { return elements; } };
 
+  const portalHistoryIdentities = global.LivePalmesHistoryIdentities.create(portalContext);
+  const { setHistoryIdentityActive } = portalHistoryIdentities;
+  Object.assign(portalActions, { setHistoryIdentityActive });
+
   const portalNavigation = global.LivePalmesPortalNavigation.create(portalContext);
   const {
     engagementCompetitionType,

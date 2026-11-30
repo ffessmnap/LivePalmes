@@ -7,6 +7,11 @@ const mysql = require("../functions/node_modules/mysql2/promise");
 const { career, clubCareer, clubs, search, summaryByNapId, readPublic, readArchive } = require("../functions/nap-history-reader");
 const { approvedHistoryOperation, confirmation } = require("../functions/nap-history-operation");
 const { approvedHistoryViewOperation } = require("../functions/nap-history-view-operation");
+const { planHistoryIdentityChange } = require("../functions/nap-history-identity-plan");
+const { createHistoryIdentityPublication, journalDdl } = require("../functions/nap-history-identity-publication");
+const {createHistoryIdentityReview} = require("../functions/nap-history-identity-review");
+const {createHistoryIdentityStore} = require("../functions/nap-history-identity-store");
+const {initialiseHistoryIdentity} = require("../functions/nap-history-identity-setup");
 const { applyLot, preview, restoreVersion } = require("../tools/nap-history-import");
 const { startStaticServer, launchBrowser, evaluate, waitFor } = require("../tools/capture-portal-design");
 
@@ -14,7 +19,8 @@ const id = label => createHash("sha256").update(label).digest("hex");
 const people = [
   {id: id("one"), name: "Andrée RENARD", birthYear: 1980, napId: 1, aliases: ["Andrée LE BAIL"]},
   {id: id("two"), name: "Denise MARTIN", birthYear: 1963, napId: null, aliases: []},
-  {id: id("three"), name: "Anne PINOT", birthYear: 1998, napId: 3, aliases: []}
+  {id: id("three"), name: "Anne PINOT", birthYear: 1998, napId: 3, aliases: []},
+  {id: id("four"), name: "Denise CLAIR", birthYear: 1963, napId: null, aliases: []}
 ];
 const source = {id: id("source"), year: 1988, title: "Protocole de vérification", url: "https://example.test/results.pdf", coverage: "Relevé partiel"};
 const relay = {id: id("relay"), circuit: "FR", year: 1988, discipline: "Piscine", kind: "Relais", event: "4 × 100 m · Surface",
@@ -120,7 +126,7 @@ async function main() {
     await pool.query("CREATE TABLE perfs (id INT PRIMARY KEY, nageur INT)");
     await pool.query("CREATE TABLE clubs (num_club INT PRIMARY KEY, abre_club VARCHAR(40), nom_club VARCHAR(160))");
     await pool.query("CREATE TABLE livepalmes_swimmer_merges (swimmer_id INT PRIMARY KEY, target_id INT)");
-    await pool.query("INSERT INTO nageurs VALUES (1,'RENARD','Andrée','1980-02-03','F',NULL),(3,'PINOT','Anne','1998-04-05','F',NULL),(4,'COURTOIS','Pierre','1987-05-06','M',NULL)");
+    await pool.query("INSERT INTO nageurs VALUES (1,'RENARD','Andrée','1980-02-03','F',NULL),(3,'PINOT','Anne','1998-04-05','F',NULL),(4,'COURTOIS','Pierre','1987-05-06','M',NULL),(52,'JOLY','Denise','1963-05-06','F',NULL)");
     await pool.query("INSERT INTO perfs VALUES (11,1),(12,3),(13,4)");
     const nativeSnapshot = async () => Promise.all([pool.query("SHOW CREATE TABLE nageurs"), pool.query("SHOW CREATE TABLE perfs"),
       pool.query("SELECT * FROM nageurs ORDER BY id"), pool.query("SELECT * FROM perfs ORDER BY id")]).then(values => values.map(value => value[0]));
@@ -189,8 +195,14 @@ async function main() {
     await assert.rejects(career(pool, people[0].id, page.next), /mis à jour/);
     await restoreVersion(pool, correction.version, first.version);
     assert.equal((await career(pool, people[1].id)).awards[0].chrono, "2:34.12");
-    const view = {version:first.version, data:{rows:[]}, "international-data":{editions:[]},
-      identities:[], links:[], internationalArchive:{editions:[{id:"2015-a"}]}};
+    const former = {n:"Denise CLAIR",s:"F",b:1963,y:1988,cl:"CNX"};
+    const view = {version:first.version, data:{rows:[former]}, "international-data":{editions:[],people:{
+      "edf-clair":{national:"F|deniseclair|1963",name:"Denise CLAIR",aliases:[]},
+      "edf-martin":{national:"F|denisemartin|1963",name:"Denise MARTIN",aliases:[]}
+    }}, identities:[
+      {historical:"F|denisemartin|1963",database:people[1].id},
+      {historical:"F|deniseclair|1963",database:people[3].id}
+    ], links:[], internationalArchive:{editions:[{id:"2015-a"}]}};
     const original = JSON.stringify(view);
     const expected = {version:first.version, digest:id(original)};
     const payload = gzipSync(original).toString("base64");
@@ -209,6 +221,8 @@ async function main() {
     }
     const retryView = await viewOperation("prepare", {payload});
     assert.equal((await viewOperation("apply", {payload, planHash:retryView.planHash, schemaHash:retryView.schemaHash})).parts.length,2);
+    await identityServiceProof(pool, view);
+    await identityPublicationProof(pool, view);
     assert.deepEqual(await nativeSnapshot(), nativeBefore);
     await browserProof(pool);
     const verified = await operation("verify");
@@ -220,6 +234,121 @@ async function main() {
     if (created) await admin.query(`DROP DATABASE ${database}`);
     await admin.end();
   }
+}
+
+async function identityServiceProof(pool, originalView) {
+  await assert.rejects(initialiseHistoryIdentity(pool,id("version inconnue")),/lot actif/);
+  const setup = await initialiseHistoryIdentity(pool, originalView.version);
+  assert.equal(setup.awards,lot.awards.length);
+  assert.equal(setup.created.length,2);
+  assert.deepEqual((await initialiseHistoryIdentity(pool,originalView.version)).created,[]);
+  const db = {collection:()=>({doc:uid=>({get:async()=>({exists:true,data:()=>({
+    status:"active",capabilities:uid === "national" ? {"engagements.national.manage":true} : {"admin.full":true}
+  })})})})};
+  class HttpsError extends Error {
+    constructor(code,message) { super(message); this.code = code; }
+  }
+  let storeOpens = 0;
+  const service = createHistoryIdentityReview({db,HttpsError,getStore() {
+    storeOpens++;
+    return createHistoryIdentityStore(pool);
+  }});
+  const call = (operation,args={},uid="national") => service.handle({data:{...args,operation},auth:{uid}});
+  await assert.rejects(call("search",{type:"history",query:"Denise"},"general"),{code:"permission-denied"});
+  assert.equal(storeOpens,0);
+  const {swimmers} = await call("search",{type:"history",query:"Denise"});
+  assert.equal(swimmers.length,2);
+  const change = {kind:"former-name",version:originalView.version,keep:people[1].id,remove:people[3].id};
+  const reviewed = await call("preview",change);
+  await assert.rejects(call("confirm",{...change,token:"f".repeat(64)}),/aperçu a changé/);
+  const applied = await call("confirm",{...change,token:reviewed.token});
+  const core = JSON.parse(gunzipSync(await readArchive(pool,"core")));
+  const frise = JSON.parse(gunzipSync(await readArchive(pool,"frise")));
+  assert.equal(core.version,applied.version);
+  assert.equal(frise.version,core.version);
+  assert.deepEqual(core.data.rows,originalView.data.rows);
+  assert.deepEqual(core.identityEdits.redirects,[{from:"F|deniseclair|1963",to:"F|denisemartin|1963",formerName:"Denise CLAIR"}]);
+  assert.deepEqual(frise.internationalArchive.historyIdentityProfiles.map(row=>row.historical),[
+    "F|denisemartin|1963","F|denisemartin|1963"
+  ]);
+  assert.equal((await call("search",{type:"history",query:"Clair"})).swimmers[0].historyId,people[1].id);
+  const {swimmers:[chronos]} = await call("search",{type:"chronos",query:"Joly"});
+  assert.equal(chronos.birthYear,1963);
+  assert.ok(!JSON.stringify(chronos).includes("1963-05-06"));
+  const link = {kind:"attach-chronos",version:core.version,keep:people[1].id,napId:chronos.napId};
+  const linked = await call("preview",link);
+  await call("confirm",{...link,token:linked.token});
+  assert.equal((await summaryByNapId(pool,52)).athlete,people[1].id);
+  assert.deepEqual(JSON.parse(gunzipSync(await readArchive(pool,"core"))).links,[{
+    napId:"52",historical:"F|denisemartin|1963",selections:0
+  }]);
+  assert.equal((await call("history")).operation.token,linked.token);
+  await call("undo",{token:linked.token});
+  await call("undo",{token:reviewed.token});
+  assert.equal((await call("history")).operation.canUndo,false);
+  assert.equal(JSON.parse(gunzipSync(await readArchive(pool,"core"))).version,originalView.version);
+  console.log("MySQL isolé : recherche nationale, prévisualisation, ancien nom, vues générées, Chronos et annulation via le service du portail.");
+}
+
+async function identityPublicationProof(pool, originalView) {
+  const {lot:next, ...review} = planHistoryIdentityChange(lot, {
+    kind:"rename", version:originalView.version, keep:people[1].id, name:"Denise RIVIÈRE"
+  });
+  const view = {...originalView, version:review.after,
+    data:{rows:[{n:people[1].name, canonical:review.name, b:people[1].birthYear}]}};
+  const publication = createHistoryIdentityPublication(pool);
+  const input = {lot:next, review, view, uid:"fixture-national"};
+  const active = async part => JSON.parse(gunzipSync(await readArchive(pool,part)));
+  const interrupted = createHistoryIdentityPublication({getConnection:async () => {
+    const connection = await pool.getConnection();
+    return {
+      beginTransaction:() => connection.beginTransaction(), commit:() => connection.commit(),
+      rollback:() => connection.rollback(), release:() => connection.release(), destroy:() => connection.destroy(),
+      execute(spec, values) {
+        if (spec.sql.startsWith("INSERT INTO livepalmes_history_identity_changes")) throw new Error("Échec du journal simulé");
+        return connection.execute(spec, values);
+      }
+    };
+  }});
+  await assert.rejects(publication.publish({...input, view:{...view, data:{rows:[{birthYear:"1963-01-03"}]}}}), /années de naissance/);
+  await assert.rejects(interrupted.publish(input), /Échec du journal simulé/);
+  assert.equal((await active("core")).version, originalView.version);
+  assert.equal((await publication.lastOperation()).operation.canUndo, false);
+  const [[saved]] = await pool.execute(`SELECT
+    (SELECT COUNT(*) FROM livepalmes_history_versions WHERE id=?) AS versions,
+    (SELECT COUNT(*) FROM livepalmes_history_view WHERE version_id=?) AS parts`, [review.after, review.after]);
+  assert.equal(Number(saved.versions), 0);
+  assert.equal(Number(saved.parts), 0);
+
+  const attempts = await Promise.all([publication.publish(input), publication.publish(input)]);
+  assert.equal(attempts.filter(result => result.changed).length, 1);
+  assert.deepEqual((await active("core")).data.rows, view.data.rows);
+  assert.equal((await active("frise")).version, review.after);
+  assert.equal((await search(pool, "Denise Martin")).swimmers[0].name, review.name);
+  assert.equal((await publication.lastOperation()).operation.canUndo, true);
+  await assert.rejects(publication.publish({...input, view:{...view, data:{rows:[]}}}), /ne correspond pas/);
+
+  const second = planHistoryIdentityChange(next, {
+    kind:"rename", version:review.after, keep:people[1].id, name:"Denise LE GALL"
+  });
+  const {lot:secondLot, ...secondReview} = second;
+  const secondView = {...view, version:second.after,
+    data:{rows:[{...view.data.rows[0], canonical:second.name}]}};
+  await publication.publish({lot:secondLot, review:secondReview, view:secondView, uid:"fixture-national"});
+  await assert.rejects(publication.restore({token:review.token, uid:"fixture-national"}), /active a changé/);
+  await publication.restore({token:second.token, uid:"fixture-reviewer"});
+  const undo = {token:review.token, uid:"fixture-reviewer"};
+  assert.equal((await publication.restore(undo)).changed, true);
+  assert.equal((await publication.restore(undo)).changed, false);
+  assert.equal((await active("core")).version, originalView.version);
+  assert.equal((await active("frise")).version, originalView.version);
+  assert.equal((await career(pool, people[1].id)).summary.name, people[1].name);
+  assert.equal((await publication.lastOperation()).operation.canUndo, false);
+  const [journal] = await pool.query("SELECT actor_uid,undo_uid FROM livepalmes_history_identity_changes ORDER BY sequence_id DESC LIMIT 2");
+  assert.deepEqual(journal.map(row=>[row.actor_uid,row.undo_uid]), [
+    ["fixture-national","fixture-reviewer"],["fixture-national","fixture-reviewer"]
+  ]);
+  console.log("MySQL isolé : activation atomique des deux vues, journal, échec sans effet, concurrence et restauration vérifiés.");
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });

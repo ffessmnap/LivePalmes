@@ -1036,18 +1036,22 @@ function resultAge(row,fallback){
   return explicitAge(row.epreuve)||explicitAge(documentName)||fallback;
 }
 let profileArchive;
+const historyIdentityProfiles = new Map((data.historyIdentityProfiles || []).map(row=>[row.original,row]));
 function swimmerIndex(){
   if(profileArchive)return profileArchive;
   profileArchive=new Map();
   function profile(rawName){
     const raw=String(rawName||'').trim();
     const identity=identityOf(raw);
-    const name=identity?.display||raw;
-    const key=nameKey(name);
+    const original=nameKey(identity?.display||raw);
+    const correction=historyIdentityProfiles.get(original)||historyIdentityProfiles.get(nameKey(raw));
+    const name=correction?.name||identity?.display||raw;
+    const key=correction?.historical||original;
     if(!key||key==='france')return null;
-    if(!profileArchive.has(key))profileArchive.set(key,{name,identity,aliases:new Set(identity?.aliases),entries:new Map(),results:[],medals:[],distinctions:[],mentions:[]});
+    if(!profileArchive.has(key))profileArchive.set(key,{name,identity,historical:correction?.historical,aliases:new Set(identity?.aliases),entries:new Map(),results:[],medals:[],distinctions:[],mentions:[]});
     const athlete=profileArchive.get(key);
     athlete.aliases.add(raw);
+    athlete.aliases.add(name);
     return athlete;
   }
   for(const e of data.editions){
@@ -1312,6 +1316,7 @@ function renderSwimmers(has,scope,root){
         mentions.map(({edition,label,source})=>'<li>'+(link(source,[edition.annee,edition.lieu,label].filter(Boolean).join(' · '))||esc(edition.lieu))+'</li>').join('')+'</ul>');
     });
     profile.classList.add('athlete-card');
+    if(athlete.historical)profile.dataset.historical=athlete.historical;
     const header=profile.querySelector('summary');
     header.querySelector('.badges').remove();
     header.insertAdjacentHTML('beforeend',careerMetrics(allEntries,medals,uncertain.length,water));
@@ -1742,7 +1747,7 @@ window.addEventListener('message',event=>{
   return;
  }
  if(event.data?.historyFrame!=='display')return;
- const {name,scope}=event.data;
+ const {name,scope,identity}=event.data;
  if(typeof name==='string'){
   document.body.classList.add('unified-career');
   for(const id of resultFilters)$(id).value='';
@@ -1752,7 +1757,7 @@ window.addEventListener('message',event=>{
   displayWater();
   setMode('swimmers');
   const candidates=[...$('view').querySelectorAll('.athlete-card')];
-  const selected=candidates.find(card=>nameKey(card.querySelector('h3').textContent)===nameKey(name));
+  const selected=candidates.find(card=>identity ? card.dataset.historical===identity : nameKey(card.querySelector('h3').textContent)===nameKey(name));
   if(selected){
    for(const card of candidates)if(card!==selected)card.hidden=true;
    selected.open=true;

@@ -97,7 +97,7 @@ assert.doesNotMatch(bootstrap, /defineSecret|onSchedule|nodemailer|LIVEPALMES_SM
 const stagedRoot = path.join(rootDir, ".firebase-test-functions");
 const manifestPath = path.join(stagedRoot, "access-manifest.json");
 try {
-  for (const [selectedLot,napOnly] of [["access",false], ["nap",false], ["all-safe",false], ["email",false], ["schedulers",true]]) {
+  for (const [selectedLot,napOnly] of [["access",false], ["nap",false], ["history-identities",false], ["all-safe",false], ["email",false], ["schedulers",true]]) {
   childProcess.execFileSync(process.execPath, [path.join(rootDir, "tools", "prepare-firebase-test-functions.js"), selectedLot], {
     cwd: rootDir,
     env: { ...process.env, TARGET_FIREBASE_PROJECT: "livepalmes-test",NAP_NOTIFICATION_SCHEDULER_ONLY:String(napOnly) },
@@ -142,6 +142,13 @@ try {
   assert.deepEqual(declaredSecrets, napOnly?[...METADATA.email.secrets].sort():selectedLot==="all-safe"?["LIVEPALMES_NAP_PASSWORD"]:[...METADATA[selectedLot].secrets].sort());
   if(napOnly)assert.deepEqual(JSON.parse(manifest).endpoints.closeDueEngagementCompetitions.secretEnvironmentVariables.map(item=>item.key),["LIVEPALMES_NAP_PASSWORD",...require('../tools/firebase-test-backend-lots').METADATA.email.secrets.filter(name=>name!=="LIVEPALMES_NAP_PASSWORD")]);
   if(selectedLot==="all-safe") for (const name of TEST_NON_MAIL_FUNCTIONS) assert.deepEqual(JSON.parse(manifest).endpoints[name].secretEnvironmentVariables.map(item=>item.key),["LIVEPALMES_NAP_PASSWORD"]);
+  if (selectedLot === "history-identities") {
+    const endpoints = JSON.parse(manifest).endpoints;
+    for (const endpoint of Object.values(endpoints))
+      assert.deepEqual(endpoint.secretEnvironmentVariables.map(item=>item.key),["LIVEPALMES_NAP_PASSWORD"]);
+    assert.deepEqual(endpoints.initializeNapHistoryIdentityTest.httpsTrigger.invoker,
+      ["github-livepalmes-test-backend@livepalmes-test.iam.gserviceaccount.com"]);
+  }
   if (selectedLot === "access" || selectedLot === "all-safe") {
     const endpoints = JSON.parse(manifest).endpoints;
     const regionalNapReaders = new Set(["createOrUpdateAccessUser", "listAccessUsers", "setAccessUserStatus",
@@ -153,7 +160,7 @@ try {
     }
   }
   for (const secret of METADATA.email.secrets) {
-    if (napOnly || selectedLot === "email" || ((selectedLot === "all-safe" || selectedLot === "nap" || selectedLot === "access") && secret === "LIVEPALMES_NAP_PASSWORD")) continue;
+    if (napOnly || selectedLot === "email" || (["all-safe","nap","access","history-identities"].includes(selectedLot) && secret === "LIVEPALMES_NAP_PASSWORD")) continue;
     assert.doesNotMatch(manifest, new RegExp(secret), `Le manifeste ${selectedLot} expose encore ${secret}.`);
   }
   }
