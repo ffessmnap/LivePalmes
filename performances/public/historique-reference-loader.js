@@ -42,9 +42,11 @@
 
   async function readArchive() {
     if (localPreview) return json("/__historique");
-    const [core, frise] = await Promise.all([query({archive:"core"}),query({archive:"frise"})]);
-    if (!core.version || core.version !== frise.version) throw new Error("Version d’archive différente.");
-    return {...core, internationalArchive:frise.internationalArchive};
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const [core, frise] = await Promise.all([query({archive:"core"}),query({archive:"frise"})]);
+      if (core.version && core.version === frise.version) return {...core, internationalArchive:frise.internationalArchive};
+    }
+    throw new Error("Version d’archive différente.");
   }
 
   async function json(url) {
@@ -56,7 +58,7 @@
   async function load() {
     const [archive, template] = await Promise.all([
       readArchive(),
-      fetch("public/historique-international-cadre.html?v=selections-edf-1").then(response => {
+      fetch("public/historique-international-cadre.html?v=identites-palmares-1").then(response => {
         if (!response.ok) throw new Error("Frise indisponible.");
         return response.text();
       })
@@ -71,11 +73,17 @@
     for (const [id, value] of Object.entries({data:archive.data, "international-data":archive["international-data"], "international-document":frame})) {
       document.getElementById(id).textContent = JSON.stringify(value);
     }
+    const edits = archive.identityEdits || {};
+    const profiles = new Map((edits.profiles || []).map(row=>[row.historical,row]));
+    const redirects = new Map((edits.redirects || []).map(row=>[row.from,row]));
+    const resolveHistorical = historical => redirects.get(historical)?.to || historical;
     const byHistorical = new Map(archive.links.map(link => [link.historical, link]));
-    const byDatabase = new Map((archive.identities || archive.links).map(link => [link.database, link]));
+    const byDatabase = new Map((archive.identities || archive.links).map(link => [link.database, {
+      ...link, historical:resolveHistorical(link.historical)
+    }]));
     const historicalKeys = new Map((archive.identities || []).map(link => [link.historical, link.database]));
     const previous = new URLSearchParams(location.hash.slice(1));
-    const legacy = historicalKeys.get(previous.get("athlete"));
+    const legacy = historicalKeys.get(resolveHistorical(previous.get("athlete")));
     if (!embedded && legacy) {
       location.replace(swimmerProfileUrl(legacy, previous.get("volet")));
       return;
@@ -86,7 +94,7 @@
       report("error",{missing:true});
       return;
     }
-    const historical = database && (archive["international-data"].people[database.historical]?.national || database.historical);
+    const historical = database && resolveHistorical(archive["international-data"].people[database.historical]?.national || database.historical);
     const careerSelections = embedded && historical && !byHistorical.has(historical)
       ? await query({athlete:historicalKeys.get(historical) || directAthlete})
         .then(result => result.summary?.selections)
@@ -100,8 +108,11 @@
       byHistorical,
       byDatabase,
       careerSelections,
+      resolveHistorical,
+      profileIdentity(historical) { return profiles.get(resolveHistorical(historical)); },
+      formerName(historical) { return redirects.get(historical)?.formerName; },
       profileHref(historical, pane) {
-        const database = historicalKeys.get(historical);
+        const database = historicalKeys.get(resolveHistorical(historical));
         return database ? swimmerProfileUrl(database,pane) : null;
       },
       search(value) {
@@ -118,7 +129,7 @@
     };
     let hash;
     if (database) {
-      hash = new URLSearchParams({vue:"Par nageur", discipline:"Piscine et eau libre", athlete:database.historical});
+      hash = new URLSearchParams({vue:"Par nageur", discipline:"Piscine et eau libre", athlete:historical});
       if (["international","national"].includes(direct.get("volet"))) hash.set("volet",direct.get("volet"));
     } else if (direct.has("club") || direct.has("clubs")) {
       hash = new URLSearchParams({vue:"Par club", discipline:direct.get("discipline") || "Piscine et eau libre"});
@@ -130,7 +141,7 @@
     }
     if (hash && !location.hash) history.replaceState(history.state, "", location.pathname + location.search + "#" + hash);
     const script = document.createElement("script");
-    script.src = "public/historique-reference.js?v=club-pan-1";
+    script.src = "public/historique-reference.js?v=identites-palmares-1";
     script.onload = () => { status.hidden = true; };
     script.onerror = unavailable;
     document.body.appendChild(script);

@@ -1767,7 +1767,9 @@
         if (activeView === "nationalNotifications") loadNationalAutomaticMailControl();
         global.LivePalmesNationalDocuments?.setActive(activeView === "nationalDocuments");
         portalActions.setHistoryIdentityActive?.(document.getElementById("adminHistoryIdentityView"),
-          activeView === "historyIdentities" && portalState.activeAuthUid ? {uid:portalState.activeAuthUid,callFunction} : null);
+          activeView === "historyIdentities" && portalState.activeAuthUid ? {
+            uid:portalState.activeAuthUid,callFunction,canWrite:global.LivePalmesEnvironment.historyIdentityWrites !== false
+          } : null);
         global.LivePalmesPortalNews?.setActive(activeView === "news");
         if (engagementsActive && portalState.activeEngagementsTab === "calendar") portalActions.loadEngagementCompetitions();
         if (engagementsActive && global.location.hash === "#club-competitions") void portalActions.restoreEngagementNavigation();

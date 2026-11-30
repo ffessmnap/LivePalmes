@@ -93,10 +93,11 @@ function summary(lot, personId) {
   return { medals, selections: lot.selections.filter(row => row.person === personId).length };
 }
 
-function planHistoryIdentityChange(lot, request, nativeSwimmer = null) {
+function planHistoryIdentityChange(lot, request, nativeSwimmer = null, {version} = {}) {
   const before = prepare(lot);
+  const activeVersion = version || before.id;
   if (!kinds.has(request?.kind)) throw new TypeError("Action sur le palmarès inconnue.");
-  if (historicalId(request.version) !== before.id) throw new RangeError("Le palmarès a changé. Recharge les fiches.");
+  if (historicalId(request.version) !== activeVersion) throw new RangeError("Le palmarès a changé. Recharge les fiches.");
 
   const keepId = historicalId(request.keep);
   const keep = before.people.find(row => row.id === keepId);
@@ -115,6 +116,7 @@ function planHistoryIdentityChange(lot, request, nativeSwimmer = null) {
   let aliases = [];
   if (request.kind === "rename") {
     person.name = displayName(request.name);
+    if (person.name === keep.name) throw new RangeError("Cette modification est déjà appliquée.");
     aliases = [keep.name];
   } else if (remove) {
     person.napId ||= remove.napId;
@@ -127,6 +129,8 @@ function planHistoryIdentityChange(lot, request, nativeSwimmer = null) {
     verifyYear(keep.birthYear, nativeSwimmer.birthYear);
     if ((keep.napId && keep.napId !== id) || before.people.some(row => row.id !== keepId && row.napId === id))
       throw new RangeError("Un autre rattachement Chronos doit être vérifié.");
+    if (keep.napId === id && (keep.birthYear || !nativeSwimmer.birthYear))
+      throw new RangeError("Ces chronos sont déjà rattachés.");
     person.napId = id;
     person.birthYear ||= nativeSwimmer.birthYear || null;
   }
@@ -150,16 +154,20 @@ function planHistoryIdentityChange(lot, request, nativeSwimmer = null) {
   const after = prepare(updated);
   if (after.id === before.id) throw new RangeError("Cette modification est déjà appliquée.");
   const review = {
-    kind: request.kind, before: before.id, after: after.id,
+    kind: request.kind, before: activeVersion, after: after.id,
     keep: keepId, remove: removeId, name: person.name, birthYear: person.birthYear, napId: person.napId,
     formerName: request.kind === "former-name" ? remove.name : null,
     duplicateAwards: awards.duplicates, duplicateSelections: selections.duplicates, ...summary(after, keepId)
   };
   return {
     ...review,
-    token: createHash("sha256").update(JSON.stringify(review)).digest("hex"),
+    token: fingerprintReview(review),
     lot: updated
   };
+}
+
+function fingerprintReview({after, ...facts}) {
+  return createHash("sha256").update(JSON.stringify(facts)).digest("hex");
 }
 
 module.exports = { planHistoryIdentityChange };

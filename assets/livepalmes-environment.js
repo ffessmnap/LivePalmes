@@ -104,6 +104,8 @@
   const hostname = String(global.location?.hostname || "").toLowerCase();
   const config = {
     ...selected,
+    historyIdentityManagement: selected.isTest,
+    historyIdentityWrites: false,
     napHistoryMode: selected.isTest ? "nap-test" :
       ["livepalmes.web.app", "livepalmes.firebaseapp.com"].includes(hostname) ? "nap" : null,
     firebaseConfig: { ...selected.firebaseConfig },

@@ -13,6 +13,7 @@ on:
           - engagement-core
           - performance
           - nap
+          - history-identities
           - publications
           - email
           - schedulers
@@ -25,6 +26,11 @@ on:
         description: SHA complet du commit de la branche choisie à déployer
         required: true
         type: string
+      history_identity_version:
+        description: Empreinte du lot NAP actif pour initialiser uniquement les deux tables d’identités de l’Historique
+        required: false
+        type: string
+        default: ''
       scheduler_confirmation:
         description: Pour schedulers uniquement, saisir livepalmes-test-schedulers-empty
         required: false
@@ -78,6 +84,10 @@ on:
         description: SHA complet du commit à déployer
         required: true
         type: string
+      history_identity_version:
+        required: false
+        type: string
+        default: ''
       scheduler_confirmation:
         description: Confirmation supplémentaire réservée aux schedulers
         required: false
@@ -169,7 +179,7 @@ jobs:
             *) echo "Branche non autorisée en TEST."; exit 1 ;;
           esac
           case "$SELECTED_LOT" in
-            bootstrap|access|engagement-core|performance|nap|publications|email|schedulers|all-safe) ;;
+            bootstrap|access|engagement-core|performance|nap|history-identities|publications|email|schedulers|all-safe) ;;
             *) echo "Lot interdit."; exit 1 ;;
           esac
           if [ "$PUBLIC_ACCESS_GUARDS_ONLY" = "true" ]; then
@@ -313,7 +323,7 @@ jobs:
           done < "$RUNNER_TEMP/required-apis.txt"
 
       - name: Vérifier les secrets TEST sans lire leurs valeurs
-        if: inputs.lot == 'email' || inputs.lot == 'schedulers' || inputs.lot == 'nap'
+        if: inputs.lot == 'email' || inputs.lot == 'schedulers' || inputs.lot == 'nap' || inputs.lot == 'history-identities'
         shell: bash
         env:
           SELECTED_LOT: ${{ inputs.lot }}
@@ -435,6 +445,18 @@ jobs:
         run: |
           node tools/prepare-test-public-access-guards.js verify "$RUNNER_TEMP/public-access-mail.json"
           python tools/test-public-access-guards-state.py preflight "$RUNNER_TEMP/public-access-before.json"
+
+      - name: Initialiser les identités de l’Historique sur le lot NAP approuvé
+        if: inputs.lot == 'history-identities'
+        env:
+          HISTORY_IDENTITY_VERSION: ${{ inputs.history_identity_version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$HISTORY_IDENTITY_VERSION" =~ ^[0-9a-f]{64}$ ]]
+          LIVEPALMES_NAP_PASSWORD="$(gcloud secrets versions access latest --secret=LIVEPALMES_NAP_PASSWORD --project=livepalmes-test --quiet)"
+          export LIVEPALMES_NAP_PASSWORD
+          node tools/initialiser-identites-palmares.js initialiser-la-version-active "$HISTORY_IDENTITY_VERSION"
 
       - name: Déployer uniquement les Functions du lot TEST
         if: inputs.lot != 'bootstrap'

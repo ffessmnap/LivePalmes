@@ -9952,6 +9952,31 @@ exports.getEngagementNationalAdministrationOverview = onCall(CALLABLE_OPTIONS, a
   };
 });
 
+if (ENVIRONMENT.projectId === "livepalmes-test") {
+  const historySql = defineSecret("LIVEPALMES_NAP_PASSWORD");
+  let historyStore;
+  exports.manageNapHistoryIdentity = onCall({
+    ...CALLABLE_OPTIONS, secrets:[historySql], timeoutSeconds:90, maxInstances:1, concurrency:2
+  }, async request => {
+    await portalSessionService().assertSession(request);
+    const {createHistoryIdentityReview} = require("./nap-history-identity-review");
+    const review = createHistoryIdentityReview({db,HttpsError,writesEnabled:false,getStore() {
+      if (!historyStore) {
+        const {createHistoryIdentityStore} = require("./nap-history-identity-store");
+        historyStore = createHistoryIdentityStore(createNapPool(historySql.value()));
+      }
+      return historyStore;
+    }});
+    try { return await review.handle(request); }
+    catch (error) {
+      if (error instanceof HttpsError) throw error;
+      if (error instanceof TypeError || error instanceof RangeError)
+        throw new HttpsError("failed-precondition", error.message);
+      throw new HttpsError("unavailable", "La gestion des identités du palmarès est indisponible.");
+    }
+  });
+}
+
 exports.listEngagementNationalClubs = onCall({ ...CALLABLE_OPTIONS, ...(ENVIRONMENT.sportingDataSource === "nap" ? { secrets: [defineSecret("LIVEPALMES_NAP_PASSWORD")] } : {}) }, /* extracted-handler: functions/backend/portal-national-handlers/list-engagement-national-clubs.js#listEngagementNationalClubs#arrow */ async (request) => {
   await portalSessionService().assertSession(request);
   return $portalNationalHandlers_listEngagementNationalClubs().listEngagementNationalClubs(request);

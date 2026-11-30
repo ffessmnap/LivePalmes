@@ -19,7 +19,8 @@ const unique=a=>[...new Set(a)].sort(order);
 const seconds=t=>String(t).split(':').reduce((s,v)=>s*60+Number(v),0);
 const fmt=t=>t?String(t).replace('.',','):'Non indiqué';
 const age=r=>r.b?r.y-r.b:null;
-const person=r=>[r.s,keyname(nameOf(r)),r.b||[r.y,r.cl].join('-')].join('|');
+const sourcePerson=r=>[r.s,keyname(r.canonical||r.n),r.b||[r.y,r.cl].join('-')].join('|');
+const person=r=>window.LivePalmesHistoryReference.resolveHistorical(sourcePerson(r));
 const medal=['','Or','Argent','Bronze'];
 const disciplines=['Piscine','Eau libre'];
 const bothDisciplines='Piscine et eau libre';
@@ -222,7 +223,7 @@ function birthCell(r){
  return String(r.b)+printed+' · <a target="_blank" rel="noopener" title="'+h(title)+'" href="'+h(href)+'">'+h(label)+'</a>'+idLink;
 }
 function ageCell(r){return h(band(r))+(r.b?'<br><small>'+age(r)+' ans en '+r.y+'</small>':r.ageRange?'<br><small>'+h(r.c)+' selon le protocole</small>':'');}
-const nameOf=r=>r.canonical||r.n;
+const nameOf=r=>window.LivePalmesHistoryReference.profileIdentity(sourcePerson(r))?.name||r.canonical||r.n;
 function athleteDisplayName(result){
  const name=nameOf(result).trim();
  const parts=name.split(/\s+/);
@@ -335,8 +336,10 @@ function careerProfile({id, results, counts},embedded=false){
   const team=r.team?'<br>'+h(r.team):'';
   const leg=r.collective==='Relais'&&r.leg?'<br>Temps individuel '+h(fmt(r.leg)):'';
   const rank=medal[r.r]+(r.exAequo?' ex æquo':'');
+  const formerName=window.LivePalmesHistoryReference.formerName(sourcePerson(r));
+  const archiveName=formerName?'<br><small>Nom porté en compétition · '+h(r.n||formerName)+'</small>':'';
   const proof=r.evidence?.url?'<br><a target="_blank" rel="noopener" href="'+h(r.evidence.url)+'">'+h(r.evidence.label||'Composition confirmée')+'</a>':'';
-  return [String(r.y),'<strong>'+head+'</strong><br><small>'+h(context)+'</small>',
+  return [String(r.y),'<strong>'+head+'</strong><br><small>'+h(context)+'</small>'+archiveName,
    '<span class="medal-pill medal-'+r.r+'">'+h(rank)+'</span>',
    '<span>'+h(fmt(r.t))+'</span>'+(team||leg||proof
     ?'<details class="career-source"><summary>Source</summary>'+h(r.raw)+team+leg+'<br>'+source(r)+proof+'</details>'
@@ -571,7 +574,7 @@ const sectionFor=v=>v==='Frise'?intLabel:v==='Par nageur'?swimmersLabel:natLabel
 let sharedIndex;
 const scopeMatches=(item,edition)=>discipline===bothDisciplines||item.water===discipline||
  item.water===bothDisciplines||(!item.water&&edition?.water===discipline);
-const linkedId=id=>intl.people[id]?.national||id;
+const linkedId=id=>window.LivePalmesHistoryReference.resolveHistorical(intl.people[id]?.national||id);
 const internationalNameKey=name=>norm(name).split(/[^a-z0-9]+/).filter(Boolean).sort().join(' ');
 const internationalYears=new Map();
 for(const athlete of Object.values(intl.people)){
@@ -585,17 +588,20 @@ function allAthletes(){
  const index=new Map();
  for(const r of [...rows,...collectiveResults]){
   const id=person(r);
-  if(!index.has(id))index.set(id,{id,name:athleteDisplayName(r),birth:r.b,national:[],results:[],medals:[],proofs:[],aliases:new Set()});
+  const edited=window.LivePalmesHistoryReference.profileIdentity(id);
+  if(!index.has(id))index.set(id,{id,name:athleteDisplayName(r),birth:edited?.birthYear||r.b,national:[],results:[],medals:[],proofs:[],aliases:new Set()});
   const profile=index.get(id);
   profile.national.push(r);
   for(const raw of [r.n,r.canonical,r.alias,r.sourceName])if(raw)profile.aliases.add(raw);
  }
  for(const [raw,person] of Object.entries(intl.people)){
   const id=linkedId(raw);
-  if(!index.has(id))index.set(id,{id,name:person.name,birth:person.birth,national:[],results:[],medals:[],proofs:[],aliases:new Set()});
+  const edited=window.LivePalmesHistoryReference.profileIdentity(id);
+  if(!index.has(id))index.set(id,{id,name:edited?.name||person.name,birth:edited?.birthYear||person.birth,national:[],results:[],medals:[],proofs:[],aliases:new Set()});
   const profile=index.get(id);
+  profile.aliases.add(person.name);
   for(const alias of person.aliases)profile.aliases.add(alias);
-  profile.internationalName??=person.name;
+  profile.internationalName??=edited?.name||person.name;
  }
  for(const edition of intl.editions){
   for(const [records,field] of [[edition.results,'results'],[edition.medals,'medals']]){
@@ -664,10 +670,13 @@ function renderSharedProfile(profile){
   +profileMedals('national',natLabel,profile.national.length,nationalCounts,!isIntl);
  let details='';
  if(isIntl){
-  if(internationalYears.get(internationalNameKey(profile.internationalName))?.size>1){
+  if(!reference.profileIdentity(profile.id)&&internationalYears.get(internationalNameKey(profile.internationalName))?.size>1){
    details='<p class="note">Plusieurs années de naissance figurent sous ce nom dans les archives internationales. Consultez la frise pour vérifier les résultats par édition.</p>'
     +'<a href="/performances/historique.html'+h(location.search.includes('palmares=reference')?'?palmares=reference':'')+'" target="_parent">Ouvrir la frise</a>';
-  }else if(profile.internationalName)displayedInternationalProfile=profile.internationalName;
+  }else if(profile.internationalName)displayedInternationalProfile={
+   name:profile.internationalName,
+   identity:reference.profileIdentity(profile.id)?profile.id:null
+  };
   else details='<p>Aucun résultat international recensé pour cette identité.</p>';
  }else{
   details=profile.national.length?careerProfile({id:profile.id,results:profile.national,counts:nationalCounts},true)
@@ -765,7 +774,7 @@ function toggleFrame(frame,visible,request={}){
   state.loaded=true;
   frame.srcdoc=internationalDocument;
  }
- else if(wasHidden||previous?.name!==request.name||previous?.scope!==request.scope)deliverFrame(frame);
+ else if(wasHidden||previous?.name!==request.name||previous?.identity!==request.identity||previous?.scope!==request.scope)deliverFrame(frame);
 }
 function bindChartPoints(){
  const plot=$('plot');
@@ -988,7 +997,7 @@ function registerUnifiedActions(){
  });
  toggleFrame(timelineFrame,view==='Frise',{scope:discipline});
  toggleFrame(careerFrame,view==='Par nageur'&&Boolean(displayedInternationalProfile),
-  {name:displayedInternationalProfile,scope:discipline});
+  {...displayedInternationalProfile,scope:discipline});
  if($('full-ranking'))$('full-ranking').onclick=()=>{
   athleteSearches.delete(discipline);
   savedFilters.get(discipline).query='';

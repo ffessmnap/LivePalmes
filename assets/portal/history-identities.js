@@ -151,7 +151,7 @@
       busy = value;
       for (const control of root.querySelectorAll("button,input,select")) control.disabled = value;
       if (!value) {
-        confirm.hidden = !plan;
+        confirm.hidden = !plan || active?.canWrite === false;
         review.disabled = !picked[0] || (action.value === "rename" ? !name.value.trim() : !picked[1]);
       }
     }
@@ -213,7 +213,7 @@
         const token = operation === "confirm" ? result.token : null;
         reset();
         receipt = token;
-        undo.hidden = !receipt;
+        undo.hidden = !receipt || active.canWrite === false;
         say(operation === "confirm" ? "Modification enregistrée." : "Modification annulée.");
       } catch (error) {
         if (isCurrent(serial)) say(error.message || "Action indisponible.");
@@ -231,7 +231,7 @@
         const { operation } = await call("history", {});
         if (!isCurrent(serial)) return;
         receipt = operation?.canUndo ? operation.token : null;
-        undo.hidden = !receipt;
+        undo.hidden = !receipt || active.canWrite === false;
         say(operation ? "Dernière modification · " + operation.name + " · " + new Date(operation.at).toLocaleDateString("fr-FR") : "Aucune modification enregistrée.");
       } catch (error) {
         if (isCurrent(serial)) say(error.message || "Journal indisponible.");

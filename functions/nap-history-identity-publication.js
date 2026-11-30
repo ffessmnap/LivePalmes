@@ -59,7 +59,7 @@ async function latestReversible(connection, version) {
   return entry;
 }
 
-function createHistoryIdentityPublication(pool) {
+function createHistoryIdentityPublication(pool, {writeSnapshot} = {}) {
   // The caller supplies the lot and the public export prepared outside the
   // interactive portal. Only verified versions compete for the active pointer.
   async function publish({lot, review, view, uid}) {
@@ -84,6 +84,7 @@ function createHistoryIdentityPublication(pool) {
     const result = await withVersionLock(pool, review.before, next.id, async connection => {
       if (!await archiveDigest(connection, review.before)) throw new Error("La présentation précédente est indisponible.");
       await writePreparedVersion(connection, next);
+      if (writeSnapshot) await writeSnapshot(connection, next.id, lot);
       const savedDigest = await archiveDigest(connection, next.id);
       if (savedDigest && savedDigest !== digest) throw new Error("Une autre présentation existe pour cette version.");
       if (!savedDigest) await query(connection, `INSERT INTO livepalmes_history_view

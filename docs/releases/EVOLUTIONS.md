@@ -2,6 +2,12 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Identités du palmarès · préparation du TEST
+
+L’administration nationale peut préparer une correction, rapprocher un nom porté en compétition, fusionner deux palmarès ou rattacher les chronos. La confirmation régénère les vues, conserve les liens historiques et journalise l’annulation. Le module est réservé aux administrateurs nationaux du portail TEST. La base NAP est partagée avec PROD. Les essais de correction et d’annulation utilisent exclusivement des fiches fictives en MySQL isolé.
+
+Antoine a autorisé TEST, l’utilisation de NAP partagée et l’initialisation des deux tables dédiées par copie privée du lot déjà actif. Le lot backend `history-identities` borne l’installation à la seule fonction de ce module. Cette première livraison TEST ouvre la recherche et l’aperçu. La confirmation et l’annulation demandent le lecteur public compatible, puisque NAP est partagée. Le TEST commun et la recette utilisateur restent à confirmer par leurs preuves de publication.
+
 ## Clubs Masters · catégorie et ordre du relais · TEST commun vérifié le 30 novembre 2026
 
 Le club prépare l’ordre des quatre titulaires avant d’engager le relais. La catégorie affichée et le TXT manuel WinPalme utilisent la somme de leurs âges sportifs. Dans le parcours classique, une composition Masters doit également respecter la borne haute de la catégorie choisie. Accord d’Antoine pour TEST commun sur les deux corrections. Vérifications sur fixtures, zéro lecture supplémentaire par relais et aucune opération sur les dossiers réels.
