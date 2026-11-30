@@ -2,9 +2,13 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Clubs Masters · catégorie et ordre du relais · TEST autorisé le 30 novembre 2026
+## Clubs Masters · catégorie et ordre du relais · TEST commun vérifié le 30 novembre 2026
 
 Le club prépare l’ordre des quatre titulaires avant d’engager le relais. La catégorie affichée et le TXT manuel WinPalme utilisent la somme de leurs âges sportifs. Dans le parcours classique, une composition Masters doit également respecter la borne haute de la catégorie choisie. Accord d’Antoine pour TEST commun sur les deux corrections. Vérifications sur fixtures, zéro lecture supplémentaire par relais et aucune opération sur les dossiers réels.
+
+La [PR #1188](https://github.com/ffessmnap/LivePalmes/pull/1188) est intégrée dans `4a4edab0`. La CI a réussi sur la PR et sur main. Le [reçu des sources](https://github.com/ffessmnap/LivePalmes/actions/runs/46501899278) couvre l’export TXT, l’enregistrement des relais et les deux points d’entrée de sélection des nageurs. Les 117 autres fonctions et les configurations sont conservées. La [publication TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46503077699) a livré la version Hosting `27eec562ff164c38`. La page du portail et ses trois scripts ont été comparés octet par octet au candidat. Les modules servis ont été rejoués dans le navigateur sur des données fictives, de 320 à 1 280 px. Le [contrôle final](https://github.com/ffessmnap/LivePalmes/actions/runs/46504279629) a réussi. Le [diagnostic](https://github.com/ffessmnap/LivePalmes/actions/runs/46504277152) retrouve les quatre mêmes sources, sans exclusion ni blocage.
+
+Le portail était publié 24 min 30 s après l’accord, dont 5 min 49 s pour le run de publication commune. Antoine a accepté le principe et l’aperçu local. Son retour sur cette version TEST est en attente.
 
 ## Fiche nageur · bandeau mobile du palmarès · PROD vérifiée le 30 novembre 2026
 
