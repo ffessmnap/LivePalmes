@@ -815,6 +815,11 @@
             }
             const minimumAge = Number(String(relay.category || "").replace(/\D/g, "")) || 0;
             const totalAge = members.reduce((sum, member) => sum + engagementRelayMemberAge(member, competitionDate), 0);
+            const maximumAge = {R140:179, R180:219, R220:259}[relay.category];
+            if (totalAge > maximumAge) {
+              const expected = [260, 220, 180].find(minimum => totalAge >= minimum);
+              issues.push(`${rowLabel} · ${relay.category} : ${totalAge} ans cumulés, maximum ${maximumAge}. Choisissez R${expected}.`);
+            }
             if (minimumAge && totalAge < minimumAge) {
               issues.push(`${rowLabel} ${event.shortLabel || event.code} : total d'age ${totalAge}, minimum ${minimumAge}.`);
             }

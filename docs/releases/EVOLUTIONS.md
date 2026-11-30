@@ -2,9 +2,9 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Clubs Masters · catégorie et ordre du relais · préparation locale du 30 novembre 2026
+## Clubs Masters · catégorie et ordre du relais · TEST autorisé le 30 novembre 2026
 
-Le club prépare l’ordre des quatre titulaires avant d’engager le relais. La catégorie affichée et le TXT manuel WinPalme utilisent la somme de leurs âges sportifs. Périmètre limité au profil Clubs Masters. Données fictives pour la vérification locale, aucune opération sur un dossier réel. Relecture locale demandée avant TEST commun.
+Le club prépare l’ordre des quatre titulaires avant d’engager le relais. La catégorie affichée et le TXT manuel WinPalme utilisent la somme de leurs âges sportifs. Dans le parcours classique, une composition Masters doit également respecter la borne haute de la catégorie choisie. Accord d’Antoine pour TEST commun sur les deux corrections. Vérifications sur fixtures, zéro lecture supplémentaire par relais et aucune opération sur les dossiers réels.
 
 ## Fiche nageur · bandeau mobile du palmarès · PROD vérifiée le 30 novembre 2026
 

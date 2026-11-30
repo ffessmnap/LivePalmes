@@ -8,6 +8,15 @@ async function resolveTeamDossier(input,services){
   if(pack.event.eventType!=='pool'||pack.event.level!=='national'||pack.groups.length||pack.standards.length||Number(pack.nativeParameters.qualif)>0)throw new TypeError('Profil réservé aux championnats nationaux piscine sans grille de qualification.');
   const reason=require('./nap-swimmer-entry-plan').selectionLockReason(pack);if(reason)throw new TypeError(reason);
   const value=model.normalize(input.dossier,competition,dossier,services),roles=model.roles(value),people=[...roles.keys()];
+  if (profile.format === 'clubs_masters') {
+    const byId = new Map(dossier.swimmers.map(person => [String(person.id), person]));
+    for (const team of value.teams) {
+      for (const relay of team.relays) {
+        if (relay.members.length !== profile.size) throw new TypeError('Indiquez les quatre titulaires dans leur ordre de passage.');
+        require('./nap-clubs-masters-relay').mastersRelayCategory(relay.members.map(id => byId.get(id)), competition.date);
+      }
+    }
+  }
   const categories=await require('./nap-entry-course-rules').readCategories(connection),allowed=new Map();
   const selected=dossier.swimmers.filter(person=>roles.has(String(person.id)));
   const participation=require('./nap-entry-participation-rules'),evidence=await participation.readEvidence(connection,selected,pack);

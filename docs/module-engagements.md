@@ -576,6 +576,8 @@ Les temps et records doivent venir des donnees connues dans LivePalmes. Aucune r
 
 ## Relais
 
+Dans le parcours classique, le club choisit la catégorie du relais Masters. Dès que la composition est renseignée, le portail et le serveur contrôlent le cumul des âges sportifs des relayeurs : R140 de 140 à 179 ans, R180 de 180 à 219, R220 de 220 à 259 et R260 à partir de 260 ans. Un dépassement indique la catégorie qui correspond au cumul. La saisie initiale sans composition conserve son fonctionnement.
+
 Les relais sont prevus dans la V1.
 
 Regles :
