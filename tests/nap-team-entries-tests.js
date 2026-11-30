@@ -79,9 +79,14 @@ async function resolution(){
   let queries=0,histories=0;
   const connection={execute:async({sql})=>{queries++;assert.match(sql,/FROM categories/);return [[{id:1,sexe:'F',age_d:18,age_f:99,record_categorie:1},{id:2,sexe:'M',age_d:18,age_f:99,record_categorie:1}]];}};
   const services={view:()=>({...comp,events}),age:()=>47,category:()=> 'S',forbidden:()=>false,history:async(c,people)=>{histories++;assert.deepEqual(people.map(x=>String(x.id)),['1']);return new Map([['1',[{course:'50SF',date:'2026-10-01',timeValue:2512},{course:'50SF',date:'2023-08-31',timeValue:2000},{course:'50SF',date:'2026-12-01',timeValue:1900},{course:'50SF',date:'2026-06-01',timeValue:2600}]]]);}};
-  const mastersPack = {...nativePack, options:{entry_format:'clubs_masters',entry_rules_version:model.VERSION}};
-  await assert.rejects(resolveTeamDossier({connection,competition:mastersPack,pack:{...pack,leaders:[],officials:[]},dossier:wrongOrder},
-    {...services, view:()=>master}), /quatre titulaires/);
+  const mastersPack = {...nativePack, event:{...nativePack.event,date:master.date}, options:{entry_format:'clubs_masters',entry_rules_version:model.VERSION}};
+  const masterView = {...master, events:[{code:'4X100SB', type:'relay', nativeCourses:[{id_course:11,sexe:'X',relais:1}]}]};
+  const resolveMasters = dossier => require('../functions/nap-team-entry-service').resolveClubTeamEntries({
+    connection,competition:mastersPack,pack:{...pack,leaders:[],officials:[]},dossier
+  },{...services, view:()=>masterView});
+  await assert.rejects(resolveMasters(wrongOrder), /quatre relayeurs/);
+  assert.deepEqual((await resolveMasters(m)).relays[0].members,['8','1','9','2']);
+  queries=0;
   const resolved=await resolveTeamDossier({connection,competition:nativePack,pack:{...pack,leaders:[],officials:[]},dossier},services);
   assert.equal(resolved.individual[0].tps,'002512');assert.equal(resolved.individual[1].tps,'595999','no invented time without reference');assert.equal(resolved.individual[2].tps,'595999');assert.equal(resolved.individual[3].tps,'595999');assert.equal(histories,1);assert.equal(queries,1,'one category read, no participation query without requirements');
   await assert.rejects(resolveTeamDossier({connection,competition:nativePack,pack:{...pack,leaders:[],officials:[]},dossier},{...services,forbidden:()=>true}),/non autorisée/);
