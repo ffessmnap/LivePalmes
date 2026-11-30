@@ -2,9 +2,15 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Fiche nageur · bandeau mobile du palmarès
+## Fiche nageur · bandeau mobile du palmarès · PROD vérifiée le 30 novembre 2026
 
 Le bandeau mobile du portail s’affiche dans la page principale. Le palmarès intégré conserve les résultats en pleine largeur sans ajouter de bandeau ni d’espace réservé en bas.
+
+La [PR #1185](https://github.com/ffessmnap/LivePalmes/pull/1185) a été vérifiée sur le [TEST commun du candidat `df385fb2`](https://github.com/ffessmnap/LivePalmes/actions/runs/46324427267). Antoine a confirmé la mise en ligne dans Infra. Le [préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/46325025847) a calculé zéro fonction et les [prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/46325101222) ont réussi.
+
+Le [run PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/46365896182) a rouvert et comparé la sauvegarde chiffrée puis publié Hosting à 7 h 25 (Paris), en version `8582ee2843b29b17`. Les trois fichiers servis correspondent au candidat et les 119 fonctions sont conservées. À 390 px dans Edge, un seul bandeau est visible sur la fiche nageur avec le contexte portail simulé. Le palmarès intégré reste lisible et ne réserve aucun espace au bandeau. Le bandeau est masqué sans contexte portail et à 1 440 px. L’Historique ouvert directement conserve son bandeau mobile dans le contexte portail simulé.
+
+Le contrôle en ligne et celui des reçus sont terminés 4 min 27 s après le feu vert Infra, dont 2 min 32 s pour le run PROD.
 
 ## Historique · sigle PAN dans les podiums · PROD vérifiée le 30 novembre 2026
 
