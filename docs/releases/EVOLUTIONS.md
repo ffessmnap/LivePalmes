@@ -2,13 +2,15 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Identités du palmarès · préparation du TEST
+## Identités du palmarès · TEST commun publié
 
 L’administration nationale peut préparer une correction, rapprocher un nom porté en compétition, fusionner deux palmarès ou rattacher les chronos. La confirmation régénère les vues, conserve les liens historiques et journalise l’annulation. Le module est réservé aux administrateurs nationaux du portail TEST. La base NAP est partagée avec PROD. Les essais de correction et d’annulation utilisent exclusivement des fiches fictives en MySQL isolé.
 
-Antoine a autorisé TEST, l’utilisation de NAP partagée et l’initialisation des deux tables dédiées par copie privée du lot déjà actif. Le lot backend `history-identities` borne l’installation au service du module et à son initialisation privée. Cette première livraison TEST ouvre la recherche et l’aperçu. La confirmation et l’annulation demandent le lecteur public compatible, puisque NAP est partagée. Le TEST commun et la recette utilisateur restent à confirmer par leurs preuves de publication.
+Antoine a autorisé TEST, l’utilisation de NAP partagée et l’initialisation des deux tables dédiées par copie privée du lot déjà actif. Le lot backend `history-identities` borne l’installation au service du module et à son initialisation privée. Cette première livraison TEST ouvre la recherche et l’aperçu. La confirmation et l’annulation demandent le lecteur public compatible, puisque NAP est partagée. La recette utilisateur reste à confirmer.
 
 La [PR #1191](https://github.com/ffessmnap/LivePalmes/pull/1191) a livré le [backend TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46524174830) et initialisé les deux tables à partir du lot de 1 518 fiches, 7 419 résultats et 1 748 sélections. TEST et PROD ont conservé la même version publique. Le [premier lancement Hosting](https://github.com/ffessmnap/LivePalmes/actions/runs/46525919224) s’est arrêté avant le déploiement. Le nouveau lot réutilise désormais les métadonnées NAP existantes dans sa préparation dédiée. Le comparateur scellé et la sélection du TEST commun restent inchangés.
+
+Après la [PR #1192](https://github.com/ffessmnap/LivePalmes/pull/1192) et la [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/46528705408), le [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46529096381) a publié le candidat `bc852154` le 30 novembre 2026 à 23 h 43 (Paris). Il a sélectionné zéro fonction backend et attesté les 123 révisions présentes. Cinq fichiers de l’écran et de l’Historique ont été comparés octet par octet sur TEST. La fonction refuse les appels sans session et le palmarès public conserve la version `2eb00b77` sur TEST et PROD. Accès par [Administration nationale → Identités du palmarès](https://livepalmes-test.web.app/portail.html#administration-palmares).
 
 ## Clubs Masters · catégorie et ordre du relais · TEST commun vérifié le 30 novembre 2026
 
