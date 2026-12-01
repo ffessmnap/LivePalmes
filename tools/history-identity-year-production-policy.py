@@ -93,7 +93,10 @@ def guard(directory, after=False):
     directory = Path(directory)
     require(not (directory / "previous").exists(), "Reprise générique interdite pour la correction d’année")
     manifest(directory)
-    proof = json.loads((directory / "test-proof.json").read_bytes())
+    verify_test_sources(json.loads((directory / "test-proof.json").read_bytes()))
+
+
+def verify_test_sources(proof):
     target = [f for f in proof["state"]["functions"]
               if f["name"] == TARGET.replace("/livepalmes/", "/livepalmes-test/")]
     require(proof["candidate"] == CANDIDATE and len(target) == 1 and target[0]["state"] == "ACTIVE"

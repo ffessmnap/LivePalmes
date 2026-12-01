@@ -155,6 +155,13 @@ class ClarityTests(unittest.TestCase):
             policy.approved({**request, 'standardSources': {**request['standardSources'],
                                                             'functions': [policy.NAME, 'other']}})
 
+        row = {'name': policy.TARGET.replace("/livepalmes/", "/livepalmes-test/"), 'commit': policy.CANDIDATE,
+               'revision': policy.TEST_REVISION, 'state': 'ACTIVE'}
+        proof = {'candidate': policy.CANDIDATE, 'state': {'functions': [row]}}
+        policy.verify_test_sources(proof)
+        with self.assertRaises(ValueError):
+            policy.verify_test_sources({**proof, 'state': {'functions': [{**row, 'revision': 'otra'}]}})
+
         def archive(files):
             out = BytesIO()
             with ZipFile(out, 'w') as stream:
