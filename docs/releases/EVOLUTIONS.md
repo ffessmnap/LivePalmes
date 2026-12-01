@@ -20,7 +20,13 @@ Le [nouveau diagnostic PROD](https://github.com/ffessmnap/LivePalmes/actions/run
 
 La [PR #1199](https://github.com/ffessmnap/LivePalmes/pull/1199) remet l’entrée commune à l’identique de la PROD. Le lot dédié reproduit les sources des deux fonctions déjà installées sur TEST. [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/46625084187) et [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46625416472) réussis sur `bb1a01d5`. Hosting TEST `da44605126461954` le 1er décembre à 11 h 25, heure de Paris. Les 123 révisions correspondent à la preuve TEST précédente. Les deux fichiers servis, l’archive active et les anciens liens vers le bon volet ont été vérifiés à 390 et 1 440 px.
 
-Le [diagnostic PROD sur ce candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/46626500203) réussit sans blocage ni fonction sélectionnée ou exclue. La référence PROD reste celle du lot Masters. Le lecteur public attend l’accord de publication dans Infra et les contrôles du circuit avant mise en production.
+Le [diagnostic PROD sur ce candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/46626500203) réussit sans blocage ni fonction sélectionnée ou exclue. La référence PROD reste celle du lot Masters. Antoine a donné son accord de publication dans Infra le 1er décembre.
+
+Le [bilan officiel](https://github.com/ffessmnap/LivePalmes/actions/runs/46639001698), le [préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/46639255108) et les [prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/46639568832) ont confirmé le candidat `bb1a01d5` et une sélection vide. La [publication PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/46639834469) a rouvert et comparé sa sauvegarde chiffrée, puis publié uniquement Hosting à 12 h 50 (Paris), version `16cd33a4181dcf11`. Les 119 fonctions sont conservées et les 14 fichiers servis correspondent au candidat.
+
+Les deux fragments de l’archive publique ont conservé exactement la version `2eb00b77`. Deux anciens formats de lien ont été rejoués dans Edge à 390 et 1 440 px avec le lecteur servi en PROD et les réponses publiques de l’archive. Chaque lien a ouvert la bonne fiche et le bon volet. Les réglages de messagerie et les données ont été conservés. Le parcours d’administration reste réservé à TEST et les corrections restent désactivées.
+
+La vérification s’est terminée 1 h 20 min 28 s après la transmission dans Infra, attente de l’accord comprise. Après le feu vert, le délai est de 9 min 30 s, dont 2 min 55 s pour le workflow PROD.
 
 ## Clubs Masters · catégorie et ordre du relais · PROD vérifiée le 1er décembre 2026
 
