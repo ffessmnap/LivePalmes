@@ -251,6 +251,21 @@ class ClarityTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 install.preserved_reference(cycle,root,run)
 
+    def test_history_fingerprint_reads_only_a_real_git_origin_with_the_entry(self):
+        install = load('installed_fingerprint_scope', 'history-identity-production-install.py')
+        cycle = install.load('release-cycle.py')
+        contract = install.contract()
+        expected = {install.FUNCTION:'a'*64}
+        with patch.object(cycle.history_provenance,'exists',side_effect=[False,True,True]), \
+                patch.object(cycle,'git',side_effect=['','functions/nap-history-identity-production.js']) as git, \
+                patch.object(cycle,'run',return_value=json.dumps(expected)) as run:
+            self.assertEqual(cycle.history_identity_fingerprint('b'*40), {})
+            git.assert_not_called()
+            self.assertEqual(cycle.history_identity_fingerprint(contract['productionCommit']), {})
+            run.assert_not_called()
+            self.assertEqual(cycle.history_identity_fingerprint(contract['candidate']), expected)
+            self.assertEqual(run.call_args.args[0][-1],contract['candidate'])
+
     def test_standard_sources_preserve_the_dedicated_install_without_adding_eligibility(self):
         install = load('history_scope', 'history-identity-production-install.py')
         policy = load('history_standard', 'standard-source-policy-v2.py')

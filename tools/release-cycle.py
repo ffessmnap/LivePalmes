@@ -379,7 +379,7 @@ def safe_functions(root, project='livepalmes'):
 @lru_cache(maxsize=64)
 def history_identity_fingerprint(sha):
     entry = 'functions/nap-history-identity-production.js'
-    if history_provenance.exists(ROOT, sha) or not git('ls-tree', '--name-only', sha, '--', entry):
+    if not history_provenance.exists(ROOT, sha) or not git('ls-tree', '--name-only', sha, '--', entry):
         return {}
     return json.loads(run(['node', str(ROOT / 'tools/history-identity-source-fingerprint.js'), str(ROOT), sha]))
 
