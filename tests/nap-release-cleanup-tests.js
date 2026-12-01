@@ -60,6 +60,7 @@ class HttpsError extends Error { constructor(code, message) { super(message); th
         return backend;
       }};
       if (name === "./firebase-test-backend-lots") return fixture;
+      if (name === "./prepare-history-identities-test-functions") return require("../tools/prepare-history-identities-test-functions");
       throw new Error("Unexpected checker import: " + name);
     };
     new Function("require", "__dirname", "console", checker)(fixtureRequire, path.join(__dirname, "../tools"), {log: () => {}});
