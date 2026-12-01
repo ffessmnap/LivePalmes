@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {historyIdentityTestFunctions} = require("./prepare-history-identities-test-functions");
 const {
   ALL_SAFE_LOTS, LOTS, METADATA, PROJECT_ID, PUBLICATION_EFFECT_FUNCTIONS, NAP_RETIRED_FUNCTIONS, NAP_UNUSED_FUNCTIONS
 } = require("./firebase-test-backend-lots");
@@ -14,7 +15,7 @@ const exported = [...backend.matchAll(/^\s*exports\.([A-Za-z0-9_]+)\s*=\s*on(?:C
 // Keep retirement tombstones to prevent reintroduction. Only absent, explicitly
 // retired exports may remain in the historical lot inventory. The removed
 // Records trigger is the only UNUSED declaration allowed to be absent.
-const classified = Object.values(LOTS).flat().filter(name =>
+const classified = [...Object.values(LOTS).flat(), ...historyIdentityTestFunctions].filter(name =>
   exported.includes(name) || !(NAP_RETIRED_FUNCTIONS.includes(name) ||
     name === "syncPublicRecordsData" && NAP_UNUSED_FUNCTIONS.includes(name)));
 

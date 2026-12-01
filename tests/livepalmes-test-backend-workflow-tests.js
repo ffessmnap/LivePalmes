@@ -54,7 +54,7 @@ assert.match(workflow, /LIVEPALMES_ENFORCE_APP_CHECK: 'false'/);
 assert.doesNotMatch(workflow, /--project ["']?livepalmes(?:["'\s]|$)/);
 assert.doesNotMatch(workflow, /FIREBASE_SERVICE_ACCOUNT_LIVEPALMES(?:[^_A-Z]|$)/);
 
-for (const lot of ["bootstrap", ...Object.keys(LOTS), "all-safe"]) {
+for (const lot of ["bootstrap", ...Object.keys(LOTS), "all-safe", "history-identities"]) {
   assert.match(workflow, new RegExp(`          - ${lot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
 }
 assert.match(workflow, /livepalmes-test-schedulers-empty/);
@@ -126,7 +126,7 @@ try {
     stdio: "pipe"
   });
   const manifest = fs.readFileSync(manifestPath, "utf8");
-  const expectedNames=napOnly?["closeDueEngagementCompetitions"]:selectedLot==="email"?require("../tools/prepare-test-public-access-guards").NAMES:selectedLot==="all-safe"?ALL_SAFE_LOTS.flatMap(activeLotFunctions).concat(TEST_NON_MAIL_FUNCTIONS):activeLotFunctions(selectedLot);
+  const expectedNames=napOnly?["closeDueEngagementCompetitions"]:selectedLot==="email"?require("../tools/prepare-test-public-access-guards").NAMES:selectedLot==="all-safe"?ALL_SAFE_LOTS.flatMap(activeLotFunctions).concat(TEST_NON_MAIL_FUNCTIONS):selectedLot==="history-identities"?["initializeNapHistoryIdentityTest","manageNapHistoryIdentity"]:activeLotFunctions(selectedLot);
   assert.deepEqual(Object.keys(JSON.parse(manifest).endpoints).sort(), [...expectedNames].sort());
   for (const [name, endpoint] of Object.entries(JSON.parse(manifest).endpoints)) {
     if (selectedLot === "email") assert.deepEqual(endpoint.secretEnvironmentVariables.map(item => item.key).sort(),

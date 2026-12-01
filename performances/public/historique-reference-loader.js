@@ -82,8 +82,9 @@
       ...link, historical:resolveHistorical(link.historical)
     }]));
     const historicalKeys = new Map((archive.identities || []).map(link => [link.historical, link.database]));
+    const resolveArchiveKey = key => resolveHistorical(byDatabase.get(key)?.historical || key);
     const previous = new URLSearchParams(location.hash.slice(1));
-    const legacy = historicalKeys.get(resolveHistorical(previous.get("athlete")));
+    const legacy = historicalKeys.get(resolveArchiveKey(previous.get("athlete")));
     if (!embedded && legacy) {
       location.replace(swimmerProfileUrl(legacy, previous.get("volet")));
       return;
@@ -112,7 +113,7 @@
       profileIdentity(historical) { return profiles.get(resolveHistorical(historical)); },
       formerName(historical) { return redirects.get(historical)?.formerName; },
       profileHref(historical, pane) {
-        const database = historicalKeys.get(resolveHistorical(historical));
+        const database = historicalKeys.get(resolveArchiveKey(historical));
         return database ? swimmerProfileUrl(database,pane) : null;
       },
       search(value) {
