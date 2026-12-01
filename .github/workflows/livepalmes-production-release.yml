@@ -7,6 +7,11 @@ name: Publier la version approuvee en PROD
         required: false
         type: boolean
         default: false
+      history_identity_activation_test:
+        description: Run TEST exact pour activer les écritures du seul service national déjà installé
+        required: false
+        type: string
+        default: '0'
       sb_hosting_completion:
         description: Finition Hosting seulement du run SB 45062801612 apres prerequis
         required: false
@@ -56,7 +61,7 @@ env:
 
 jobs:
   select_candidate:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && github.run_attempt == 1 && !inputs.session_enforcement_completion && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED
+    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && !inputs.session_enforcement_completion && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED
       == 'true' && !inputs.optional_access_completion
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -103,7 +108,7 @@ jobs:
         run: node tooling/tools/run-verification-tests.js publicationFallback
 
   verify_candidate:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && !inputs.session_enforcement_completion && !inputs.optional_access_completion
+    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && !inputs.session_enforcement_completion && !inputs.optional_access_completion
     needs: select_candidate
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -137,7 +142,7 @@ jobs:
           fi
 
   prepare_inputs:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && !inputs.session_enforcement_completion && !inputs.optional_access_completion
+    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && !inputs.session_enforcement_completion && !inputs.optional_access_completion
     needs: [select_candidate, verify_candidate]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -184,7 +189,7 @@ jobs:
 
   release:
     needs: [select_candidate, verify_candidate, prepare_inputs]
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && github.run_attempt == 1 && !inputs.session_enforcement_completion && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED
+    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && !inputs.session_enforcement_completion && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED
       == 'true' && !inputs.optional_access_completion
     permissions:
       actions: read
@@ -916,7 +921,7 @@ jobs:
         fi
 
   session-enforcement-completion:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && github.run_attempt == 1 && inputs.session_enforcement_completion && inputs.resume_run == '0' && inputs.preparation_run != '0' && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.optional_access_completion
+    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && inputs.session_enforcement_completion && inputs.resume_run == '0' && inputs.preparation_run != '0' && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.optional_access_completion
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
@@ -1107,7 +1112,7 @@ jobs:
         run: python tooling/tools/ci-runtime.py timings
 
   optional-access-completion:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && github.run_attempt == 1 && inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.resume_run == '0' && inputs.preparation_run != '0' && inputs.readiness_run != '0' && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.resume_run == '0' && inputs.preparation_run != '0' && inputs.readiness_run != '0' && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment: production
@@ -1286,7 +1291,7 @@ jobs:
         run: python tooling/tools/ci-runtime.py timings
 
   history_identity_preflight:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.history_identity_install && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && ((inputs.history_identity_install && inputs.history_identity_activation_test == '0') || (!inputs.history_identity_install && inputs.history_identity_activation_test != '0')) && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
@@ -1296,6 +1301,7 @@ jobs:
       candidate: ${{ steps.contract.outputs.candidate }}
     env:
       HISTORY_IDENTITY_INSTALL: ${{ inputs.history_identity_install }}
+      HISTORY_IDENTITY_ACTIVATION_TEST: ${{ inputs.history_identity_activation_test }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1317,7 +1323,13 @@ jobs:
           CONTROLLER_CI: ${{ steps.tooling-ci.outputs.verified }}
         run: |
           test "$CONTROLLER_CI" = true
-          candidate="$(node -p 'require("./tooling/.github/releases/evidence/20261201-history-identity-install.json").candidate')"
+          if [ "$HISTORY_IDENTITY_INSTALL" = true ]; then
+            candidate="$(node -p 'require("./tooling/.github/releases/evidence/20261201-history-identity-install.json").candidate')"
+          else
+            [[ "$HISTORY_IDENTITY_ACTIVATION_TEST" =~ ^[1-9][0-9]{0,15}$ ]]
+            candidate="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$HISTORY_IDENTITY_ACTIVATION_TEST" --jq .head_sha)"
+            [[ "$candidate" =~ ^[a-f0-9]{40}$ ]]
+          fi
           git -C tooling merge-base --is-ancestor "$candidate" HEAD
           echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1327,7 +1339,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Authentifier la preuve TEST, les prérequis, la référence et le paquet
+        if: inputs.history_identity_install
         run: python tooling/tools/history-identity-production-install.py prepare "$GITHUB_WORKSPACE/candidate" "$RUNNER_TEMP/history-install-plan"
+      - name: Authentifier le candidat TEST national et l'installation en aperçu
+        if: '!inputs.history_identity_install'
+        env:
+          CANDIDATE_SHA: ${{ steps.contract.outputs.candidate }}
+        run: python tooling/tools/history-identity-production-activation.py prepare "$CANDIDATE_SHA" "$RUNNER_TEMP/history-install-plan"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: history-identity-install-inputs
@@ -1336,6 +1354,7 @@ jobs:
             ${{ runner.temp }}/history-install-plan/selection.json
             ${{ runner.temp }}/history-install-plan/prod-before.json
             ${{ runner.temp }}/history-install-plan/package-receipt.json
+            ${{ runner.temp }}/history-install-plan/installed-source.json
             ${{ runner.temp }}/history-install-plan/source.zip
             ${{ runner.temp }}/history-install-plan/discovery-backend/production-discovery-backend.json
           if-no-files-found: error
@@ -1343,7 +1362,7 @@ jobs:
 
   history_identity_install:
     needs: history_identity_preflight
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.history_identity_install && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && ((inputs.history_identity_install && inputs.history_identity_activation_test == '0') || (!inputs.history_identity_install && inputs.history_identity_activation_test != '0')) && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 25
@@ -1353,7 +1372,9 @@ jobs:
       id-token: write
     env:
       HISTORY_IDENTITY_INSTALL: ${{ inputs.history_identity_install }}
+      HISTORY_IDENTITY_ACTIVATION_TEST: ${{ inputs.history_identity_activation_test }}
       CANDIDATE_SHA: ${{ needs.history_identity_preflight.outputs.candidate }}
+      GH_TOKEN: ${{ github.token }}
       RESUME: '0'
       EXPECTED_HOSTING_VERSION: sites/livepalmes/versions/16cd33a4181dcf11
     steps:
@@ -1384,8 +1405,15 @@ jobs:
           RELEASE_SELECTION: ${{ runner.temp }}/empty-selection.json
         run: |
           echo '[]' > "$RELEASE_SELECTION"
-          python tooling/tools/history-identity-production-install.py check "$RUNNER_TEMP/history-install-plan"
+          if [ "$HISTORY_IDENTITY_INSTALL" = true ]; then
+            python tooling/tools/history-identity-production-install.py check "$RUNNER_TEMP/history-install-plan"
+          else
+            python tooling/tools/history-identity-production-activation.py before "$RUNNER_TEMP/history-install-plan"
+          fi
           python tooling/tools/preflight-production-release.py
+          if [ "$HISTORY_IDENTITY_INSTALL" = false ]; then
+            python tooling/tools/history-identity-production-activation.py capture "$RUNNER_TEMP/history-install-plan" "$RELEASE_BACKUP_DIRECTORY"
+          fi
       - name: Chiffrer, rouvrir et comparer la sauvegarde
         env:
           LIVEPALMES_CODE_BACKUP_KEY_V2: ${{ secrets.LIVEPALMES_CODE_BACKUP_KEY_V2 }}
@@ -1410,12 +1438,19 @@ jobs:
             ${{ runner.temp }}/history-install-plan/selection.json
             ${{ runner.temp }}/history-install-plan/prod-before.json
             ${{ runner.temp }}/history-install-plan/code-backup-link-*.json
+            ${{ runner.temp }}/history-install-plan/installed-source.json
           if-no-files-found: error
           retention-days: 90
       - name: Installer et attester seulement le nouveau service en mode aperçu
+        if: inputs.history_identity_install
         run: |
           mkdir -p "$RUNNER_TEMP/history-install-after"
           python tooling/tools/history-identity-production-install.py install "$RUNNER_TEMP/history-install-plan" "$RUNNER_TEMP/backup-verification" "$RUNNER_TEMP/history-install-after"
+      - name: Activer les écritures du seul service national et vérifier la révision
+        if: '!inputs.history_identity_install'
+        run: |
+          mkdir -p "$RUNNER_TEMP/history-install-after"
+          python tooling/tools/history-identity-production-activation.py activate "$RUNNER_TEMP/history-install-plan" "$RUNNER_TEMP/backup-verification" "$RUNNER_TEMP/history-install-after"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: production-after
@@ -1436,8 +1471,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.history_identity_install
         with:
           name: production-history-identity-install
           path: ${{ runner.temp }}/history-install-after/history-identity-install.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: '!inputs.history_identity_install'
+        with:
+          name: production-history-identity-activation
+          path: ${{ runner.temp }}/history-install-after/history-identity-activation.json
           if-no-files-found: error
           retention-days: 90

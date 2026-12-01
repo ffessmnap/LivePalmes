@@ -106,7 +106,7 @@
   const config = {
     ...selected,
     historyIdentityManagement: selected.isTest || productionHosting,
-    historyIdentityWrites: false,
+    historyIdentityWrites: productionHosting && !selected.isTest,
     napHistoryMode: selected.isTest ? "nap-test" : productionHosting ? "nap" : null,
     firebaseConfig: { ...selected.firebaseConfig },
     legacyAdminUids: [...selected.legacyAdminUids]

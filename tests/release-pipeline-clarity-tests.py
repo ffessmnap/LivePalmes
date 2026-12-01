@@ -90,6 +90,37 @@ class ClarityTests(unittest.TestCase):
             readiness.discover('unused','hosting')
         cloud.assert_not_called()
 
+    def test_history_identity_activation_changes_only_one_flag_and_revision(self):
+        activation = load('history_identity_activation', 'history-identity-production-activation.py')
+        env = {activation.FLAG: 'false', 'GCLOUD_PROJECT': 'livepalmes'}
+        current = {'serviceConfig': {'environmentVariables': env, 'serviceAccountEmail': 'existing'}}
+        self.assertEqual(activation.patch_body(current), {
+            'name': activation.TARGET,
+            'serviceConfig': {'environmentVariables': {**env, activation.FLAG: 'true'}}
+        })
+        self.assertEqual(env[activation.FLAG], 'false')
+        with self.assertRaises(ValueError):
+            activation.patch_body({'serviceConfig': {'environmentVariables': {activation.FLAG: 'true'}}})
+
+        row = {'name': activation.TARGET, 'revision': 'one', 'updateTime': 'earlier',
+               'state': 'ACTIVE', 'commit': 'a' * 40}
+        others = [{'name': f'{activation.install.PREFIX}fixture{n}', 'revision': 'retained'} for n in range(119)]
+        new = {**row, 'revision': 'two', 'updateTime': 'later'}
+        self.assertEqual(activation.validate_after([row, *others], [*reversed(others), new]), new)
+        for invalid in ({**new, 'commit': 'b' * 40}, {**new, 'state': 'FAILED'}, row):
+            with self.assertRaises(ValueError):
+                activation.validate_after([row, *others], [invalid, *others])
+        with self.assertRaises(ValueError):
+            activation.validate_after([row, *others], [new, {**others[0], 'revision': 'changed'}, *others[1:]])
+
+        workflow = (ROOT / activation.install.PRODUCTION).read_text(encoding='utf-8')
+        release, dedicated = workflow.split('  history_identity_preflight:', 1)
+        self.assertEqual(release.count("&& inputs.history_identity_activation_test == '0' &&"), 6)
+        self.assertIn("environment: production", dedicated)
+        self.assertIn("test \"$CONTROLLER_CI\" = true", dedicated)
+        self.assertLess(dedicated.index("open-v2"), dedicated.index(".py activate"))
+        self.assertIn("production-history-identity-activation", dedicated)
+
     def test_history_identity_discovery_checks_only_create_and_runtime_permissions(self):
         candidate = 'a'*40
         value = {'candidate':candidate, 'services':['hosting','sources'], 'historyIdentityInstall':True}

@@ -43,7 +43,7 @@ for (const hostname of ["livepalmes.web.app", "livepalmes.firebaseapp.com",
                         "livepalmes-test.web.app", "livepalmes-test--pr-112.web.app"]) {
   const identities = browserContext(hostname).config;
   assert.equal(identities.historyIdentityManagement, true, hostname);
-  assert.equal(identities.historyIdentityWrites, false, hostname);
+  assert.equal(identities.historyIdentityWrites, hostname === "livepalmes.web.app" || hostname === "livepalmes.firebaseapp.com", hostname);
 }
 for (const hostname of ["localhost", "livepalmes.web.app.example.com"]) {
   const identities = browserContext(hostname).config;
