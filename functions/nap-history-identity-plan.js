@@ -42,6 +42,7 @@ function changeAwards(lot, keep, remove) {
   }
   const combined = [];
   const duplicates = [];
+  let movedCount = 0;
   for (const award of lot.awards) {
     if (!award.people.includes(remove)) {
       combined.push(award);
@@ -63,8 +64,9 @@ function changeAwards(lot, keep, remove) {
     const moved = { ...award, people: award.people.map(id => id === remove ? keep : id) };
     if (key) existing.set(key, [moved]);
     combined.push(moved);
+    movedCount++;
   }
-  return { awards: combined, duplicates };
+  return { awards: combined, duplicates, movedCount };
 }
 
 function changeSelections(selections, keep, remove) {
@@ -106,10 +108,21 @@ function planHistoryIdentityChange(lot, request, nativeSwimmer = null, {version}
   const removeId = merge ? historicalId(request.remove) : null;
   const remove = merge && before.people.find(row => row.id === removeId);
   if (merge && (!remove || keepId === removeId)) throw new RangeError("Choisis deux fiches historiques différentes.");
+  const chosenYear = request.birthYear;
+  const linkedNapId = keep.napId || remove?.napId;
+  if (chosenYear !== undefined && (!remove || !keep.birthYear || !remove.birthYear ||
+      keep.birthYear === remove.birthYear || ![keep.birthYear, remove.birthYear].includes(chosenYear)))
+    throw new RangeError("Choisis l’une des deux années de naissance affichées.");
   if (remove) {
-    verifyYear(keep.birthYear, remove.birthYear);
+    if (chosenYear === undefined) verifyYear(keep.birthYear, remove.birthYear);
     if (keep.napId && remove.napId && keep.napId !== remove.napId)
       throw new RangeError("Deux fiches Chronos différentes sont déjà rattachées.");
+    if (chosenYear !== undefined && linkedNapId) {
+      if (nativeSwimmer?.id !== linkedNapId)
+        throw new RangeError("La fiche Chronos rattachée doit être vérifiée.");
+      if (nativeSwimmer.birthYear && nativeSwimmer.birthYear !== chosenYear)
+        throw new RangeError("L’année choisie diffère de celle de la fiche Chronos rattachée.");
+    }
   }
 
   const person = { ...keep, aliases: [...keep.aliases] };
@@ -120,7 +133,7 @@ function planHistoryIdentityChange(lot, request, nativeSwimmer = null, {version}
     aliases = [keep.name];
   } else if (remove) {
     person.napId ||= remove.napId;
-    person.birthYear ||= remove.birthYear;
+    person.birthYear = chosenYear ?? keep.birthYear ?? remove.birthYear;
     aliases = [remove.name, ...remove.aliases];
   } else {
     const id = request.napId;
@@ -158,6 +171,11 @@ function planHistoryIdentityChange(lot, request, nativeSwimmer = null, {version}
     keep: keepId, remove: removeId, name: person.name, birthYear: person.birthYear, napId: person.napId,
     formerName: request.kind === "former-name" ? remove.name : null,
     duplicateAwards: awards.duplicates, duplicateSelections: selections.duplicates, ...summary(after, keepId)
+  };
+  if (remove) review.movedAwards = awards.movedCount;
+  if (chosenYear !== undefined) review.birthYearCorrection = {
+    from: keep.birthYear === chosenYear ? remove.birthYear : keep.birthYear,
+    to: chosenYear
   };
   return {
     ...review,

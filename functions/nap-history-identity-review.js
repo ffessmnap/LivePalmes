@@ -17,11 +17,16 @@ function createHistoryIdentityReview({ db, HttpsError, store, getStore = () => s
 
   async function readPlan(data, store, full = false) {
     const pick = data?.kind === "attach-chronos" && Number.isInteger(data.napId);
-    const [input, swimmer] = await Promise.all([
+    const [input, native] = await Promise.all([
       !full && store.readPreviewLot ? store.readPreviewLot(data) :
         store.readActiveLot(data?.version).then(lot=>({lot,version:data?.version && store.readPreviewLot ? data.version : undefined})),
       pick ? store.findNativeSwimmer(data.napId) : null
     ]);
+    let swimmer = native;
+    if (Number.isInteger(data?.birthYear) && (data.kind === "merge" || data.kind === "former-name")) {
+      const linked = input.lot.people.find(person => person.napId && (person.id === data.keep || person.id === data.remove));
+      if (linked) swimmer = await store.findNativeSwimmer(linked.napId);
+    }
     return planHistoryIdentityChange(input.lot, data, swimmer, {version:input.version});
   }
 

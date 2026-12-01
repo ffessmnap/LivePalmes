@@ -5,6 +5,7 @@ const id = value => require("node:crypto").createHash("sha256").update(value).di
 const { prepare } = require("../functions/nap-history-import");
 const { planHistoryIdentityChange } = require("../functions/nap-history-identity-plan");
 const { createHistoryIdentityReview } = require("../functions/nap-history-identity-review");
+const { buildHistoryIdentityProjection } = require("../functions/nap-history-identity-projection");
 
 const a = id("history-a");
 const b = id("history-b");
@@ -81,6 +82,26 @@ function verifyPlanner() {
     change(draft);
     assert.throws(() => planHistoryIdentityChange(draft, edit(draft)), conflict);
   }
+  const differentYear = fixture();
+  differentYear.people[0].napId = 14;
+  differentYear.people[1].birthYear = 1986;
+  const correctYear = edit(differentYear, {birthYear:1985});
+  const correction = planHistoryIdentityChange(differentYear, correctYear, {id:14,birthYear:1985});
+  assert.deepEqual(correction.birthYearCorrection, {from:1986,to:1985});
+  assert.deepEqual(correction.medals, former.medals);
+  assert.equal(correction.movedAwards, 2);
+  assert.equal(correction.napId, 14);
+  assert.deepEqual(correction.lot.sources, differentYear.sources);
+  assert.throws(() => planHistoryIdentityChange(differentYear, correctYear), /Chronos rattachée doit être vérifiée/);
+  assert.throws(() => planHistoryIdentityChange(differentYear, {...correctYear,birthYear:1986}, {id:14,birthYear:1985}), /diffère de celle de la fiche Chronos/);
+  assert.throws(() => planHistoryIdentityChange(differentYear, {...correctYear,birthYear:1980}), /l’une des deux années/);
+  assert.throws(() => planHistoryIdentityChange(differentYear, {...correctYear,birthYear:"1985"}), /l’une des deux années/);
+  assert.throws(() => planHistoryIdentityChange(lot, edit(lot,{birthYear:1985})), /l’une des deux années/);
+  assert.throws(() => planHistoryIdentityChange(lot, edit(lot,{kind:"attach-chronos",napId:14,birthYear:1985})), /l’une des deux années/);
+  const keepOtherName = planHistoryIdentityChange(differentYear, {...correctYear,keep:b,remove:a}, {id:14,birthYear:1985});
+  assert.equal(keepOtherName.name, "Camille Lenoir");
+  assert.equal(keepOtherName.birthYear, 1985);
+  assert.equal(keepOtherName.napId, 14);
   assert.throws(() => planHistoryIdentityChange(lot, edit(lot, {version:former.after})), /palmarès a changé/);
 }
 
@@ -88,8 +109,39 @@ class HttpsError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 
+function verifySuccessiveMerges() {
+  const lot = fixture();
+  const firstName = lot.people[0].name;
+  lot.people[1].name = firstName;
+  lot.people[1].birthYear = 1986;
+  lot.awards = lot.awards.filter(award => award.id !== id("same-race-a"));
+  const modernName = "Camille Marchand";
+  const modern = id("history-modern");
+  lot.people.push({id:modern,name:modernName,birthYear:1985,napId:null,aliases:[]});
+  const oldKey = "F|camilledaudet|1986";
+  const correctKey = "F|camilledaudet|1985";
+  const modernKey = "F|camillemarchand|1985";
+  const archive = {
+    version:version(lot),data:{rows:[]},links:[],
+    identities:[{database:a,historical:correctKey},{database:b,historical:oldKey},{database:modern,historical:modernKey}],
+    "international-data":{people:{}},internationalArchive:{}
+  };
+  const correction = planHistoryIdentityChange(lot, edit(lot,{kind:"merge",birthYear:1985}));
+  const afterCorrection = buildHistoryIdentityProjection(archive,correction.lot,correction);
+  const former = planHistoryIdentityChange(correction.lot, edit(correction.lot,{keep:modern,remove:a}));
+  const afterFormerName = buildHistoryIdentityProjection(afterCorrection,former.lot,former);
+  assert.deepEqual(afterFormerName.identityEdits.redirects,[
+    {from:oldKey,to:modernKey,formerName:firstName},
+    {from:correctKey,to:modernKey,formerName:firstName}
+  ]);
+  assert.equal(former.lot.people.find(person => person.id === modern).birthYear,1985);
+  assert.ok(former.lot.awards.every(award=>!award.people.includes(a) && !award.people.includes(b)));
+}
+
 async function verifyReview() {
   let active = fixture();
+  active.people[0].napId = 14;
+  active.people[1].birthYear = 1986;
   let reads = 0;
   let writes = 0;
   const receipts = new Map();
@@ -126,7 +178,7 @@ async function verifyReview() {
   };
   const request = (uid,data) => ({auth:{uid,token:{capabilities:{"engagements.national.manage":true}}},data});
   const operations = createHistoryIdentityReview({db,HttpsError,store,writesEnabled:true});
-  const original = edit(active);
+  const original = edit(active, {birthYear:1985});
   for (const uid of ["region","club","general","disconnected","dtn","absent"]) {
     for (const method of ["preview","confirm","undo"])
       await assert.rejects(operations[method](request(uid,original)), {code:"permission-denied"});
@@ -163,5 +215,6 @@ async function verifyReview() {
 }
 
 verifyPlanner();
+verifySuccessiveMerges();
 verifyReview().then(() => console.log("Identités du palmarès : rapprochements, conflits, droits nationaux et annulation vérifiés sur lots fictifs."))
   .catch(error => { console.error(error); process.exitCode = 1; });

@@ -13,8 +13,14 @@ async function verifyHistoryActions(page, width) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(),'livepalmes-nageurs-fixture-'));
   const file = path.join(directory,'archive.json');
   const primary = {id:'a'.repeat(64),name:'Léa Dargent',birthYear:1987,napId:null,aliases:[]};
-  const alternate = {id:'b'.repeat(64),name:'Léa Rivière',birthYear:1987,napId:null,aliases:[]};
-  const lot = {format:1,people:[primary,alternate],sources:[],clubs:[],awards:[],
+  const alternate = {id:'b'.repeat(64),name:'Léa Rivière',birthYear:width === 320 ? 1987 : 1984,napId:null,aliases:[]};
+  const protocol = {id:'c'.repeat(64),year:2006,title:'Protocole fictif',url:'https://example.test/2006.pdf',coverage:null};
+  const awards = ['50 m','100 m','200 m'].map((distance,index)=>({
+    id:String(index + 1).repeat(64),year:2006,circuit:'FR',discipline:'Piscine',kind:'Individuel',
+    event:distance+' · Surface',category:'Senior',sex:'F',rank:index+1,time:null,club:null,label:null,
+    source:protocol.id,page:index+1,people:[alternate.id]
+  }));
+  const lot = {format:1,people:[primary,alternate],sources:[protocol],clubs:[],awards,
     selections:[{person:alternate.id,edition:'fixture-2006',year:2006,label:'Édition fictive'}]};
   const native = {id:534,name:'Léa Dargent',birthYear:1987,club:'Club fictif'};
   class HttpsError extends Error {
@@ -46,18 +52,24 @@ async function verifyHistoryActions(page, width) {
       window.historyFixtureModule.setHistoryIdentityActive(document.querySelector('#adminHistoryIdentityView'),
         canWrite === null ? null : {uid:'national-fixture',callFunction:window.historyFixtureCall,canWrite});
     },canWrite);
-    const pick = async (index,name) => {
+    const pick = async (index,person) => {
       const form = control('search').nth(index);
-      await form.locator('input').fill(name);
+      await form.locator('input').fill(person.name);
       await form.getByRole('button',{name:'Rechercher',exact:true}).click();
-      await form.getByRole('button',{name:new RegExp(name+' · 1987')}).click();
+      await form.getByRole('button',{name:new RegExp(person.name+' · '+person.birthYear)}).click();
     };
     const prepare = async (kind) => {
       await control('action').selectOption(kind);
-      await pick(0,primary.name);
+      await pick(0,primary);
       if (kind === 'rename') await control('name').fill('Léa Dargent-Rivière');
-      else await pick(1,kind === 'attach-chronos' ? native.name : alternate.name);
-      if (kind === 'merge') await control('keep').selectOption('second');
+      else await pick(1,kind === 'attach-chronos' ? native : alternate);
+      const needsYear = alternate.birthYear !== primary.birthYear && ['merge','former-name'].includes(kind);
+      assert.equal(await control('birth-choice').isVisible(),needsYear);
+      if (needsYear) {
+        assert.equal(await control('review').isEnabled(),false);
+        assert.deepEqual(await control('birth-year').locator('option').allTextContents(),['Choisir une année','1987','1984']);
+        await control('birth-year').selectOption('1987');
+      }
       await control('review').click();
       await control('preview').locator('strong').waitFor({state:'visible'});
     };
@@ -74,8 +86,16 @@ async function verifyHistoryActions(page, width) {
 
     const kind = width === 1440 ? 'merge' : width === 390 ? 'former-name' : 'attach-chronos';
     await prepare(kind);
-    const expectedName = kind === 'merge' ? alternate.name : primary.name;
-    assert.equal(await control('preview').locator('strong').innerText(),expectedName);
+    assert.equal(await control('preview').locator('strong').innerText(),primary.name);
+    if (kind !== 'attach-chronos') {
+      assert.match(await control('preview').innerText(),/Année de naissance · 1984 → 1987/);
+      assert.match(await control('preview').innerText(),/3 podiums transférés/);
+      await control('birth-year').selectOption('1984');
+      assert.equal(await control('confirm').isVisible(),false);
+      await control('birth-year').selectOption('1987');
+      await control('review').click();
+      await control('preview').locator('strong').waitFor({state:'visible'});
+    }
     if (kind === 'former-name') assert.match(await control('preview').innerText(),/Nom porté en compétition · Léa Rivière/);
     if (kind === 'attach-chronos') assert.match(await control('preview').innerText(),/Fiche Chronos rattachée/);
     await control('confirm').click();
@@ -86,7 +106,11 @@ async function verifyHistoryActions(page, width) {
     assert.equal(merged.people.length,kind === 'attach-chronos' ? 2 : 1);
     assert.equal(merged.selections.length,1);
     if (kind === 'attach-chronos') assert.equal(merged.people.find(row=>row.id === primary.id).napId,native.id);
-    else assert.equal(merged.selections[0].person,kind === 'merge' ? alternate.id : primary.id);
+    else {
+      assert.equal(merged.people[0].birthYear,1987);
+      assert.equal(merged.selections[0].person,primary.id);
+      assert.deepEqual(merged.awards,awards.map(row=>({...row,people:[primary.id]})));
+    }
 
     await connect(null);
     await connect(true);

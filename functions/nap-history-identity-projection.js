@@ -28,7 +28,8 @@ function buildHistoryIdentityProjection(archive, lot, review) {
   if (remove) {
     profiles.delete(remove);
     for (const [key, row] of redirects) {
-      if (row.to === remove) redirects.set(key,{...row,to:keep});
+      if (row.to === remove)
+        redirects.set(key,{...row,to:keep,formerName:row.formerName || review.formerName});
     }
     redirects.set(remove,{from:remove,to:keep,formerName:review.formerName});
   }

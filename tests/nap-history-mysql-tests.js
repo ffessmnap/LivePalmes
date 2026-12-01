@@ -20,7 +20,7 @@ const people = [
   {id: id("one"), name: "Andrée RENARD", birthYear: 1980, napId: 1, aliases: ["Andrée LE BAIL"]},
   {id: id("two"), name: "Denise MARTIN", birthYear: 1963, napId: null, aliases: []},
   {id: id("three"), name: "Anne PINOT", birthYear: 1998, napId: 3, aliases: []},
-  {id: id("four"), name: "Denise CLAIR", birthYear: 1963, napId: null, aliases: []}
+  {id: id("four"), name: "Denise CLAIR", birthYear: 1965, napId: null, aliases: []}
 ];
 const source = {id: id("source"), year: 1988, title: "Protocole de vérification", url: "https://example.test/results.pdf", coverage: "Relevé partiel"};
 const relay = {id: id("relay"), circuit: "FR", year: 1988, discipline: "Piscine", kind: "Relais", event: "4 × 100 m · Surface",
@@ -195,13 +195,13 @@ async function main() {
     await assert.rejects(career(pool, people[0].id, page.next), /mis à jour/);
     await restoreVersion(pool, correction.version, first.version);
     assert.equal((await career(pool, people[1].id)).awards[0].chrono, "2:34.12");
-    const former = {n:"Denise CLAIR",s:"F",b:1963,y:1988,cl:"CNX"};
+    const former = {n:"Denise CLAIR",s:"F",b:1965,y:1988,cl:"CNX"};
     const view = {version:first.version, data:{rows:[former]}, "international-data":{editions:[],people:{
-      "edf-clair":{national:"F|deniseclair|1963",name:"Denise CLAIR",aliases:[]},
+      "edf-clair":{national:"F|deniseclair|1965",name:"Denise CLAIR",aliases:[]},
       "edf-martin":{national:"F|denisemartin|1963",name:"Denise MARTIN",aliases:[]}
     }}, identities:[
       {historical:"F|denisemartin|1963",database:people[1].id},
-      {historical:"F|deniseclair|1963",database:people[3].id}
+      {historical:"F|deniseclair|1965",database:people[3].id}
     ], links:[], internationalArchive:{editions:[{id:"2015-a"}]}};
     const original = JSON.stringify(view);
     const expected = {version:first.version, digest:id(original)};
@@ -259,15 +259,18 @@ async function identityServiceProof(pool, originalView) {
   const {swimmers} = await call("search",{type:"history",query:"Denise"});
   assert.equal(swimmers.length,2);
   const change = {kind:"former-name",version:originalView.version,keep:people[1].id,remove:people[3].id};
-  const reviewed = await call("preview",change);
-  await assert.rejects(call("confirm",{...change,token:"f".repeat(64)}),/aperçu a changé/);
-  const applied = await call("confirm",{...change,token:reviewed.token});
+  await assert.rejects(call("preview",change),/naissance diffèrent/);
+  const correction = {...change,birthYear:1963};
+  const reviewed = await call("preview",correction);
+  assert.deepEqual(reviewed.birthYearCorrection,{from:1965,to:1963});
+  await assert.rejects(call("confirm",{...correction,birthYear:1965,token:reviewed.token}),/aperçu a changé/);
+  const applied = await call("confirm",{...correction,token:reviewed.token});
   const core = JSON.parse(gunzipSync(await readArchive(pool,"core")));
   const frise = JSON.parse(gunzipSync(await readArchive(pool,"frise")));
   assert.equal(core.version,applied.version);
   assert.equal(frise.version,core.version);
   assert.deepEqual(core.data.rows,originalView.data.rows);
-  assert.deepEqual(core.identityEdits.redirects,[{from:"F|deniseclair|1963",to:"F|denisemartin|1963",formerName:"Denise CLAIR"}]);
+  assert.deepEqual(core.identityEdits.redirects,[{from:"F|deniseclair|1965",to:"F|denisemartin|1963",formerName:"Denise CLAIR"}]);
   assert.deepEqual(frise.internationalArchive.historyIdentityProfiles.map(row=>row.historical),[
     "F|denisemartin|1963","F|denisemartin|1963"
   ]);
@@ -288,15 +291,16 @@ async function identityServiceProof(pool, originalView) {
   assert.equal((await call("history")).operation.canUndo,false);
   assert.equal(JSON.parse(gunzipSync(await readArchive(pool,"core"))).version,originalView.version);
 
-  const merge = {...change,kind:"merge",keep:change.remove,remove:change.keep};
+  const merge = {...correction,kind:"merge",keep:change.remove,remove:change.keep};
   const mergeReview = await call("preview",merge);
   assert.deepEqual(mergeReview.medals.FR,[1,0,0]);
   await call("confirm",{...merge,token:mergeReview.token});
   const merged = (await call("search",{type:"history",query:"Martin"})).swimmers;
-  assert.deepEqual(merged.map(row=>[row.historyId,row.name]),[[change.remove,"Denise CLAIR"]]);
+  assert.deepEqual(merged.map(row=>[row.historyId,row.name,row.birthYear]),[[change.remove,"Denise CLAIR",1963]]);
   assert.deepEqual((await career(pool,change.remove)).summary.national,[1,0,0]);
   assert.deepEqual((await clubCareer(pool,"CNX")).summary.national,[1,1,0]);
   await call("undo",{token:mergeReview.token});
+  assert.equal((await call("search",{type:"history",query:"Clair"})).swimmers[0].birthYear,1965);
 
   const rename = {kind:"rename",version:originalView.version,keep:change.keep,name:"Denise MARTIN-CLAIR"};
   const renameReview = await call("preview",rename);

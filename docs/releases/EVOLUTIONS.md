@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Identités du palmarès · choix de l’année lors d’une fusion
+
+L’administration nationale peut choisir l’année de naissance à conserver lorsque les deux palmarès divergent. L’aperçu indique la correction et les podiums transférés. La fusion conserve les liens de source et les noms portés en compétition, y compris après un second rapprochement. L’année de la fiche Chronos déjà rattachée est vérifiée avant confirmation. Antoine a autorisé la préparation et TEST avec des fiches fictives. La correction des fiches de Florence reste une opération distincte.
+
 ## Identités du palmarès · module national actif en PROD
 
 L’administration nationale peut préparer une correction, rapprocher un nom porté en compétition, fusionner deux palmarès ou rattacher les chronos. La confirmation régénère les vues, conserve les liens historiques et journalise l’annulation. Le module est réservé aux administrateurs nationaux du portail. Les écritures sont actives en PROD et TEST reste en mode aperçu. La base NAP est partagée. Les essais de correction et d’annulation utilisent exclusivement des fiches fictives en MySQL isolé.
