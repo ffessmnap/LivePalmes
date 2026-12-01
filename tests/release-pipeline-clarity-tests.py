@@ -106,17 +106,20 @@ class ClarityTests(unittest.TestCase):
         }), patch.object(readiness,'identity_context'), patch.object(readiness.cycle,'git') as git, \
              patch.object(readiness.cycle,'read',return_value=credentials), \
              patch.object(readiness,'load',side_effect=lambda name,file:verification if 'evidence' in file else state), \
-             patch.object(readiness,'read',side_effect=lambda url,body:{'permissions':body['permissions'] if url==readiness.IAM else []}) as cloud:
+             patch.object(readiness,'read',side_effect=lambda url,body:{'permissions':[
+                 name for name in body['permissions'] if name!='run.services.setIamPolicy'] if url==readiness.IAM else []}) as cloud:
             readiness.discover(directory,'backend')
             report=json.loads((Path(directory)/'production-discovery-backend.json').read_text())
             self.assertIn(('cat-file','-e',candidate+':functions/nap-history-identity-production.js'),[call.args for call in git.call_args_list])
             self.assertEqual(cloud.call_count,2)
             self.assertEqual(set(cloud.call_args_list[0].args[1]['permissions'])-set(readiness.permissions('backend',True,False)),
-                {'cloudfunctions.functions.create','cloudfunctions.functions.sourceCodeSet','cloudfunctions.functions.setIamPolicy'})
+                {'cloudfunctions.functions.create','cloudfunctions.functions.sourceCodeSet','cloudfunctions.functions.setIamPolicy',
+                 'run.services.getIamPolicy','run.services.setIamPolicy'})
             self.assertEqual(cloud.call_args_list[1].args,('https://iam.googleapis.com/v1/projects/-/serviceAccounts/'+account+':testIamPermissions',
                 {'permissions':['iam.serviceAccounts.actAs']}))
             self.assertFalse(report['historyIdentityInstall']['alreadyPresent'])
-            self.assertEqual(report['missingPermissions'],['iam.serviceAccounts.actAs'])
+            self.assertEqual(report['missingPermissions'],['run.services.setIamPolicy','iam.serviceAccounts.actAs'])
+            self.assertFalse(report['discoveryComplete'])
             self.assertFalse(report['publicationAllowed'])
             self.assertEqual(report['iamWrites'],0)
             self.assertNotIn('secretEnvironmentVariables',json.dumps(report))

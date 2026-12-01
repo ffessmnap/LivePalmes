@@ -214,7 +214,8 @@ def discover(directory, kind):
     try:
         requested = permissions(kind, 'sources' in value['services'], False)
         if history_identity and kind == 'backend':
-            requested += ['cloudfunctions.functions.create','cloudfunctions.functions.sourceCodeSet','cloudfunctions.functions.setIamPolicy']
+            requested += ['cloudfunctions.functions.create','cloudfunctions.functions.sourceCodeSet','cloudfunctions.functions.setIamPolicy',
+                          'run.services.getIamPolicy','run.services.setIamPolicy']
         if optional_caps:
             requested += optional_caps.READER_PERMISSIONS[kind]
         if controls_observation and kind == 'backend':
