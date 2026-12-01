@@ -155,8 +155,16 @@ const navigationEvents=events.slice(events.indexOf('        portalContext.elemen
       });
       assert.equal(await page.locator('#adminHistoryIdentityView').isVisible(),false,'General administration alone cannot open historical identities');
       await page.evaluate(()=>{
+        testCaps=['engagements.region.manage'];
+        testNav.updateCapabilityView();
+        history.replaceState(null,'','#administration-palmares');
+        testNav.updateNavigationView();
+      });
+      assert.equal(await page.locator('#adminHistoryIdentityView').isVisible(),false,'Regional access cannot open historical identities');
+      await page.evaluate(()=>{
         testCaps=['engagements.national.manage'];
         testNav.updateCapabilityView();
+        history.replaceState(null,'','#administration-palmares');
         testNav.updateNavigationView();
       });
       await page.getByRole('heading',{name:'Identités du palmarès'}).waitFor({state:'visible'});
