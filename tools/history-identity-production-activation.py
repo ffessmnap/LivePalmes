@@ -18,6 +18,8 @@ FUNCTION = install.FUNCTION
 TARGET = install.PREFIX + FUNCTION
 FLAG = "LIVEPALMES_HISTORY_IDENTITY_WRITES"
 INSTALL_RUN = 46672462483
+STOPPED_PREFLIGHT_RUN = 46684429914
+STOPPED_PREFLIGHT_HEAD = "d06689930d3534c58a302325261b280b9c02c3d3"
 TEST_WORKFLOW = ".github/workflows/livepalmes-test-common.yml"
 APPROVAL = {
     "threadId": "01a131b4-e6a6-73e2-bbea-b53cc3f4cb6d",
@@ -55,9 +57,36 @@ def verify_test(cycle, candidate, test_run, plan):
             "Interface ou archive de la fonction hors périmètre")
 
 
-def prepare(cycle, candidate, test_run, plan):
-    require(cycle.latest_run("livepalmes-production-release.yml", skip=int(os.environ["GITHUB_RUN_ID"])) == INSTALL_RUN,
+def require_previous_install(cycle, run):
+    previous = cycle.latest_run_info("livepalmes-production-release.yml", skip=run)
+    if previous["id"] == INSTALL_RUN:
+        require(previous["conclusion"] == "success", "Installation de référence non réussie")
+        return
+    require(previous["id"] == STOPPED_PREFLIGHT_RUN and previous["head_sha"] == STOPPED_PREFLIGHT_HEAD
+            and previous["status"] == "completed" and previous["conclusion"] == "failure"
+            and previous["run_attempt"] == 1 and previous["path"] == install.PRODUCTION,
             "Référence PROD différente de l'installation en aperçu")
+    api = f"repos/ffessmnap/LivePalmes/actions/runs/{STOPPED_PREFLIGHT_RUN}"
+    jobs = cycle.gh(api + "/attempts/1/jobs?per_page=100")
+    observed = jobs["jobs"]
+    failure = [job for job in observed if job["name"] == "history_identity_preflight"]
+    require(jobs["total_count"] == len(observed) == 8 and len(failure) == 1
+            and failure[0]["conclusion"] == "failure"
+            and any(step["name"] == "Authentifier le candidat TEST national et l'installation en aperçu"
+                    and step["conclusion"] == "failure" for step in failure[0]["steps"])
+            and any(job["name"] == "history_identity_install" for job in observed)
+            and all(job["conclusion"] == "skipped" and not job["steps"] for job in observed if job not in failure)
+            and cycle.gh(api + "/artifacts?per_page=1")["total_count"] == 0,
+            "L'arrêt de préflight sans accès PROD n'est pas prouvé")
+    runs = cycle.gh("repos/ffessmnap/LivePalmes/actions/workflows/livepalmes-production-release.yml"
+                    "/runs?branch=main&event=workflow_dispatch&per_page=5")["workflow_runs"]
+    require([item["id"] for item in runs[:3]] == [run, STOPPED_PREFLIGHT_RUN, INSTALL_RUN]
+            and runs[2]["status"] == "completed" and runs[2]["conclusion"] == "success",
+            "Installation de référence non confirmée")
+
+
+def prepare(cycle, candidate, test_run, plan):
+    require_previous_install(cycle, int(os.environ["GITHUB_RUN_ID"]))
     verify_test(cycle, candidate, test_run, plan)
     baseline = plan / "baseline"
     for artifact, folder in (("release-plan", "production-plan"), ("production-after", "production-state"),
