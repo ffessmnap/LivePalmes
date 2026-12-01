@@ -1343,7 +1343,7 @@ jobs:
 
   history_identity_install:
     needs: history_identity_preflight
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.history_identity_install && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.history_identity_install && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 25
