@@ -1381,8 +1381,7 @@ jobs:
           CANDIDATE_DIRECTORY: ${{ github.workspace }}/tooling
           RELEASE_SELECTION: ${{ runner.temp }}/empty-selection.json
         run: |
-          printf '[]
-' > "$RELEASE_SELECTION"
+          echo '[]' > "$RELEASE_SELECTION"
           python tooling/tools/history-identity-production-install.py check "$RUNNER_TEMP/history-install-plan"
           python tooling/tools/preflight-production-release.py
       - name: Chiffrer, rouvrir et comparer la sauvegarde
