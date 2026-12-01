@@ -28,6 +28,14 @@ Les deux fragments de l’archive publique ont conservé exactement la version `
 
 La vérification s’est terminée 1 h 20 min 28 s après la transmission dans Infra, attente de l’accord comprise. Après le feu vert, le délai est de 9 min 30 s, dont 2 min 55 s pour le workflow PROD.
 
+### Confirmation et annulation · validation sur données fictives
+
+La [PR #1202](https://github.com/ffessmnap/LivePalmes/pull/1202) a vérifié la fusion, l’ancien nom, le rattachement aux chronos et la correction du nom dans le module du portail. Chrome couvre 320, 390 et 1 440 px, le refus des écritures en mode aperçu et le retour au journal après une réponse de confirmation perdue. MySQL 5.7 isolé couvre les quatre opérations, les totaux de médailles, la publication atomique des deux vues, la concurrence et le retour arrière. [CI intégrée](https://github.com/ffessmnap/LivePalmes/actions/runs/46651497925)
+
+Le [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46651864890) sert `1b4a2ccd`, Hosting `9bd0e3cd393d6ef5`, depuis 14 h 06 (Paris). Les quatre fichiers servis ont été vérifiés et les 123 révisions serveur sont conservées. Les réglages du site exposent le module aux administrateurs nationaux en mode aperçu, avec les écritures désactivées. Les fragments publics concordent toujours sur la version `2eb00b77` en TEST et en PROD.
+
+L’inventaire de la [dernière PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/46639834469) confirme l’absence de `manageNapHistoryIdentity`. Préparer dans Infra la création de ce seul service avant l’ouverture de l’outil d’administration. Les écritures fictives restent isolées de la base NAP partagée. [Périmètre et budgets](../historique-nap.md#administration-des-identités-du-palmarès)
+
 ## Clubs Masters · catégorie et ordre du relais · PROD vérifiée le 1er décembre 2026
 
 Le club prépare l’ordre des quatre titulaires avant d’engager le relais. La catégorie affichée et le TXT manuel WinPalme utilisent la somme de leurs âges sportifs. Dans le parcours classique, une composition Masters doit également respecter la borne haute de la catégorie choisie. Accord d’Antoine pour TEST commun sur les deux corrections. Vérifications sur fixtures, zéro lecture supplémentaire par relais et aucune opération sur les dossiers réels.
