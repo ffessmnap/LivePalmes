@@ -1465,14 +1465,23 @@ def verify_later_test(root, request, observed, approved_test=None):
     write(Path(root) / 'later-test-observation.json', observation)
 
 
+def verify_standard_test_sources(request, proof, selected):
+    policy = source_policy(request)
+    if hasattr(policy, 'verify_test_sources'):
+        return policy.verify_test_sources(proof)
+    names = {f['name'].split('/')[-1]: f for f in proof['state']['functions']}
+    require(all(not needs_function(names.get(n), n, request['candidate'], project='livepalmes-test')
+                for n in selected), 'Sources TEST standard absentes ou incompatibles')
+
+
 def prepare_selection(directory, candidate):
     directory = Path(directory)
     request = read(directory / 'request.json')
     backend = validate_request(request, read(directory / 'paths.json'))
     selected = safe_functions(candidate) if backend else []
     if backend:
-        state = read(directory / 'test-proof.json')['state']
-        names = {f['name'].split('/')[-1]: f for f in state['functions']}
+        proof = read(directory / 'test-proof.json')
+        names = {f['name'].split('/')[-1]: f for f in proof['state']['functions']}
         require(all(not needs_function(names.get(n), n, request['candidate'], project='livepalmes-test') for n in selected), 'Backend TEST incomplet ou pas au code valide')
         extra = approved_extra_functions(request)
         if direct_release.approved(request):
@@ -1492,8 +1501,7 @@ def prepare_selection(directory, candidate):
                 'Notifications TEST absentes ou pas au code valide')
         if approved_dtn_functions(request):
             require(read(directory / 'test-proof.json').get('dtnExtensionVerification') == {'schema': 1, 'candidate': request['candidate'], 'suite': 'dtn-shared-invalidation', 'mode': 'offline-no-invocation', 'result': 'success', 'functions': sorted(DTN_FUNCTIONS)}, 'Preuve des dependances DTN absente ou incompatible')
-        require(all(not needs_function(names.get(n), n, request['candidate'], project='livepalmes-test')
-                    for n in source_policy(request).approved(request)), 'Sources TEST standard absentes ou incompatibles')
+        verify_standard_test_sources(request, proof, source_policy(request).approved(request))
         selected += [n for n in extra if n not in selected]
     write(directory / 'selection.json', selected)
 
@@ -2049,6 +2057,8 @@ def fetch_plan(preparation, resume, directory):
             'Reprise du contrat records regionaux/fiche non autorisee')
     require(not (resume != '0' and 'historyPublicRelease' in value.get('standardSources', {})),
             'Reprise du contrat Historique public non autorisee')
+    require(not (resume != '0' and 'historyIdentityYearRelease' in value.get('standardSources', {})),
+            'Reprise generique de la correction Historique non autorisee')
     require(not value.get('verificationOnly'), 'Bilan de verification uniquement : publication interdite')
     require(SHA.fullmatch(value['candidate']), 'Commit invalide')
     selected = read(root / 'selection.json')

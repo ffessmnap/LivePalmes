@@ -33,7 +33,8 @@ def prepare(candidate, plan, sha, destination):
         # Run the actual production packager before either Google identity is loaded.
         isolated = cycle.standard_sources.load('isolated-publication-inputs.py')
         isolated.check_tree(candidate)
-        archive = cycle.standard_sources.load('publish-approved-pdf-functions.py').archive
+        policy = cycle.source_policy(request)
+        archive = getattr(policy, 'source_archive', cycle.standard_sources.load('publish-approved-pdf-functions.py').archive)
         result['sourceArchive'] = isolated.source_archive_receipt(archive(candidate, sha))
     requires_cli = bool(selected) and not (preserves_deployed_sources(request) or cycle.approved_bcc_functions(request)
                                             or cycle.nap_account.approved(request))

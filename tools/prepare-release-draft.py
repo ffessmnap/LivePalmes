@@ -115,7 +115,7 @@ def controls_from_artifact(root, run):
 
 def standard_request(request, authorization, state, baseline, paths, test, root, controls_run=None):
     required = {'candidate','functions','approval'}
-    markers = ('directPublicDisplayRelease', 'historyPublicRelease')
+    markers = ('directPublicDisplayRelease', 'historyPublicRelease', 'historyIdentityYearRelease')
     cycle.require(isinstance(authorization, dict)
                   and set(authorization) in [required, *(required | {marker} for marker in markers)]
                   and authorization['candidate'] == request['candidate'], 'Accord sources/labels ferme au candidat requis')
@@ -138,9 +138,7 @@ def standard_request(request, authorization, state, baseline, paths, test, root,
     manifest = cycle.source_policy(request).freeze(request,baseline,
         {f['name'].split('/')[-1]:f for f in state['functions']},selected,
         cycle.production_selection_fingerprints,cycle.backend_fingerprints,cycle.git,paths)
-    test_names = {f['name'].split('/')[-1]:f for f in test['state']['functions']}
-    cycle.require(all(not cycle.needs_function(test_names.get(n),n,request['candidate'],project='livepalmes-test')
-                      for n in selected), 'Source TEST absente ou incompatible avec le candidat')
+    cycle.verify_standard_test_sources(request, test, selected)
     cycle.write(root/'standard-source-manifest.json',manifest)
     return selected
 

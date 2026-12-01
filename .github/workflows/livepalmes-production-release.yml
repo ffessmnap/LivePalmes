@@ -581,6 +581,8 @@ jobs:
         dry-run
     - name: Publier les Functions par petits lots
       id: functions
+      env:
+        READINESS_RUN: ${{ inputs.readiness_run }}
       if: steps.plan.outputs.backend == 'true'
       continue-on-error: true
       run: |
@@ -606,7 +608,9 @@ jobs:
     - name: Conserver l attestation des archives avant Hosting
       if: steps.state.outcome == 'success' && (steps.functions.outcome == 'success' || steps.plan.outputs.standard_hosting_only == 'true')
       run: |
-        if [ -f "$PLAN/standard-hosting-completion-policy.json" ] && [ -f "$PLAN/standard-source-receipts.json" ]; then
+        if jq -e '.standardSources.historyIdentityYearRelease == true' "$PLAN/request.json" >/dev/null; then
+          cp "$PLAN/standard-source-receipts.json" "$RUNNER_TEMP/standard-source-receipts.json"
+        elif [ -f "$PLAN/standard-hosting-completion-policy.json" ] && [ -f "$PLAN/standard-source-receipts.json" ]; then
           cp "$PLAN/standard-source-receipts.json" "$RUNNER_TEMP/standard-source-receipts.json"
         fi
     - name: Confirmer le runtime avant Hosting
