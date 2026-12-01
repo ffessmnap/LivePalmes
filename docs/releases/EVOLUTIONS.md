@@ -18,6 +18,10 @@ La [PR #1197](https://github.com/ffessmnap/LivePalmes/pull/1197) est intégrée 
 
 Le [nouveau diagnostic PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/46622514774) calcule zéro source à republier sur les 119 fonctions PROD. Le contrôle des fichiers protégés a arrêté la préparation sur `functions/index.js`, qui contenait les deux points d’entrée de TEST. Antoine a autorisé leur isolation dans le lot dédié. Les déclarations sont assemblées à l’identique par ce lot. Les écritures de palmarès restent désactivées.
 
+La [PR #1199](https://github.com/ffessmnap/LivePalmes/pull/1199) remet l’entrée commune à l’identique de la PROD. Le lot dédié reproduit les sources des deux fonctions déjà installées sur TEST. [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/46625084187) et [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46625416472) réussis sur `bb1a01d5`. Hosting TEST `da44605126461954` le 1er décembre à 11 h 25, heure de Paris. Les 123 révisions correspondent à la preuve TEST précédente. Les deux fichiers servis, l’archive active et les anciens liens vers le bon volet ont été vérifiés à 390 et 1 440 px.
+
+Le [diagnostic PROD sur ce candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/46626500203) réussit sans blocage ni fonction sélectionnée ou exclue. La référence PROD reste celle du lot Masters. Le lecteur public attend l’accord de publication dans Infra et les contrôles du circuit avant mise en production.
+
 ## Clubs Masters · catégorie et ordre du relais · PROD vérifiée le 1er décembre 2026
 
 Le club prépare l’ordre des quatre titulaires avant d’engager le relais. La catégorie affichée et le TXT manuel WinPalme utilisent la somme de leurs âges sportifs. Dans le parcours classique, une composition Masters doit également respecter la borne haute de la catégorie choisie. Accord d’Antoine pour TEST commun sur les deux corrections. Vérifications sur fixtures, zéro lecture supplémentaire par relais et aucune opération sur les dossiers réels.
