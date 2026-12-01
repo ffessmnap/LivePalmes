@@ -175,11 +175,16 @@ def discover(directory, kind):
             result[key] = value
         return result
     value = json.loads(raw,object_pairs_hook=unique)
-    cycle.require(isinstance(value, dict) and {'candidate','services'} <= set(value) <= {'candidate','services','controlsProductionRun'}
+    cycle.require(isinstance(value, dict) and {'candidate','services'} <= set(value) <= {'candidate','services','controlsProductionRun','historyIdentityInstall'}
         and cycle.SHA.fullmatch(str(value['candidate'])) and isinstance(value['services'], list)
         and 1 <= len(value['services']) <= 3
         and all(isinstance(s,str) and s in {'hosting','sources','rules'} for s in value['services'])
         and len(set(value['services'])) == len(value['services']), 'Decouverte bornee au candidat et aux services connus requise')
+    history_identity = 'historyIdentityInstall' in value
+    if history_identity:
+        cycle.require(value['historyIdentityInstall'] is True and set(value['services']) == {'hosting','sources'}
+                      and 'controlsProductionRun' not in value, 'Decouverte identites bornee a Hosting et au service dedie')
+        cycle.git('cat-file','-e',value['candidate']+':functions/nap-history-identity-production.js')
     controls_observation = None
     if 'controlsProductionRun' in value:
         cycle.require(set(value['services']) == {'hosting','sources'}
@@ -208,6 +213,8 @@ def discover(directory, kind):
     stage = 'permissions'
     try:
         requested = permissions(kind, 'sources' in value['services'], False)
+        if history_identity and kind == 'backend':
+            requested += ['cloudfunctions.functions.create','cloudfunctions.functions.sourceCodeSet','cloudfunctions.functions.setIamPolicy']
         if optional_caps:
             requested += optional_caps.READER_PERMISSIONS[kind]
         if controls_observation and kind == 'backend':
@@ -255,7 +262,7 @@ def discover(directory, kind):
             stage = 'functions-state'
             state = load('discovery_state','production-release-state.py')
             fields = 'functions(name,state,updateTime,serviceConfig/revision,labels),nextPageToken,unreachable'
-            if enforcement_caps or optional_caps:
+            if enforcement_caps or optional_caps or history_identity:
                 fields = 'functions(name,state,updateTime,environment,buildConfig(runtime,entryPoint),serviceConfig(serviceAccountEmail,revision),labels),nextPageToken,unreachable'
             observed = state.request(state.API+'projects/livepalmes/locations/-/functions?pageSize=500&fields='+fields)
             functions = observed.get('functions',[])
@@ -263,6 +270,22 @@ def discover(directory, kind):
             report['functions'] = [{**{k:f[k] for k in ['name','state','updateTime'] if k in f},
                 'revision':f.get('serviceConfig',{}).get('revision'),
                 'commit':f.get('labels',{}).get('livepalmes-commit')} for f in functions]
+            if history_identity:
+                stage = 'history-identity-runtime'
+                prefix = 'projects/livepalmes/locations/europe-west1/functions/'
+                name = prefix+'manageNapHistoryIdentity'
+                reference = next((f for f in functions if f['name'] == prefix+'getNapPerformanceAdministration'),None)
+                cycle.require(reference and reference.get('state') == 'ACTIVE' and reference.get('environment') == 'GEN_2',
+                              'Reference runtime NAP PROD absente')
+                account = reference.get('serviceConfig',{}).get('serviceAccountEmail','')
+                cycle.require(re.fullmatch(r'[a-z0-9._-]+@[a-z0-9.-]+\.gserviceaccount\.com',account), 'Compte runtime NAP invalide')
+                act_as = 'iam.serviceAccounts.actAs' in read(
+                    'https://iam.googleapis.com/v1/projects/-/serviceAccounts/'+account+':testIamPermissions',
+                    {'permissions':['iam.serviceAccounts.actAs']}).get('permissions',[])
+                if not act_as:
+                    report['missingPermissions'].append('iam.serviceAccounts.actAs')
+                report['historyIdentityInstall'] = {'function':name,'alreadyPresent':any(f['name'] == name for f in functions),
+                    'runtimeReference':reference['name'],'runtimeAccount':account,'canUseRuntime':act_as}
         if session_caps and not report['missingPermissions']:
             stage = 'portal-session-capabilities'
             report['portalSessionPrepare'] = session_caps.qualify(value['candidate'], kind)

@@ -90,6 +90,39 @@ class ClarityTests(unittest.TestCase):
             readiness.discover('unused','hosting')
         cloud.assert_not_called()
 
+    def test_history_identity_discovery_checks_only_create_and_runtime_permissions(self):
+        candidate = 'a'*40
+        value = {'candidate':candidate, 'services':['hosting','sources'], 'historyIdentityInstall':True}
+        credentials = {'type':'service_account','project_id':'livepalmes','client_email':'existing@livepalmes.iam.gserviceaccount.com'}
+        account = 'runtime@livepalmes.iam.gserviceaccount.com'
+        reference = {'name':'projects/livepalmes/locations/europe-west1/functions/getNapPerformanceAdministration',
+                     'environment':'GEN_2','state':'ACTIVE','serviceConfig':{'serviceAccountEmail':account}}
+        state = SimpleNamespace(API='https://cloudfunctions.googleapis.com/v2/',request=lambda url:{'functions':[reference]})
+        verification = SimpleNamespace(reusable=lambda *args:True)
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ,{
+            'PRODUCTION_DISCOVERY_JSON':json.dumps(value),'GITHUB_SHA':'b'*40,'GITHUB_RUN_ID':'71','GOOGLE_APPLICATION_CREDENTIALS':'unused'
+        }), patch.object(readiness,'identity_context'), patch.object(readiness.cycle,'git') as git, \
+             patch.object(readiness.cycle,'read',return_value=credentials), \
+             patch.object(readiness,'load',side_effect=lambda name,file:verification if 'evidence' in file else state), \
+             patch.object(readiness,'read',side_effect=lambda url,body:{'permissions':body['permissions'] if url==readiness.IAM else []}) as cloud:
+            readiness.discover(directory,'backend')
+            report=json.loads((Path(directory)/'production-discovery-backend.json').read_text())
+            self.assertIn(('cat-file','-e',candidate+':functions/nap-history-identity-production.js'),[call.args for call in git.call_args_list])
+            self.assertEqual(cloud.call_count,2)
+            self.assertEqual(set(cloud.call_args_list[0].args[1]['permissions'])-set(readiness.permissions('backend',True,False)),
+                {'cloudfunctions.functions.create','cloudfunctions.functions.sourceCodeSet','cloudfunctions.functions.setIamPolicy'})
+            self.assertEqual(cloud.call_args_list[1].args,('https://iam.googleapis.com/v1/projects/-/serviceAccounts/'+account+':testIamPermissions',
+                {'permissions':['iam.serviceAccounts.actAs']}))
+            self.assertFalse(report['historyIdentityInstall']['alreadyPresent'])
+            self.assertEqual(report['missingPermissions'],['iam.serviceAccounts.actAs'])
+            self.assertFalse(report['publicationAllowed'])
+            self.assertEqual(report['iamWrites'],0)
+        for invalid in [{**value,'historyIdentityInstall':'true'},{**value,'services':['sources']},{**value,'controlsProductionRun':1}]:
+            with patch.dict(os.environ,{'PRODUCTION_DISCOVERY_JSON':json.dumps(invalid)}), patch.object(readiness,'identity_context'), \
+                 patch.object(readiness,'read') as cloud, self.assertRaises(ValueError):
+                readiness.discover('unused','backend')
+            cloud.assert_not_called()
+
     def test_control_observation_rejects_implicit_reference_or_other_services_before_cloud(self):
         for value in [
             {'candidate':'a'*40,'services':['hosting'],'controlsProductionRun':11},
