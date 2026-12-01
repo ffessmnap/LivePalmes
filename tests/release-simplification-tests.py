@@ -161,6 +161,57 @@ class SimplificationTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     c.verify_later_test(directory, request, observed)
 
+    def test_frozen_standard_sources_require_the_same_selected_revisions(self):
+        names = ['saveEngagementClubRelays', 'saveEngagementClubSwimmerSelection']
+        prefix = 'projects/livepalmes-test/locations/europe-west1/functions/'
+        request = {'schema': 1, 'candidate': 'a'*40, 'productionCommit': '0'*40,
+                   'productionHosting': 'sites/livepalmes/versions/old', 'testRun': 12, 'changes': [],
+                   'excludedBackendReview': '', 'freezeTestCandidate': True,
+                   'standardSources': {'schema': 2, 'productionRun': 11, 'functions': names, 'approval': {
+                       'threadId': '00000000-0000-0000-0000-000000000001',
+                       'messageId': '00000000-0000-0000-0000-000000000002', 'text': 'Accord sources et labels'}}}
+        rows = [{'name': prefix+n, 'commit': 'a'*40, 'revision': 'rev-'+n, 'updateTime': 'before',
+                 'state': 'ACTIVE'} for n in names]
+        def proof(candidate, functions):
+            return {'candidate': candidate, 'state': {'hosting': {'version': candidate}, 'functions': functions},
+                    'verification': {'schema': 1, 'candidate': candidate,
+                                     'suite': 'verify-livepalmes', 'result': 'success'}}
+
+        approved = proof('a'*40, rows)
+        unrelated = {**rows[0], 'name': prefix+'unrelated', 'commit': 'b'*40}
+        latest = proof('b'*40, rows+[unrelated])
+        with tempfile.TemporaryDirectory() as directory, patch.object(c, 'latest_run', return_value=13), \
+                patch.object(c, 'artifact', return_value={'head_sha': 'b'*40}), \
+                patch.object(c, 'read', return_value=latest) as read, patch.object(c, 'subprocess'):
+            saved_request = copy.deepcopy(request)
+            saved_proof = copy.deepcopy(approved)
+            c.verify_later_test(directory, request, latest['state'], approved)
+            receipt = json.loads((Path(directory)/'later-test-observation.json').read_text(encoding='utf8'))
+            self.assertEqual(receipt['selectedSourceRevisionsUnchanged'], names)
+            self.assertEqual(receipt['approvedCandidateUnchanged'], request['candidate'])
+            self.assertEqual(request, saved_request)
+            self.assertEqual(approved, saved_proof)
+            for changed in [{**rows[0], 'revision': 'wrong'}, {**rows[0], 'updateTime': 'new'},
+                            {**rows[0], 'commit': 'b'*40}, {**rows[0], 'state': 'FAILED'}]:
+                replacement = proof('b'*40, [changed, rows[1], unrelated])
+                read.return_value = replacement
+                with self.assertRaisesRegex(ValueError, 'Revision TEST'):
+                    c.verify_later_test(directory, request, replacement['state'], approved)
+            for bad_rows in [[rows[1], unrelated], [*rows, rows[0], unrelated]]:
+                replacement = proof('b'*40, bad_rows)
+                read.return_value = replacement
+                with self.assertRaises(ValueError):
+                    c.verify_later_test(directory, request, replacement['state'], approved)
+            read.return_value = latest
+            for invalid in [None, proof('b'*40, rows), {**approved, 'verification': {}}]:
+                with self.assertRaises(ValueError):
+                    c.verify_later_test(directory, request, latest['state'], invalid)
+            for contract in [{'schema': 1}, {**request['standardSources'], 'historyPublicRelease': 'contract'}]:
+                with self.assertRaises(ValueError):
+                    c.verify_later_test(directory, {**request, 'standardSources': contract}, latest['state'], approved)
+            with self.assertRaisesRegex(ValueError, 'Derive TEST'):
+                c.verify_later_test(directory, request, {**latest['state'], 'hosting': {}}, approved)
+
     def test_ci_parallel_jobs_preserve_all_checks_and_fail_closed(self):
         script = "const y=require('./tests/firestore-rules/node_modules/js-yaml'),fs=require('fs'); console.log(JSON.stringify(y.load(fs.readFileSync('.github/workflows/livepalmes-verification-preview.yml','utf8'))));"
         workflow = json.loads(subprocess.check_output(['node', '-e', script], cwd=ROOT, text=True))
