@@ -61,6 +61,25 @@ def attest_content(function, state, matches):
             'allPathsAndFileBytesIdentical': True, 'generationReadAndReferencesRechecked': True}
 
 
+def upload_source(state, data):
+    upload = state.request(state.API+'projects/livepalmes/locations/europe-west1/functions:generateUploadUrl', 'POST', {})
+    url = urllib.parse.urlsplit(upload['uploadUrl'])
+    require(url.scheme == 'https' and (url.hostname == 'storage.googleapis.com'
+            or url.hostname.endswith('.storage.googleapis.com')), 'Destination source interdite')
+    target = (urllib.parse.unquote(url.path).lstrip('/').split('/', 1) if url.hostname == 'storage.googleapis.com'
+              else [url.hostname.removesuffix('.storage.googleapis.com'), urllib.parse.unquote(url.path).lstrip('/')])
+    require(target == [upload['storageSource']['bucket'], upload['storageSource']['object']],
+            'Objet source different de l upload')
+    with urllib.request.urlopen(urllib.request.Request(upload['uploadUrl'], method='PUT', data=data,
+            headers={'Content-Type':'application/zip'}), timeout=120) as response:
+        generation = response.headers.get('x-goog-generation')
+    source = {**upload['storageSource']}
+    if generation:
+        source['generation'] = generation
+    require(re.fullmatch('[1-9][0-9]*', str(source.get('generation', ''))), 'Generation de source absente')
+    return source
+
+
 def check_plan(candidate, plan, request, policy):
     value = policy.manifest(plan, request)
     if request.get('standardSources', {}).get('schema') == 2:
@@ -127,21 +146,7 @@ def publish(candidate, plan, backup, state, archive, deadline):
         policy.check_recovery_archives(plan, before, current, pending, data, state, attest)
     stopped = Event()
     if pending:
-        upload = state.request(state.API+'projects/livepalmes/locations/europe-west1/functions:generateUploadUrl', 'POST', {})
-        url = urllib.parse.urlsplit(upload['uploadUrl'])
-        require(url.scheme == 'https' and (url.hostname == 'storage.googleapis.com'
-                or url.hostname.endswith('.storage.googleapis.com')), 'Destination source interdite')
-        target = (urllib.parse.unquote(url.path).lstrip('/').split('/', 1) if url.hostname == 'storage.googleapis.com'
-                  else [url.hostname.removesuffix('.storage.googleapis.com'), urllib.parse.unquote(url.path).lstrip('/')])
-        require(target == [upload['storageSource']['bucket'], upload['storageSource']['object']],
-                'Objet source different de l upload')
-        with urllib.request.urlopen(urllib.request.Request(upload['uploadUrl'], method='PUT', data=data,
-                headers={'Content-Type':'application/zip'}), timeout=120) as response:
-            generation = response.headers.get('x-goog-generation')
-        source = {**upload['storageSource']}
-        if generation:
-            source['generation'] = generation
-        require(re.fullmatch('[1-9][0-9]*', str(source.get('generation', ''))), 'Generation de source absente')
+        source = upload_source(state, data)
         def update(full):
             try:
                 require(not stopped.is_set() and time.time() < deadline, 'Publication interrompue ou budget atteint')

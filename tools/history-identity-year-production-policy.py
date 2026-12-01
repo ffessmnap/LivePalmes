@@ -187,3 +187,77 @@ def delivery_guard(plan, backup, target, archive):
             require(row["standardSources"]["manifestSha256"] == digest(value)
                     and expected == policy_sha(target), "Droit d’invocation différent de la preuve")
     return expected
+
+
+
+def state_dispatch(args):
+    mode, directory, destination, *outcome = args
+    backup, after_file = Path(directory), Path(destination)
+
+    def saved(name):
+        return json.loads((backup / name).read_bytes())
+
+    require(json.loads(Path(os.environ["GOOGLE_APPLICATION_CREDENTIALS"]).read_bytes())["project_id"] == "livepalmes",
+            "Identité PROD nécessaire")
+    value = validate_manifest(saved("standard-source-manifest.json"))
+    report = saved("report.json")
+    require(report["sourcePolicyKind"] == KIND and report["standardSourceManifestSha256"] == digest(value)
+            and report["candidate"] == CANDIDATE and [row["name"] for row in report["functions"]] == [TARGET]
+            and report["newFunctions"] == report["errors"] == [], "Sauvegarde hors contrat de l’année")
+    state = v2.load("production-release-state.py")
+    if mode in {"hosting-state", "hosting-rollback"} and not outcome:
+        if mode == "hosting-rollback":
+            require(saved("hosting.json")["version"]["name"] == HOSTING, "Version Hosting de retour différente")
+        return state.hosting(backup, after_file, mode == "hosting-rollback")
+
+    before_list = saved("functions.json")
+    initial(before_list, value)
+    before = {row["name"]: row for row in before_list}
+    rows = state.inventory()
+    current = {row["name"]: row for row in rows}
+    if mode == "check" and outcome in (["success"], ["failure"]):
+        errors = []
+        try:
+            require(len(rows) == len(current), "Inventaire final dupliqué")
+            assert_retained(before, current, {TARGET}, state)
+            assert_selected(before[TARGET], current[TARGET], CANDIDATE)
+            require(outcome == ["success"], "Publication de la seule source non réussie")
+        except ValueError as error:
+            errors.append(str(error))
+        after_file.write_text(json.dumps({"candidate": CANDIDATE,
+            "functions": [state.identity(row) for row in rows], "errors": errors}), encoding="utf-8")
+        require(not errors, "Contrôle final de la correction en échec")
+        return
+
+    require(mode in {"validate-rollback", "rollback"} and not outcome
+            and os.environ.get("CONFIRM_CODE_ROLLBACK") == "livepalmes", "Retour des identités non confirmé")
+    prior = json.loads(after_file.read_bytes())
+    expected = {row["name"]: row for row in prior["functions"]}
+    require(prior["candidate"] == CANDIDATE and prior["errors"] == []
+            and len(rows) == len(current) == len(expected) == len(prior["functions"]) == 120
+            and current.keys() == expected.keys() == before.keys()
+            and all(state.identity(f) == expected[n] for n, f in current.items()), "Dérive avant le retour des identités")
+    assert_retained(before, current, {TARGET}, state)
+    assert_selected(before[TARGET], current[TARGET], CANDIDATE)
+    archive = (backup / "sources" / (NAME + ".zip")).read_bytes()
+    require(hashlib.sha256(archive).hexdigest() == OLD_ARCHIVE and len(report["sources"]) == 1
+            and report["sources"][0]["sha256"] == OLD_ARCHIVE, "Archive de retour différente")
+    if mode == "validate-rollback":
+        return
+    transport = v2.load("standard-source-publish.py")
+    policy_before = policy_sha(current[TARGET])
+    storage = transport.upload_source(state, archive)
+    actual = state.request(state.API + TARGET)
+    require(state.identity(actual) == expected[TARGET], "Dérive du service avant son retour")
+    assert_selected(before[TARGET], actual, CANDIDATE)
+    require(policy_sha(actual) == policy_before, "Dérive d’invocation avant retour")
+    operation = state.request(state.API + TARGET + "?updateMask=build_config.source,labels", "PATCH", {
+        "name": TARGET, "buildConfig": {"source": {"storageSource": storage}},
+        "labels": before[TARGET]["labels"],
+    })
+    state.wait_operation(operation)
+    restored = state.request(state.API + TARGET)
+    assert_selected(before[TARGET], restored, before[TARGET]["labels"]["livepalmes-commit"])
+    require(policy_sha(restored) == policy_before, "Droit d’invocation modifié au retour")
+    transport.attest(restored, archive, state)
+
