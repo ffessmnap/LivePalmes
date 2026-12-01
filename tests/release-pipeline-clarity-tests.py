@@ -127,6 +127,19 @@ class ClarityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             activation.require_previous_install(cycle, 43)
 
+    def test_history_identity_observation_uses_original_backup_without_a_writer(self):
+        activation = load('identity_observe', 'history-identity-production-activation.py')
+        self.assertEqual(activation.different_fields({'serviceConfig': {'flag': 'true', 'keys': ['same']}},
+                         {'serviceConfig': {'flag': 'true', 'keys': ['new']}}), ['serviceConfig.keys'])
+        workflow = (ROOT / activation.install.PRODUCTION).read_text(encoding='utf-8')
+        release, observed = workflow.split('\n  history_identity_observation:', 1)
+        self.assertEqual(release.count('&& !inputs.history_identity_observation'), 8)
+        self.assertIn("RESUME: '46686698255'", observed)
+        self.assertLess(observed.index('validate-source'), observed.index('open-v2'))
+        self.assertIn('production-history-identity-observation', observed)
+        self.assertNotIn('.py activate ', observed)
+        self.assertNotIn('firebase deploy', observed)
+
     def test_history_identity_discovery_checks_only_create_and_runtime_permissions(self):
         candidate = 'a'*40
         value = {'candidate':candidate, 'services':['hosting','sources'], 'historyIdentityInstall':True}

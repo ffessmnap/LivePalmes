@@ -7,6 +7,11 @@ name: Publier la version approuvee en PROD
         required: false
         type: boolean
         default: false
+      history_identity_observation:
+        description: Attester en lecture seule la bascule interrompue du run 46686698255
+        required: false
+        type: boolean
+        default: false
       history_identity_activation_test:
         description: Run TEST exact pour activer les écritures du seul service national déjà installé
         required: false
@@ -61,7 +66,7 @@ env:
 
 jobs:
   select_candidate:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && !inputs.session_enforcement_completion && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED
+    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && !inputs.session_enforcement_completion && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED
       == 'true' && !inputs.optional_access_completion
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -108,7 +113,7 @@ jobs:
         run: node tooling/tools/run-verification-tests.js publicationFallback
 
   verify_candidate:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && !inputs.session_enforcement_completion && !inputs.optional_access_completion
+    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && !inputs.session_enforcement_completion && !inputs.optional_access_completion
     needs: select_candidate
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -142,7 +147,7 @@ jobs:
           fi
 
   prepare_inputs:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && !inputs.session_enforcement_completion && !inputs.optional_access_completion
+    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && !inputs.session_enforcement_completion && !inputs.optional_access_completion
     needs: [select_candidate, verify_candidate]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -189,7 +194,7 @@ jobs:
 
   release:
     needs: [select_candidate, verify_candidate, prepare_inputs]
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && !inputs.session_enforcement_completion && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED
+    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && !inputs.session_enforcement_completion && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED
       == 'true' && !inputs.optional_access_completion
     permissions:
       actions: read
@@ -921,7 +926,7 @@ jobs:
         fi
 
   session-enforcement-completion:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && inputs.session_enforcement_completion && inputs.resume_run == '0' && inputs.preparation_run != '0' && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.optional_access_completion
+    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && inputs.session_enforcement_completion && inputs.resume_run == '0' && inputs.preparation_run != '0' && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.optional_access_completion
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
@@ -1112,7 +1117,7 @@ jobs:
         run: python tooling/tools/ci-runtime.py timings
 
   optional-access-completion:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.resume_run == '0' && inputs.preparation_run != '0' && inputs.readiness_run != '0' && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.resume_run == '0' && inputs.preparation_run != '0' && inputs.readiness_run != '0' && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment: production
@@ -1291,7 +1296,7 @@ jobs:
         run: python tooling/tools/ci-runtime.py timings
 
   history_identity_preflight:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && ((inputs.history_identity_install && inputs.history_identity_activation_test == '0') || (!inputs.history_identity_install && inputs.history_identity_activation_test != '0')) && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
+    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && github.run_attempt == 1 && ((inputs.history_identity_install && inputs.history_identity_activation_test == '0') || (!inputs.history_identity_install && inputs.history_identity_activation_test != '0')) && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
@@ -1365,7 +1370,7 @@ jobs:
 
   history_identity_install:
     needs: history_identity_preflight
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && ((inputs.history_identity_install && inputs.history_identity_activation_test == '0') || (!inputs.history_identity_install && inputs.history_identity_activation_test != '0')) && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
+    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && github.run_attempt == 1 && ((inputs.history_identity_install && inputs.history_identity_activation_test == '0') || (!inputs.history_identity_install && inputs.history_identity_activation_test != '0')) && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 25
@@ -1485,5 +1490,89 @@ jobs:
         with:
           name: production-history-identity-activation
           path: ${{ runner.temp }}/history-install-after/history-identity-activation.json
+          if-no-files-found: error
+          retention-days: 90
+
+  history_identity_observation:
+    if: github.ref == 'refs/heads/main' && inputs.history_identity_observation && github.run_attempt == 1 && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    env:
+      CANDIDATE_SHA: d06689930d3534c58a302325261b280b9c02c3d3
+      GH_TOKEN: ${{ github.token }}
+      HISTORY_IDENTITY_OBSERVATION: 'true'
+      RESUME: '46686698255'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: tooling
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        timeout-minutes: 3
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: Exiger la CI main du contrôleur exact
+        id: tooling-ci
+        run: python tooling/tools/test-verification-evidence.py reuse-publication "$RUNNER_TEMP/tooling-ci-proof"
+      - name: Authentifier la bascule initiale et sa sauvegarde
+        env:
+          CONTROLLER_CI: ${{ steps.tooling-ci.outputs.verified }}
+        run: |
+          test "$CONTROLLER_CI" = true
+          python tooling/tools/history-identity-production-activation.py observation-inputs "$RUNNER_TEMP/history-observation"
+      - name: Rouvrir la sauvegarde initiale authentifiée
+        env:
+          LIVEPALMES_CODE_BACKUP_KEY_V2: ${{ secrets.LIVEPALMES_CODE_BACKUP_KEY_V2 }}
+        run: |
+          D="$RUNNER_TEMP/history-observation"
+          node tooling/tools/production-code-backup-archive.js validate-source "$D/encrypted/prod-backup.enc" "$D/plan" "$D/plan/request.json" "$D/source-proof.json"
+          node tooling/tools/production-code-backup-archive.js open-v2 "$D/encrypted/prod-backup.enc" "$D/prior" "$D/plan/request.json" "$D/source-proof.json"
+      - uses: ./tooling/.github/actions/production-delivery-identity
+        with:
+          kind: backend
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+        with:
+          version: '593.0.0'
+      - name: Comparer la révision active, les paramètres et les octets sans écritures
+        run: |
+          D="$RUNNER_TEMP/history-observation"
+          mkdir "$D/result"
+          python tooling/tools/history-identity-production-activation.py observe "$D/plan" "$D/prior" "$D/result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: production-history-identity-observation
+          path: ${{ runner.temp }}/history-observation/result/observation.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-plan
+          path: ${{ runner.temp }}/history-observation/plan/*.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: production-after
+          path: ${{ runner.temp }}/history-observation/result/production-after.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: production-hosting-after
+          path: ${{ runner.temp }}/history-observation/result/production-hosting-after.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: production-history-identity-activation
+          path: ${{ runner.temp }}/history-observation/result/history-identity-activation.json
           if-no-files-found: error
           retention-days: 90
