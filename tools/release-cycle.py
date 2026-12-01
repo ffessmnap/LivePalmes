@@ -379,9 +379,16 @@ def safe_functions(root, project='livepalmes'):
 @lru_cache(maxsize=64)
 def history_identity_fingerprint(sha):
     entry = 'functions/nap-history-identity-production.js'
-    if not history_provenance.exists(ROOT, sha) or not git('ls-tree', '--name-only', sha, '--', entry):
+    if not history_provenance.exists(ROOT, sha):
         return {}
-    return json.loads(run(['node', str(ROOT / 'tools/history-identity-source-fingerprint.js'), str(ROOT), sha]))
+    found = git('ls-tree', '--name-only', sha, '--', entry)
+    if not found:
+        return {}
+    require(found == entry, 'Entree Git des identites invalide')
+    result = json.loads(run(['node', str(ROOT / 'tools/history-identity-source-fingerprint.js'), str(ROOT), sha]))
+    require(set(result) == {'manageNapHistoryIdentity'}
+            and re.fullmatch('[0-9a-f]{64}', result['manageNapHistoryIdentity']), 'Empreinte autonome invalide')
+    return result
 
 
 @lru_cache(maxsize=64)
