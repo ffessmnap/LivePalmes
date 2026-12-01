@@ -230,7 +230,8 @@ def state_dispatch(args):
         return
 
     require(mode in {"validate-rollback", "rollback"} and not outcome
-            and os.environ.get("CONFIRM_CODE_ROLLBACK") == "livepalmes", "Retour des identités non confirmé")
+            and os.environ.get("CONFIRM_CODE_ROLLBACK") == "livepalmes"
+            and os.environ.get("B_RESTORE_HOSTING") == "true", "Retour coordonné du service et de son interface non confirmé")
     prior = json.loads(after_file.read_bytes())
     expected = {row["name"]: row for row in prior["functions"]}
     require(prior["candidate"] == CANDIDATE and prior["errors"] == []
@@ -260,4 +261,3 @@ def state_dispatch(args):
     assert_selected(before[TARGET], restored, before[TARGET]["labels"]["livepalmes-commit"])
     require(policy_sha(restored) == policy_before, "Droit d’invocation modifié au retour")
     transport.attest(restored, archive, state)
-
