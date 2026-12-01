@@ -21,6 +21,7 @@
     const action = find("action");
     const name = find("name");
     const status = find("status");
+    const mode = find("mode");
     const review = find("review");
     const confirm = find("confirm");
     const undo = find("undo");
@@ -96,6 +97,7 @@
       plan = null;
       receipt = null;
       picked = [null, null];
+      mode.hidden = active?.canWrite === true;
       undo.hidden = true;
       action.value = "merge";
       name.value = "";
@@ -151,7 +153,7 @@
       busy = value;
       for (const control of root.querySelectorAll("button,input,select")) control.disabled = value;
       if (!value) {
-        confirm.hidden = !plan || active?.canWrite === false;
+        confirm.hidden = !plan || active?.canWrite !== true;
         review.disabled = !picked[0] || (action.value === "rename" ? !name.value.trim() : !picked[1]);
       }
     }
@@ -201,7 +203,7 @@
     }
 
     async function apply(operation) {
-      if (!active || busy || (operation === "confirm" ? !plan : !receipt)) return;
+      if (active?.canWrite !== true || busy || (operation === "confirm" ? !plan : !receipt)) return;
       const session = active;
       const serial = ++generation;
       const payload = operation === "confirm" ? plan : {token:receipt};
@@ -213,7 +215,7 @@
         const token = operation === "confirm" ? result.token : null;
         reset();
         receipt = token;
-        undo.hidden = !receipt || active.canWrite === false;
+        undo.hidden = !receipt;
         say(operation === "confirm" ? "Modification enregistrée." : "Modification annulée.");
       } catch (error) {
         if (isCurrent(serial)) say(error.message || "Action indisponible.");
@@ -231,7 +233,7 @@
         const { operation } = await call("history", {});
         if (!isCurrent(serial)) return;
         receipt = operation?.canUndo ? operation.token : null;
-        undo.hidden = !receipt || active.canWrite === false;
+        undo.hidden = !receipt || active.canWrite !== true;
         say(operation ? "Dernière modification · " + operation.name + " · " + new Date(operation.at).toLocaleDateString("fr-FR") : "Aucune modification enregistrée.");
       } catch (error) {
         if (isCurrent(serial)) say(error.message || "Journal indisponible.");
@@ -259,7 +261,7 @@
     undo.addEventListener("click", () => void apply("undo"));
     return {
       setActive(next) {
-        if (next?.uid === active?.uid) return;
+        if (next?.uid === active?.uid && next?.canWrite === active?.canWrite) return;
         active = next;
         reset();
         if (active) setBusy(false);

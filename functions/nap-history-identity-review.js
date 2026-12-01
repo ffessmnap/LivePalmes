@@ -7,7 +7,7 @@ const explicitNational = "engagements.national.manage";
 
 // The store contract is exercised in isolation. Activation and restoration must
 // atomically verify the active version and retain the prior version and receipt.
-function createHistoryIdentityReview({ db, HttpsError, store, getStore = () => store, writesEnabled = true }) {
+function createHistoryIdentityReview({ db, HttpsError, store, getStore = () => store, writesEnabled = false }) {
   async function actor(request) {
     const { data } = await readCurrentAccessProfile(request, { db, HttpsError });
     if (data.capabilities[explicitNational] !== true)
@@ -49,7 +49,7 @@ function createHistoryIdentityReview({ db, HttpsError, store, getStore = () => s
 
   async function confirm(request) {
     const uid = await actor(request);
-    if (!writesEnabled) throw new HttpsError("failed-precondition", "L’enregistrement des corrections n’est pas encore ouvert.");
+    if (writesEnabled !== true) throw new HttpsError("failed-precondition", "L’enregistrement des corrections n’est pas encore ouvert.");
     const token = request.data?.token;
     if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token))
       throw new HttpsError("failed-precondition", "Vérifie l’aperçu avant de confirmer.");
@@ -62,7 +62,7 @@ function createHistoryIdentityReview({ db, HttpsError, store, getStore = () => s
 
   async function undo(request) {
     const uid = await actor(request);
-    if (!writesEnabled) throw new HttpsError("failed-precondition", "L’annulation des corrections n’est pas encore ouverte.");
+    if (writesEnabled !== true) throw new HttpsError("failed-precondition", "L’annulation des corrections n’est pas encore ouverte.");
     const token = request.data?.token;
     if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token))
       throw new HttpsError("invalid-argument", "Modification historique inconnue.");

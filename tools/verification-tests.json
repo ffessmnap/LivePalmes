@@ -734,6 +734,7 @@
     "tests/portal-dark-surfaces-browser-tests.js",
     "tests/portal-layout-equivalence-browser-tests.js",
     "tests/portal-national-workspace-browser-tests.js",
+    "tests/portal-history-identities-browser-tests.js",
     "tests/portal-outage-browser-tests.js",
     "tests/portal-secondary-text-browser-tests.js",
     "tests/portal-session-client-tests.js",

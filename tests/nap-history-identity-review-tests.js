@@ -125,7 +125,7 @@ async function verifyReview() {
     }
   };
   const request = (uid,data) => ({auth:{uid,token:{capabilities:{"engagements.national.manage":true}}},data});
-  const operations = createHistoryIdentityReview({db,HttpsError,store});
+  const operations = createHistoryIdentityReview({db,HttpsError,store,writesEnabled:true});
   const original = edit(active);
   for (const uid of ["region","club","general","disconnected","dtn","absent"]) {
     for (const method of ["preview","confirm","undo"])
@@ -138,6 +138,9 @@ async function verifyReview() {
   const preview = await operations.preview(request("editor",original));
   assert.equal(preview.lot,undefined);
   assert.equal(writes,0);
+  const readOnly = createHistoryIdentityReview({db,HttpsError,getStore() {throw Error("No store access for a disabled write");}});
+  await assert.rejects(readOnly.confirm(request("editor",{...original,token:preview.token})), {code:"failed-precondition"});
+  await assert.rejects(readOnly.undo(request("editor",{token:preview.token})), {code:"failed-precondition"});
   await assert.rejects(operations.confirm(request("editor",{...original,token:id("unreviewed")})), {code:"failed-precondition"});
   assert.equal(writes,0);
 
