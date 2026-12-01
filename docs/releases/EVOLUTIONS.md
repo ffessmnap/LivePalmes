@@ -2,7 +2,7 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Identités du palmarès · recherche et aperçu validés sur TEST
+## Identités du palmarès · aperçu validé sur TEST et service installé en PROD
 
 L’administration nationale peut préparer une correction, rapprocher un nom porté en compétition, fusionner deux palmarès ou rattacher les chronos. La confirmation régénère les vues, conserve les liens historiques et journalise l’annulation. Le module est réservé aux administrateurs nationaux du portail TEST. La base NAP est partagée avec PROD. Les essais de correction et d’annulation utilisent exclusivement des fiches fictives en MySQL isolé.
 
@@ -34,7 +34,17 @@ La [PR #1202](https://github.com/ffessmnap/LivePalmes/pull/1202) a vérifié la 
 
 Le [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46651864890) sert `1b4a2ccd`, Hosting `9bd0e3cd393d6ef5`, depuis 14 h 06 (Paris). Les quatre fichiers servis ont été vérifiés et les 123 révisions serveur sont conservées. Les réglages du site exposent le module aux administrateurs nationaux en mode aperçu, avec les écritures désactivées. Les fragments publics concordent toujours sur la version `2eb00b77` en TEST et en PROD.
 
-L’inventaire de la [dernière PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/46639834469) confirme l’absence de `manageNapHistoryIdentity`. Préparer dans Infra la création de ce seul service avant l’ouverture de l’outil d’administration. Les écritures fictives restent isolées de la base NAP partagée. [Périmètre et budgets](../historique-nap.md#administration-des-identités-du-palmarès)
+### Service installé en PROD · écritures fermées
+
+Antoine a donné son accord dans Infra le 1er décembre 2026 pour la création du service seul, en mode aperçu. La [préparation du paquet](https://github.com/ffessmnap/LivePalmes/pull/1204), la [découverte en lecture seule](https://github.com/ffessmnap/LivePalmes/actions/runs/46664267526) et la [CI du circuit intégré](https://github.com/ffessmnap/LivePalmes/actions/runs/46672076512) sont réussies.
+
+Le [run PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/46672462483) a rouvert et comparé la sauvegarde chiffrée avant de créer `manageNapHistoryIdentity`. La révision `managenaphistoryidentity-00001-yec` est active à 15 h 55 (Paris) et l’archive de la fonction correspond au paquet préparé. Le service a refusé la requête sans session. Les 119 fonctions existantes et Hosting `16cd33a4181dcf11` sont conservés. Le droit d’invocation HTTPS est borné au nouveau service. Le menu PROD et les écritures restent fermés. Le run n’a exécuté aucune correction de fiche ni basculé l’archive.
+
+Le reçu conserve la version et la provenance du site publiées lors du run précédent. Le lecteur du circuit standard reconnaît le nouvel inventaire de 120 fonctions sans présenter cette installation comme une nouvelle publication Hosting.
+
+Les contrôles des profils national et régional sont couverts par les tests sur fixtures. Le contrôle correspondant avec des sessions PROD en cours reste à faire avant l’ouverture de l’interface. Les écritures et la première correction réelle relèvent d’étapes distinctes. [Périmètre et budgets](../historique-nap.md#administration-des-identités-du-palmarès)
+
+La mise en service a été confirmée par le workflow 43 min 15 s après l’accord Infra, dont 2 min 49 s pour le run PROD. L’adaptation du circuit et les reprises de CI ont précédé le lancement. [Raccord du circuit](https://github.com/ffessmnap/LivePalmes/pull/1206)
 
 ## Clubs Masters · catégorie et ordre du relais · PROD vérifiée le 1er décembre 2026
 
