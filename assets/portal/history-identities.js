@@ -26,6 +26,8 @@
     const confirm = find("confirm");
     const undo = find("undo");
     const identityToKeep = find("keep");
+    const birthChoice = find("birth-choice");
+    const birthYear = find("birth-year");
     let active = null;
     let generation = 0;
     let searching = [0, 0];
@@ -55,11 +57,17 @@
     const isCurrent = serial => Boolean(active && serial === generation);
     const call = (operation, data) => active.callFunction("manageNapHistoryIdentity", { operation, ...data });
 
+    function canReview() {
+      if (busy || !picked[0]) return false;
+      if (action.value === "rename") return Boolean(name.value.trim());
+      return Boolean(picked[1] && (birthChoice.hidden || birthYear.value));
+    }
+
     function clearReview() {
       plan = null;
       preview.replaceChildren();
       confirm.hidden = true;
-      review.disabled = busy || !picked[0] || (action.value === "rename" ? !name.value.trim() : !picked[1]);
+      review.disabled = !canReview();
     }
 
     function showPicked(index) {
@@ -67,8 +75,15 @@
       selected.replaceChildren();
       hits.replaceChildren();
       const person = picked[index];
-      identityToKeep.options[index].textContent = person?.name || (index === 0 ? "Première fiche" : "Deuxième fiche");
+      identityToKeep.options[index].textContent = person ? label(person) : index === 0 ? "Première fiche" : "Deuxième fiche";
       find("choice").hidden = !picked[0] || !picked[1] || !["merge", "former-name"].includes(action.value);
+      const years = picked.map(entry => entry?.birthYear);
+      birthChoice.hidden = find("choice").hidden || !years.every(Boolean) || years[0] === years[1];
+      birthYear.value = "";
+      years.forEach((year, position) => {
+        const option = birthYear.options[position + 1];
+        option.value = option.textContent = year || "";
+      });
       if (!person) return;
       const title = root.ownerDocument.createElement("strong");
       title.textContent = label(person);
@@ -154,12 +169,12 @@
       for (const control of root.querySelectorAll("button,input,select")) control.disabled = value;
       if (!value) {
         confirm.hidden = !plan || active?.canWrite !== true;
-        review.disabled = !picked[0] || (action.value === "rename" ? !name.value.trim() : !picked[1]);
+        review.disabled = !canReview();
       }
     }
 
     async function prepare() {
-      if (!active || busy || !picked[0]) return;
+      if (!active || !canReview()) return;
       const serial = ++generation;
       const selection = {
         kind: action.value,
@@ -172,6 +187,7 @@
         const keepSecond = identityToKeep.value === "second";
         selection.keep = picked[keepSecond ? 1 : 0]?.historyId;
         selection.remove = picked[keepSecond ? 0 : 1]?.historyId;
+        if (!birthChoice.hidden) selection.birthYear = Number(birthYear.value);
       }
       clearReview();
       setBusy(true);
@@ -185,8 +201,15 @@
           return label + " · Or " + totals[0] + " · Argent " + totals[1] + " · Bronze " + totals[2];
         });
         if (result.selections) items.push(result.selections + (result.selections === 1 ? " sélection" : " sélections") + " en équipe de France");
+        if (result.birthYearCorrection) {
+          items.push("Année de naissance · " + result.birthYearCorrection.from + " → " + result.birthYearCorrection.to);
+        }
         if (result.formerName) items.push("Nom porté en compétition · " + result.formerName);
-        if (result.napId) items.push("Fiche Chronos rattachée");
+        if (result.napId) items.push("Fiche Chronos rattachée" + (selection.napId ? " · " + label(picked[1]) : ""));
+        if (result.movedAwards) {
+          const count = result.movedAwards;
+          items.push(count + (count === 1 ? " podium transféré" : " podiums transférés"));
+        }
         if (result.duplicateAwards?.length) {
           const count = result.duplicateAwards.length;
           items.push(count + (count === 1 ? " résultat identique regroupé" : " résultats identiques regroupés"));
@@ -255,6 +278,7 @@
     action.addEventListener("change", () => {generation++;updateMode();});
     name.addEventListener("input", () => {generation++;clearReview();});
     identityToKeep.addEventListener("change", () => {generation++;clearReview();});
+    birthYear.addEventListener("change", () => {generation++;clearReview();});
     review.addEventListener("click", () => void prepare());
     confirm.addEventListener("click", () => void apply("confirm"));
     find("history").addEventListener("click", () => void loadHistory());
