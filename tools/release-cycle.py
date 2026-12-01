@@ -1387,7 +1387,7 @@ def verify_test(directory, live=True):
         expected_live = evidence['state'] if common_bcc or not approved_bcc_functions(request) else evidence['currentTestState']
         observed = snapshot('livepalmes-test')
         if observed != expected_live and request.get('freezeTestCandidate') is True:
-            verify_later_test(root, request, observed)
+            verify_later_test(root, request, observed, evidence)
         else:
             require(observed == expected_live, 'TEST a change depuis sa publication : refaire le bilan')
     if os.environ.get('DTN_EXTENSION_CHECKS') == 'success':
@@ -1395,7 +1395,7 @@ def verify_test(directory, live=True):
     write(root / 'test-proof.json', evidence)
 
 
-def verify_later_test(root, request, observed):
+def verify_later_test(root, request, observed, approved_test=None):
     # Never substitute the approved candidate or infer a revision from live labels.
     ordinary = {'schema', 'candidate', 'productionCommit', 'productionHosting', 'testRun',
                 'changes', 'excludedBackendReview', 'excludedBackendEvidence', 'freezeTestCandidate'}
@@ -1405,6 +1405,17 @@ def verify_later_test(root, request, observed):
         ordinary.add('portalAccessNsRelease')
     if validated_portal.approved(request):
         ordinary.add('validatedPortalRelease')
+    selected = []
+    if 'standardSources' in request:
+        # Validate against the ordinary v2 policy directly. Named contracts and
+        # historical schemas keep their exact-live-TEST requirements.
+        policy = standard_sources.load('standard-source-policy-v2.py')
+        selected = policy.approved(request)
+        require(selected and request.get('freezeTestCandidate') is True
+                and approved_test is not None
+                and reusable_verification(approved_test, request['candidate']),
+                'Preuve initiale exacte requise pour le gel des sources standard')
+        ordinary.add('standardSources')
     require(set(request).issubset(ordinary), 'Contrat exceptionnel incompatible avec le gel ordinaire')
     run_id = latest_run('livepalmes-test-common.yml')
     require(run_id != request['testRun'], 'Derive du meme run TEST')
@@ -1417,8 +1428,21 @@ def verify_later_test(root, request, observed):
             'Nouvelle preuve TEST incomplete ou incompatible')
     subprocess.run(['git', 'merge-base', '--is-ancestor', request['candidate'], candidate], cwd=ROOT, check=True)
     require(later.get('state') == observed, 'Derive TEST non expliquee par une publication reussie')
-    write(Path(root) / 'later-test-observation.json', {'run': run_id, 'candidate': candidate,
-          'approvedCandidateUnchanged': request['candidate']})
+    observation = {'run': run_id, 'candidate': candidate, 'approvedCandidateUnchanged': request['candidate']}
+    if selected:
+        originals = approved_test['state']['functions']
+        current = observed['functions']
+        before = {row['name']: row for row in originals}
+        after = {row['name']: row for row in current}
+        require(len(before) == len(originals) and len(after) == len(current), 'Inventaire TEST duplique')
+        for name in selected:
+            full = 'projects/livepalmes-test/locations/europe-west1/functions/'+name
+            row = before.get(full, {})
+            require(row.get('state') == 'ACTIVE' and row.get('revision') and row.get('updateTime')
+                    and row.get('commit') == request['candidate'] and row == after.get(full),
+                    'Revision TEST des sources standard differente : '+name)
+        observation['selectedSourceRevisionsUnchanged'] = selected
+    write(Path(root) / 'later-test-observation.json', observation)
 
 
 def prepare_selection(directory, candidate):
