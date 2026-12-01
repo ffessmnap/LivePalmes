@@ -1341,6 +1341,9 @@ jobs:
       - name: Authentifier la preuve TEST, les prérequis, la référence et le paquet
         if: inputs.history_identity_install
         run: python tooling/tools/history-identity-production-install.py prepare "$GITHUB_WORKSPACE/candidate" "$RUNNER_TEMP/history-install-plan"
+      - name: Installer le parseur verrouillé pour les empreintes des identités
+        if: '!inputs.history_identity_install'
+        run: npm ci --prefix tooling/tests/firestore-rules --ignore-scripts --prefer-offline --no-audit --no-fund
       - name: Authentifier le candidat TEST national et l'installation en aperçu
         if: '!inputs.history_identity_install'
         env:

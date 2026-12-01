@@ -121,6 +121,12 @@ class ClarityTests(unittest.TestCase):
         self.assertLess(dedicated.index("open-v2"), dedicated.index(".py activate"))
         self.assertIn("production-history-identity-activation", dedicated)
 
+    def test_history_identity_activation_rejects_an_unreviewed_previous_run(self):
+        activation = load('identity_activation_stop', 'history-identity-production-activation.py')
+        cycle = SimpleNamespace(latest_run_info=lambda *args, **kwargs: {'id': 42})
+        with self.assertRaises(ValueError):
+            activation.require_previous_install(cycle, 43)
+
     def test_history_identity_discovery_checks_only_create_and_runtime_permissions(self):
         candidate = 'a'*40
         value = {'candidate':candidate, 'services':['hosting','sources'], 'historyIdentityInstall':True}
