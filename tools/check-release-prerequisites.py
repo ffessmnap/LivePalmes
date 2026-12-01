@@ -262,7 +262,9 @@ def discover(directory, kind):
             stage = 'functions-state'
             state = load('discovery_state','production-release-state.py')
             fields = 'functions(name,state,updateTime,serviceConfig/revision,labels),nextPageToken,unreachable'
-            if enforcement_caps or optional_caps or history_identity:
+            if history_identity:
+                fields = 'functions(name,state,updateTime,environment,buildConfig/runtime,serviceConfig(serviceAccountEmail,revision,secretEnvironmentVariables),labels),nextPageToken,unreachable'
+            elif enforcement_caps or optional_caps:
                 fields = 'functions(name,state,updateTime,environment,buildConfig(runtime,entryPoint),serviceConfig(serviceAccountEmail,revision),labels),nextPageToken,unreachable'
             observed = state.request(state.API+'projects/livepalmes/locations/-/functions?pageSize=500&fields='+fields)
             functions = observed.get('functions',[])
@@ -275,9 +277,13 @@ def discover(directory, kind):
                 prefix = 'projects/livepalmes/locations/europe-west1/functions/'
                 name = prefix+'manageNapHistoryIdentity'
                 reference = next((f for f in functions if f['name'] == prefix+'getNapPerformanceAdministration'),None)
-                cycle.require(reference and reference.get('state') == 'ACTIVE' and reference.get('environment') == 'GEN_2',
+                cycle.require(reference and reference.get('state') == 'ACTIVE' and reference.get('environment') == 'GEN_2'
+                              and reference.get('buildConfig',{}).get('runtime') == 'nodejs22',
                               'Reference runtime NAP PROD absente')
-                account = reference.get('serviceConfig',{}).get('serviceAccountEmail','')
+                service = reference.get('serviceConfig',{})
+                cycle.require(any(binding.get('key') == binding.get('secret') == 'LIVEPALMES_NAP_PASSWORD'
+                                  for binding in service.get('secretEnvironmentVariables',[])), 'Liaison runtime NAP PROD absente')
+                account = service.get('serviceAccountEmail','')
                 cycle.require(re.fullmatch(r'[a-z0-9._-]+@[a-z0-9.-]+\.gserviceaccount\.com',account), 'Compte runtime NAP invalide')
                 act_as = 'iam.serviceAccounts.actAs' in read(
                     'https://iam.googleapis.com/v1/projects/-/serviceAccounts/'+account+':testIamPermissions',

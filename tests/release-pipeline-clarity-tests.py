@@ -96,7 +96,9 @@ class ClarityTests(unittest.TestCase):
         credentials = {'type':'service_account','project_id':'livepalmes','client_email':'existing@livepalmes.iam.gserviceaccount.com'}
         account = 'runtime@livepalmes.iam.gserviceaccount.com'
         reference = {'name':'projects/livepalmes/locations/europe-west1/functions/getNapPerformanceAdministration',
-                     'environment':'GEN_2','state':'ACTIVE','serviceConfig':{'serviceAccountEmail':account}}
+                     'environment':'GEN_2','state':'ACTIVE','buildConfig':{'runtime':'nodejs22'},
+                     'serviceConfig':{'serviceAccountEmail':account,'secretEnvironmentVariables':[
+                         {'key':'LIVEPALMES_NAP_PASSWORD','secret':'LIVEPALMES_NAP_PASSWORD','version':'dummy'}]}}
         state = SimpleNamespace(API='https://cloudfunctions.googleapis.com/v2/',request=lambda url:{'functions':[reference]})
         verification = SimpleNamespace(reusable=lambda *args:True)
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ,{
@@ -117,6 +119,7 @@ class ClarityTests(unittest.TestCase):
             self.assertEqual(report['missingPermissions'],['iam.serviceAccounts.actAs'])
             self.assertFalse(report['publicationAllowed'])
             self.assertEqual(report['iamWrites'],0)
+            self.assertNotIn('secretEnvironmentVariables',json.dumps(report))
         for invalid in [{**value,'historyIdentityInstall':'true'},{**value,'services':['sources']},{**value,'controlsProductionRun':1}]:
             with patch.dict(os.environ,{'PRODUCTION_DISCOVERY_JSON':json.dumps(invalid)}), patch.object(readiness,'identity_context'), \
                  patch.object(readiness,'read') as cloud, self.assertRaises(ValueError):
