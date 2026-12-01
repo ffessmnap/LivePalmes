@@ -140,6 +140,37 @@ class ClarityTests(unittest.TestCase):
         self.assertNotIn('.py activate ', observed)
         self.assertNotIn('firebase deploy', observed)
 
+    def test_history_identity_year_is_closed_and_checks_all_archive_paths(self):
+        from io import BytesIO
+        from zipfile import ZipFile
+
+        policy = load('history_identity_year', 'history-identity-year-production-policy.py')
+        request = {'schema': 1, **policy.SCOPE, 'freezeTestCandidate': True,
+                   'standardSources': {'schema': 2, policy.MARKER: True, 'functions': [policy.NAME],
+                                       'productionRun': policy.PRODUCTION_RUN, 'approval': policy.APPROVAL}}
+        self.assertEqual(policy.approved(request), [policy.NAME])
+        with self.assertRaises(ValueError):
+            policy.approved({**request, 'testRun': policy.TEST_RUN + 1})
+        with self.assertRaises(ValueError):
+            policy.approved({**request, 'standardSources': {**request['standardSources'],
+                                                            'functions': [policy.NAME, 'other']}})
+
+        def archive(files):
+            out = BytesIO()
+            with ZipFile(out, 'w') as stream:
+                for name, content in files.items():
+                    stream.writestr(name, content)
+            return out.getvalue()
+
+        initial = {'index.js': b'standalone', '.env.livepalmes': b'flag=false'}
+        original = archive({**initial, **dict.fromkeys(policy.MODULES, b'before')})
+        current = {**initial, **dict.fromkeys(policy.MODULES, b'after')}
+        policy.validate_archive_delta(original, archive(current))
+        with self.assertRaises(ValueError):
+            policy.validate_archive_delta(original, archive({**current, 'index.js': b'common'}))
+        with self.assertRaises(ValueError):
+            policy.validate_archive_delta(original, archive({**current, 'initializer.js': b'extra'}))
+
     def test_history_identity_discovery_checks_only_create_and_runtime_permissions(self):
         candidate = 'a'*40
         value = {'candidate':candidate, 'services':['hosting','sources'], 'historyIdentityInstall':True}

@@ -53,7 +53,8 @@ def check_after(backup, destination, require_success):
     standard_policy = None
     if report.get('standardSourceManifestSha256'):
         standard_manifest = json.loads((backup/'standard-source-manifest.json').read_text(encoding='utf-8'))
-        filename = {'official-review-existing-sources-v1': 'official-review-production-policy.py',
+        filename = {'history-identity-year-existing-v1': 'history-identity-year-production-policy.py',
+                    'official-review-existing-sources-v1': 'official-review-production-policy.py',
                     'public-privacy-existing-sources-v1': 'public-privacy-production-policy.py',
                     'a3-public-access-existing-v1': 'public-access-production-policy.py',
                     'a34-portal-session-enforcement-existing-v1': 'portal-session-enforcement-production-policy.py',
@@ -487,6 +488,20 @@ def rollback(backup, after_path, apply=True):
         spec = importlib.util.spec_from_file_location('session_b_rollback', Path(__file__).with_name('portal-session-enforcement-production-policy.py'))
         session_b = importlib.util.module_from_spec(spec); spec.loader.exec_module(session_b)
         session_b.rollback_guard(backup, after_report, list(current.values()), SimpleNamespace(**globals()), apply=apply)
+    history_year = None
+    if report.get('sourcePolicyKind') == 'history-identity-year-existing-v1':
+        spec = importlib.util.spec_from_file_location('history_year_rollback', Path(__file__).with_name('history-identity-year-production-policy.py'))
+        history_year = importlib.util.module_from_spec(spec); spec.loader.exec_module(history_year)
+        manifest = history_year.validate_manifest(json.loads((backup/'standard-source-manifest.json').read_bytes()))
+        history_year.require(history_year.digest(manifest) == report['standardSourceManifestSha256']
+                             and manifest['candidate'] == report['candidate'] and selected == {history_year.TARGET}
+                             and before.keys() == current.keys() and history_year.TARGET in archives,
+                             'Retour des identités hors sauvegarde ou inventaire')
+        target = history_year.TARGET
+        history_year.assert_selected(before[target], current[target], report['candidate'])
+        history_year.assert_retained(before, current, selected, SimpleNamespace(identity=identity))
+        history_year.require(hashlib.sha256(archives[target].read_bytes()).hexdigest() == history_year.OLD_ARCHIVE,
+                             'Archive historique de retour différente')
     if not apply:
         print("Sauvegarde, archives et revisions de retour arriere verifiees.")
         return
@@ -512,7 +527,21 @@ def rollback(backup, after_path, apply=True):
             body, mask = a3.rollback_patch(before[name], upload['storageSource'])
         if session_b is not None:
             body, mask = session_b.rollback_patch(before[name], upload['storageSource'])
+        if history_year is not None:
+            actual = request(API + name)
+            history_year.require(identity(actual) == expected[name], 'Dérive du service avant son retour')
+            history_year.assert_selected(before[name], actual, report['candidate'])
+            policy_sha = history_year.policy_sha(actual)
+            mask = 'build_config.source,labels'
+            body = {'name': name, 'buildConfig': {'source': {'storageSource': upload['storageSource']}},
+                    'labels': before[name]['labels']}
         wait_operation(request(API + name + "?updateMask=" + mask, "PATCH", body))
+        if history_year is not None:
+            actual = request(API + name)
+            history_year.assert_selected(before[name], actual, before[name]['labels']['livepalmes-commit'])
+            history_year.require(history_year.policy_sha(actual) == policy_sha, 'Droit d’invocation modifié au retour')
+            transport = history_year.v2.load('standard-source-publish.py')
+            transport.attest(actual, archives[name].read_bytes(), SimpleNamespace(**globals()))
         if session_b is not None:
             session_b.assert_rollback(before[name], request(API + name))
         if a3 is not None:

@@ -112,7 +112,11 @@ def publish(candidate, plan, backup, state, archive, deadline):
     require(time.time() < deadline, 'Budget atteint avant toute source')
     if not selected:
         return
-    data = archive(candidate, value['candidate'])
+    data = getattr(policy, 'source_archive', archive)(candidate, value['candidate'])
+    invocation = None
+    if hasattr(policy, 'delivery_guard'):
+        full, = selected
+        invocation = policy.delivery_guard(plan, backup, current[full], data)
     if request.get('standardSources', {}).get('schema') == 2:
         isolated = load('isolated-publication-inputs.py')
         receipt = isolated.validate(json.loads(Path(os.environ['PRODUCTION_ISOLATED_INPUTS']).read_bytes()), value['candidate']).get('sourceArchive')
@@ -166,6 +170,9 @@ def publish(candidate, plan, backup, state, archive, deadline):
     for full in sorted(selected):
         policy.assert_selected(before[full], after[full], value['candidate'])
         receipts[full] = attest(after[full], data, state)
+        if invocation is not None:
+            require(policy.policy_sha(after[full]) == invocation, 'Politique d’invocation modifiée')
+            receipts[full]['invocationSha256'] = invocation
     (plan/'standard-source-receipts.json').write_text(json.dumps({
         'candidate': value['candidate'], 'manifestSha256': policy.digest(value), 'functions': receipts}, indent=2))
     policy.guard(plan)

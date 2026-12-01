@@ -396,6 +396,9 @@ def main(directory, run_id, kind):
             cycle.require({'name': live['name'], 'version': live['version']['name'], 'message': live.get('message', '')}
                           == expected_hosting, 'Hosting a derive depuis le plan')
         expected = permissions(kind, bool(selected), bool(missing_indexes))
+        history_year = 'historyIdentityYearRelease' in request.get('standardSources', {})
+        if history_year and kind == 'backend':
+            expected += cycle.source_policy(request).PERMISSIONS
         if kind == 'hosting' and cycle.direct_csp.approved(request):
             expected += ['firebaserules.releases.get','firebaserules.rulesets.get']
         if kind == 'hosting' and 'a5RetirementRelease' in request:
@@ -447,6 +450,10 @@ def main(directory, run_id, kind):
                 else:
                     cycle.source_policy(request).initial(functions,manifest)
                 cycle.source_policy(request).guard(directory)
+                if history_year:
+                    policy = cycle.source_policy(request)
+                    target, = (f for f in functions if f['name'] == policy.TARGET)
+                    report['historyIdentityInvocationSha256'] = policy.policy_sha(target)
                 if 'portalSessionEnforcementRelease' in request:
                     report['portalSessionEnforcement'] = cycle.source_policy(request).backend_readiness(directory)
                 if 'optionalAccessObservationRelease' in request:

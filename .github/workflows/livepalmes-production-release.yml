@@ -581,6 +581,8 @@ jobs:
         dry-run
     - name: Publier les Functions par petits lots
       id: functions
+      env:
+        READINESS_RUN: ${{ inputs.readiness_run }}
       if: steps.plan.outputs.backend == 'true'
       continue-on-error: true
       run: |
