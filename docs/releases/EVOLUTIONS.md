@@ -2,11 +2,18 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Identités du palmarès · choix de l’année lors d’une fusion
+## Identités du palmarès · choix de l’année lors d’une fusion en PROD
 
 L’administration nationale peut choisir l’année de naissance à conserver lorsque les deux palmarès divergent. L’aperçu indique la correction et les podiums transférés. La fusion conserve les liens de source et les noms portés en compétition, y compris après un second rapprochement. L’année de la fiche Chronos déjà rattachée est vérifiée avant confirmation. Antoine a autorisé la préparation et TEST avec des fiches fictives. La correction des fiches de Florence reste une opération distincte.
 
-Le candidat `2bdfe9db` est en ligne sur TEST en mode aperçu. La confirmation et l’annulation ont été exercées sur des données fictives, dans les tests navigateur à 320, 390 et 1 440 px et dans MySQL isolé. Le portail TEST et le script servi correspondent au candidat. Le service refuse les appels sans session. Aucune écriture de palmarès n’a été faite. La validation utilisateur de cet aperçu reste à recueillir. [PR #1212](https://github.com/ffessmnap/LivePalmes/pull/1212) · [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/46701758442) · [Backend TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46702152237) · [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46704164086).
+Le candidat `2bdfe9db` est en ligne sur TEST en mode aperçu. La confirmation et l’annulation ont été exercées sur des données fictives, dans les tests navigateur à 320, 390 et 1 440 px et dans MySQL isolé. Le portail TEST et le script servi correspondent au candidat. Le service refuse les appels sans session. Aucune écriture de palmarès n’a été faite. Antoine a validé cet aperçu sur TEST, puis a donné son accord dans Infra pour le raccord au circuit et la publication. [PR #1212](https://github.com/ffessmnap/LivePalmes/pull/1212) · [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/46701758442) · [Backend TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46702152237) · [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46704164086).
+
+Le [diagnostic](https://github.com/ffessmnap/LivePalmes/actions/runs/46720965441) a calculé la seule source `manageNapHistoryIdentity`. La [PR #1214](https://github.com/ffessmnap/LivePalmes/pull/1214) a raccordé son paquet autonome au transport standard, avec comparaison des trois modules modifiés à la sauvegarde, vérification des droits et maintien de l’écriture déjà active. La [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/46725666886), le [préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/46725964374) et les [prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/46726428216) ont réussi.
+
+La nouvelle révision `managenaphistoryidentity-00003-gej` est active. La sauvegarde chiffrée a été rouverte et comparée avant écriture. L’archive installée correspond au candidat, le droit d’invocation et la configuration sont conservés, et les 119 autres fonctions sont inchangées. Hosting `a505db0535e21dc8` est en ligne depuis 20 h 32 min 43 s (Paris). Les cinq fichiers du contrôle officiel et les deux fichiers du module relus directement correspondent à la version testée. Les vérifications de fusion et d’annulation ont été réalisées sur des fiches fictives. Les données de palmarès, dont les fiches de Florence, sont restées hors intervention. [Publication PROD vérifiée](https://github.com/ffessmnap/LivePalmes/actions/runs/46726715476).
+
+Le contrôle officiel s’est terminé 30 min 48 s après l’accord Infra. Le raccord et sa CI ont occupé l’essentiel du délai, avec deux corrections avant fusion pour préserver le lecteur historique et vérifier la preuve du lot TEST autonome. Le workflow PROD a pris 4 min 28 s, dont 3 min 07 s pour son job de publication.
+
 
 ## Identités du palmarès · module national actif en PROD
 
