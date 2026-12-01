@@ -71,6 +71,7 @@ class HttpsError extends Error { constructor(code, message) { super(message); th
   assert.throws(() => checkLots(source.replace("exports.getCurrentAccessUser =", "missing.getCurrentAccessUser =")), /Chaque export/);
   assert.throws(() => checkLots(source + "\nexports.unclassified=onCall({},()=>{});"), /Chaque export/);
   assert.throws(() => checkLots(source + "\nexports.getCurrentAccessUser=onCall({},()=>{});"), /déclaré plusieurs fois/);
+  assert.throws(() => checkLots(source + "\nexports.manageNapHistoryIdentity=onCall({},()=>{});"), /rester séparé/);
   assert.throws(() => checkLots(source, {NAP_UNUSED_FUNCTIONS: NAP_UNUSED_FUNCTIONS.filter(name => name !== "syncPublicRecordsData")}), /Chaque export/);
   assert.throws(() => checkLots(source.replace("exports.getEngagementNationalAdministrationOverview =", "missing.getEngagementNationalAdministrationOverview =")), /Chaque export/);
   const removedDeclarations = new Set(["rebuildEngagementCompetitionCalendars", "syncEngagementCompetitionToCalendar", "syncEngagementCalendarEventToCalendar",

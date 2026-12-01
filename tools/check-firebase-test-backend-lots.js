@@ -3,23 +3,29 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const {historyIdentityTestFunctions} = require("./prepare-history-identities-test-functions");
+const {historyIdentityTestFunctions, historyIdentityTestSource} = require("./prepare-history-identities-test-functions");
 const {
   ALL_SAFE_LOTS, LOTS, METADATA, PROJECT_ID, PUBLICATION_EFFECT_FUNCTIONS, NAP_RETIRED_FUNCTIONS, NAP_UNUSED_FUNCTIONS
 } = require("./firebase-test-backend-lots");
 
 const root = path.join(__dirname, "..");
 const backend = fs.readFileSync(path.join(root, "functions", "index.js"), "utf8");
-const exported = [...backend.matchAll(/^\s*exports\.([A-Za-z0-9_]+)\s*=\s*on(?:Call|Schedule|TaskDispatched|DocumentCreated|DocumentUpdated|DocumentWritten|Request)\s*\(/gm)]
-  .map((match) => match[1]);
+function functionNames(source) {
+  return [...source.matchAll(/^\s*exports\.([A-Za-z0-9_]+)\s*=\s*on(?:Call|Schedule|TaskDispatched|DocumentCreated|DocumentUpdated|DocumentWritten|Request)\s*\(/gm)]
+    .map(match=>match[1]);
+}
+const exported = functionNames(backend);
+const historyExports = functionNames(historyIdentityTestSource);
 // Keep retirement tombstones to prevent reintroduction. Only absent, explicitly
 // retired exports may remain in the historical lot inventory. The removed
 // Records trigger is the only UNUSED declaration allowed to be absent.
-const classified = [...Object.values(LOTS).flat(), ...historyIdentityTestFunctions].filter(name =>
+const classified = Object.values(LOTS).flat().filter(name =>
   exported.includes(name) || !(NAP_RETIRED_FUNCTIONS.includes(name) ||
     name === "syncPublicRecordsData" && NAP_UNUSED_FUNCTIONS.includes(name)));
 
 assert.equal(PROJECT_ID, "livepalmes-test");
+assert.deepEqual(historyExports.sort(), [...historyIdentityTestFunctions].sort(), "Le lot des identités TEST déclare ses deux exports attendus.");
+assert.ok(!historyExports.some(name=>exported.includes(name)||classified.includes(name)), "Le lot des identités TEST doit rester séparé du backend commun.");
 assert.equal(new Set(exported).size, exported.length, "Un export Firebase est déclaré plusieurs fois.");
 assert.equal(new Set(classified).size, classified.length, "Une Function appartient à plusieurs lots.");
 assert.deepEqual([...classified].sort(), [...exported].sort(), "Chaque export doit appartenir exactement à un lot.");
@@ -70,4 +76,4 @@ for (const lot of ["access", "engagement-core", "performance"]) {
   assert.ok(!LOTS[lot].some((name) => publicationFunctions.has(name)), `${lot} contient une publication publique.`);
 }
 
-console.log(`Lots Firebase TEST : ${exported.length} Functions classées exactement une fois.`);
+console.log(`Lots Firebase TEST : ${exported.length + historyExports.length} Functions classées exactement une fois.`);
