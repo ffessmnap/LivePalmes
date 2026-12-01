@@ -2,9 +2,9 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Identités du palmarès · aperçu validé sur TEST et service installé en PROD
+## Identités du palmarès · module national actif en PROD
 
-L’administration nationale peut préparer une correction, rapprocher un nom porté en compétition, fusionner deux palmarès ou rattacher les chronos. La confirmation régénère les vues, conserve les liens historiques et journalise l’annulation. Le module est réservé aux administrateurs nationaux du portail TEST. La base NAP est partagée avec PROD. Les essais de correction et d’annulation utilisent exclusivement des fiches fictives en MySQL isolé.
+L’administration nationale peut préparer une correction, rapprocher un nom porté en compétition, fusionner deux palmarès ou rattacher les chronos. La confirmation régénère les vues, conserve les liens historiques et journalise l’annulation. Le module est réservé aux administrateurs nationaux du portail. Les écritures sont actives en PROD et TEST reste en mode aperçu. La base NAP est partagée. Les essais de correction et d’annulation utilisent exclusivement des fiches fictives en MySQL isolé.
 
 Antoine a autorisé TEST, l’utilisation de NAP partagée et l’initialisation des deux tables dédiées par copie privée du lot déjà actif. Le lot backend `history-identities` borne l’installation au service du module et à son initialisation privée. Antoine a validé le parcours visible de recherche et d’aperçu sur TEST. La confirmation et l’annulation demandent le lecteur public compatible, puisque NAP est partagée.
 
@@ -42,7 +42,15 @@ Le [run PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/46672462483) 
 
 Le reçu conserve la version et la provenance du site publiées lors du run précédent. Le lecteur du circuit standard reconnaît le nouvel inventaire de 120 fonctions sans présenter cette installation comme une nouvelle publication Hosting.
 
-Les contrôles des profils national et régional sont couverts par les tests sur fixtures. Le contrôle correspondant avec des sessions PROD en cours reste à faire avant l’ouverture de l’interface. Les écritures et la première correction réelle relèvent d’étapes distinctes. [Périmètre et budgets](../historique-nap.md#administration-des-identités-du-palmarès)
+### Activation complète · 1er décembre 2026
+
+Antoine a demandé l’activation complète pour les seuls administrateurs nationaux. Le candidat `d0668993` ouvre la recherche, l’aperçu, la correction, la fusion, le rattachement aux chronos, le journal et l’annulation sur PROD. Les essais navigateur et MySQL sur fiches fictives couvrent la confirmation et l’annulation. Le TEST commun a conservé ses 123 révisions et ses écritures fermées. [PR #1208](https://github.com/ffessmnap/LivePalmes/pull/1208) · [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/46682262414) · [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46682714728).
+
+Le premier préflight s’est arrêté avant tout accès PROD sur un parseur manquant, corrigé dans la PR #1209. Le PATCH de la seule variable d’écriture a ensuite abouti après réouverture et comparaison de la sauvegarde. Google Cloud a créé une nouvelle génération de l’archive, ce qui a arrêté le contrôle final. L’observation protégée a rouvert la même sauvegarde et confirmé la révision active `managenaphistoryidentity-00002-jal`, la valeur `true`, le code identique octet pour octet, la même politique d’invocation et les 119 autres fonctions intactes. Aucun PATCH supplémentaire. [Arrêt du préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/46684429914) · [PR #1209](https://github.com/ffessmnap/LivePalmes/pull/1209) · [Activation](https://github.com/ffessmnap/LivePalmes/actions/runs/46686698255) · [Observation en lecture seule](https://github.com/ffessmnap/LivePalmes/actions/runs/46689210390).
+
+Hosting `bb20f5672d2c4fda` est en ligne depuis 17 h 27 min 14 s (Paris). Le plan conserve les 120 fonctions après activation et les sept fichiers statiques contrôlés correspondent au candidat. Une seconde vérification des quatre fichiers du module servis en PROD confirme l’activation dans l’interface. Le service refuse les appels sans session. Les vérifications national et régional reposent sur les tests isolés, sans connexion à un compte réel. Aucune correction de fiche, écriture métier ou modification de messagerie pendant cette livraison. [Préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/46690013341) · [Prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/46690549852) · [Publication PROD vérifiée](https://github.com/ffessmnap/LivePalmes/actions/runs/46690869133) · [Module dans le portail](https://livepalmes.web.app/portail.html#administration-palmares).
+
+Le contrôle officiel s’est terminé 1 h 03 min 49 s après le feu vert de reprise dans Infra. Le TEST commun a pris 7 min 16 s. Le dernier run PROD a pris 2 min 42 s, dont 1 min 34 s pour son job de publication. Les reprises du préflight et de l’attestation de la génération gérée ont nécessité deux cycles de CI supplémentaires, sans nouveau TEST ni répétition du PATCH.
 
 La mise en service a été confirmée par le workflow 43 min 15 s après l’accord Infra, dont 2 min 49 s pour le run PROD. L’adaptation du circuit et les reprises de CI ont précédé le lancement. [Raccord du circuit](https://github.com/ffessmnap/LivePalmes/pull/1206)
 

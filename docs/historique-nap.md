@@ -71,7 +71,7 @@ Le détail historique se charge au premier affichage de Palmarès avec les deux 
 
 ## Administration des identités du palmarès
 
-Le lecteur compatible avec les fusions et les anciens liens est en PROD. Le module du portail reste accessible aux administrateurs nationaux sur TEST, en mode aperçu. La modification et l’annulation exigent une activation explicite côté interface et côté serveur. Les vérifications d’écriture utilisent un lot fictif isolé. TEST et PROD partagent le même pointeur d’archive NAP.
+Le lecteur compatible avec les fusions et les anciens liens est en PROD. Le module est accessible aux seuls administrateurs nationaux. En PROD, ils peuvent confirmer et annuler une correction. TEST reste en mode aperçu. Les vérifications d’écriture utilisent un lot fictif isolé. TEST et PROD partagent le même pointeur d’archive NAP.
 
 L’ouverture et le rafraîchissement de l’écran ne déclenchent aucune lecture métier. Chaque action authentifiée réutilise deux lectures Firestore au plus pour la session et le profil. La recherche historique utilise deux lectures SQL, jusqu’à 41 lignes d’alias et 20 suggestions renvoyées. La recherche Chronos ajoute la lecture du pointeur au lecteur NAP existant. L’aperçu utilise entre quatre et six lectures SQL, plafonnées à 8 192 associations de médailles et 1 024 sélections. Le journal utilise au plus deux lectures indexées. Ces budgets de consultation ne changent pas avec les vérifications d’activation.
 
