@@ -33,7 +33,7 @@ const request=(data,uid="national")=>({data,auth:{uid}});
 (async()=>{
   const directory = await fs.mkdtemp(path.join(os.tmpdir(),"livepalmes-identites-"));
   const file = path.join(directory,"etat.json");
-  const open = async () => createHistoryIdentityReview({db,HttpsError,store:await openHistoryIdentityFixture(file,fixture,native)});
+  const open = async () => createHistoryIdentityReview({db,HttpsError,writesEnabled:true,store:await openHistoryIdentityFixture(file,fixture,native)});
   let review = await open();
   await assert.rejects(review.handle(request({operation:"search",query:"Léa",type:"history"},"region")), {code:"permission-denied"});
   await assert.rejects(review.handle(request({operation:"history"},"region")), {code:"permission-denied"});

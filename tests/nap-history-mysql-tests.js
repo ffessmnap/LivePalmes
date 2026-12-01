@@ -249,7 +249,7 @@ async function identityServiceProof(pool, originalView) {
     constructor(code,message) { super(message); this.code = code; }
   }
   let storeOpens = 0;
-  const service = createHistoryIdentityReview({db,HttpsError,getStore() {
+  const service = createHistoryIdentityReview({db,HttpsError,writesEnabled:true,getStore() {
     storeOpens++;
     return createHistoryIdentityStore(pool);
   }});
@@ -287,7 +287,25 @@ async function identityServiceProof(pool, originalView) {
   await call("undo",{token:reviewed.token});
   assert.equal((await call("history")).operation.canUndo,false);
   assert.equal(JSON.parse(gunzipSync(await readArchive(pool,"core"))).version,originalView.version);
-  console.log("MySQL isolé : recherche nationale, prévisualisation, ancien nom, vues générées, Chronos et annulation via le service du portail.");
+
+  const merge = {...change,kind:"merge",keep:change.remove,remove:change.keep};
+  const mergeReview = await call("preview",merge);
+  assert.deepEqual(mergeReview.medals.FR,[1,0,0]);
+  await call("confirm",{...merge,token:mergeReview.token});
+  const merged = (await call("search",{type:"history",query:"Martin"})).swimmers;
+  assert.deepEqual(merged.map(row=>[row.historyId,row.name]),[[change.remove,"Denise CLAIR"]]);
+  assert.deepEqual((await career(pool,change.remove)).summary.national,[1,0,0]);
+  assert.deepEqual((await clubCareer(pool,"CNX")).summary.national,[1,1,0]);
+  await call("undo",{token:mergeReview.token});
+
+  const rename = {kind:"rename",version:originalView.version,keep:change.keep,name:"Denise MARTIN-CLAIR"};
+  const renameReview = await call("preview",rename);
+  await call("confirm",{...rename,token:renameReview.token});
+  assert.equal((await career(pool,change.keep)).summary.name,rename.name);
+  assert.equal((await call("search",{type:"history",query:"Martin"})).swimmers[0].historyId,change.keep);
+  await call("undo",{token:renameReview.token});
+  assert.equal(JSON.parse(gunzipSync(await readArchive(pool,"core"))).version,originalView.version);
+  console.log("MySQL isolé : recherche nationale, fusion, ancien nom, correction du nom, Chronos et annulation via le service du portail.");
 }
 
 async function identityPublicationProof(pool, originalView) {

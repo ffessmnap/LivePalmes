@@ -1768,7 +1768,7 @@
         global.LivePalmesNationalDocuments?.setActive(activeView === "nationalDocuments");
         portalActions.setHistoryIdentityActive?.(document.getElementById("adminHistoryIdentityView"),
           activeView === "historyIdentities" && portalState.activeAuthUid ? {
-            uid:portalState.activeAuthUid,callFunction,canWrite:global.LivePalmesEnvironment.historyIdentityWrites !== false
+            uid:portalState.activeAuthUid,callFunction,canWrite:global.LivePalmesEnvironment.historyIdentityWrites === true
           } : null);
         global.LivePalmesPortalNews?.setActive(activeView === "news");
         if (engagementsActive && portalState.activeEngagementsTab === "calendar") portalActions.loadEngagementCompetitions();
