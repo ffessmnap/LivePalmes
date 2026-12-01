@@ -81,7 +81,7 @@ La mise en service du module nécessite le callable d’administration `manageNa
 
 Le préparateur `tools/prepare-history-identity-production.js` utilise le paquet fonctions courant et ne garde qu’un export. Il prépare le service dans le projet `livepalmes`, avec le secret NAP existant, la session du portail et le profil national contrôlés avant l’accès SQL. Le paquet initial impose `LIVEPALMES_HISTORY_IDENTITY_WRITES=false`. L’ouverture future doit fournir la valeur exacte `true` au seul service après validation de son installation. Un retour à `false` ferme les confirmations et annulations sans entretien des résultats ni du pointeur courant.
 
-La découverte `historyIdentityInstall=true` est limitée à Hosting et à la création de ce service dans le workflow des prérequis. Une requête groupée contrôle les permissions de création, de dépôt des sources et de liaison du service. L’inventaire courant, borné à 500 fonctions, sert à attester l’absence de l’export et à identifier le compte runtime de `getNapPerformanceAdministration`. Une lecture vérifie la capacité d’utiliser ce compte. La découverte n’accorde aucun droit et ne publie aucun fichier.
+La découverte `historyIdentityInstall=true` est limitée à Hosting et à la création de ce service dans le workflow des prérequis. Une requête groupée contrôle les permissions de création, de dépôt des sources et de lecture et configuration de l’invocation HTTPS sur Cloud Run (Functions de deuxième génération). L’inventaire courant, borné à 500 fonctions, sert à attester l’absence de l’export et à identifier le compte runtime de `getNapPerformanceAdministration`. Une lecture vérifie la capacité d’utiliser ce compte. La découverte n’accorde aucun droit et ne publie aucun fichier.
 
 ## Raccord pour la mise en ligne
 
