@@ -199,5 +199,82 @@ class ClarityTests(unittest.TestCase):
                 self.assertFalse(report['publicationAllowed']); self.assertNotIn('MUST_NOT_EXPORT',json.dumps(report))
                 self.assertEqual(report['discoveryComplete'],not truncated)
 
+    def test_history_install_receipt_keeps_hosting_and_rejects_inventory_drift(self):
+        install = load('new_history_install', 'history-identity-production-install.py')
+        c = install.contract()
+        request = install.request_for(c)
+        previous_run = c['productionRun']
+        original = [
+            {'name':install.PREFIX+f'function{i}', 'state':'ACTIVE', 'revision':f'rev{i}',
+             'updateTime':f'time{i}', 'commit':'c'*40}
+            for i in range(c['inventoryCount'])
+        ]
+        new = {'name':install.PREFIX+install.FUNCTION, 'state':'ACTIVE', 'revision':'new',
+               'updateTime':'now', 'commit':c['candidate']}
+        hosting = {'name':'sites/livepalmes/releases/retained','version':c['productionHosting'],
+                   'message':f'LivePalmes {c["productionCommit"]} run {previous_run}'}
+        run = previous_run+1
+        backup = {'producerRun':run, 'type':'original', 'ciphertextSha256':'b'*64}
+        receipt = {'schema':1, 'contractSha256':install.CONTRACT_SHA, 'run':run,
+                   'previousRun':previous_run, 'previousCount':c['inventoryCount'],
+                   'new':new, 'hosting':hosting, 'backup':backup,
+                   'archive':{'allPathsAndFileBytesIdentical':True, 'generationReadAndReferencesRechecked':True,
+                              'identity':{k:v for k,v in new.items() if k != 'commit'}},
+                   'anonymousRejected':True,'writesEnabled':False,'applicationWrites':0}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def write(path, value):
+                path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_text(json.dumps(value),encoding='utf-8')
+            cycle = SimpleNamespace(artifact=lambda *args:None,
+                                    read=lambda p:json.loads(p.read_bytes()),write=write)
+            write(root/'production-plan/request.json',request)
+            write(root/'production-plan/selection.json',[install.FUNCTION])
+            write(root/'production-plan/prod-before.json',{'hosting':hosting,'functions':original})
+            write(root/f'production-plan/code-backup-link-{run}.json',backup)
+            write(root/'production-hosting/production-hosting-after.json',hosting)
+            write(root/'history-identity-install/history-identity-install.json',receipt)
+            after = {'candidate':c['candidate'],'errors':[],'functions':original+[new]}
+            target = root/'production-state/production-after.json'
+            write(target,after)
+            state = install.preserved_reference(cycle,root,run)
+            self.assertEqual(len(state['functions']),120)
+            self.assertEqual(state['hosting'],hosting)
+            self.assertEqual(cycle.read(root/'baseline.json')['productionCommit'],c['productionCommit'])
+            for bad in ([{**original[0],'revision':'drift'}]+original[1:]+[new],
+                        original+[new,new], original[1:]+[new]):
+                write(target,{**after,'functions':bad})
+                with self.assertRaises(ValueError):
+                    install.preserved_reference(cycle,root,run)
+            write(target,after)
+            write(root/'production-hosting/production-hosting-after.json',{**hosting,'message':'invented'})
+            with self.assertRaises(ValueError):
+                install.preserved_reference(cycle,root,run)
+
+    def test_standard_sources_preserve_the_dedicated_install_without_adding_eligibility(self):
+        install = load('history_scope', 'history-identity-production-install.py')
+        policy = load('history_standard', 'standard-source-policy-v2.py')
+        c = install.contract()
+        origin = {'name':install.PREFIX+install.FUNCTION, 'commit':c['candidate'], 'state':'ACTIVE',
+                  'revision':'active', 'updateTime':'time'}
+        target = 'f'*40
+        ordinary = {'old': 'baseline'}
+        def fingerprint(commit):
+            return ordinary if commit == c['productionCommit'] else {**ordinary, install.FUNCTION:'new-source'}
+        baseline = {'productionRun':57, 'productionCommit':c['productionCommit'], 'source':'verified-publication-artifacts'}
+        value = {'schema':1,'candidate':target,'productionCommit':c['productionCommit'],
+                 'productionHosting':c['productionHosting'],'testRun':c['testRun'],
+                 'standardSources':{'schema':2,'productionRun':57,'functions':[],'approval':c['approval']}}
+        def git(command, spec):
+            return spec.split(':',1)[-1]
+        manifest = policy.freeze(value,baseline,{install.FUNCTION:origin},[],fingerprint,fingerprint,git,[])
+        self.assertEqual(manifest['selected'],[])
+        self.assertEqual(manifest['inventoryCount'],1)
+        self.assertNotIn(install.FUNCTION,policy.eligible())
+        def changed(commit):
+            return {**fingerprint(commit),install.FUNCTION:'drift'} if commit == target else fingerprint(commit)
+        with self.assertRaises(ValueError):
+            policy.freeze(value,baseline,{install.FUNCTION:origin},[],changed,changed,git,[])
+
 
 if __name__=='__main__': unittest.main()

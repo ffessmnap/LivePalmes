@@ -79,8 +79,11 @@ def freeze_selected(value, baseline, functions, selected, fingerprint, legacy, g
             and baseline['source'] == 'verified-publication-artifacts',
             'Baseline PROD non authentifiee ou differente')
     desired, conservative = fingerprint(value['candidate']), legacy(value['candidate'])
-    require(set(desired) == set(fingerprint(value['productionCommit']))
-            and set(conservative) == set(legacy(value['productionCommit'])),
+    # This one independently installed service is proved by its inventory row
+    # below. It is never a common declaration or eligible for a standard write.
+    standalone = {'manageNapHistoryIdentity'}
+    require(set(desired) - standalone == set(fingerprint(value['productionCommit'])) - standalone
+            and set(conservative) - standalone == set(legacy(value['productionCommit'])) - standalone,
             'Creation ou suppression de declaration interdite')
     require(0 < len(functions) <= 500 and len(functions) == len({f['name'] for f in functions.values()})
             and all(f['name'] == 'projects/livepalmes/locations/europe-west1/functions/'+n

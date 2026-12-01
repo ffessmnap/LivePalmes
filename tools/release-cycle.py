@@ -377,10 +377,19 @@ def safe_functions(root, project='livepalmes'):
 
 
 @lru_cache(maxsize=64)
+def history_identity_fingerprint(sha):
+    entry = 'functions/nap-history-identity-production.js'
+    if history_provenance.exists(ROOT, sha) or not git('ls-tree', '--name-only', sha, '--', entry):
+        return {}
+    return json.loads(run(['node', str(ROOT / 'tools/history-identity-source-fingerprint.js'), str(ROOT), sha]))
+
+
+@lru_cache(maxsize=64)
 def backend_fingerprints(sha):
     require(isinstance(sha, str) and SHA.fullmatch(sha), 'Commit backend absent')
-    return history_provenance.fingerprints(ROOT, sha, 'legacy', lambda ref:
+    common = history_provenance.fingerprints(ROOT, sha, 'legacy', lambda ref:
         json.loads(run(['node', str(ROOT / 'tools/release-function-fingerprints.js'), str(ROOT), ref]))['functions'])
+    return common | history_identity_fingerprint(sha)
 
 
 @lru_cache(maxsize=64)
@@ -393,8 +402,9 @@ def test_backend_fingerprints(sha):
 @lru_cache(maxsize=64)
 def production_selection_fingerprints(sha):
     require(isinstance(sha, str) and SHA.fullmatch(sha), 'Commit backend PROD absent')
-    return history_provenance.fingerprints(ROOT, sha, 'production-selection', lambda ref:
+    common = history_provenance.fingerprints(ROOT, sha, 'production-selection', lambda ref:
         json.loads(run(['node', str(ROOT / 'tools/release-production-function-fingerprints.js'), str(ROOT), ref]))['functions'])
+    return common | history_identity_fingerprint(sha)
 
 
 def needs_function(function, name, candidate, *, project='livepalmes'):
@@ -1572,6 +1582,9 @@ def production_evidence(directory):
         artifact(run_id, 'production-after', root / 'production-state', path)
         artifact(run_id, 'production-hosting-after', root / 'production-hosting', path)
     plan = read(root / 'production-plan/request.json')
+    if 'historyIdentityInstall' in plan:
+        return standard_sources.load('history-identity-production-install.py').preserved_reference(
+            SimpleNamespace(**globals()), root, run_id)
     old = read(root / 'production-plan/prod-before.json')
     selected = set(read(root / 'production-plan/selection.json'))
     after = read(root / 'production-state/production-after.json')
@@ -1955,6 +1968,8 @@ def fetch_plan(preparation, resume, directory):
         info = gh(f'repos/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{resume}')
         require(info['path'] == '.github/workflows/livepalmes-production-release.yml', 'Run de reprise incorrect')
         artifact(resume, 'release-plan', root)
+        require('historyIdentityInstall' not in read(root / 'request.json'),
+                'Installation des identités : examiner les reçus, aucune reprise générique')
         artifact(resume, 'production-code-backup', root / 'encrypted')
         artifact(resume, 'production-after', root / 'previous')
         # A Hosting attempt always records its resulting release, including on failure.

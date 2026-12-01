@@ -95,7 +95,9 @@ jobs:
       if: steps.backup_format.outputs.format == 'v2'
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: python tools/release-cycle.py artifact "$RELEASE_RUN" release-plan "$RUNNER_TEMP/backup-plan"
+      run: |
+        python tools/release-cycle.py artifact "$RELEASE_RUN" release-plan "$RUNNER_TEMP/backup-plan"
+        jq -e 'has("historyIdentityInstall") | not' "$RUNNER_TEMP/backup-plan/request.json" > /dev/null
     - name: Verifier sans cle la provenance V2 du retour
       if: steps.backup_format.outputs.format == 'v2'
       env:

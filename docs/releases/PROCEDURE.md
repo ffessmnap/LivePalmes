@@ -206,6 +206,14 @@ Pour l’accueil serveur standard de schéma 2, `index.html` reste dans le manif
 
 Les opérations sur règles/index, données, migrations, Storage, invocations et messages ne sont pas incluses dans le parcours ordinaire. Une sauvegarde de code ne restaure pas les données métier.
 
+### Installer le service des identités en aperçu
+
+Le mode fermé `history_identity_install` de `livepalmes-production-release.yml` exige l’accord Infra, `confirmation=true`, main, la première tentative et les trois entrées de plan, prérequis et reprise à zéro. Le contrat fixe le candidat du paquet, le TEST validé, la découverte en lecture seule et la publication de référence. Le préflight du mode authentifie ces preuves et la CI du contrôleur avant tout accès Google. Le job protégé relit l’inventaire et les permissions, sauvegarde les configurations et la référence Hosting, puis rouvre et compare la sauvegarde chiffrée.
+
+Le mode crée seulement `manageNapHistoryIdentity` avec l’identité d’exécution et la liaison NAP existantes. Il compare l’archive installée au paquet préparé avant de lier le droit d’invocation HTTPS au seul nouveau service. Le contrôle sans session doit être refusé. Le reçu conserve la version Hosting d’origine et atteste les 119 révisions existantes et la nouvelle. La confirmation, l’annulation et l’interface PROD restent fermées. La vérification avec les sessions nationales et régionales existantes utilise une recherche vide qui s’arrête avant tout accès NAP. Une session nationale doit atteindre le contrôle de saisie et une session régionale doit recevoir un refus.
+
+En cas d’arrêt, conserver l’archive chiffrée et le dernier reçu d’étape. Examiner si le service a été créé et si son invocation HTTPS a été ouverte avant toute nouvelle action. Les reprises et retours génériques sont fermés pour cette création. Le service peut être isolé en retirant uniquement son droit d’invocation, sur accord explicite. Ni restauration de données ni modification du Hosting ne sont nécessaires pour l’isoler.
+
 ## 5. Conclure ou reprendre
 
 Pour une publication standard de sources de schéma 2 avec sauvegarde originale, lancer `python tools/verify-production-receipt.py <run-prod> <dossier-neuf>`. La commande authentifie les quatre artefacts en parallèle et produit le reçu de clôture à partir de l’inventaire, des octets Hosting, de la sauvegarde chiffrée et des étapes GitHub. Elle réutilise les reçus officiels et fonctionne avec les accès GitHub en lecture. Les reprises et les autres parcours gardent leurs preuves propres.
