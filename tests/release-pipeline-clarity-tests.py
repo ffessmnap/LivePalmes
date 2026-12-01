@@ -257,7 +257,7 @@ class ClarityTests(unittest.TestCase):
         contract = install.contract()
         expected = {install.FUNCTION:'a'*64}
         with patch.object(cycle.history_provenance,'exists',side_effect=[False,True,True]), \
-                patch.object(cycle,'git',side_effect=['','functions/nap-history-identity-production.js']) as git, \
+                patch.object(cycle.subprocess,'check_output',side_effect=['','functions/nap-history-identity-production.js\n']) as git, \
                 patch.object(cycle,'run',return_value=json.dumps(expected)) as run:
             self.assertEqual(cycle.history_identity_fingerprint('b'*40), {})
             git.assert_not_called()

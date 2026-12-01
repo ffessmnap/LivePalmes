@@ -381,7 +381,10 @@ def history_identity_fingerprint(sha):
     entry = 'functions/nap-history-identity-production.js'
     if not history_provenance.exists(ROOT, sha):
         return {}
-    found = git('ls-tree', '--name-only', sha, '--', entry)
+    # The origin was resolved as a real Git commit above. This lookup neither
+    # applies historical aliases nor invokes either legacy comparator.
+    found = subprocess.check_output(['git', 'ls-tree', '--name-only', sha, '--', entry],
+                                   cwd=ROOT, text=True).strip()
     if not found:
         return {}
     require(found == entry, 'Entree Git des identites invalide')
