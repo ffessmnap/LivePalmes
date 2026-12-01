@@ -41,7 +41,9 @@ async function serverTests(){
   console.log("Server sessions: exact boundary/tolerance, bounded reads/writes, refresh not activity, old token/new ID, reauthentication, logout, cross-user isolation and disabled-policy guard passed offline.");
 }
 async function wiringTests(){
-  const source=fs.readFileSync("functions/index.js","utf8"),acorn=require("./firestore-rules/node_modules/acorn"),ast=acorn.parse(source,{ecmaVersion:"latest"});
+  const {historyIdentityBackend}=require("../tools/prepare-history-identities-test-functions");
+  const source=historyIdentityBackend(fs.readFileSync("functions/index.js","utf8"));
+  const acorn=require("./firestore-rules/node_modules/acorn"),ast=acorn.parse(source,{ecmaVersion:"latest"});
   const serviceNode=ast.body.find(node=>node.type==="FunctionDeclaration"&&node.id.name==="portalSessionService");
   const bootstrapNode=ast.body.find(node=>node.type==="FunctionDeclaration"&&node.id.name==="portalSessionBootstrapService");
   for(const name of ["test","production","unknown"]){
