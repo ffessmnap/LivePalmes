@@ -247,6 +247,120 @@ def activate(cycle, state, plan, backup, output):
                 "anonymousRejected": True, "applicationWrites": 0})
 
 
+
+OBSERVED_RUN = 46686698255
+OBSERVED_HEAD = "25b6ebd8445d9260e7c68bd3ea258c11cc081e42"
+OBSERVED_ARTIFACTS = {
+    "release-plan": (15509776038, "de700b5bc4c4ae293aef754d3b7ae712e2a2a4fc3cb123377b4220c89cd51240", "plan"),
+    "production-history-identity-stage": (15508767517, "65a5cefb0490b6ae527eac4ce61910ec7194cdb2f566ecbcc422f7e266a4782b", "plan"),
+    "production-code-backup": (15509926428, "4efa31194726a3a32af142783210aa547f95041d782351e2e9e41f46bf7b37ad", "encrypted"),
+}
+
+
+def observation_inputs(cycle, directory):
+    repo = "repos/ffessmnap/LivePalmes/actions"
+    api = f"{repo}/runs/{OBSERVED_RUN}"
+    run = cycle.gh(api)
+    require(run["head_sha"] == OBSERVED_HEAD and run["path"] == install.PRODUCTION and run["head_branch"] == "main"
+            and run["event"] == "workflow_dispatch" and run["run_attempt"] == 1
+            and run["status"] == "completed" and run["conclusion"] == "failure", "Run à observer différent")
+    jobs = cycle.gh(api + "/attempts/1/jobs?per_page=100")["jobs"]
+    job, = [j for j in jobs if j["name"] == "history_identity_install"]
+    steps = job["steps"]
+    failed = [step["name"] for step in steps if step["conclusion"] == "failure"]
+    require(job["id"] == 142783355530 and failed == ["Activer les écritures du seul service national et vérifier la révision"]
+            and any(step["name"] == "Chiffrer, rouvrir et comparer la sauvegarde" and step["conclusion"] == "success"
+                    for step in steps), "Sauvegarde ou opération initiale non attestées")
+    rows = cycle.gh(api + "/artifacts?per_page=100")["artifacts"]
+    for name, (identifier, digest, folder) in OBSERVED_ARTIFACTS.items():
+        matches = [a for a in rows if a["name"] == name and not a["expired"]]
+        require(len(matches) == 1 and matches[0]["id"] == identifier and matches[0]["digest"] == "sha256:" + digest,
+                "Preuve originale incompatible : " + name)
+        require(cycle.artifact(OBSERVED_RUN, name, directory / folder) == run, "Artefact hors tentative")
+    plan = directory / "plan"
+    request, _ = verified_plan(cycle, plan)
+    stage = cycle.read(plan / "history-identity-stage.json")
+    require(request["testRun"] == 46682714728 and request["candidate"] == "d06689930d3534c58a302325261b280b9c02c3d3"
+            and stage["run"] == OBSERVED_RUN and stage["stage"] == "after-patch"
+            and stage["backup"] == cycle.read(plan / f"code-backup-link-{OBSERVED_RUN}.json")
+            and stage["backup"]["producerRun"] == OBSERVED_RUN, "Opération partielle sans identité ni sauvegarde")
+    return request
+
+
+def different_fields(expected, observed, prefix=""):
+    if isinstance(expected, dict) and isinstance(observed, dict):
+        return [field for key in sorted(expected.keys() | observed.keys())
+                for field in different_fields(expected.get(key), observed.get(key), prefix + "." + key)]
+    return [prefix.lstrip(".")] if expected != observed else []
+
+
+def observe(cycle, state, plan, backup, output):
+    request, prior = verified_plan(cycle, plan)
+    original = indexed(cycle.read(backup / "functions.json"))
+    current = indexed(state.inventory())
+    same_inventory(state, {n: v for n, v in original.items() if n != TARGET},
+                   {n: v for n, v in current.items() if n != TARGET})
+    target = current[TARGET]
+    stage = cycle.read(plan / "history-identity-stage.json")
+    require(state.identity(target) == stage["function"], "Révision différente de la révision issue du PATCH")
+    saved = cycle.read(backup / "history-identity-before.json")
+    source = (backup / "sources" / (FUNCTION + ".zip")).read_bytes()
+    require(saved["archive"] == cycle.read(plan / "installed-source.json")
+            and install.sha(source) == saved["archive"]["archiveSha256"]
+            and saved["flag"] == "false", "Sauvegarde initiale et archive discordantes")
+    old, actual = install.configuration(original[TARGET]), install.configuration(target)
+    old["serviceConfig"]["environmentVariables"] = patch_body(original[TARGET])["serviceConfig"]["environmentVariables"]
+    previous_source, observed_source = old.pop("source"), actual.pop("source")
+    mismatches = different_fields(old, actual)
+    access = invocation_policy(target)
+    same_policy = {k: v for k, v in access.items() if k != "etag"} == {
+        k: v for k, v in saved["invocation"].items() if k != "etag"
+    }
+    source_origin = previous_source["storageSource"]
+    new_origin = observed_source["storageSource"]
+    same_source_location = set(previous_source) == set(observed_source) == {"storageSource"} and all(
+        source_origin[k] == new_origin[k] for k in ("bucket", "object")
+    )
+    cycle.write(output / "observation.json", {"fieldsDifferentAfterApprovedFlag": mismatches,
+                "sameInvocationPolicy": same_policy, "sameManagedSourceLocation": same_source_location,
+                "managedGenerationChanged": source_origin["generation"] != new_origin["generation"],
+                "flagEnabled": actual["serviceConfig"]["environmentVariables"].get(FLAG) == "true",
+                "expectedRevisionObserved": True, "applicationWrites": 0})
+    require(not mismatches and same_policy and same_source_location,
+            "Écart constaté hors indicateur autorisé ou génération gérée ; observation seule conservée")
+    archive = install.load("standard-source-publish.py").attest(target, source, state)
+    check_anonymous()
+    final = cycle.snapshot("livepalmes")
+    revision = validate_after(prior["functions"], final["functions"])
+    require(final["hosting"] == prior["hosting"] and archive["identity"] == stage["function"]
+            and archive["identity"] == {k: revision[k] for k in ("name", "state", "updateTime", "revision")},
+            "Dérive Hosting ou révision finale")
+    cycle.write(output / "production-after.json", {"candidate": request["candidate"], "functions": final["functions"], "errors": []})
+    cycle.write(output / "production-hosting-after.json", final["hosting"])
+    cycle.write(output / "history-identity-activation.json", {"schema": 1, "run": int(os.environ["GITHUB_RUN_ID"]),
+                "previousRun": INSTALL_RUN, "observedRun": OBSERVED_RUN, "function": revision,
+                "before": "false", "after": "true", "hosting": final["hosting"], "source": archive,
+                "initialArchive": saved["archive"], "backup": stage["backup"],
+                "anonymousRejected": True, "applicationWrites": 0})
+
+
+def observe_main(mode, *args):
+    require(os.environ["GITHUB_REPOSITORY"] == "ffessmnap/LivePalmes"
+            and os.environ["GITHUB_WORKFLOW_REF"] == "ffessmnap/LivePalmes/" + install.PRODUCTION + "@refs/heads/main"
+            and os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+            and os.environ.get("HISTORY_IDENTITY_OBSERVATION") == "true", "Contexte d'observation non autorisé")
+    cycle = install.load("release-cycle.py")
+    run = int(os.environ["GITHUB_RUN_ID"])
+    prior = cycle.latest_run_info("livepalmes-production-release.yml", skip=run)
+    require(prior["id"] == OBSERVED_RUN and prior["head_sha"] == OBSERVED_HEAD
+            and prior["conclusion"] == "failure", "Nouvelle opération PROD détectée")
+    if mode == "observation-inputs":
+        observation_inputs(cycle, Path(args[0]))
+    else:
+        plan, backup, output = map(Path, args)
+        state = install.load("production-release-state.py")
+        observe(cycle, state, plan, backup, output)
+
 def preserved_reference(cycle, root, run_id):
     request, prior = verified_plan(cycle, root / "production-plan")
     cycle.artifact(run_id, "production-history-identity-activation", root / "activation", install.PRODUCTION)
@@ -254,7 +368,15 @@ def preserved_reference(cycle, root, run_id):
     after = cycle.read(root / "production-state/production-after.json")
     hosting = cycle.read(root / "production-hosting/production-hosting-after.json")
     revision = validate_after(prior["functions"], after["functions"])
-    backup = cycle.read(root / f"production-plan/code-backup-link-{run_id}.json")
+    observed = receipt.get("observedRun")
+    backup_run = OBSERVED_RUN if observed == OBSERVED_RUN else run_id
+    backup = cycle.read(root / f"production-plan/code-backup-link-{backup_run}.json")
+    if observed is not None:
+        require(observed == OBSERVED_RUN, "Observation hors run partiel")
+        stage = cycle.read(root / "production-plan/history-identity-stage.json")
+        require(stage["run"] == OBSERVED_RUN and stage["stage"] == "after-patch"
+                and stage["function"] == receipt["source"]["identity"] and stage["backup"] == backup,
+                "Observation sans lien au PATCH attesté")
     require(after["candidate"] == request["candidate"] and after["errors"] == []
             and receipt["schema"] == 1 and receipt["run"] == run_id and receipt["previousRun"] == INSTALL_RUN
             and receipt["function"] == revision and receipt["before"] == "false" and receipt["after"] == "true"
@@ -262,12 +384,13 @@ def preserved_reference(cycle, root, run_id):
             and receipt["initialArchive"] == cycle.read(root / "production-plan/installed-source.json")
             and receipt["initialArchive"]["identity"] == {k: indexed(prior["functions"])[TARGET][k]
                                                           for k in ("name", "revision", "updateTime", "state")}
-            and receipt["source"]["storageSource"] == receipt["initialArchive"]["storageSource"]
+            and all(receipt["source"]["storageSource"][k] == receipt["initialArchive"]["storageSource"][k]
+                    for k in (("bucket", "object") if observed else ("bucket", "object", "generation")))
             and receipt["source"]["allPathsAndFileBytesIdentical"] is True
             and receipt["source"]["generationReadAndReferencesRechecked"] is True
             and receipt["source"]["identity"] == {k: revision[k] for k in ("name", "revision", "updateTime", "state")}
             and receipt["backup"] == backup and backup["candidate"] == request["candidate"]
-            and backup["producerRun"] == run_id and backup["type"] == "original"
+            and backup["producerRun"] == backup_run and backup["type"] == "original"
             and install.SHA256.fullmatch(backup["ciphertextSha256"])
             and receipt["hosting"] == hosting == prior["hosting"], "Reçu d'activation incomplet")
     cycle.write(root / "baseline.json", {"productionRun": run_id, "productionCommit": request["productionCommit"],
@@ -305,4 +428,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1] in {"observation-inputs", "observe"}:
+        observe_main(*sys.argv[1:])
+    else:
+        main()
