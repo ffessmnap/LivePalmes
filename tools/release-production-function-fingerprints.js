@@ -4,6 +4,8 @@
 const crypto = require("node:crypto");
 const acorn = require("../tests/firestore-rules/node_modules/acorn");
 const shared = require("./release-test-function-fingerprints");
+const { execFileSync } = require("node:child_process");
+const { historyIdentityFingerprint } = require("./release-function-fingerprints");
 const PREPARER = "1f06e059d7b9379915d12f9a84f8f3d418232a35";
 
 function analyse(input) {
@@ -36,6 +38,13 @@ function analyse(input) {
   return { ...result, schema: "production-selection-v1" };
 }
 
-function fromGit(root, sha) { return analyse(shared.snapshot(root, sha, { production: true })); }
+function fromGit(root, sha) {
+  const snapshot = shared.snapshot(root, sha, { production: true });
+  const result = analyse(snapshot);
+  Object.assign(result.functions, historyIdentityFingerprint(snapshot.files, snapshot.common,
+    () => execFileSync("git", ["rev-parse", sha + ":tools/prepare-history-identity-production.js"],
+      { cwd: root, encoding: "utf8" }).trim()));
+  return result;
+}
 module.exports = { fromGit, analyse };
 if (require.main === module) console.log(JSON.stringify(fromGit(process.argv[2], process.argv[3])));

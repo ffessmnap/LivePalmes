@@ -400,6 +400,21 @@ function retirementRegistrySignature(source) {
   } catch { return source; }
 }
 
+// Only this production-only entry is outside the common Functions index.
+const HISTORY_IDENTITY_NAME = "manageNapHistoryIdentity";
+const HISTORY_IDENTITY_ENTRY = "functions/nap-history-identity-production.js";
+function historyIdentityFingerprint(files, common, readPreparation) {
+  if (!files[HISTORY_IDENTITY_ENTRY]) return {};
+  const packages = common.filter(row => /\tfunctions\/package(?:-lock)?\.json$/.test(row));
+  if (packages.length !== 2) throw new Error("Dependances du service des identites inconnues");
+  return { [HISTORY_IDENTITY_NAME]: hash(JSON.stringify([
+    "history-identity-standalone-v1",
+    moduleGraph(files).signature([HISTORY_IDENTITY_ENTRY]),
+    packages,
+    readPreparation()
+  ])) };
+}
+
 function fromGit(root, sha) {
   if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error("SHA complet requis");
   const git = args => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
@@ -417,7 +432,10 @@ function fromGit(root, sha) {
     return name === "tools/firebase-test-backend-lots.js"
       ? name + ":" + hash(retirementRegistrySignature(git(["show", sha + ":" + name]))) : line;
   }).sort(); // Normalize before sorting: a selection-only blob hash must not reorder the common signature.
-  return fingerprints(source, tree, files);
+  const result = fingerprints(source, tree, files);
+  Object.assign(result.functions, historyIdentityFingerprint(files, tree,
+    () => git(["rev-parse", sha + ":tools/prepare-history-identity-production.js"]).trim()));
+  return result;
 }
-module.exports = { fingerprints, fromGit, retirementRegistrySignature, numericConstant, moduleGraph };
+module.exports = { fingerprints, fromGit, retirementRegistrySignature, numericConstant, moduleGraph, historyIdentityFingerprint };
 if (require.main === module) console.log(JSON.stringify(fromGit(process.argv[2], process.argv[3])));

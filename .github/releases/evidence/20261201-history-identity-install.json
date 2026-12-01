@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "candidate": "0f97da6e39dbdf60e938aa4acec15515aaacffe5",
+  "candidateCi": 46657864900,
+  "testRun": 46651864890,
+  "testCandidate": "1b4a2ccdd8d58c887379a0712293ff7e9b92c1bf",
+  "discoveryRun": 46664267526,
+  "discoveryCandidate": "5fba96586bd548ca50107f8836bb8ca4ca584c96",
+  "productionRun": 46639834469,
+  "productionCommit": "bb1a01d57a0bceba88688fe33f93f4c1b07c673a",
+  "productionHosting": "sites/livepalmes/versions/16cd33a4181dcf11",
+  "inventoryCount": 119,
+  "function": "manageNapHistoryIdentity",
+  "historyWrites": false,
+  "approval": {
+    "threadId": "01a131b4-e6a6-73e2-bbea-b53cc3f4cb6d",
+    "messageId": "01a231f3-bc4a-7091-940a-72f5b49c226c",
+    "text": "Je donne l’accord pour la prod"
+  }
+}
