@@ -102,12 +102,12 @@
 
   const selected = environments[selectedEnvironmentName()];
   const hostname = String(global.location?.hostname || "").toLowerCase();
+  const productionHosting = ["livepalmes.web.app", "livepalmes.firebaseapp.com"].includes(hostname);
   const config = {
     ...selected,
-    historyIdentityManagement: selected.isTest,
-    historyIdentityWrites: false,
-    napHistoryMode: selected.isTest ? "nap-test" :
-      ["livepalmes.web.app", "livepalmes.firebaseapp.com"].includes(hostname) ? "nap" : null,
+    historyIdentityManagement: selected.isTest || productionHosting,
+    historyIdentityWrites: productionHosting && !selected.isTest,
+    napHistoryMode: selected.isTest ? "nap-test" : productionHosting ? "nap" : null,
     firebaseConfig: { ...selected.firebaseConfig },
     legacyAdminUids: [...selected.legacyAdminUids]
   };

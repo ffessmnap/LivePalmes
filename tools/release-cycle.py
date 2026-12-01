@@ -1595,6 +1595,9 @@ def production_evidence(directory):
     if 'historyIdentityInstall' in plan:
         return standard_sources.load('history-identity-production-install.py').preserved_reference(
             SimpleNamespace(**globals()), root, run_id)
+    if 'historyIdentityActivation' in plan:
+        return standard_sources.load('history-identity-production-activation.py').preserved_reference(
+            SimpleNamespace(**globals()), root, run_id)
     old = read(root / 'production-plan/prod-before.json')
     selected = set(read(root / 'production-plan/selection.json'))
     after = read(root / 'production-state/production-after.json')
@@ -1978,8 +1981,8 @@ def fetch_plan(preparation, resume, directory):
         info = gh(f'repos/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{resume}')
         require(info['path'] == '.github/workflows/livepalmes-production-release.yml', 'Run de reprise incorrect')
         artifact(resume, 'release-plan', root)
-        require('historyIdentityInstall' not in read(root / 'request.json'),
-                'Installation des identités : examiner les reçus, aucune reprise générique')
+        require({'historyIdentityInstall', 'historyIdentityActivation'}.isdisjoint(read(root / 'request.json')),
+                'Service des identités : examiner les reçus, aucune reprise générique')
         artifact(resume, 'production-code-backup', root / 'encrypted')
         artifact(resume, 'production-after', root / 'previous')
         # A Hosting attempt always records its resulting release, including on failure.

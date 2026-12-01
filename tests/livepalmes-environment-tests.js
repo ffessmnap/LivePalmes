@@ -39,6 +39,17 @@ assert.equal(production.napReaderUrl, "https://europe-west1-livepalmes.cloudfunc
 assert.equal(production.napHistoryMode, "nap");
 assert.equal(browserContext("livepalmes.firebaseapp.com").config.napHistoryMode, "nap");
 assert.equal(browserContext("localhost").config.napHistoryMode, null);
+for (const hostname of ["livepalmes.web.app", "livepalmes.firebaseapp.com",
+                        "livepalmes-test.web.app", "livepalmes-test--pr-112.web.app"]) {
+  const identities = browserContext(hostname).config;
+  assert.equal(identities.historyIdentityManagement, true, hostname);
+  assert.equal(identities.historyIdentityWrites, hostname === "livepalmes.web.app" || hostname === "livepalmes.firebaseapp.com", hostname);
+}
+for (const hostname of ["localhost", "livepalmes.web.app.example.com"]) {
+  const identities = browserContext(hostname).config;
+  assert.equal(identities.historyIdentityManagement, false, hostname);
+  assert.equal(identities.historyIdentityWrites, false, hostname);
+}
 assert.equal(production.publicStorageUrl("calendar/index.json"), "https://storage.googleapis.com/livepalmes-public-data-718081132564/calendar/index.json");
 assert.deepEqual(Array.from(production.legacyAdminUids), ["AgvWJjvLOfe3uB0lz0Xr3wwJxzT2"]);
 
