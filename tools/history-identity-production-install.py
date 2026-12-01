@@ -338,10 +338,13 @@ def preserved_reference(cycle, root, run_id):
     output = root / "history-identity-install"
     cycle.artifact(run_id, "production-history-identity-install", output, PRODUCTION)
     receipt = cycle.read(output / "history-identity-install.json")
-    original = initial_artifacts(cycle, root / "history-identity-previous")
+    original = cycle.read(plan / "prod-before.json")
+    require(original["hosting"]["version"] == c["productionHosting"]
+            and original["hosting"]["message"] == f"LivePalmes {c['productionCommit']} run {c['productionRun']}",
+            "Origine Hosting conservée incorrecte")
     after = cycle.read(root / "production-state/production-after.json")
     hosting = cycle.read(root / "production-hosting/production-hosting-after.json")
-    new = verify_delta(list(original["functions"].values()), after["functions"], PREFIX + FUNCTION, c["inventoryCount"])
+    new = verify_delta(original["functions"], after["functions"], PREFIX + FUNCTION, c["inventoryCount"])
     require(after["candidate"] == c["candidate"] and after["errors"] == []
             and receipt["schema"] == 1 and receipt["contractSha256"] == CONTRACT_SHA
             and receipt["run"] == run_id and receipt["previousRun"] == c["productionRun"]

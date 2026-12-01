@@ -230,27 +230,26 @@ class ClarityTests(unittest.TestCase):
                                     read=lambda p:json.loads(p.read_bytes()),write=write)
             write(root/'production-plan/request.json',request)
             write(root/'production-plan/selection.json',[install.FUNCTION])
+            write(root/'production-plan/prod-before.json',{'hosting':hosting,'functions':original})
             write(root/f'production-plan/code-backup-link-{run}.json',backup)
             write(root/'production-hosting/production-hosting-after.json',hosting)
             write(root/'history-identity-install/history-identity-install.json',receipt)
             after = {'candidate':c['candidate'],'errors':[],'functions':original+[new]}
             target = root/'production-state/production-after.json'
             write(target,after)
-            with patch.object(install,'initial_artifacts',return_value={'hosting':hosting,
-                                                                         'functions':{r['name']:r for r in original}}):
-                state = install.preserved_reference(cycle,root,run)
-                self.assertEqual(len(state['functions']),120)
-                self.assertEqual(state['hosting'],hosting)
-                self.assertEqual(cycle.read(root/'baseline.json')['productionCommit'],c['productionCommit'])
-                for bad in ([{**original[0],'revision':'drift'}]+original[1:]+[new],
-                            original+[new,new], original[1:]+[new]):
-                    write(target,{**after,'functions':bad})
-                    with self.assertRaises(ValueError):
-                        install.preserved_reference(cycle,root,run)
-                write(target,after)
-                write(root/'production-hosting/production-hosting-after.json',{**hosting,'message':'invented'})
+            state = install.preserved_reference(cycle,root,run)
+            self.assertEqual(len(state['functions']),120)
+            self.assertEqual(state['hosting'],hosting)
+            self.assertEqual(cycle.read(root/'baseline.json')['productionCommit'],c['productionCommit'])
+            for bad in ([{**original[0],'revision':'drift'}]+original[1:]+[new],
+                        original+[new,new], original[1:]+[new]):
+                write(target,{**after,'functions':bad})
                 with self.assertRaises(ValueError):
                     install.preserved_reference(cycle,root,run)
+            write(target,after)
+            write(root/'production-hosting/production-hosting-after.json',{**hosting,'message':'invented'})
+            with self.assertRaises(ValueError):
+                install.preserved_reference(cycle,root,run)
 
     def test_standard_sources_preserve_the_dedicated_install_without_adding_eligibility(self):
         install = load('history_scope', 'history-identity-production-install.py')

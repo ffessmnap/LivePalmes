@@ -377,10 +377,19 @@ def safe_functions(root, project='livepalmes'):
 
 
 @lru_cache(maxsize=64)
+def history_identity_fingerprint(sha):
+    entry = 'functions/nap-history-identity-production.js'
+    if history_provenance.exists(ROOT, sha) or not git('ls-tree', '--name-only', sha, '--', entry):
+        return {}
+    return json.loads(run(['node', str(ROOT / 'tools/history-identity-source-fingerprint.js'), str(ROOT), sha]))
+
+
+@lru_cache(maxsize=64)
 def backend_fingerprints(sha):
     require(isinstance(sha, str) and SHA.fullmatch(sha), 'Commit backend absent')
-    return history_provenance.fingerprints(ROOT, sha, 'legacy', lambda ref:
+    common = history_provenance.fingerprints(ROOT, sha, 'legacy', lambda ref:
         json.loads(run(['node', str(ROOT / 'tools/release-function-fingerprints.js'), str(ROOT), ref]))['functions'])
+    return common | history_identity_fingerprint(sha)
 
 
 @lru_cache(maxsize=64)
@@ -393,8 +402,9 @@ def test_backend_fingerprints(sha):
 @lru_cache(maxsize=64)
 def production_selection_fingerprints(sha):
     require(isinstance(sha, str) and SHA.fullmatch(sha), 'Commit backend PROD absent')
-    return history_provenance.fingerprints(ROOT, sha, 'production-selection', lambda ref:
+    common = history_provenance.fingerprints(ROOT, sha, 'production-selection', lambda ref:
         json.loads(run(['node', str(ROOT / 'tools/release-production-function-fingerprints.js'), str(ROOT), ref]))['functions'])
+    return common | history_identity_fingerprint(sha)
 
 
 def needs_function(function, name, candidate, *, project='livepalmes'):
