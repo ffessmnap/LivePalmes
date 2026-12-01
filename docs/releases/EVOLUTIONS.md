@@ -6,6 +6,8 @@
 
 L’administration nationale peut choisir l’année de naissance à conserver lorsque les deux palmarès divergent. L’aperçu indique la correction et les podiums transférés. La fusion conserve les liens de source et les noms portés en compétition, y compris après un second rapprochement. L’année de la fiche Chronos déjà rattachée est vérifiée avant confirmation. Antoine a autorisé la préparation et TEST avec des fiches fictives. La correction des fiches de Florence reste une opération distincte.
 
+Le candidat `2bdfe9db` est en ligne sur TEST en mode aperçu. La confirmation et l’annulation ont été exercées sur des données fictives, dans les tests navigateur à 320, 390 et 1 440 px et dans MySQL isolé. Le portail TEST et le script servi correspondent au candidat. Le service refuse les appels sans session. Aucune écriture de palmarès n’a été faite. La validation utilisateur de cet aperçu reste à recueillir. [PR #1212](https://github.com/ffessmnap/LivePalmes/pull/1212) · [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/46701758442) · [Backend TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46702152237) · [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46704164086).
+
 ## Identités du palmarès · module national actif en PROD
 
 L’administration nationale peut préparer une correction, rapprocher un nom porté en compétition, fusionner deux palmarès ou rattacher les chronos. La confirmation régénère les vues, conserve les liens historiques et journalise l’annulation. Le module est réservé aux administrateurs nationaux du portail. Les écritures sont actives en PROD et TEST reste en mode aperçu. La base NAP est partagée. Les essais de correction et d’annulation utilisent exclusivement des fiches fictives en MySQL isolé.
