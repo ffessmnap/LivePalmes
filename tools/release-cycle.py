@@ -1465,9 +1465,8 @@ def verify_later_test(root, request, observed, approved_test=None):
     write(Path(root) / 'later-test-observation.json', observation)
 
 
-def verify_standard_test_sources(request, proof):
+def verify_standard_test_sources(request, proof, selected):
     policy = source_policy(request)
-    selected = policy.approved(request)
     if hasattr(policy, 'verify_test_sources'):
         return policy.verify_test_sources(proof)
     names = {f['name'].split('/')[-1]: f for f in proof['state']['functions']}
@@ -1502,7 +1501,7 @@ def prepare_selection(directory, candidate):
                 'Notifications TEST absentes ou pas au code valide')
         if approved_dtn_functions(request):
             require(read(directory / 'test-proof.json').get('dtnExtensionVerification') == {'schema': 1, 'candidate': request['candidate'], 'suite': 'dtn-shared-invalidation', 'mode': 'offline-no-invocation', 'result': 'success', 'functions': sorted(DTN_FUNCTIONS)}, 'Preuve des dependances DTN absente ou incompatible')
-        verify_standard_test_sources(request, proof)
+        verify_standard_test_sources(request, proof, source_policy(request).approved(request))
         selected += [n for n in extra if n not in selected]
     write(directory / 'selection.json', selected)
 

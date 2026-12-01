@@ -138,7 +138,7 @@ def standard_request(request, authorization, state, baseline, paths, test, root,
     manifest = cycle.source_policy(request).freeze(request,baseline,
         {f['name'].split('/')[-1]:f for f in state['functions']},selected,
         cycle.production_selection_fingerprints,cycle.backend_fingerprints,cycle.git,paths)
-    cycle.verify_standard_test_sources(request, test)
+    cycle.verify_standard_test_sources(request, test, selected)
     cycle.write(root/'standard-source-manifest.json',manifest)
     return selected
 
