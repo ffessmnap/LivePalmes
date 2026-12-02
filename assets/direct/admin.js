@@ -8,14 +8,17 @@
   let watcher=null,documents=null,resetController=null,accessPanel=null,consoleHome=null,preparation=null;
   function stopAccess(){accessPanel?.stop();accessPanel=null;consoleHome?.stop();consoleHome=null;}
   function identity(){return {id:state.competitionId,uid:auth.currentUser?.uid,busy:state.busy};}
-  const state={competitionId:null,data:null,groups:[],busy:false,receipt:null,request:0,summarySession:'all',importSession:'all',archiveCorrection:false};
-  $('season').value=String(new Date().getFullYear()+(new Date().getMonth()>=8?1:0));
+  const state={competitionId:null,data:null,competitions:[],groups:[],busy:false,receipt:null,request:0,summarySession:'all',importSession:'all',archiveCorrection:false};
+  const requestedSeason=Number(new URLSearchParams(location.search).get('season'));
+  $('season').value=String(Number.isInteger(requestedSeason)&&requestedSeason>=1901&&requestedSeason<=2101
+    ?requestedSeason:new Date().getFullYear()+(new Date().getMonth()>=8?1:0));
   if(env.isTest){const badge=document.createElement('div');badge.className='direct-test';badge.textContent='Environnement TEST · publications séparées de la PROD';document.body.prepend(badge);}
   function status(message,error=false){$('adminStatus').textContent=message;$('adminStatus').classList.toggle('error',error);}
   async function call(action,data={}){const id=data.competitionId??state.competitionId,uid=auth.currentUser?.uid;try{const archiveCorrection=state.archiveCorrection&&['watchContext','previewBatch','publishBatch','document'].includes(action);const result=await rpc({action,competitionId:state.competitionId,...data,...(archiveCorrection?{archiveCorrection:true}:{})});return result.data;}catch(error){if(String(id)===String(state.competitionId)&&uid===auth.currentUser?.uid&&['archived','disabled','resetting'].includes(error.details?.directState)&&state.data?.config?.state==='active'){watcher?.stop();state.archiveCorrection=false;void loadDetail().catch(()=>status(error.message,true));}throw error;}}
   async function action(task){if(state.busy)return;watcher?.stop();state.busy=true;const uid=auth.currentUser?.uid,controls=[...document.querySelectorAll('button')].map(button=>({button,disabled:button.disabled}));controls.forEach(({button})=>button.disabled=true);try{await task();}catch(error){if(auth.currentUser?.uid===uid)status(error.message||'Action impossible. Actualiser avant de réessayer.',true);}finally{state.busy=false;controls.forEach(({button,disabled})=>{if(button.isConnected)button.disabled=disabled;});}}
   async function loadList(autoOpen=true){
-    const uid=auth.currentUser?.uid,result=await call('list',{year:Number($('season').value)});if(auth.currentUser?.uid!==uid)return;
+    const uid=auth.currentUser?.uid,year=Number($('season').value),result=await call('list',{year});if(auth.currentUser?.uid!==uid||Number($('season').value)!==year)return;
+    state.competitions=result.items;
     $('competitionSelect').innerHTML='<option value="">Choisir une compétition</option>'+result.items.map(e=>`<option value="${esc(e.id)}">${esc(e.date)} · ${esc(e.name)}</option>`).join('');
     global.LivePalmesDirectAccess.competitions($('myCompetitions'),result.items,selectCompetition);
     if(state.competitionId)$('competitionSelect').value='legacy-nap-'+state.competitionId;
@@ -25,7 +28,69 @@
   }
   function selectCompetition(value){$('competitionSelect').value=value;$('competitionSelect').dispatchEvent(new Event('change'));}
   async function loadDetail(eventId){const version=++state.request,id=state.competitionId,uid=auth.currentUser?.uid;const result=await call('detail',{eventId});if(version!==state.request||id!==state.competitionId||uid!==auth.currentUser?.uid)return;state.data=result;render();status('');}
+  function showCompetitionPicker(){watcher?.stop();$('competitionPickerCard').hidden=false;$('competitionSelect').focus();}
+  function renderAttachment(data){
+    const {competition,linkedCompetitionId,linkedCompetition,permissions}=data;
+    const workspace=$('competitionWorkspace');
+    async function changeLink(command,targetCompetitionId,message){
+      const {id,uid}=identity();
+      if(!await global.LivePalmesDirectConfirm.ask(message)||id!==state.competitionId||uid!==auth.currentUser?.uid)return;
+      await call(command,{targetCompetitionId,operationKey:crypto.randomUUID(),...(command==='detach'?{attachmentKey:data.attachmentKey}:{})});
+      if(id!==state.competitionId||uid!==auth.currentUser?.uid)return;
+      await loadDetail();
+      status(command==='attach'?'Direct rattaché.':'Rattachement retiré.');
+    }
+    if(linkedCompetitionId){
+      const targetName=linkedCompetition?.name||'Compétition '+linkedCompetitionId;
+      const targetDate=linkedCompetition?.date||competition.date;
+      const targetSeason=Number(targetDate.slice(0,4))+(targetDate.slice(5,7)>='09'?1:0);
+      workspace.innerHTML=`
+        <section class="direct-card">
+          <h2>${esc(competition.name)}</h2>
+          <p>Cette fiche partage le Direct de <strong>${esc(targetName)}</strong>.</p>
+          <div class="direct-actions">
+            ${linkedCompetition?.direct?.url?`<a href="direct.html?id=${esc(linkedCompetitionId)}" target="_blank" rel="noopener">Ouvrir la page publique</a>`:''}
+            ${linkedCompetition?`<a href="direct-admin.html?id=${esc(linkedCompetitionId)}&amp;season=${targetSeason}">Ouvrir son bureau</a>`:''}
+            <button type="button" class="secondary" id="changeCompetition">Changer de compétition</button>
+            ${permissions.canAttach?'<button type="button" class="secondary" id="detachDirect">Retirer le rattachement</button>':''}
+          </div>
+        </section>`;
+      $('changeCompetition').onclick=showCompetitionPicker;
+      $('detachDirect')?.addEventListener('click',()=>action(()=>changeLink('detach',linkedCompetitionId,'Retirer le lien vers le Direct de '+targetName+' pour cette fiche ?')));
+      return;
+    }
+    if(!permissions.canAttach||data.config)return;
+    const sourceId='legacy-nap-'+state.competitionId;
+    const targets=state.competitions.filter(item=>item.id!==sourceId&&item.level==='national'
+      &&item.direct?.state==='active'&&!item.direct.linkedCompetitionId&&!item.canceled
+      &&item.date<=competition.date&&(item.endDate||item.date)>=(competition.endDate||competition.date));
+    const section=document.createElement('section');
+    section.className='direct-card';
+    const options=targets.map(item=>`<option value="${esc(item.id)}">${esc(item.name)} · ${esc(global.LivePalmesDirectPresentation.dateRange(item.date,item.endDate))}</option>`).join('');
+    section.innerHTML=`
+      <details>
+        <summary>Rattacher à un Direct existant</summary>
+        ${targets.length?`
+          <div class="direct-toolbar">
+            <label>Compétition qui pilote le Direct
+              <select id="attachDirectTarget"><option value="">Choisir une compétition</option>${options}</select>
+            </label>
+            <button type="button" id="attachDirect" disabled>Rattacher</button>
+          </div>
+          <p class="direct-note">Cette fiche ouvrira la même page publique. Les séries et les résultats se gèrent depuis le bureau déjà activé.</p>
+        `:'<p class="direct-note">Activez d’abord le Direct sur une compétition nationale couvrant les dates de cette fiche.</p>'}
+      </details>`;
+    workspace.append(section);
+    const select=$('attachDirectTarget');
+    if(!select)return;
+    select.onchange=()=>$('attachDirect').disabled=!select.value;
+    $('attachDirect').onclick=()=>action(async()=>{
+      const target=targets.find(item=>item.id===select.value);
+      if(target)await changeLink('attach',Number(target.id.replace(/^legacy-nap-/,'')),'Rattacher la fiche '+competition.name+' au Direct de '+target.name+' ?');
+    });
+  }
   function render(){const page=$('competitionWorkspace').closest('.direct-admin');if(page)page.dataset.resultsRunning='false';preparation=null;stopAccess();global.LivePalmesDirectAdminConsoles?.stop();watcher?.reset();const data=state.data;if(!data)return;const {competition,config,permissions}=data;if(config?.state!=='archived')state.archiveCorrection=false;$('competitionPickerCard').hidden=true;
+    if(data.linkedCompetitionId){$('directAdminTitle').textContent='Direct rattaché';renderAttachment(data);return;}
     const bureau=permissions.manage||permissions.roles.includes('computer');$('directAdminTitle').textContent=bureau?'Bureau des performances':'Mes consoles';
     if(!bureau){consoleHome=global.LivePalmesDirectAccess.consoles({host:$('competitionWorkspace'),data,id:state.competitionId,current:identity,change:()=>selectCompetition('')});return;}
     if(config?.state==='resetting'){$('competitionWorkspace').innerHTML=`<section class="direct-card"><h2>${esc(competition.name)}</h2><p>Réinitialisation en cours. Les publications sont bloquées jusqu'à la fin de la suppression.</p><p class="direct-note">${Number(data.resetProgress?.files)||0} PDF · ${Number(data.resetProgress?.entries)||0} participations · ${Number(data.resetProgress?.events)||0} épreuves effacées.</p><button id="resumeReset" type="button" class="danger">Reprendre la suppression</button></section>`;$('resumeReset').onclick=()=>resetController.request(true);return;}
@@ -37,7 +102,8 @@
     $('resetDirect')?.addEventListener('click',()=>resetController.request());
     $('openSeriesImport')?.addEventListener('click',()=>{global.LivePalmesDirectBureau?.instance?.showTab('imports');$('directPdfImports').querySelector('details').open=true;$('importFiles').click();});
     if($('importFiles'))$('importFiles').onchange=()=>{if($('importFiles').files.length)$('parseFiles').click();};
-    $('changeCompetition').onclick=()=>{watcher?.stop();$('competitionPickerCard').hidden=false;$('competitionSelect').focus();};
+    $('changeCompetition').onclick=showCompetitionPicker;
+    renderAttachment(data);
     $('activateDirect')?.addEventListener('click',()=>action(async()=>{await call('settings',{consoles:['computer'],state:'active',operationKey:crypto.randomUUID()});await loadDetail();}));
     $('reloadDetail')?.addEventListener('click',()=>action(()=>loadDetail()));
     $('saveSettings')?.addEventListener('click',()=>action(async()=>{await call('settings',{version:config.version,state:$('directState').value,publicVisible:$('publicVisible').value==='true',consoles:[...document.querySelectorAll('input[name=console]:checked')].map(n=>n.value),operationKey:crypto.randomUUID()});await loadDetail();}));

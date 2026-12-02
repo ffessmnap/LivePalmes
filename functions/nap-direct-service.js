@@ -1,11 +1,13 @@
 "use strict";
 const model=require("./nap-direct-model"),{createStore,fail}=require("./nap-direct-store"),{createConsoleStore}=require('./nap-direct-console-store');
+const attachment=require("./nap-direct-attachment");
 function createService({getPool,environment,authorize,lookupUser,lookupAccounts,matchRegion,storeDocument,purgeDocuments,checkResetDocuments,realtime,onRealtimeError=()=>{},clock=Date.now}) {
   async function context(store,id,actor) {
-    const competition=await store.native(id);
+    const {competition,attachment:linked}=await store.native(id,{includeAttachment:true});
+    const canAttach=actor.national===true&&competition.level==='national';
     const root=actor.national===true || actor.region===true && competition.level!=='national' && competition.level!=='international' && matchRegion(actor.regionId,competition.regionId);
-    const grant=root?null:await store.access(id,actor.uid);
-    return {competition,root,manage:root||Boolean(grant?.can_manage),roles:root?model.ROLES:model.parseJson(grant?.allowed_consoles_json,[])};
+    const grant=root||linked?null:await store.access(id,actor.uid);
+    return {competition,linked,canAttach,root,manage:root||Boolean(grant?.can_manage),roles:root?model.ROLES:model.parseJson(grant?.allowed_consoles_json,[])};
   }
   return async function manage(request) {
     const actor=await authorize(request),input=request.data||{},store=createStore(getPool(),environment,{clock});
@@ -20,14 +22,32 @@ function createService({getPool,environment,authorize,lookupUser,lookupAccounts,
       return {items:all.filter(e=>actor.national||actor.region&&!['national','international'].includes(e.level)&&matchRegion(actor.regionId,e.regionId)||byGrant.has(model.competitionId(e.id))).map(e=>({...e,direct:store.configView(byId.get(model.competitionId(e.id)))}))};
     }
     const id=model.competitionId(input.competitionId),permissions=await context(store,id,actor);
+    if(input.action==='attach'||input.action==='detach'){
+      if(!permissions.canAttach)throw fail("Rattachement réservé au responsable national pour les compétitions nationales.","permission-denied");
+      return store.changeAttachment(permissions.competition,actor,input,input.action==='attach');
+    }
     if(!permissions.manage&&!permissions.roles.length)throw fail("Aucun accès au Direct de cette compétition.","permission-denied");
+    if(permissions.linked){
+      if(input.action!=='detail')throw fail("Ouvrir le bureau du Direct rattaché pour cette action.");
+      const linkedCompetitionId=attachment.targetId(permissions.linked);
+      let linkedCompetition=null;
+      if(linkedCompetitionId){
+        const target=await store.native(linkedCompetitionId).catch(error=>{if(error.directCode==='not-found'||error.directCode==='failed-precondition')return null;throw error;});
+        if(target){
+          const current=await store.config(linkedCompetitionId),state=store.effectiveState(current);
+          const direct=current?.public_visible&&['active','archived'].includes(state)?{state,url:`direct.html?id=${linkedCompetitionId}`}:null;
+          linkedCompetition={id:target.id,name:target.name,date:target.date,direct};
+        }
+      }
+      return {competition:permissions.competition,config:null,events:[],entries:[],linkedCompetitionId,linkedCompetition,attachmentKey:attachment.attachmentKey(permissions.linked),permissions:{manage:false,delegate:false,roles:[],canAttach:permissions.canAttach}};
+    }
     if(input.action==='detail'){
       if(!permissions.manage){
         const config=await store.config(id),effective=store.effectiveState(config),enabled=model.parseJson(config?.enabled_consoles_json,[]);
         const allowed=effective==='active'?permissions.roles.some(role=>enabled.includes(role)):effective==='archived'&&permissions.roles.includes('computer')&&enabled.includes('computer');
         if(!allowed)throw fail('Aucune console active pour ce compte.','permission-denied');
       }
-      return {...await store.detail(id,input.eventId),permissions:{manage:permissions.manage,delegate:permissions.manage||permissions.roles.includes('computer'),roles:permissions.roles}};
+      return {...await store.detail(id,input.eventId),permissions:{manage:permissions.manage,delegate:permissions.manage||permissions.roles.includes('computer'),roles:permissions.roles,canAttach:permissions.canAttach}};
     }
     const consoles=createConsoleStore(getPool(),store);
     async function optionalSignal(task){let timer;try{return await Promise.race([task(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Signal momentanément indisponible.')),2000);})]);}catch(error){try{onRealtimeError(error);}catch{}}finally{clearTimeout(timer);}}

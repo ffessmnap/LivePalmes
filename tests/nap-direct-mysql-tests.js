@@ -15,8 +15,14 @@ async function main(){
   const wrapped={execute:async(options,values=[])=>{
     const sql=typeof options==='string'?options:options.sql;
     if(sql.includes(' FROM competitions c')){
-      if(sql.includes('d.state AS')){const [[config]]=await pool.execute('SELECT * FROM livepalmes_direct_competitions WHERE environment=? AND competition_id=? LIMIT 1',values);return [[{...native,direct_state:config?.state,direct_visible:config?.public_visible,direct_revision:config?.public_revision,direct_documents:config?.documents_json}]];}
-      return [[native]];
+      const competitionId=Number(values.at(-1)),competition={...native,id:competitionId,native_level_code:[native.id,native.id+1,native.id+2].includes(competitionId)?2:native.native_level_code};
+      if(sql.includes('d.state AS')||sql.includes(' AS attachment_json')){
+        const [[config]]=await pool.execute('SELECT * FROM livepalmes_direct_competitions WHERE environment=? AND competition_id=? LIMIT 1',values);
+        const attachment_json=config?.state==='attached'?config.enabled_consoles_json:null;
+        if(sql.includes('d.state AS'))return [[{...competition,attachment_json,direct_state:config?.state,direct_visible:config?.public_visible,direct_revision:config?.public_revision,direct_documents:config?.documents_json}]];
+        return [[{...competition,attachment_json}]];
+      }
+      return [[competition]];
     }
     return pool.execute(options,values);
   },getConnection:async()=>{const connection=await pool.getConnection();return {beginTransaction:()=>connection.beginTransaction(),commit:()=>connection.commit(),rollback:()=>connection.rollback(),release:()=>connection.release(),execute:async(options,values)=>{const sql=typeof options==='string'?options:options.sql;if(sql.startsWith('INSERT INTO livepalmes_direct_publications')&&failJournal>0&&--failJournal===0)throw Error('Interruption de journal simulée');assert.ok(!/^(INSERT|UPDATE|DELETE)/.test(sql)||/^(?:INSERT INTO|UPDATE|DELETE FROM) livepalmes_direct_/.test(sql));return connection.execute(options,values);}};}};
@@ -67,6 +73,7 @@ async function main(){
     const plans=[];for(const [sql,params]of [["SELECT * FROM livepalmes_direct_events WHERE environment=? AND competition_id=? ORDER BY program_order,id LIMIT 301",['test',id]],["SELECT * FROM livepalmes_direct_entries WHERE environment=? AND competition_id=? AND event_id=? ORDER BY series_number,lane,participant_key LIMIT 1001",['test',id,detail.events[0].id]]]){const [plan]=await pool.execute('EXPLAIN '+sql,params);plans.push(plan.map(row=>({table:row.table,key:row.key,rows:row.rows})));assert.ok(plan.every(row=>Number(row.rows)<=1001));}
     await require('./helpers/verify-direct-console-mysql').verify({pool:wrapped,id,actor,native,failJournal:value=>{failJournal=value;}});
     await require('./helpers/verify-direct-date-archive-mysql').verify({pool:wrapped,id,actor});
+    await require('./helpers/verify-direct-attachment-mysql').verify({pool,wrapped,id,actor,failJournal:value=>{failJournal=value;}});
     const [[resetBefore]]=await pool.execute('SELECT * FROM livepalmes_direct_competitions WHERE environment=? AND competition_id=?',['test',id]);
     await pool.execute("INSERT INTO livepalmes_direct_access (environment,competition_id,user_uid,can_manage,allowed_consoles_json,active,expires_at,version,created_at,updated_at,created_by,updated_by) VALUES ('test',?,'fixture-delegate',1,JSON_ARRAY('computer'),1,NULL,1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6),'fixture','fixture')",[id]);
     const entryColumns=schema.tables.find(table=>table.name==='livepalmes_direct_entries').columns.map(column=>column.name),copyColumns=entryColumns.map(name=>name==='environment'?"'production'":'`'+name+'`');

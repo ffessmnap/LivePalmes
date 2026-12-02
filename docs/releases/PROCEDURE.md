@@ -82,6 +82,8 @@ Le [contrat TEST de la ville dans le TOP](../../.github/releases/evidence/202611
 
 Le [contrat TEST officiels des clubs étrangers](../../.github/releases/evidence/20261124-foreign-officials-test-contract.json) couvre les sources et labels des huit fonctions calculées depuis les révisions TEST. Le marqueur `foreignClubOfficials` exige la version applicative figée, ses empreintes, la référence TEST et l’accord du 24 novembre. Les archives et configurations des fonctions sont vérifiées par le transport standard avant le raccord Hosting. Ce contrat est limité à TEST.
 
+Le contrat TEST Dijon « directAttachments » couvre seulement les sources et labels de `manageLivePalmesDirect` et `readNapPublicSwimmer` pour le rattachement national. Le [contrat fermé](../../.github/releases/evidence/20261202-direct-attachments-test-contract.json) fixe l’accord, le code applicatif et les empreintes. Le manifeste standard authentifie la preuve TEST commune du lot Masters et recalcule la sélection sur tout l’inventaire. Le contrat fixe aussi le seul écart antérieur accepté, la révision TEST de exportNapPublicPage, avec sa provenance, son horodatage et les deux empreintes. Confirmer sa conservation à chaque lecture avant et après publication. Après le reçu des sources, publier le même candidat avec Hosting seul puis vérifier sans déploiement. Ce circuit ne déclenche aucun rattachement, import, ni changement de configuration.
+
 ## 3. Préparer le bilan PROD
 
 ### Découvrir les prérequis avant de fermer un nouveau contrat

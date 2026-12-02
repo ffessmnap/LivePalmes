@@ -26,8 +26,8 @@ PREFIX = 'projects/livepalmes-test/locations/europe-west1/functions/'
 
 def validate(value):
     keys = {'schema','candidate','baselineRun','baselineCandidate','baselineHosting','functions','approval'}
-    require(isinstance(value, dict) and set(value) in [keys, keys | {'a1PublicPrivacy'}, keys | {'a5Retirement'}, keys | {'directPublicDisplay'}, keys | {'importSbResults'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}] and value['schema'] in (1, 2)
-            and (value['schema'] == 1 and not {'directPublicDisplay','importSbResults','foreignClubOfficials','topCompetitionCity','swimmerCareer','historyArchive','historyPublic'}.intersection(value) or value['schema'] == 2 and set(value) in [keys, keys | {'directPublicDisplay'}, keys | {'importSbResults'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}]),
+    require(isinstance(value, dict) and set(value) in [keys, keys | {'a1PublicPrivacy'}, keys | {'a5Retirement'}, keys | {'directPublicDisplay'}, keys | {'directAttachments'}, keys | {'importSbResults'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}] and value['schema'] in (1, 2)
+            and (value['schema'] == 1 and not {'directPublicDisplay','directAttachments','importSbResults','foreignClubOfficials','topCompetitionCity','swimmerCareer','historyArchive','historyPublic'}.intersection(value) or value['schema'] == 2 and set(value) in [keys, keys | {'directPublicDisplay'}, keys | {'directAttachments'}, keys | {'importSbResults'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}]),
             'Manifeste TEST standard incomplet ou option interdite')
     require(all(re.fullmatch('[0-9a-f]{40}', str(value[k])) for k in ['candidate','baselineCandidate'])
             and type(value['baselineRun']) is int and value['baselineRun'] > 0
@@ -35,6 +35,8 @@ def validate(value):
             'Baseline TEST exacte requise')
     direct = load('direct-public-display-test-policy.py').manifest(value) if 'directPublicDisplay' in value else None
     closed = load('import-sb-test-policy.py').manifest(value) if 'importSbResults' in value else direct
+    if 'directAttachments' in value:
+        closed = load('direct-attachments-test-policy.py').manifest(value)
     if 'foreignClubOfficials' in value:
         closed = load('foreign-officials-test-policy.py').manifest(value)
     if 'topCompetitionCity' in value:
@@ -57,27 +59,49 @@ def validate(value):
     return value
 
 
-def selection(before, candidate, names, fingerprints):
+def selection(before, candidate, names, fingerprints, retained=None, dedicated=None):
     require(len(before) == len({f['name'] for f in before}) and 0 < len(before) <= 500,
             'Inventaire TEST incomplet')
     desired = fingerprints(candidate)
     calculated = []
+    retained_checked = False
+    dedicated_checked = set()
     for function in before:
         name = function['name'].split('/')[-1]
         commit = function.get('labels', {}).get('livepalmes-commit', '')
         require(function['name'] == PREFIX+name and function.get('state') == 'ACTIVE'
                 and re.fullmatch('[0-9a-f]{40}', commit), 'Origine TEST non prouvee')
         old = fingerprints(commit)
+        if dedicated and name in dedicated.DEDICATED_NAMES:
+            require(name not in names and name not in old and name not in desired
+                    and dedicated.dedicated_fingerprints(commit)[name] == dedicated.dedicated_fingerprints(candidate)[name],
+                    'Sources autonomes des identites TEST differentes')
+            dedicated_checked.add(name)
+            continue
         require(name in old and name in desired and set(old) == set(desired),
                 'Declaration ou dependance TEST inconnue/modifiee')
+        if retained and name == retained['name']:
+            require(name not in names and commit == retained['commit']
+                    and function.get('serviceConfig', {}).get('revision') == retained['revision']
+                    and function.get('updateTime') == retained['updateTime']
+                    and old[name] == retained['deployedFingerprint']
+                    and desired[name] == retained['candidateFingerprint']
+                    and old[name] != desired[name], 'Ecart Historique TEST different de la revision autorisee')
+            retained_checked = True
+            print(f'Revision Historique TEST conservee : {name} ({retained["revision"]})', flush=True)
+            continue
         if old[name] != desired[name]:
             calculated.append(name)
+    require(not retained or retained_checked, 'Revision Historique TEST a conserver absente')
+    require(not dedicated or dedicated_checked == dedicated.DEDICATED_NAMES, 'Inventaire des identites TEST incomplet')
     require(sorted(calculated) == names, 'Selection TEST complete differente de l autorisation')
     return sorted(calculated)
 
 
 def configured(value):
     value = validate(value)
+    dedicated = load('direct-attachments-test-policy.py') if 'directAttachments' in value else None
+    retained = dedicated.contract()['retained'] if dedicated else None
     publisher = load('publish-test-direct-sources.py')
     publisher.RELEASE = 'standard'
     publisher.CHECK_OPERATIONAL_CONTROLS = value['schema'] == 1
@@ -119,6 +143,8 @@ def configured(value):
             policy.source_paths(value['baselineCandidate'], sha, paths, publisher.cycle.git)
         if 'directPublicDisplay' in value:
             load('direct-public-display-test-policy.py').fingerprints(value, publisher.cycle.test_backend_fingerprints)
+        if 'directAttachments' in value:
+            load('direct-attachments-test-policy.py').fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if 'importSbResults' in value:
             load('import-sb-test-policy.py').fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if 'foreignClubOfficials' in value:
@@ -142,7 +168,7 @@ def configured(value):
     publisher.guard = guard
     publisher.baseline = baseline
     publisher.select = lambda before, sha, unused: selection(before, sha, value['functions'],
-                                                             publisher.cycle.test_backend_fingerprints)
+                                                             publisher.cycle.test_backend_fingerprints, retained, dedicated)
     return publisher
 
 

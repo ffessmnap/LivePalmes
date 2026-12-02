@@ -9,7 +9,8 @@ const types={pool:"Piscine",openWater:"Eau libre",training:"Formation",stage:"St
 const levels={national:"National",international:"International",regional:"Régional",departemental:"Départemental"};
  function directLink(event,today=model.parisToday()){
   const id=String(event?.id||'').match(/^legacy-nap-([1-9]\d*)$/)?.[1],direct=event?.direct;
-  if(!id||event.canceled||direct?.state!=='active'||direct.url!=='direct.html?id='+id||event.date>today||(event.endDate||event.date)<today)return null;
+  const directId=String(direct?.linkedCompetitionId??id??'');
+  if(!id||!/^[1-9]\d*$/.test(directId)||event.canceled||direct?.state!=='active'||direct.url!=='direct.html?id='+directId||event.date>today||(event.endDate||event.date)<today)return null;
   return {url:direct.url,label:'Direct activé'};
  }
 function eventHtml(event,major,today){

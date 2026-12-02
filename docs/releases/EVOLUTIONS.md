@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct Dijon · un Direct pour deux fiches nationales
+
+Rattachement depuis le bureau par un responsable national. Le calendrier, l’accueil et la fiche publique utilisent l’adresse du Direct principal. Recette sur fixtures navigateur et MySQL, sans rattachement de la compétition réelle de Dijon. [PR #1217](https://github.com/ffessmnap/LivePalmes/pull/1217).
+
 ## Direct Dijon · séries Masters mixtes
 
 Les en-têtes PDF Master(s) et Mixte/Mixed ouvrent une épreuve Masters Mixte. Sur l’exemple Dijon 2026, Edge et PDF.js retrouvent 38 épreuves, 45 séries et 232 engagements, dont 32 Masters mixtes, sans doublon de couloir.
