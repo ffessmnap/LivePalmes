@@ -84,6 +84,8 @@ Le [contrat TEST officiels des clubs étrangers](../../.github/releases/evidence
 
 Le contrat TEST Dijon « directAttachments » couvre seulement les sources et labels de `manageLivePalmesDirect` et `readNapPublicSwimmer` pour le rattachement national. Le [contrat fermé](../../.github/releases/evidence/20261202-direct-attachments-test-contract.json) fixe l’accord, le code applicatif et les empreintes. Le manifeste standard authentifie la preuve TEST commune du lot Masters et recalcule la sélection sur tout l’inventaire. Le contrat fixe aussi le seul écart antérieur accepté, la révision TEST de exportNapPublicPage, avec sa provenance, son horodatage et les deux empreintes. Confirmer sa conservation à chaque lecture avant et après publication. Après le reçu des sources, publier le même candidat avec Hosting seul puis vérifier sans déploiement. Ce circuit ne déclenche aucun rattachement, import, ni changement de configuration.
 
+Le [contrat TXT commun WinPalme](../../.github/releases/evidence/20261202-winpalme-txt-test-contract.json) borne la publication TEST aux huit consommateurs calculés. Le transport standard de schéma 2 vérifie tout l’inventaire et l’écart Historique déjà attesté. Il publie d’abord les sources et labels des trois consommateurs de la clôture automatique. Les cinq consommateurs ordinaires suivent lors du TEST commun avec le sélecteur existant. Vérifier la concordance des huit révisions, la conservation des 115 autres et terminer par un contrôle en lecture seule. Aucune invocation métier ou modification des réglages d’envoi.
+
 ## 3. Préparer le bilan PROD
 
 ### Découvrir les prérequis avant de fermer un nouveau contrat

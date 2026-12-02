@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "id": "winpalme-txt-parity-test-v1",
+  "project": "livepalmes-test",
+  "applicationCommit": "e41a4919ea12909755b6e32c210c64977fdca8d6",
+  "baselineRun": 46982238964,
+  "baselineCandidate": "f0c0de37d2845ef6e806b4f0a26933db1e854920",
+  "baselineHosting": "sites/livepalmes-test/versions/378c6d8a82abb455",
+  "approval": {
+    "threadId": "01a23809-7a80-7302-ad86-e7ea526215f0",
+    "messageId": "01a238e4-1412-75d2-a1a6-a247d3bf2bd3",
+    "text": "Je donne mon accord."
+  },
+  "allowedFunctions": [
+    "closeDueEngagementCompetitions",
+    "processNapCompetitionNotifications",
+    "processNapNotificationTask"
+  ],
+  "ordinaryFunctions": [
+    "generateEngagementCompetitionTxtExport",
+    "grantEngagementQualificationException",
+    "notifyEngagementCompetitionDocuments",
+    "processEngagementQualificationJob",
+    "updateEngagementCompetition"
+  ],
+  "fingerprints": {
+    "closeDueEngagementCompetitions": "5aa4a8f7f09baeb11b744ccd0612383913d346c8606c4d708b377883292b8f92",
+    "generateEngagementCompetitionTxtExport": "90918f0da3894b7b9b22679577894fb14d41648f200af6b42c1c4f3191685e1e",
+    "grantEngagementQualificationException": "287a24f7005c6985144003cedb064076241c03aa618f9470e234f21e376476d6",
+    "notifyEngagementCompetitionDocuments": "468ff100cd53da48f63740e67c97180cf8c7cc933165046a470c582b9254a581",
+    "processEngagementQualificationJob": "0d7972ccc7bc0c10463a9129ef6730ad520064e3e58386da2ecb35a73d5cef2d",
+    "processNapCompetitionNotifications": "728fc65da57fe547c5ff0f09f6ca1972301b69b20e3c1266f2f62ae2630e67d5",
+    "processNapNotificationTask": "3e4e21ff6ffbf236767e859b4f9a2a147952b404d16ceed2dc5fc05de47d22ce",
+    "updateEngagementCompetition": "4810430e8dd92f73c14569947560314c76d2cc00ed8de5e6555100ac2b85438c"
+  },
+  "retained": {
+    "name": "exportNapPublicPage",
+    "commit": "c952834f2500f292cae3ee0772c54b217c6f9396",
+    "revision": "exportnappublicpage-00108-voq",
+    "updateTime": "2026-11-29T09:43:42.702572725Z",
+    "deployedFingerprint": "6e7ba9fc566421a86980da76d09b00d1549a5e15424cdcb7105df52dceb93f87",
+    "candidateFingerprint": "b335eaac02fb20bc1ee3d33afabe4778c4df768f5d62789d9d251c727590611a"
+  },
+  "toolingPaths": [
+    ".github/releases/evidence/20261202-winpalme-txt-test-contract.json",
+    "tools/winpalme-txt-test-policy.py",
+    "tools/publish-test-standard-sources.py",
+    "tools/verification-tests.json",
+    "tests/winpalme-txt-test-policy-tests.py",
+    "docs/releases/PROCEDURE.md"
+  ]
+}

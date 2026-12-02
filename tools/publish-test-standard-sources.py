@@ -26,8 +26,8 @@ PREFIX = 'projects/livepalmes-test/locations/europe-west1/functions/'
 
 def validate(value):
     keys = {'schema','candidate','baselineRun','baselineCandidate','baselineHosting','functions','approval'}
-    require(isinstance(value, dict) and set(value) in [keys, keys | {'a1PublicPrivacy'}, keys | {'a5Retirement'}, keys | {'directPublicDisplay'}, keys | {'directAttachments'}, keys | {'importSbResults'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}] and value['schema'] in (1, 2)
-            and (value['schema'] == 1 and not {'directPublicDisplay','directAttachments','importSbResults','foreignClubOfficials','topCompetitionCity','swimmerCareer','historyArchive','historyPublic'}.intersection(value) or value['schema'] == 2 and set(value) in [keys, keys | {'directPublicDisplay'}, keys | {'directAttachments'}, keys | {'importSbResults'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}]),
+    require(isinstance(value, dict) and set(value) in [keys, keys | {'a1PublicPrivacy'}, keys | {'a5Retirement'}, keys | {'directPublicDisplay'}, keys | {'directAttachments'}, keys | {'winpalmeTxtParity'}, keys | {'importSbResults'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}] and value['schema'] in (1, 2)
+            and (value['schema'] == 1 and not {'directPublicDisplay','directAttachments','winpalmeTxtParity','importSbResults','foreignClubOfficials','topCompetitionCity','swimmerCareer','historyArchive','historyPublic'}.intersection(value) or value['schema'] == 2 and set(value) in [keys, keys | {'directPublicDisplay'}, keys | {'directAttachments'}, keys | {'winpalmeTxtParity'}, keys | {'importSbResults'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}]),
             'Manifeste TEST standard incomplet ou option interdite')
     require(all(re.fullmatch('[0-9a-f]{40}', str(value[k])) for k in ['candidate','baselineCandidate'])
             and type(value['baselineRun']) is int and value['baselineRun'] > 0
@@ -37,6 +37,8 @@ def validate(value):
     closed = load('import-sb-test-policy.py').manifest(value) if 'importSbResults' in value else direct
     if 'directAttachments' in value:
         closed = load('direct-attachments-test-policy.py').manifest(value)
+    if 'winpalmeTxtParity' in value:
+        closed = load('winpalme-txt-test-policy.py').manifest(value)
     if 'foreignClubOfficials' in value:
         closed = load('foreign-officials-test-policy.py').manifest(value)
     if 'topCompetitionCity' in value:
@@ -100,8 +102,10 @@ def selection(before, candidate, names, fingerprints, retained=None, dedicated=N
 
 def configured(value):
     value = validate(value)
-    dedicated = load('direct-attachments-test-policy.py') if 'directAttachments' in value else None
-    retained = dedicated.contract()['retained'] if dedicated else None
+    winpalme = load('winpalme-txt-test-policy.py') if 'winpalmeTxtParity' in value else None
+    dedicated = load('direct-attachments-test-policy.py') if winpalme or 'directAttachments' in value else None
+    closed = winpalme.contract() if winpalme else dedicated.contract() if dedicated else {}
+    retained = closed.get('retained')
     publisher = load('publish-test-direct-sources.py')
     publisher.RELEASE = 'standard'
     publisher.CHECK_OPERATIONAL_CONTROLS = value['schema'] == 1
@@ -145,6 +149,8 @@ def configured(value):
             load('direct-public-display-test-policy.py').fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if 'directAttachments' in value:
             load('direct-attachments-test-policy.py').fingerprints(value, publisher.cycle.test_backend_fingerprints)
+        if winpalme:
+            winpalme.fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if 'importSbResults' in value:
             load('import-sb-test-policy.py').fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if 'foreignClubOfficials' in value:
@@ -167,8 +173,16 @@ def configured(value):
 
     publisher.guard = guard
     publisher.baseline = baseline
-    publisher.select = lambda before, sha, unused: selection(before, sha, value['functions'],
-                                                             publisher.cycle.test_backend_fingerprints, retained, dedicated)
+    def select_sources(before, sha, unused):
+        current = value['functions']
+        ordinary = closed.get('ordinaryFunctions', [])
+        calculated = selection(before, sha, sorted(current + ordinary),
+                               publisher.cycle.test_backend_fingerprints, retained, dedicated)
+        if ordinary:
+            print('Sources ordinaires TEST calculees pour la phase commune : ' + ', '.join(ordinary), flush=True)
+        return [name for name in calculated if name in current]
+
+    publisher.select = select_sources
     return publisher
 
 
@@ -176,7 +190,7 @@ def trusted_revisions(directory, current, api):
     """Authenticate a per-run manifest and its exact managed source receipts."""
     foreign_names = set(load('foreign-officials-test-policy.py').contract()['allowedFunctions'])
     history_names = set(load('history-test-policy.py').FUNCTIONS)
-    relevant = [f for f in current.get('functions', []) if f['name'].split('/')[-1] in policy.eligible() | load('direct-public-display-test-policy.py').NAMES | load('import-sb-test-policy.py').NAMES | set(load('a5-legacy-direct-policy.py').scope()['functions']) | foreign_names | history_names]
+    relevant = [f for f in current.get('functions', []) if f['name'].split('/')[-1] in policy.eligible() | load('direct-public-display-test-policy.py').NAMES | load('import-sb-test-policy.py').NAMES | set(load('a5-legacy-direct-policy.py').scope()['functions']) | foreign_names | history_names | load('winpalme-txt-test-policy.py').NAMES]
     trusted = set()
     if not relevant:
         return trusted
