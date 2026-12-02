@@ -1,12 +1,15 @@
 {
-  "schema": 1,
-  "id": "direct-attachments-test-v1",
+  "schema": 2,
+  "id": "direct-attachments-test-v2",
   "project": "livepalmes-test",
-  "applicationCommit": "f366087392e29829d1191395d9600d856cee00cc",
+  "applicationCommit": "f548314b8171360bdc8cb8fe478207b4280d3fc5",
+  "baselineRun": 46970089399,
+  "baselineCandidate": "f43a63f2d90e0f235fc1c57e29952357d55bf007",
+  "baselineHosting": "sites/livepalmes-test/versions/54b94dadbe64ff8a",
   "approval": {
     "threadId": "01a23809-7a80-7302-ad86-e7ea526215f0",
-    "messageId": "01a2380d-9958-7391-bf2a-ca575bc79873",
-    "text": "Écoute, tout ce que tu me proposes me convient bien. Je te laisse lancer les deux chantiers les uns après les autres ou enfin tu t'organises. Si t'as besoin de lancer des sous-agents, tu lances des sous-agents pour que ça se fasse proprement et qu'il n'y ait pas de bug. Tu puisses lancer ça jusqu'au test."
+    "messageId": "01a238a9-7d14-78b0-947d-390f355c00f3",
+    "text": "Oui, je te donne mon accord. Garde la fonction Historique telle qu’elle est sur TEST, ajuste le contrôle comme tu proposes et va jusqu’à la publication et la vérification du rattachement sur TEST."
   },
   "allowedFunctions": [
     "manageLivePalmesDirect",
@@ -15,6 +18,14 @@
   "fingerprints": {
     "manageLivePalmesDirect": "4d912874956bd4cce604cc90a32ff0579fd63568fbd24bba89dc2f0f04f75214",
     "readNapPublicSwimmer": "9333d1013530c502546ae8c0544caf921e315221faf1db5fe8ba09dd2f1889ce"
+  },
+  "retained": {
+    "name": "exportNapPublicPage",
+    "commit": "c952834f2500f292cae3ee0772c54b217c6f9396",
+    "revision": "exportnappublicpage-00108-voq",
+    "updateTime": "2026-11-29T09:43:42.702572725Z",
+    "deployedFingerprint": "6e7ba9fc566421a86980da76d09b00d1549a5e15424cdcb7105df52dceb93f87",
+    "candidateFingerprint": "b335eaac02fb20bc1ee3d33afabe4778c4df768f5d62789d9d251c727590611a"
   },
   "toolingPaths": [
     ".github/releases/evidence/20261202-direct-attachments-test-contract.json",

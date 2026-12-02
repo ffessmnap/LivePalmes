@@ -8,8 +8,9 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 OPTION = 'directAttachments'
 CONTRACT_PATH = '.github/releases/evidence/20261202-direct-attachments-test-contract.json'
-CONTRACT_SHA256 = '2722ecd6092550257e66a023904d74f0e7dece69fc31926163d0ca2e4957003b'
+CONTRACT_SHA256 = 'fd73c6d9dc0df485205c545f745bf62b8102d0e76cb612188c29dc2d30f48e70'
 NAMES = frozenset({'manageLivePalmesDirect', 'readNapPublicSwimmer'})
+RETAINED_NAME = 'exportNapPublicPage'
 
 
 def require(condition, message):
@@ -25,10 +26,11 @@ def contract():
     raw = (ROOT / CONTRACT_PATH).read_bytes().replace(b'\r\n', b'\n')
     require(hashlib.sha256(raw).hexdigest() == CONTRACT_SHA256, 'Contrat rattachements Direct TEST modifie')
     value = json.loads(raw)
-    require(value['schema'] == 1 and value['id'] == 'direct-attachments-test-v1'
+    require(value['schema'] == 2 and value['id'] == 'direct-attachments-test-v2'
             and value['project'] == 'livepalmes-test'
             and value['allowedFunctions'] == sorted(NAMES)
-            and set(value['fingerprints']) == NAMES, 'Perimetre rattachements Direct TEST invalide')
+            and set(value['fingerprints']) == NAMES
+            and value['retained']['name'] == RETAINED_NAME, 'Perimetre rattachements Direct TEST invalide')
     return value
 
 
@@ -37,7 +39,8 @@ def manifest(request, run_git=None):
     value = contract()
     require(request.get('schema') == 2 and request.get(OPTION) == CONTRACT_SHA256
             and request.get('functions') == value['allowedFunctions']
-            and request.get('approval') == value['approval'],
+            and request.get('approval') == value['approval']
+            and all(request.get(key) == value[key] for key in ('baselineRun', 'baselineCandidate', 'baselineHosting')),
             'Manifeste ou accord rattachements Direct TEST hors contrat')
     candidate = request.get('candidate', '')
     require(re.fullmatch('[a-f0-9]{40}', str(candidate)), 'Candidat rattachements Direct TEST exact requis')
@@ -50,5 +53,7 @@ def manifest(request, run_git=None):
 def fingerprints(request, calculate):
     value = manifest(request)
     desired, anchored = calculate(request['candidate']), calculate(value['applicationCommit'])
-    require(desired == anchored and all(desired.get(name) == fingerprint
+    require(desired == anchored and desired.get(RETAINED_NAME) == value['retained']['candidateFingerprint']
+            and calculate(value['baselineCandidate']).get(RETAINED_NAME) == desired[RETAINED_NAME]
+            and all(desired.get(name) == fingerprint
             for name, fingerprint in value['fingerprints'].items()), 'Sources rattachements Direct differentes du candidat teste')

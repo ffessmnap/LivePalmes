@@ -59,11 +59,12 @@ def validate(value):
     return value
 
 
-def selection(before, candidate, names, fingerprints):
+def selection(before, candidate, names, fingerprints, retained=None):
     require(len(before) == len({f['name'] for f in before}) and 0 < len(before) <= 500,
             'Inventaire TEST incomplet')
     desired = fingerprints(candidate)
     calculated = []
+    retained_checked = False
     for function in before:
         name = function['name'].split('/')[-1]
         commit = function.get('labels', {}).get('livepalmes-commit', '')
@@ -72,14 +73,27 @@ def selection(before, candidate, names, fingerprints):
         old = fingerprints(commit)
         require(name in old and name in desired and set(old) == set(desired),
                 'Declaration ou dependance TEST inconnue/modifiee')
+        if retained and name == retained['name']:
+            require(name not in names and commit == retained['commit']
+                    and function.get('serviceConfig', {}).get('revision') == retained['revision']
+                    and function.get('updateTime') == retained['updateTime']
+                    and old[name] == retained['deployedFingerprint']
+                    and desired[name] == retained['candidateFingerprint']
+                    and old[name] != desired[name], 'Ecart Historique TEST different de la revision autorisee')
+            retained_checked = True
+            print(f'Revision Historique TEST conservee : {name} ({retained["revision"]})', flush=True)
+            continue
         if old[name] != desired[name]:
             calculated.append(name)
+    require(not retained or retained_checked, 'Revision Historique TEST a conserver absente')
     require(sorted(calculated) == names, 'Selection TEST complete differente de l autorisation')
     return sorted(calculated)
 
 
 def configured(value):
     value = validate(value)
+    retained = (load('direct-attachments-test-policy.py').contract()['retained']
+                if 'directAttachments' in value else None)
     publisher = load('publish-test-direct-sources.py')
     publisher.RELEASE = 'standard'
     publisher.CHECK_OPERATIONAL_CONTROLS = value['schema'] == 1
@@ -146,7 +160,7 @@ def configured(value):
     publisher.guard = guard
     publisher.baseline = baseline
     publisher.select = lambda before, sha, unused: selection(before, sha, value['functions'],
-                                                             publisher.cycle.test_backend_fingerprints)
+                                                             publisher.cycle.test_backend_fingerprints, retained)
     return publisher
 
 

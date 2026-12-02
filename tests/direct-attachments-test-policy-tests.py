@@ -23,7 +23,7 @@ class Tests(unittest.TestCase):
 
     def request(self):
         c=closed.contract()
-        return {'baselineRun':10,'baselineCandidate':'a'*40, 'baselineHosting':'sites/livepalmes-test/versions/before',
+        return {**{key:c[key] for key in ('baselineRun', 'baselineCandidate', 'baselineHosting')},
                 'approval':c['approval'],
                 'schema':2,'candidate':c['applicationCommit'],'functions':c['allowedFunctions'],
                 closed.OPTION:closed.CONTRACT_SHA256}
@@ -53,7 +53,8 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):closed.manifest(value,fake)
         def tooling(*args):return 'tools/publish-test-standard-sources.py' if args[0]=='diff' else ''
         self.assertEqual(closed.manifest(value,tooling),c)
-        anchored={**c['fingerprints'],'untouched':'0'*64}
+        anchored={**c['fingerprints'],'untouched':'0'*64,
+                  closed.RETAINED_NAME:c['retained']['candidateFingerprint']}
         closed.fingerprints(value,lambda sha:anchored)
         count=0
         def corrupt(sha):
@@ -61,6 +62,9 @@ class Tests(unittest.TestCase):
             count+=1
             return {**anchored,'untouched':'1'*64} if count==1 else anchored
         with self.assertRaises(ValueError):closed.fingerprints(value,corrupt)
+        with self.assertRaises(ValueError):
+            closed.fingerprints(value,lambda sha:{**anchored, closed.RETAINED_NAME:'3'*64}
+                                if sha==value['baselineCandidate'] else anchored)
 
     def test_transport_still_calculates_every_dependency(self):
         value=self.request();c=closed.contract();before=[{'name':publisher.PREFIX+n,'state':'ACTIVE',
@@ -78,5 +82,31 @@ class Tests(unittest.TestCase):
         self.assertIn("load('direct-attachments-test-policy.py').fingerprints(value",source)
         self.assertIn("policy.source_paths(value['baselineCandidate'], sha, paths",source)
         self.assertIn("url.endswith('?updateMask=build_config.source,labels')",source)
+
+    def test_retains_only_the_exact_observed_history_revision(self):
+        value=self.request()
+        retained=closed.contract()['retained']
+        ordinary='a'*40
+        rows=[{'name':publisher.PREFIX+n,'state':'ACTIVE','labels':{'livepalmes-commit':ordinary}}
+              for n in value['functions']+['other']]
+        history={'name':publisher.PREFIX+retained['name'],'state':'ACTIVE',
+                 'labels':{'livepalmes-commit':retained['commit']},
+                 'serviceConfig':{'revision':retained['revision']},'updateTime':retained['updateTime']}
+        def fp(sha, *, unexpected=False):
+            return {**{n:('2' if sha==value['candidate'] else '1')*64 for n in value['functions']},
+                    'other':('3' if unexpected and sha==value['candidate'] else '0')*64,
+                    retained['name']:retained['deployedFingerprint' if sha==retained['commit'] else 'candidateFingerprint']}
+        self.assertEqual(publisher.selection(rows+[history],value['candidate'],value['functions'],fp,retained),
+                         value['functions'])
+        for inventory in [rows,rows+[{**history,'updateTime':'changed'}],
+                          rows+[{**history,'serviceConfig':{'revision':'changed'}}],
+                          rows+[{**history,'labels':{'livepalmes-commit':ordinary}}]]:
+            with self.assertRaises(ValueError):
+                publisher.selection(inventory,value['candidate'],value['functions'],fp,retained)
+        with self.assertRaises(ValueError):
+            publisher.selection(rows+[history],value['candidate'],value['functions'],
+                                lambda sha:fp(sha,unexpected=True),retained)
+        with self.assertRaises(ValueError):
+            publisher.selection(rows+[history],value['candidate'],value['functions'],fp)
 
 if __name__=='__main__':unittest.main()
