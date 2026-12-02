@@ -3,6 +3,8 @@ const {execute}=require("./nap-query");
 const {lastDay,validDay}=require("./nap-direct-state");
 const {competitionId,hash,parseJson}=require("./nap-direct-model");
 
+// This exclusive configuration state holds a reference in the JSON slot for
+// consoles. An attached row never owns consoles, publications or participants.
 const STATE="attached";
 
 function targetId(row) {
@@ -31,8 +33,9 @@ async function change({pool,store,source,actor,input,attach,journal,fail}) {
   const action=attach?"attach":"detach", expected=attach?target:null;
   const key=hash([input.operationKey,null]);
   const connection=await pool.getConnection();
+  let started=false;
   try{
-    await connection.beginTransaction();
+    await connection.beginTransaction();started=true;
     const configs=new Map();
     // Both endpoints use the existing configuration key, in canonical lock order.
     for(const key of (attach?[id,target].sort((a,b)=>a-b):[id])){
@@ -55,10 +58,10 @@ async function change({pool,store,source,actor,input,attach,journal,fail}) {
       await execute(connection,"DELETE FROM livepalmes_direct_competitions WHERE environment=? AND competition_id=? AND state=?",[...store.scope(id),STATE]);
     }
     if(!receipt)await journal(connection,id,actor,{action,before:{linkedCompetitionId:linked},after:{linkedCompetitionId:expected,targetCompetitionId:target,attachmentKey:attach?key:input.attachmentKey},operationKey:input.operationKey});
-    await connection.commit();
+    await connection.commit();started=false;
     return {linkedCompetitionId:expected};
   }catch(error){
-    await connection.rollback();
+    if(started)await connection.rollback();
     throw error;
   }finally{
     connection.release();
