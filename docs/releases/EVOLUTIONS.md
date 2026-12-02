@@ -2,9 +2,13 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Clubs · hors concours dans le TXT WinPalme
+
+Le téléchargement manuel WinPalme du Championnat de France des Clubs reporte le statut HC des engagements individuels dans le septième champ NAG, entre le club et le code d’épreuve. Accord d’Antoine après confirmation du format WinPalme. Les tests de portage du statut et du format utilisent des dossiers fictifs. Publication TEST à confirmer.
+
 ## Direct Dijon · un Direct pour deux fiches nationales
 
-Rattachement depuis le bureau par un responsable national. Le calendrier, l’accueil et la fiche publique utilisent l’adresse du Direct principal. Recette sur fixtures navigateur et MySQL, sans rattachement de la compétition réelle de Dijon. [PR #1217](https://github.com/ffessmnap/LivePalmes/pull/1217).
+Rattachement depuis le bureau par un responsable national. Le calendrier, l’accueil et la fiche publique utilisent l’adresse du Direct principal. Recette sur fixtures navigateur et MySQL, sans rattachement de la compétition réelle de Dijon. [PR #1217](https://github.com/ffessmnap/LivePalmes/pull/1217). [Sources TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46977296727), [Hosting TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46978187129) et [contrôle final](https://github.com/ffessmnap/LivePalmes/actions/runs/46979129580) réussis. Les deux sources Direct ont été actualisées, les 121 autres révisions sont identiques, y compris la fonction privée Historique.
 
 ## Direct Dijon · séries Masters mixtes
 

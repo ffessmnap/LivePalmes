@@ -66,6 +66,28 @@ async function run() {
   assert.deepEqual(content(downloadedBuffer),content(mailed.buffer),"Real manual pool handler and mail serializer keep identical content");
   assert.match(downloadedBuffer.toString("utf8"),/\r\nOFF;FICTIF;Élodie;TEST;29\/02\/1980;\r\n/);
   assert.equal(downloaded.sqlBudget.queriesMax,24);assert.equal(reads,0,"Shared OFF serialization adds no data access");
+  const teams=require("../functions/nap-team-entries");
+  const clubsCompetition={...poolCompetition,entryFormat:"clubs",entryRulesVersion:teams.VERSION};
+  const clubRoster=teams.decorate({...poolEntries[0],nativeOptions:{submission_metadata:{
+    [teams.KEY]:{teams:[{id:"A",members:["1"],reserve:"2"}],outside:["3"],individuals:[]}
+  }},swimmers:["1","2","3"].map(id=>({...poolEntries[0].swimmers[0],swimmerIndexId:id,
+    lastName:"FICTIF"+id,individualEntries:[{eventCode:"50SF",nativeTime:"599999"}]}))},clubsCompetition);
+  const clubsBefore=JSON.stringify(clubRoster);
+  const clubsExport=await downloadPool([clubRoster],clubsCompetition);
+  const nag=buffer=>content(buffer).filter(line=>line.startsWith("NAG;"));
+  const hcLines=nag(Buffer.from(clubsExport.txtBase64,"base64"));
+  assert.deepEqual(hcLines.map(line=>line.split(";").slice(5,9)),
+    [["TEST","","50SF","595999"],["TEST","HC","50SF","595999"],["TEST","HC","50SF","595999"]]);
+  const plain=clubsExport=>Buffer.from(clubsExport.txtBase64,"base64");
+  for(const entryFormat of ["classic","clubs_masters"]){
+    const other=await downloadPool([clubRoster],{...clubsCompetition,entryFormat});
+    assert.ok(nag(plain(other)).every(line=>line.split(";")[6]===""));
+  }
+  const shared=await build(clubsCompetition,[clubRoster],clubs,{...services,poolTxt:builders.buildEngagementCompetitionTxt});
+  assert.deepEqual(content(plain(clubsExport)).map(line=>line.replace(/^(NAG;(?:[^;]*;){5})HC;/,"$1;")),
+    content(shared.buffer),"Seul le 7e champ NAG change dans le téléchargement Clubs");
+  assert.equal(clubsExport.sqlBudget.queriesMax,24);
+  assert.equal(JSON.stringify(clubRoster),clubsBefore);
   // The format drives the manual download, including teams entered before this change.
   const teamCompetition = {...poolCompetition, entryFormat:"clubs_masters", date:"2026-12-12"};
   const memberIds = ["1","2","3","4"];
