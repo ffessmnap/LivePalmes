@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## WinPalme · contenu commun au téléchargement et au mail NAP
+
+Pour les mêmes engagements, le téléchargement et la pièce jointe automatique suivent le même générateur. Le format Clubs conserve le statut HC des engagements individuels dans le septième champ NAG. Les Clubs Masters conservent le calcul de la tranche du relais à partir des quatre titulaires, leur ordre de passage et le code X sans préfixe R. Seul l’horodatage de génération peut différer. Recette sur fichiers fictifs. Publication des sources mail à qualifier séparément.
+
 ## Clubs · hors concours dans le TXT WinPalme
 
 Le téléchargement manuel WinPalme du Championnat de France des Clubs reporte le statut HC des engagements individuels dans le septième champ NAG, entre le club et le code d’épreuve. Accord d’Antoine après confirmation du format WinPalme. Les tests de portage du statut et du format utilisent des dossiers fictifs. Publication TEST à confirmer.
