@@ -1,3 +1,5 @@
+const { swimmerWinPalmeId } = require("../../winpalme-export");
+
 // Existing operation bodies; live services arrive through explicit accessors.
 function createCompetitionHandlers_generateEngagementCompetitionTxtExport(backendContext) {
   async function generateEngagementCompetitionTxtExport(request) {
@@ -45,8 +47,11 @@ function createCompetitionHandlers_generateEngagementCompetitionTxtExport(backen
         if(result.competition.competitionType==="openWater") throw new backendContext.HttpsError("failed-precondition", error.message || "Export eau libre indisponible.");
         throw error;
       }
-      const buffer=txt.buffer;
+      let buffer=txt.buffer;
       if (!Buffer.isBuffer(buffer)) throw new backendContext.HttpsError("internal", "Export TXT indisponible.");
+      if (result.competition.competitionType === "pool" && result.competition.entryFormat === "clubs") {
+        buffer = markClubsHorsConcours(buffer, entries);
+      }
       if(buffer.length>10000000) throw new backendContext.HttpsError("resource-exhausted","Export trop volumineux.");
       return {ok:true,source:"nap",competitionId,entryCount:entries.length,fileName:txt.fileName,contentType:"text/plain; charset=utf-8",generatedAt:result.generatedAt,fromStorage:false,txtBase64:buffer.toString("base64"),sqlBudget:result.competition.competitionType==="openWater" ? {...result.sqlBudget,queriesMax:result.sqlBudget.queriesMax+2,widRowsMax:1,catalogueRowsMax:300} : result.sqlBudget};
     }
@@ -88,6 +93,26 @@ function createCompetitionHandlers_generateEngagementCompetitionTxtExport(backen
   }
 
   return { generateEngagementCompetitionTxtExport };
+}
+
+function markClubsHorsConcours(buffer, entries) {
+  const marked = new Set();
+  for (const entry of entries) {
+    for (const swimmer of entry.swimmers) {
+      for (const course of swimmer.individualEntries) {
+        if (course.horsConcours === true) marked.add(`${swimmerWinPalmeId(swimmer)};${course.eventCode}`);
+      }
+    }
+  }
+  if (!marked.size) return buffer;
+  const lines = buffer.toString("utf8").split("\r\n").map(line => {
+    if (!line.startsWith("NAG;")) return line;
+    const fields = line.split(";");
+    if (!marked.has(`${fields[10]};${fields[7]}`)) return line;
+    fields[6] = "HC"; // WinPalme: seventh NAG field, between club and event.
+    return fields.join(";");
+  });
+  return Buffer.from(lines.join("\r\n"), "utf8");
 }
 
 module.exports = { createCompetitionHandlers_generateEngagementCompetitionTxtExport };
