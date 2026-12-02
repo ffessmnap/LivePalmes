@@ -37,6 +37,43 @@ async function checkTimeAlignment(client,width,output){
  await evaluate(client,"LivePalmesDirectPublic.state.data=window.__alignmentSaved;delete window.__alignmentSaved;LivePalmesDirectPublic.render()");
  assert.equal(await evaluate(client,'return __directCalls.length'),calls,'Aligner les temps ne lit aucune donnée supplémentaire');
 }
+async function checkAttachment(client,baseUrl){
+ const source=`if(location.search.includes('id=900002')){
+   const active={...__directFixture.competition,level:'national',direct:__directFixture.config};
+   const alias={...active,id:'legacy-nap-900002',name:'Championnat des Clubs Masters',direct:null};
+   const regional={...active,id:'legacy-nap-900003',level:'regional'};
+   let attached=false;
+   window.firebase.app=()=>({functions:()=>({httpsCallable:()=>async input=>{
+     __directCalls.push(input);
+     if(input.action==='list')return {data:{items:[active,alias,regional]}};
+     if(input.action==='detail')return {data:{competition:alias,config:null,events:[],permissions:{manage:!attached,canAttach:true,roles:[]},...(attached?{linkedCompetitionId:900001,linkedCompetition:{name:active.name,direct:{state:'active',url:'direct.html?id=900001'}},attachmentKey:'fixture-attachment'}:{})}};
+     if(input.action==='attach'||input.action==='detach')attached=input.action==='attach';
+     return {data:{linkedCompetitionId:attached?900001:null}};
+   }})});
+ }`;
+ const script=await client.send('Page.addScriptToEvaluateOnNewDocument',{source});
+ try{
+  for(const width of [1280,320]){
+   await client.send('Emulation.setDeviceMetricsOverride',{width,height:950,deviceScaleFactor:1,mobile:width<700});
+   await client.send('Page.navigate',{url:baseUrl+'/direct-admin.html?id=900002'});
+   assert.ok(await waitFor(client,"document.querySelector('#attachDirectTarget')",5000));
+   assert.deepEqual(await evaluate(client,"return [...document.querySelector('#attachDirectTarget').options].map(option=>option.value)"),['','legacy-nap-900001']);
+   await evaluate(client,"const select=document.querySelector('#attachDirectTarget');select.closest('details').open=true;select.value='legacy-nap-900001';select.dispatchEvent(new Event('change'));document.querySelector('#attachDirect').click()");
+   assert.ok(await waitFor(client,"document.querySelector('[data-confirm-cancel]')",2000));
+   await evaluate(client,"document.querySelector('[data-confirm-cancel]').click()");
+   assert.equal(await evaluate(client,"return __directCalls.filter(input=>input.action==='attach').length"),0);
+   await evaluate(client,"document.querySelector('#attachDirect').click();document.querySelector('[data-confirm-accept]').click()");
+   assert.ok(await waitFor(client,"document.querySelector('#detachDirect')",3000));
+   assert.ok(await evaluate(client,"return document.querySelector('#competitionWorkspace a[href=\"direct.html?id=900001\"]')&&document.querySelector('#competitionWorkspace a[href=\"direct-admin.html?id=900001&season=2027\"]')&&!document.querySelector('#activateDirect,#openSeriesImport')"));
+   assert.ok(await evaluate(client,"return document.documentElement.scrollWidth<=innerWidth"));
+   const attached=await evaluate(client,"return __directCalls.find(input=>input.action==='attach')");
+   assert.equal(attached.competitionId,'900002');assert.equal(attached.targetCompetitionId,900001);assert.ok(attached.operationKey);
+   await evaluate(client,"document.querySelector('#detachDirect').click();document.querySelector('[data-confirm-accept]').click()");
+   assert.ok(await waitFor(client,"document.querySelector('#attachDirectTarget')",3000));
+   assert.equal(await evaluate(client,"return __directCalls.find(input=>input.action==='detach').attachmentKey"),'fixture-attachment');
+  }
+ }finally{await client.send('Page.removeScriptToEvaluateOnNewDocument',{identifier:script.identifier});}
+}
 async function main(){const {server,baseUrl}=await startStaticServer(),browser=await launchBrowser(),client=browser.client,output=path.resolve('tmp/direct-browser');fs.mkdirSync(output,{recursive:true});
  try{
   const script=`window.__directFixture=${JSON.stringify(fixture)};window.__directCalls=[];window.__directFailure=false;window.fetch=async function(url){window.__directCalls.push(String(url));if(window.__directFailure)throw Error('Panne réseau fictive');return {ok:true,json:async()=>String(url).includes('action=records')?{source:'nap',data:{records:[],franceRecords:[]}}:{source:'nap',...structuredClone(window.__directFixture)}};};const fixtureUser={uid:'fixture'};window.firebase={apps:[{}],auth:()=>({currentUser:fixtureUser,onAuthStateChanged:callback=>queueMicrotask(()=>callback(fixtureUser)),signOut:async()=>{},signInWithEmailAndPassword:async()=>{}}),app:()=>({functions:()=>({httpsCallable:()=>async input=>{window.__directCalls.push(input.action);if(input.action==='watchContext')return {data:window.__watchContext};if(input.action==='list')return {data:{items:[window.__directFixture.competition]}};if(input.action==='detail')return {data:structuredClone(window.__directFixture)};if(input.action==='previewBatch')return {data:{fingerprint:'fixture',replacements:[]}};if(input.action==='publishBatch'){window.__lastPublishedGroups=structuredClone(input.groups);return {data:{ok:true,count:input.groups.reduce((n,group)=>n+group.rows.length,0),events:structuredClone(window.__directFixture.events),version:++window.__directFixture.config.version,revision:++window.__directFixture.config.revision}};}return {data:{ok:true}};}})})};`;
@@ -208,6 +245,7 @@ async function main(){const {server,baseUrl}=await startStaticServer(),browser=a
     assert.equal(await evaluate(client,"return document.querySelector('[data-watch-series-first]').value"),'1','Réglages non partagés entre comptes');
 
   }
-  console.log('Direct navigateur : public à 1280/768/390/320 px, temps alignés et lignes inchangées ; bureau sur ordinateur, tactile, filtres, reprise réseau, aperçu et publication fictive. HTTPS externe bloqué.');
+  await checkAttachment(client,baseUrl);
+  console.log('Direct navigateur : public à 1280/768/390/320 px, temps alignés et lignes inchangées ; bureau sur ordinateur, tactile, filtres, reprise réseau, aperçu, publication fictive et rattachement. HTTPS externe bloqué.');
  }finally{await browser.client.send('Browser.close').catch(()=>{});browser.cleanup();server.closeAllConnections();server.close();}}
 main().catch(error=>{console.error(error);process.exitCode=1;});

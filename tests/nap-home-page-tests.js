@@ -23,6 +23,8 @@ const assert=require("node:assert/strict"),fs=require("./helpers/source-files"),
  await midnight();now+=60000;await midnight();assert.equal(midnightCalls,2,"Paris day rollover invalidates cached data");
  const live={...events[0],id:'legacy-nap-42',date:'2026-10-16',endDate:'2026-10-16',direct:{state:'active',url:'direct.html?id=42'}};
  assert.match(page.render({events:[live],documents:[]},now),/Direct activé/);assert.match(page.render({events:[live],documents:[]},now),/public-home-event-live/);
+ const alias={...live,id:'legacy-nap-43',direct:{state:'active',linkedCompetitionId:42,url:'direct.html?id=42'}};
+ assert.equal((page.render({events:[live,alias],documents:[]},now).match(/class="public-home-direct" href="direct\.html\?id=42"/g)||[]).length,2);
  for(const direct of [{state:'archived',url:'direct.html?id=42'},{state:'active',url:'javascript:alert(1)'},{state:'active',url:'direct.html?id=43'}])assert.doesNotMatch(page.render({events:[{...live,direct}],documents:[]},now),/public-home-direct/);
  let grouped=0,totalReads=0;const day=require('../assets/public/livepalmes-home-model').parisToday();
  const readPool={execute:async({sql},values)=>{totalReads++;if(sql.includes('livepalmes_direct_competitions')){grouped++;assert.deepEqual(values,['test',42]);return [[{competition_id:42,state:'active'}]];}if(sql.includes('livepalmes_document_options'))return [[]];return [[{id:42,libelle:'Fictive',date:day,enddate:day,type_label:'Piscine',native_level_code:1}]];}};const linked=await page.read(readPool,'test');

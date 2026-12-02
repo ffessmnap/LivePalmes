@@ -27,6 +27,12 @@ Le nouveau parcours utilise les tables Direct dédiées dans NAP, avec séparati
 
 La consultation publique donne accès aux séries, résultats et documents publiés ; les archives restent consultables après fermeture des consoles.
 
+## Deux fiches nationales pour un même Direct
+
+Depuis une fiche nationale sans Direct, un responsable national peut la rattacher à un Direct national actif dont les dates couvrent la fiche. Le calendrier, la fiche et l’accueil ouvrent alors le Direct principal, avec ses séries et ses résultats. La fiche rattachée propose un raccourci vers le bureau principal, qui garde ses propres contrôles d’accès. Le retrait du rattachement laisse la diffusion principale accessible depuis sa propre fiche.
+
+L’indication publique réutilise la requête groupée du calendrier sur les seuls identifiants affichés, bornée à 501 lignes en retour, avec des jointures par clé primaire. L’ouverture directe par une ancienne adresse de la fiche rattachée ajoute au plus une lecture indexée des métadonnées de la fiche principale, dont le cache public sert aussi les deux entrées. Le bureau charge l’état de rattachement avec la fiche. Afficher la cible d’un rattachement ajoute jusqu’à deux lectures ciblées. Confirmer le lien verrouille les deux lignes de configuration et conserve un reçu dans le journal Direct. La sélection des courses et l’appariement des TXT continuent sur l’identifiant du Direct principal.
+
 ## Relais à six des Championnats de France des Clubs
 
 L’aperçu PDF reconnaît les libellés WinPalme « 6x100m SBI », « 6x50m SF » et « 6x50m SBA » en Femmes et Hommes. Il conserve les codes de club avec suffixe d’équipe, ainsi que les numéros de série et de ligne. Les résultats TXT restent associés à la série et à ses lignes par le circuit existant. L’ordre réel des séries Clubs et Masters de Dijon 2026 sera contrôlé sur les nouveaux exports.

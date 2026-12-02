@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct Dijon · un Direct pour deux fiches nationales
+
+Rattachement explicite depuis le bureau par un responsable national. Le calendrier, l’accueil et la fiche publique utilisent l’adresse du Direct principal. Vérifications sur fixtures, sans rattachement de la compétition réelle de Dijon. Publication TEST à vérifier après intégration.
+
 ## Direct Dijon · relais à six
 
 Lecture des trois formats de relais des Championnats de France des Clubs et des codes de club suffixés. Le PDF Dijon 2025 lu dans Edge retrouve 6 épreuves, 12 séries et 68 engagements, sans ligne de relais à revoir. Les résultats WinPalme fictifs couvrent les trois formats. [PR #1216](https://github.com/ffessmnap/LivePalmes/pull/1216). Publication TEST à vérifier après intégration. L’exemple 2026 reste attendu pour la recette de l’alternance Clubs et Masters.

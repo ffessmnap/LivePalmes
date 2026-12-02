@@ -2,6 +2,7 @@
 const model=require("./nap-direct-model"),{execute}=require("./nap-query");
 const {SELECT_EVENT,EVENT_JOINS,eventFromRow}=require("./nap-calendar-event");
 const progress=require('./nap-direct-progress'),archive=require('./nap-direct-state');
+const attachment=require('./nap-direct-attachment');
 const json=JSON.stringify, read=model.parseJson;
 const fail=(message,code="failed-precondition")=>Object.assign(new Error(message),{directCode:code});
 const caches=new Map();
@@ -10,13 +11,18 @@ function createStore(pool,environment,{clock=Date.now}={}) {
   const scope=id=>[environment,model.competitionId(id)];
   const q=(sql,values=[])=>execute(pool,sql,values);
   const nativeCache=new Map();
-  async function native(id) {
-    id=model.competitionId(id);if(nativeCache.has(id))return nativeCache.get(id);
-    const rows=await q(`${SELECT_EVENT}${EVENT_JOINS} WHERE c.id=? LIMIT 2`,[model.competitionId(id)]);
+  async function native(id,{includeAttachment=false}={}) {
+    id=model.competitionId(id);if(!includeAttachment&&nativeCache.has(id))return nativeCache.get(id);
+    const selection=includeAttachment?SELECT_EVENT.replace(' FROM competitions c',',a.enabled_consoles_json AS attachment_json FROM competitions c'):SELECT_EVENT;
+    const join=includeAttachment?` LEFT JOIN livepalmes_direct_competitions a ON a.competition_id=c.id AND a.environment=? AND a.state='${attachment.STATE}'`:'';
+    const rows=await q(`${selection}${EVENT_JOINS}${join} WHERE c.id=? LIMIT 2`,includeAttachment?scope(id):[id]);
     if(rows.length!==1)throw fail("Compétition du calendrier introuvable.","not-found");
     const event=eventFromRow(rows[0]);
     if(event.eventType!=="pool")throw fail("Le Direct est réservé aux compétitions piscine.");
-    const result={...event,nativeId:id};nativeCache.set(id,result);return result;
+    const result={...event,nativeId:id};nativeCache.set(id,result);
+    if(!includeAttachment)return result;
+    const linked=rows[0].attachment_json==null?null:{competition_id:id,state:attachment.STATE,enabled_consoles_json:rows[0].attachment_json};
+    return {competition:result,attachment:linked};
   }
   async function config(id,connection=pool,lock=false) {return (await execute(connection,`SELECT d.*,c.date AS direct_date,c.enddate AS direct_enddate FROM livepalmes_direct_competitions d LEFT JOIN competitions c ON c.id=d.competition_id WHERE d.environment=? AND d.competition_id=? LIMIT 1${lock?' FOR UPDATE':''}`,scope(id)))[0]||null;}
   async function access(id,uid) {return (await q("SELECT * FROM livepalmes_direct_access WHERE environment=? AND competition_id=? AND user_uid=? AND active=1 AND (expires_at IS NULL OR expires_at>UTC_TIMESTAMP(6)) LIMIT 1",[...scope(id),uid]))[0]||null;}
@@ -24,7 +30,10 @@ function createStore(pool,environment,{clock=Date.now}={}) {
   async function program(id){const [list,counts]=await Promise.all([events(id),progress.read(pool,scope(id))]);if(list.length>model.MAX_EVENTS)throw fail('Programme trop volumineux.');return list.map(row=>({...row,progress:counts.get(row.id)||progress.empty()}));}
   async function entries(id,eventId,connection=pool) {const rows=await execute(connection,`SELECT * FROM livepalmes_direct_entries WHERE environment=? AND competition_id=? AND event_id=? ORDER BY series_number,lane,participant_key LIMIT ${model.MAX_ENTRIES+1}`,[...scope(id),eventId]);if(rows.length>model.MAX_ENTRIES)throw fail("Épreuve trop volumineuse.");return rows;}
   function eventView(row) {const publication=read(row.publication_state_json);return {id:row.id,eventCode:row.event_code,eventLabel:row.event_label,sex:row.sex,phase:row.phase,date:row.event_date,sessionKey:row.session_key,sessionLabel:row.session_label,order:row.program_order,eventNumber:row.event_number,scheduledAt:row.scheduled_at,heatSchedule:publication.heatSchedule||[],...(Number(publication.expectedSeries)>0?{expectedSeries:Number(publication.expectedSeries)}:{}),...(row.progress?{progress:row.progress}:{}),publication:{series:Boolean(publication.series),results:Boolean(publication.results)},version:Number(row.version)};}
-  function configView(row) {return row?{state:effectiveState(row),configuredState:row.state,publicVisible:Boolean(row.public_visible),consoles:read(row.enabled_consoles_json,[]),documents:read(row.documents_json,[]),version:Number(row.version),revision:Number(row.public_revision)}:null;}
+  function configView(row) {
+    if(row?.state===attachment.STATE)return {state:attachment.STATE,linkedCompetitionId:attachment.targetId(row)};
+    return row?{state:effectiveState(row),configuredState:row.state,publicVisible:Boolean(row.public_visible),consoles:read(row.enabled_consoles_json,[]),documents:read(row.documents_json,[]),version:Number(row.version),revision:Number(row.public_revision)}:null;
+  }
   const effectiveState=row=>archive.fromRow(row,clock());
   async function detail(id,eventId,publicOnly=false) {
     const competition=await native(id);let current;
@@ -53,6 +62,7 @@ function createStore(pool,environment,{clock=Date.now}={}) {
     const c=await pool.getConnection();let started=false;
     try{await c.beginTransaction();started=true;const current=await config(id,c,true);
       if(!current&&!allowMissing)throw fail("Activer le Direct avant cette action.");
+      if(current?.state===attachment.STATE)throw fail("Cette fiche est rattachée à un autre Direct.");
       if(current&&Number(expected)!==Number(current.version))throw fail("La compétition a changé. Actualiser avant de confirmer.","aborted");
       if(current?.state==='resetting'&&!allowReset)throw fail('Réinitialisation en cours. Terminer la suppression avant toute autre modification.');
       if(current&&!allowClosed)archive.writable(current,archiveCorrection,clock());
@@ -73,6 +83,7 @@ function createStore(pool,environment,{clock=Date.now}={}) {
       return {ok:true};
     },{allowClosed:true,allowMissing:true});
   }
+  const changeAttachment=(source,actor,input,attach)=>attachment.change({pool,store:{native,config,scope,effectiveState},source,actor,input,attach,journal,fail});
   async function journal(c,id,actor,{eventId=null,action,before=null,after=null,source={},operationKey,batchId=''}) {
     if(!/^[a-zA-Z0-9_-]{16,64}$/.test(operationKey||''))throw new TypeError("Identifiant de demande requis.");
     const key=model.hash([operationKey,eventId]);
@@ -230,6 +241,6 @@ function createStore(pool,environment,{clock=Date.now}={}) {
       return {...result,version:Number(current.version)+1,revision:Number(current.public_revision)+1};
     },{allowClosed:true,allowReset:true});
   }
-  return {native,config,access,detail,program,events,entries,watchContext,settings,preview,publish,previewBatch,publishBatch,visibility,grants,grant,history,document,reset,scope,q,eventView,configView,effectiveState,clock};
+  return {native,config,access,detail,program,events,entries,watchContext,settings,preview,publish,previewBatch,publishBatch,visibility,grants,grant,history,document,reset,scope,q,eventView,configView,effectiveState,clock,changeAttachment};
 }
 module.exports={createStore,fail};
