@@ -8,7 +8,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 OPTION = 'directAttachments'
 CONTRACT_PATH = '.github/releases/evidence/20261202-direct-attachments-test-contract.json'
-CONTRACT_SHA256 = 'bdc79400595e65d846b77ed55521bca8cdd4fb6284dbc2f2b4c9eb744206c0c6'
+CONTRACT_SHA256 = '2722ecd6092550257e66a023904d74f0e7dece69fc31926163d0ca2e4957003b'
 NAMES = frozenset({'manageLivePalmesDirect', 'readNapPublicSwimmer'})
 
 
