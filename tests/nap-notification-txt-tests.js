@@ -79,13 +79,29 @@ async function run() {
   assert.deepEqual(hcLines.map(line=>line.split(";").slice(5,9)),
     [["TEST","","50SF","595999"],["TEST","HC","50SF","595999"],["TEST","HC","50SF","595999"]]);
   const plain=clubsExport=>Buffer.from(clubsExport.txtBase64,"base64");
+  async function closureAttachment(event, roster) {
+    let captured;
+    const {page}=require("../functions/nap-notification-pages");
+    const result=await page({kind:"closure",phase:"exports",cursor:""}, {...event,computerEmail:"informatique@example.org"}, {
+      recipients:async()=>[],
+      entries:async()=>({source:"nap",entries:roster,clubsById:clubs}),
+      hasParticipants:()=>true,
+      txt:(event, roster, clubs)=>build(event,roster,clubs,{...services,poolTxt:builders.buildEngagementCompetitionTxt}),
+      persistAttachment:async(_event,file,metadata)=>{captured=file;return metadata;},
+      mail:(type,_event,_recipient,details)=>({type,...details})
+    });
+    assert.equal(result.jobs[0].type,"entries_txt");
+    assert.equal(result.jobs[0].attachments[0].fileName,captured.fileName);
+    return captured;
+  }
   for(const entryFormat of ["classic","clubs_masters"]){
     const other=await downloadPool([clubRoster],{...clubsCompetition,entryFormat});
     assert.ok(nag(plain(other)).every(line=>line.split(";")[6]===""));
   }
-  const shared=await build(clubsCompetition,[clubRoster],clubs,{...services,poolTxt:builders.buildEngagementCompetitionTxt});
+  const shared=await closureAttachment(clubsCompetition,[clubRoster]);
   assert.deepEqual(content(plain(clubsExport)),content(shared.buffer),
     "Les deux exports Clubs ont le même contenu, y compris les champs HC");
+  assert.equal(clubsExport.fileName,shared.fileName);
   assert.equal(clubsExport.sqlBudget.queriesMax,24);
   assert.equal(JSON.stringify(clubRoster),clubsBefore);
   // The format drives the manual download, including teams entered before this change.
@@ -103,7 +119,7 @@ async function run() {
     const members = membersAt([age, age, age, sum - 3*age]);
     const txt = await downloadTeam(members);
     assert.ok(Buffer.from(txt.txtBase64,"base64").toString("utf8").includes(`;${code};4X100SB;`));
-    const automatic = await build(teamCompetition,teamEntries(members),clubs,{...services,poolTxt:builders.buildEngagementCompetitionTxt});
+    const automatic = await closureAttachment(teamCompetition,teamEntries(members));
     assert.deepEqual(content(plain(txt)),content(automatic.buffer));
     assert.equal(txt.sqlBudget.queriesMax,24);
   }
