@@ -27,6 +27,10 @@ Le nouveau parcours utilise les tables Direct dédiées dans NAP, avec séparati
 
 La consultation publique donne accès aux séries, résultats et documents publiés ; les archives restent consultables après fermeture des consoles.
 
+## Relais à six des Championnats de France des Clubs
+
+L’aperçu PDF reconnaît les libellés WinPalme « 6x100m SBI », « 6x50m SF » et « 6x50m SBA » en Femmes et Hommes. Il conserve les codes de club avec suffixe d’équipe, ainsi que les numéros de série et de ligne. Les résultats TXT restent associés à la série et à ses lignes par le circuit existant. L’ordre réel des séries Clubs et Masters de Dijon 2026 sera contrôlé sur les nouveaux exports.
+
 ## Import des relais Multi
 
 Le libellé PDF « 4x100m Multi » est reconnu comme le relais `4x100sb`, selon la correspondance confirmée par Antoine le 21 novembre 2026. Les équipes, catégories et positions de série/ligne du document sont conservées, y compris sans horaire disponible. Cette reconnaissance s’applique aux prochaines lectures de PDF ; aucune donnée existante n’est réécrite. Elle ne s’étend pas aux autres distances Multi.

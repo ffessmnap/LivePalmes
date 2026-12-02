@@ -381,7 +381,7 @@
       let fullClub = "";
       let relayMatch = null;
       if (current.isRelay) {
-        relayMatch = line.match(/^(\d+)\s+(.+?)\s+(?:(?<cat>[FHX][A-Z0-9+]+)\s+)?(?:\*\s+)?(?<club>[A-Z0-9]+)\s+(?<time>[0-9:.]+)(?<full>.*)$/);
+        relayMatch = line.match(/^(\d+)\s+(.+?)\s+(?:(?<cat>[FHX][A-Z0-9+]+)\s+)?(?:\*\s+)?(?<club>[A-Z0-9_]+)\s+(?<time>[0-9:.]+)(?<full>.*)$/);
       }
       const swimmerMatch = line.match(swimmerPattern);
       const speakerMatch = line.match(speakerPattern) || line.match(tolerantSpeakerPattern);

@@ -48,6 +48,28 @@ assert.equal(LivePalmesPdfImport.importedEventId('4x200m Multi'),'','La correspo
 assert.equal(adapter.isRelay('4X100SF'),true);
 assert.equal(adapter.isRelay('100bix'),false,'Le suffixe bipalmes bix ne désigne pas un relais');
 assert.equal(adapter.isRelay('100sf',{swimmerId:'relay|source'}),true);
+const sixLegRelays=adapter.parseSeries([
+  '6x100m SBI - Seniors Femmes',
+  'série: 1 / 1 Horaire indicatif : 09:00 (1)',
+  '3 Équipe exemple FSE DEMO_2 6:30.00',
+  '6x100m SBI - Seniors Hommes',
+  'série: 1 / 1 Horaire indicatif : 09:16 (2)',
+  '4 Équipe exemple HSE DEMO_1 6:19.00',
+  '6x50m SF - Seniors Hommes',
+  'série: 1 / 1 Horaire indicatif : 17:01 (3)',
+  '5 Autre club HSE ESSAI_1 2:44.00',
+  '6x50m SBA - Seniors Femmes',
+  'série: 1 / 1 Horaire indicatif : 17:09 (4)',
+  '6 Autre club FSE ESSAI_2 3:15.00'
+],'dijon-relais-fictifs.pdf',fallback);
+assert.deepEqual(sixLegRelays.map(({event,rows:[row]})=>[event.eventCode,event.sex,row.lane,row.club,row.category]),[
+  ['6x100sbi','F',3,'DEMO_2','FSE'],
+  ['6x100sbi','M',4,'DEMO_1','HSE'],
+  ['6x50sf','M',5,'ESSAI_1','HSE'],
+  ['6x50sba','F',6,'ESSAI_2','FSE']
+]);
+assert.ok(sixLegRelays.every(group=>group.rows.every(row=>row.relay&&!row.reviewRequired)));
+for(const group of sixLegRelays)model.prepare(group,{id:'legacy-nap-900001',date:'2026-11-07'});
 const multipleTeams=adapter.parseSeries(['4 x 100 m Surface - Mixte','série : 1 / 2 Horaire indicatif : 09:00','2 EQUIPE CLUB XSE CLUB 04:10.00','3 EQUIPE CLUB XSE CLUB 04:20.00','série : 2 / 2 Horaire indicatif : 09:05','2 EQUIPE CLUB XSE CLUB 04:00.00'],'équipes.pdf',fallback);
 assert.equal(multipleTeams[0].rows.length,3);
 const preparedTeams=model.prepare(multipleTeams[0],{id:'legacy-nap-900001',date:'2026-11-07'});
