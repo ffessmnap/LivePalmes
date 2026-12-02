@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct Dijon · relais à six
+
+Lecture des trois formats de relais des Championnats de France des Clubs et des codes de club suffixés. Contrôle en aperçu sur Dijon 2025 et sur résultats WinPalme fictifs. Publication TEST à vérifier après intégration. L’exemple 2026 reste attendu pour la recette de l’alternance Clubs et Masters.
+
 ## Identités du palmarès · choix de l’année lors d’une fusion en PROD
 
 L’administration nationale peut choisir l’année de naissance à conserver lorsque les deux palmarès divergent. L’aperçu indique la correction et les podiums transférés. La fusion conserve les liens de source et les noms portés en compétition, y compris après un second rapprochement. L’année de la fiche Chronos déjà rattachée est vérifiée avant confirmation. Antoine a autorisé la préparation et TEST avec des fiches fictives. La correction des fiches de Florence reste une opération distincte.

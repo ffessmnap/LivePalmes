@@ -20,7 +20,11 @@
     "4x200msurface": "4x200sf",
     "4x100mbipalmes": "4x100bix",
     "4x100mmulti": "4x100sb",
-    "4x100msb": "4x100sb"
+    "4x100msb": "4x100sb",
+    "6x100msbi": "6x100sbi",
+    "6x50msf": "6x50sf",
+    "6x50msurface": "6x50sf",
+    "6x50msba": "6x50sba"
   };
 
   function fixPdfEncoding(value) {
