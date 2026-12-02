@@ -4,7 +4,7 @@
 
 ## Direct Dijon · relais à six
 
-Lecture des trois formats de relais des Championnats de France des Clubs et des codes de club suffixés. Contrôle en aperçu sur Dijon 2025 et sur résultats WinPalme fictifs. Publication TEST à vérifier après intégration. L’exemple 2026 reste attendu pour la recette de l’alternance Clubs et Masters.
+Lecture des trois formats de relais des Championnats de France des Clubs et des codes de club suffixés. Le PDF Dijon 2025 lu dans Edge retrouve 6 épreuves, 12 séries et 68 engagements, sans ligne de relais à revoir. Les résultats WinPalme fictifs couvrent les trois formats. [PR #1216](https://github.com/ffessmnap/LivePalmes/pull/1216). Publication TEST à vérifier après intégration. L’exemple 2026 reste attendu pour la recette de l’alternance Clubs et Masters.
 
 ## Identités du palmarès · choix de l’année lors d’une fusion en PROD
 
