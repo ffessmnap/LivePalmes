@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct Dijon · séries Masters mixtes
+
+Les en-têtes PDF Master(s) et Mixte/Mixed ouvrent une épreuve Masters Mixte. Sur l’exemple Dijon 2026, Edge et PDF.js retrouvent 38 épreuves, 45 séries et 232 engagements, dont 32 Masters mixtes, sans doublon de couloir.
+
 ## Direct Dijon · relais à six
 
 Lecture des trois formats de relais des Championnats de France des Clubs et des codes de club suffixés. Le PDF Dijon 2025 lu dans Edge retrouve 6 épreuves, 12 séries et 68 engagements, sans ligne de relais à revoir. Les résultats WinPalme fictifs couvrent les trois formats. [PR #1216](https://github.com/ffessmnap/LivePalmes/pull/1216). Publication TEST à vérifier après intégration. L’exemple 2026 reste attendu pour la recette de l’alternance Clubs et Masters.

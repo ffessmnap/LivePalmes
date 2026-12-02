@@ -18,6 +18,18 @@ assert.equal(relay[0].rows[0].sourceEntryId,undefined,'Une équipe unique conser
 assert.ok(adapter.parseSeries(['4 x 100 m Surface - Mixte','série : 2 / 3 Horaire indicatif : 09:00','2 EQUIPE CLUB CLUB 04:10.00'],'partiel.pdf',fallback)[0].rows[0].sourceEntryId,'Un PDF partiel conserve la position, sans supposer l’équipe unique dans les autres séries');
 const model=require('../functions/nap-direct-model');
 assert.doesNotThrow(()=>model.prepare(relay[0],{id:'legacy-nap-900001',date:'2026-11-07'}),'Une équipe de relais est publiable sans année de naissance');
+for(const heading of ['Masters 40+ Mixte','Master Groupe A Mixed','MIXED - Masters Toutes catégories']){
+  const mixed=adapter.parseSeries([
+    '50m Surface - Seniors Femmes','série: 1 / 1 Horaire indicatif : 09:18 (3)','4 EXEMPLE Zoé 08 FJU CNP 28.00',
+    '50m Surface - '+heading,'série: 1 / 1 Horaire indicatif : 09:23 (4)','4 EXEMPLE Rémi 79 H40+ CNP 32.00',
+    '50m Surface - Seniors Hommes','série: 1 / 1 Horaire indicatif : 09:28 (5)','4 EXEMPLE Hugo 08 HJU CNP 27.00'
+  ],'Dijon.pdf',fallback);
+  assert.deepEqual(mixed.map(g=>[g.event.sex,g.event.order,g.event.scheduledAt,g.rows.length]),[['F',1,'09:18',1],['X',2,'09:23',1],['M',3,'09:28',1]]);
+  assert.match(mixed[1].event.eventLabel,/ - Masters Mixte$/);
+  assert.doesNotMatch(mixed[0].event.eventLabel,/Masters/);
+  assert.equal(mixed[1].rows[0].category,'H40+');
+}
+
 const multiRelay=adapter.parseSeries([
   '4x100m Multi - Mixte',
   'série: 1 / 2 Horaire indicatif : non disponible',
