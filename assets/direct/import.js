@@ -2,7 +2,7 @@
   'use strict';
   const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
   const isRelay=(eventCode,row={})=>row.relay===true||/^relay\|/i.test(row.swimmerId||'')||/^\d+\s*[x×]\s*\d+/i.test(eventCode||'');
-  function options(){const pdf=global.LivePalmesPdfImport;return {...pdf,includeCategoryProvenance:true,includeParticipationStatus:true,includeUnparsedSeriesRows:true,data:{events:[],entrants:[],series:[],program:[]},sampleData:{entrants:[]},importedSeriesTime:global.LivePalmesTime.importedSeriesTime,normalizePersonName:normalize,formatDisplayName:r=>[r.lastName,r.firstName].filter(Boolean).join(' '),eventSignature:normalize};}
+  function options(){const pdf=global.LivePalmesPdfImport;return {...pdf,includeCategoryProvenance:true,includeParticipationStatus:true,includeUnparsedSeriesRows:true,includeMastersMixedLabel:true,data:{events:[],entrants:[],series:[],program:[]},sampleData:{entrants:[]},importedSeriesTime:global.LivePalmesTime.importedSeriesTime,normalizePersonName:normalize,formatDisplayName:r=>[r.lastName,r.firstName].filter(Boolean).join(' '),eventSignature:normalize};}
   function parseSeries(lines,name,fallback){
     const parsed=global.LivePalmesSeriesImport.parseImportedSeriesLines(lines,name,options());
     return parsed.program.map(program=>{
@@ -21,7 +21,7 @@
       if(!partial)rows.filter(row=>row.relay).forEach(row=>{if(relayNames.get(JSON.stringify([normalize(row.lastName),normalize(row.firstName),String(row.club).toLowerCase()]))===1)delete row.sourceEntryId;});
       sourceRows.forEach(row=>{if(row.startTime&&!times.has(row.series))times.set(row.series,row.startTime);});
       const heatSchedule=heatNumbers.map(number=>({number,scheduledAt:times.get(number)||''})).sort((a,b)=>a.number-b.number);
-      return {kind:'series',seriesNumber:partial?heatNumbers[0]:null,event:{...fallback,eventCode:program.eventId,eventLabel:event?.label||program.label,sex:program.sex,phase:program.stage||'series',sessionKey:String(program.session||fallback.sessionKey||'1'),sessionLabel:program.sessionLabel||fallback.sessionLabel,order:program.order,scheduledAt:program.startTime||times.get(1)||'',heatSchedule,expectedSeries:Math.max(1,...sourceRows.map(row=>Number(row.seriesCount)||Number(row.series)||1))},rows};
+      return {kind:'series',seriesNumber:partial?heatNumbers[0]:null,event:{...fallback,eventCode:program.eventId,eventLabel:program.mastersMixed?program.label:event?.label||program.label,sex:program.sex,phase:program.stage||'series',sessionKey:String(program.session||fallback.sessionKey||'1'),sessionLabel:program.sessionLabel||fallback.sessionLabel,order:program.order,scheduledAt:program.startTime||times.get(1)||'',heatSchedule,expectedSeries:Math.max(1,...sourceRows.map(row=>Number(row.seriesCount)||Number(row.series)||1))},rows};
     }).filter(group=>group.rows.length);
   }
   function resultHeader(line){
