@@ -1,5 +1,6 @@
 """Closed TEST-only source receipt for national Direct attachments."""
 import hashlib
+from functools import lru_cache
 import json
 from pathlib import Path
 import re
@@ -11,6 +12,10 @@ CONTRACT_PATH = '.github/releases/evidence/20261202-direct-attachments-test-cont
 CONTRACT_SHA256 = 'fd73c6d9dc0df485205c545f745bf62b8102d0e76cb612188c29dc2d30f48e70'
 NAMES = frozenset({'manageLivePalmesDirect', 'readNapPublicSwimmer'})
 RETAINED_NAME = 'exportNapPublicPage'
+DEDICATED_NAMES = frozenset({'initializeNapHistoryIdentityTest', 'manageNapHistoryIdentity'})
+DEDICATED_BUILD = ('tools/history-identities-test-entry.js',
+                   'tools/prepare-history-identities-test-functions.js',
+                   'tools/prepare-firebase-test-functions.js')
 
 
 def require(condition, message):
@@ -57,3 +62,23 @@ def fingerprints(request, calculate):
             and calculate(value['baselineCandidate']).get(RETAINED_NAME) == desired[RETAINED_NAME]
             and all(desired.get(name) == fingerprint
             for name, fingerprint in value['fingerprints'].items()), 'Sources rattachements Direct differentes du candidat teste')
+
+
+@lru_cache(maxsize=3)
+def dedicated_fingerprints(sha):
+    for path in DEDICATED_BUILD:
+        require(git('rev-parse', sha+':'+path) == git('rev-parse', 'HEAD:'+path),
+                'Preparation des identites TEST differente de la version installee')
+    script = """
+const engine = require('./tools/release-test-function-fingerprints');
+const identity = require('./tools/prepare-history-identities-test-functions');
+const input = engine.snapshot(process.cwd(), process.argv[1]);
+const result = engine.analyse({...input, source: identity.historyIdentityBackend(input.source)});
+if (result.mode !== 'dependency-closure') throw new Error('Dependances des identites TEST non resolues');
+console.log(JSON.stringify(Object.fromEntries(identity.historyIdentityTestFunctions
+  .map(name => [name, result.functions[name]]))));
+"""
+    result = json.loads(subprocess.check_output(['node', '-e', script, sha], cwd=ROOT, text=True))
+    require(set(result) == DEDICATED_NAMES and all(re.fullmatch('[a-f0-9]{64}', value) for value in result.values()),
+            'Empreintes des identites TEST incompletes')
+    return result

@@ -59,18 +59,25 @@ def validate(value):
     return value
 
 
-def selection(before, candidate, names, fingerprints, retained=None):
+def selection(before, candidate, names, fingerprints, retained=None, dedicated=None):
     require(len(before) == len({f['name'] for f in before}) and 0 < len(before) <= 500,
             'Inventaire TEST incomplet')
     desired = fingerprints(candidate)
     calculated = []
     retained_checked = False
+    dedicated_checked = set()
     for function in before:
         name = function['name'].split('/')[-1]
         commit = function.get('labels', {}).get('livepalmes-commit', '')
         require(function['name'] == PREFIX+name and function.get('state') == 'ACTIVE'
                 and re.fullmatch('[0-9a-f]{40}', commit), 'Origine TEST non prouvee')
         old = fingerprints(commit)
+        if dedicated and name in dedicated.DEDICATED_NAMES:
+            require(name not in names and name not in old and name not in desired
+                    and dedicated.dedicated_fingerprints(commit)[name] == dedicated.dedicated_fingerprints(candidate)[name],
+                    'Sources autonomes des identites TEST differentes')
+            dedicated_checked.add(name)
+            continue
         require(name in old and name in desired and set(old) == set(desired),
                 'Declaration ou dependance TEST inconnue/modifiee')
         if retained and name == retained['name']:
@@ -86,14 +93,15 @@ def selection(before, candidate, names, fingerprints, retained=None):
         if old[name] != desired[name]:
             calculated.append(name)
     require(not retained or retained_checked, 'Revision Historique TEST a conserver absente')
+    require(not dedicated or dedicated_checked == dedicated.DEDICATED_NAMES, 'Inventaire des identites TEST incomplet')
     require(sorted(calculated) == names, 'Selection TEST complete differente de l autorisation')
     return sorted(calculated)
 
 
 def configured(value):
     value = validate(value)
-    retained = (load('direct-attachments-test-policy.py').contract()['retained']
-                if 'directAttachments' in value else None)
+    dedicated = load('direct-attachments-test-policy.py') if 'directAttachments' in value else None
+    retained = dedicated.contract()['retained'] if dedicated else None
     publisher = load('publish-test-direct-sources.py')
     publisher.RELEASE = 'standard'
     publisher.CHECK_OPERATIONAL_CONTROLS = value['schema'] == 1
@@ -160,7 +168,7 @@ def configured(value):
     publisher.guard = guard
     publisher.baseline = baseline
     publisher.select = lambda before, sha, unused: selection(before, sha, value['functions'],
-                                                             publisher.cycle.test_backend_fingerprints, retained)
+                                                             publisher.cycle.test_backend_fingerprints, retained, dedicated)
     return publisher
 
 

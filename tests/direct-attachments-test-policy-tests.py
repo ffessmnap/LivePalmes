@@ -3,6 +3,7 @@ import importlib.util
 from pathlib import Path
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 def load(name):
@@ -108,5 +109,21 @@ class Tests(unittest.TestCase):
                                 lambda sha:fp(sha,unexpected=True),retained)
         with self.assertRaises(ValueError):
             publisher.selection(rows+[history],value['candidate'],value['functions'],fp)
+
+    def test_isolated_history_builds_are_compared_and_never_selected(self):
+        desired='a'*40
+        installed='b'*40
+        names=['manageLivePalmesDirect']
+        entries=[{'name':publisher.PREFIX+n,'state':'ACTIVE','labels':{'livepalmes-commit':installed}}
+                 for n in names+sorted(closed.DEDICATED_NAMES)]
+        common=lambda sha:{names[0]:sha}
+        dedicated=SimpleNamespace(DEDICATED_NAMES=closed.DEDICATED_NAMES,
+                                  dedicated_fingerprints=lambda sha:dict.fromkeys(closed.DEDICATED_NAMES,'same'))
+        self.assertEqual(publisher.selection(entries,desired,names,common,dedicated=dedicated),names)
+        with self.assertRaises(ValueError):
+            publisher.selection(entries[:-1],desired,names,common,dedicated=dedicated)
+        dedicated.dedicated_fingerprints=lambda sha:dict.fromkeys(closed.DEDICATED_NAMES,sha)
+        with self.assertRaises(ValueError):
+            publisher.selection(entries,desired,names,common,dedicated=dedicated)
 
 if __name__=='__main__':unittest.main()
