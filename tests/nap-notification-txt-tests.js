@@ -79,13 +79,29 @@ async function run() {
   assert.deepEqual(hcLines.map(line=>line.split(";").slice(5,9)),
     [["TEST","","50SF","595999"],["TEST","HC","50SF","595999"],["TEST","HC","50SF","595999"]]);
   const plain=clubsExport=>Buffer.from(clubsExport.txtBase64,"base64");
+  async function closureAttachment(event, roster) {
+    let captured;
+    const {page}=require("../functions/nap-notification-pages");
+    const result=await page({kind:"closure",phase:"exports",cursor:""}, {...event,computerEmail:"informatique@example.org"}, {
+      recipients:async()=>[],
+      entries:async()=>({source:"nap",entries:roster,clubsById:clubs}),
+      hasParticipants:()=>true,
+      txt:(event, roster, clubs)=>build(event,roster,clubs,{...services,poolTxt:builders.buildEngagementCompetitionTxt}),
+      persistAttachment:async(_event,file,metadata)=>{captured=file;return metadata;},
+      mail:(type,_event,_recipient,details)=>({type,...details})
+    });
+    assert.equal(result.jobs[0].type,"entries_txt");
+    assert.equal(result.jobs[0].attachments[0].fileName,captured.fileName);
+    return captured;
+  }
   for(const entryFormat of ["classic","clubs_masters"]){
     const other=await downloadPool([clubRoster],{...clubsCompetition,entryFormat});
     assert.ok(nag(plain(other)).every(line=>line.split(";")[6]===""));
   }
-  const shared=await build(clubsCompetition,[clubRoster],clubs,{...services,poolTxt:builders.buildEngagementCompetitionTxt});
-  assert.deepEqual(content(plain(clubsExport)).map(line=>line.replace(/^(NAG;(?:[^;]*;){5})HC;/,"$1;")),
-    content(shared.buffer),"Seul le 7e champ NAG change dans le téléchargement Clubs");
+  const shared=await closureAttachment(clubsCompetition,[clubRoster]);
+  assert.deepEqual(content(plain(clubsExport)),content(shared.buffer),
+    "Les deux exports Clubs ont le même contenu, y compris les champs HC");
+  assert.equal(clubsExport.fileName,shared.fileName);
   assert.equal(clubsExport.sqlBudget.queriesMax,24);
   assert.equal(JSON.stringify(clubRoster),clubsBefore);
   // The format drives the manual download, including teams entered before this change.
@@ -95,13 +111,16 @@ async function run() {
   const membersAt = (ages, season = 2027) => ages.map((age, i) => ({
     swimmerIndexId:memberIds[i], sex:i % 2 ? "F" : "M", birthDate:`${season-age}-12-31`
   }));
-  const downloadTeam = (members, competition = teamCompetition) => downloadPool([{...poolEntries[0], clubCode:"TEST",
-    teamEntries:{teams:[team]}, relays:[{relayId:"7",category:"S",genderMode:"mixed",eventCode:"4X100SB",members}]}],competition);
+  const teamEntries = members => [{...poolEntries[0], clubCode:"TEST",
+    teamEntries:{teams:[team]}, relays:[{relayId:"7",category:"S",genderMode:"mixed",eventCode:"4X100SB",members}]}];
+  const downloadTeam = (members, competition = teamCompetition) => downloadPool(teamEntries(members),competition);
   for (const [sum, code] of [[140,"X140"],[179,"X140"],[180,"X180"],[219,"X180"],[220,"X220"],[259,"X220"],[260,"X260"]]) {
     const age = Math.floor(sum / 4);
     const members = membersAt([age, age, age, sum - 3*age]);
     const txt = await downloadTeam(members);
     assert.ok(Buffer.from(txt.txtBase64,"base64").toString("utf8").includes(`;${code};4X100SB;`));
+    const automatic = await closureAttachment(teamCompetition,teamEntries(members));
+    assert.deepEqual(content(plain(txt)),content(automatic.buffer));
     assert.equal(txt.sqlBudget.queriesMax,24);
   }
   const borderline = membersAt([45,45,45,45]);
@@ -111,6 +130,7 @@ async function run() {
     [[borderline[1],borderline[0],...borderline.slice(2)],/ordre/],
     [[{...borderline[0],birthDate:""},...borderline.slice(1)],/naissance/]]) {
     await assert.rejects(downloadTeam(members), error => error.code === "failed-precondition" && /TEST · équipe A/.test(error.message) && reason.test(error.message));
+    await assert.rejects(build(teamCompetition,teamEntries(members),clubs,{...services,poolTxt:builders.buildEngagementCompetitionTxt}),reason);
   }
   const masterCategories=["R140","R180","R220","R260"];
   const masterEntries=poolEntries.map(entry=>({...entry,relays:["mixed","female","male"].flatMap(genderMode=>masterCategories.map(category=>({
@@ -122,8 +142,8 @@ async function run() {
     ["X140","X180","X220","X260","FR140","FR180","FR220","FR260","HR140","HR180","HR220","HR260"]
       .map(category=>`REL;TEST;${category};4X100SB;044000;1;2;3;4;`));
   const masterAutomatic=await build(poolCompetition,masterEntries,clubs,{...services,poolTxt:builders.buildEngagementCompetitionTxt});
-  assert.deepEqual(content(masterAutomatic.buffer).map(line=>line.replace(/^REL;TEST;XR(\d+);/,"REL;TEST;X$1;")),content(Buffer.from(masterTxt)),"Seul le code des masters mixtes diffère dans le téléchargement manuel");
-  assert.match(masterAutomatic.buffer.toString("utf8"),/REL;TEST;XR180;/,"Les traitements automatiques conservent leur format existant");
+  assert.deepEqual(content(masterAutomatic.buffer),content(Buffer.from(masterTxt)));
+  assert.match(masterAutomatic.buffer.toString("utf8"),/REL;TEST;X180;/);
   assert.equal(masterDownloaded.sqlBudget.queriesMax,24);
   assert.equal(JSON.stringify(masterEntries),masterBefore,"Aucune catégorie source ni composition réécrite");
   for(const [raw,expected] of [["0000-00-00","00/00/0000"],["2000-00-00","00/00/2000"],["2000-02-31","31/02/2000"],
