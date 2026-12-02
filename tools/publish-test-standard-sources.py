@@ -26,8 +26,8 @@ PREFIX = 'projects/livepalmes-test/locations/europe-west1/functions/'
 
 def validate(value):
     keys = {'schema','candidate','baselineRun','baselineCandidate','baselineHosting','functions','approval'}
-    require(isinstance(value, dict) and set(value) in [keys, keys | {'a1PublicPrivacy'}, keys | {'a5Retirement'}, keys | {'directPublicDisplay'}, keys | {'importSbResults'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}] and value['schema'] in (1, 2)
-            and (value['schema'] == 1 and not {'directPublicDisplay','importSbResults','foreignClubOfficials','topCompetitionCity','swimmerCareer','historyArchive','historyPublic'}.intersection(value) or value['schema'] == 2 and set(value) in [keys, keys | {'directPublicDisplay'}, keys | {'importSbResults'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}]),
+    require(isinstance(value, dict) and set(value) in [keys, keys | {'a1PublicPrivacy'}, keys | {'a5Retirement'}, keys | {'directPublicDisplay'}, keys | {'directAttachments'}, keys | {'importSbResults'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}] and value['schema'] in (1, 2)
+            and (value['schema'] == 1 and not {'directPublicDisplay','directAttachments','importSbResults','foreignClubOfficials','topCompetitionCity','swimmerCareer','historyArchive','historyPublic'}.intersection(value) or value['schema'] == 2 and set(value) in [keys, keys | {'directPublicDisplay'}, keys | {'directAttachments'}, keys | {'importSbResults'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}]),
             'Manifeste TEST standard incomplet ou option interdite')
     require(all(re.fullmatch('[0-9a-f]{40}', str(value[k])) for k in ['candidate','baselineCandidate'])
             and type(value['baselineRun']) is int and value['baselineRun'] > 0
@@ -35,6 +35,8 @@ def validate(value):
             'Baseline TEST exacte requise')
     direct = load('direct-public-display-test-policy.py').manifest(value) if 'directPublicDisplay' in value else None
     closed = load('import-sb-test-policy.py').manifest(value) if 'importSbResults' in value else direct
+    if 'directAttachments' in value:
+        closed = load('direct-attachments-test-policy.py').manifest(value)
     if 'foreignClubOfficials' in value:
         closed = load('foreign-officials-test-policy.py').manifest(value)
     if 'topCompetitionCity' in value:
@@ -119,6 +121,8 @@ def configured(value):
             policy.source_paths(value['baselineCandidate'], sha, paths, publisher.cycle.git)
         if 'directPublicDisplay' in value:
             load('direct-public-display-test-policy.py').fingerprints(value, publisher.cycle.test_backend_fingerprints)
+        if 'directAttachments' in value:
+            load('direct-attachments-test-policy.py').fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if 'importSbResults' in value:
             load('import-sb-test-policy.py').fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if 'foreignClubOfficials' in value:

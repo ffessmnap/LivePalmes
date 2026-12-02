@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "direct-attachments-test-v1",
+  "project": "livepalmes-test",
+  "applicationCommit": "519702ef49f1e9c8db04efcee1baf37603eacdf1",
+  "approval": {
+    "threadId": "01a23809-7a80-7302-ad86-e7ea526215f0",
+    "messageId": "01a2380d-9958-7391-bf2a-ca575bc79873",
+    "text": "Écoute, tout ce que tu me proposes me convient bien. Je te laisse lancer les deux chantiers les uns après les autres ou enfin tu t'organises. Si t'as besoin de lancer des sous-agents, tu lances des sous-agents pour que ça se fasse proprement et qu'il n'y ait pas de bug. Tu puisses lancer ça jusqu'au test."
+  },
+  "allowedFunctions": [
+    "manageLivePalmesDirect",
+    "readNapPublicSwimmer"
+  ],
+  "fingerprints": {
+    "manageLivePalmesDirect": "4d912874956bd4cce604cc90a32ff0579fd63568fbd24bba89dc2f0f04f75214",
+    "readNapPublicSwimmer": "9333d1013530c502546ae8c0544caf921e315221faf1db5fe8ba09dd2f1889ce"
+  },
+  "toolingPaths": [
+    ".github/releases/evidence/20261202-direct-attachments-test-contract.json",
+    "tools/direct-attachments-test-policy.py",
+    "tools/publish-test-standard-sources.py",
+    "tools/verification-tests.json",
+    "tests/direct-attachments-test-policy-tests.py",
+    "docs/releases/PROCEDURE.md"
+  ]
+}
