@@ -309,7 +309,9 @@
         return;
       }
   
-      const titleMatch = line.match(titlePattern) || line.match(relayTitlePattern);
+      const mastersHeading = context.includeMastersMixedLabel && line.match(/^(.+?)\s+[-–]\s+(.+)$/);
+      const mastersMixed = Boolean(mastersHeading && /\bmasters?\b/i.test(mastersHeading[2]) && /\b(?:mixte|mixed)\b/i.test(mastersHeading[2]));
+      const titleMatch = mastersMixed ? [line, mastersHeading[1], "Masters", "Mixte"] : line.match(titlePattern) || line.match(relayTitlePattern);
       if (titleMatch) {
         pendingFinal = null;
         activeFinalContext = null;
@@ -336,7 +338,8 @@
             eventId: event.id,
             sex,
             order,
-            label: stage === "meilleure-serie" ? `${event.label} - Meilleure série` : event.label,
+            label: mastersMixed ? `${event.label} - Masters Mixte` : stage === "meilleure-serie" ? `${event.label} - Meilleure série` : event.label,
+            ...(mastersMixed ? { mastersMixed: true } : {}),
             session: currentSession.number,
             sessionLabel: currentSession.label,
             stage,
