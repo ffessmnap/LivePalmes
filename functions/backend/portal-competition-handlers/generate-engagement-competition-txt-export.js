@@ -1,25 +1,5 @@
 const { swimmerWinPalmeId } = require("../../winpalme-export");
 
-function markClubsHorsConcours(buffer, entries) {
-  const marked = new Set();
-  for (const entry of entries) {
-    for (const swimmer of entry.swimmers) {
-      for (const course of swimmer.individualEntries) {
-        if (course.horsConcours === true) marked.add(`${swimmerWinPalmeId(swimmer)};${course.eventCode}`);
-      }
-    }
-  }
-  if (!marked.size) return buffer;
-  const lines = buffer.toString("utf8").split("\r\n").map(line => {
-    if (!line.startsWith("NAG;")) return line;
-    const fields = line.split(";");
-    if (!marked.has(`${fields[10]};${fields[7]}`)) return line;
-    fields[6] = "HC"; // WinPalme: seventh NAG field, between club and event.
-    return fields.join(";");
-  });
-  return Buffer.from(lines.join("\r\n"), "utf8");
-}
-
 // Existing operation bodies; live services arrive through explicit accessors.
 function createCompetitionHandlers_generateEngagementCompetitionTxtExport(backendContext) {
   async function generateEngagementCompetitionTxtExport(request) {
@@ -113,6 +93,26 @@ function createCompetitionHandlers_generateEngagementCompetitionTxtExport(backen
   }
 
   return { generateEngagementCompetitionTxtExport };
+}
+
+function markClubsHorsConcours(buffer, entries) {
+  const marked = new Set();
+  for (const entry of entries) {
+    for (const swimmer of entry.swimmers) {
+      for (const course of swimmer.individualEntries) {
+        if (course.horsConcours === true) marked.add(`${swimmerWinPalmeId(swimmer)};${course.eventCode}`);
+      }
+    }
+  }
+  if (!marked.size) return buffer;
+  const lines = buffer.toString("utf8").split("\r\n").map(line => {
+    if (!line.startsWith("NAG;")) return line;
+    const fields = line.split(";");
+    if (!marked.has(`${fields[10]};${fields[7]}`)) return line;
+    fields[6] = "HC"; // WinPalme: seventh NAG field, between club and event.
+    return fields.join(";");
+  });
+  return Buffer.from(lines.join("\r\n"), "utf8");
 }
 
 module.exports = { createCompetitionHandlers_generateEngagementCompetitionTxtExport };
