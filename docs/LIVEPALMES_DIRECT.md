@@ -31,6 +31,8 @@ La consultation publique donne accès aux séries, résultats et documents publi
 
 L’aperçu PDF reconnaît les libellés WinPalme « 6x100m SBI », « 6x50m SF » et « 6x50m SBA » en Femmes et Hommes. Il conserve les codes de club avec suffixe d’équipe, ainsi que les numéros de série et de ligne. Les résultats TXT restent associés à la série et à ses lignes par le circuit existant. L’ordre réel des séries Clubs et Masters de Dijon 2026 sera contrôlé sur les nouveaux exports.
 
+Pour Direct, un en-tête d’épreuve qui contient Master ou Masters et Mixte ou Mixed affiche « Masters Mixte », quel que soit le texte entre ces mentions. La catégorie de chaque engagement reste celle de sa ligne PDF. Le contrôle de Dijon 2026 retrouve 45 séries, dont 8 Masters mixtes, et 232 engagements sans doublon de couloir.
+
 ## Import des relais Multi
 
 Le libellé PDF « 4x100m Multi » est reconnu comme le relais `4x100sb`, selon la correspondance confirmée par Antoine le 21 novembre 2026. Les équipes, catégories et positions de série/ligne du document sont conservées, y compris sans horaire disponible. Cette reconnaissance s’applique aux prochaines lectures de PDF ; aucune donnée existante n’est réécrite. Elle ne s’étend pas aux autres distances Multi.
