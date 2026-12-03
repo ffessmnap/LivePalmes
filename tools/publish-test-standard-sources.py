@@ -26,8 +26,8 @@ PREFIX = 'projects/livepalmes-test/locations/europe-west1/functions/'
 
 def validate(value):
     keys = {'schema','candidate','baselineRun','baselineCandidate','baselineHosting','functions','approval'}
-    require(isinstance(value, dict) and set(value) in [keys, keys | {'a1PublicPrivacy'}, keys | {'a5Retirement'}, keys | {'directPublicDisplay'}, keys | {'directAttachments'}, keys | {'winpalmeTxtParity'}, keys | {'importSbResults'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}] and value['schema'] in (1, 2)
-            and (value['schema'] == 1 and not {'directPublicDisplay','directAttachments','winpalmeTxtParity','importSbResults','foreignClubOfficials','topCompetitionCity','swimmerCareer','historyArchive','historyPublic'}.intersection(value) or value['schema'] == 2 and set(value) in [keys, keys | {'directPublicDisplay'}, keys | {'directAttachments'}, keys | {'winpalmeTxtParity'}, keys | {'importSbResults'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}]),
+    require(isinstance(value, dict) and set(value) in [keys, keys | {'a1PublicPrivacy'}, keys | {'a5Retirement'}, keys | {'directPublicDisplay'}, keys | {'directAttachments'}, keys | {'winpalmeTxtParity'}, keys | {'importSbResults'}, keys | {'importTiming'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}] and value['schema'] in (1, 2)
+            and (value['schema'] == 1 and not {'directPublicDisplay','directAttachments','winpalmeTxtParity','importSbResults','importTiming','foreignClubOfficials','topCompetitionCity','swimmerCareer','historyArchive','historyPublic'}.intersection(value) or value['schema'] == 2 and set(value) in [keys, keys | {'directPublicDisplay'}, keys | {'directAttachments'}, keys | {'winpalmeTxtParity'}, keys | {'importSbResults'}, keys | {'importTiming'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}]),
             'Manifeste TEST standard incomplet ou option interdite')
     require(all(re.fullmatch('[0-9a-f]{40}', str(value[k])) for k in ['candidate','baselineCandidate'])
             and type(value['baselineRun']) is int and value['baselineRun'] > 0
@@ -35,6 +35,8 @@ def validate(value):
             'Baseline TEST exacte requise')
     direct = load('direct-public-display-test-policy.py').manifest(value) if 'directPublicDisplay' in value else None
     closed = load('import-sb-test-policy.py').manifest(value) if 'importSbResults' in value else direct
+    if 'importTiming' in value:
+        closed = load('import-timing-test-policy.py').manifest(value)
     if 'directAttachments' in value:
         closed = load('direct-attachments-test-policy.py').manifest(value)
     if 'winpalmeTxtParity' in value:
@@ -103,8 +105,10 @@ def selection(before, candidate, names, fingerprints, retained=None, dedicated=N
 def configured(value):
     value = validate(value)
     winpalme = load('winpalme-txt-test-policy.py') if 'winpalmeTxtParity' in value else None
-    dedicated = load('direct-attachments-test-policy.py') if winpalme or 'directAttachments' in value else None
-    closed = winpalme.contract() if winpalme else dedicated.contract() if dedicated else {}
+    timing = load('import-timing-test-policy.py') if 'importTiming' in value else None
+    dedicated = load('direct-attachments-test-policy.py') if timing or winpalme or 'directAttachments' in value else None
+    contract_policy = timing or winpalme or dedicated
+    closed = contract_policy.contract() if contract_policy else {}
     retained = closed.get('retained')
     publisher = load('publish-test-direct-sources.py')
     publisher.RELEASE = 'standard'
@@ -151,6 +155,8 @@ def configured(value):
             load('direct-attachments-test-policy.py').fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if winpalme:
             winpalme.fingerprints(value, publisher.cycle.test_backend_fingerprints)
+        if timing:
+            timing.fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if 'importSbResults' in value:
             load('import-sb-test-policy.py').fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if 'foreignClubOfficials' in value:

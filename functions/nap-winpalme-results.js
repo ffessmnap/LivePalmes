@@ -41,7 +41,7 @@ function decodeWinPalmeResults(raw) {
       if (metadata.competitionName) issue(sourceLine,"multiple-competitions");
       Object.assign(metadata,{date:date(cells[1]),competitionName:cells[2]||"",location:cells[3]||""}); continue;
     }
-    if (kind === "BAS") {metadata.pool=cells[1]||"";metadata.timing=cells[2]||"";continue;}
+    if (kind === "BAS") {metadata.pool=cells[1]||"";metadata.timing=cells[2]||"";metadata.timingLine=sourceLine;continue;}
     if (kind === "WID" || kind === "WPV") {metadata[kind.toLowerCase()]=cells[1]||"";continue;}
     if (kind === "CLU") {clubs.push({sourceLine,cells});continue;}
     // These are people attached to the source dossier, not result rows.

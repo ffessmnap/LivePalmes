@@ -1,0 +1,44 @@
+{
+  "schema": 2,
+  "id": "import-timing-test-v1",
+  "project": "livepalmes-test",
+  "applicationCommit": "5bd0f7f86f2899b10d4000706ab85fc4d0843a6f",
+  "baselineRun": 46988830752,
+  "baselineCandidate": "5798f82adbb955b9ee4fbe188ed478c56242efd0",
+  "baselineHosting": "sites/livepalmes-test/versions/73d0485fdb6adc6f",
+  "approval": {
+    "threadId": "01a238a5-72a6-7d71-8e05-d761c9c792f3",
+    "messageId": "01a23af4-e45a-71f3-aeb3-59e3378b81e0",
+    "text": "Oui, publier ce lot sur TEST"
+  },
+  "allowedFunctions": [
+    "createCompetitionImport",
+    "deleteCompetitionImport",
+    "previewCompetitionImport",
+    "savePerformanceCorrection",
+    "updateCompetitionImportRecordAlertDecision"
+  ],
+  "fingerprints": {
+    "createCompetitionImport": "c6c07a7d85453b1e6c7b1b7c1c04620a2bb0df5207de54da0311d695fa187a55",
+    "deleteCompetitionImport": "eb6080111c5f93d4589092c2e4ff7854d5da5206680f75953edc5397c68705c3",
+    "previewCompetitionImport": "8d8fdb11d09d1762e54923b6be645c296bd965cf9924cd18ead9ec7c0792472f",
+    "savePerformanceCorrection": "7ad74cb73a438d0ddbf0a0cdebb986b246bedda6255c04e45acd3f8f38883316",
+    "updateCompetitionImportRecordAlertDecision": "3eca1b82179e2c7f61f16e7e7b01194195ebfa98889ce7a605306112ec8818de"
+  },
+  "retained": {
+    "name": "exportNapPublicPage",
+    "commit": "c952834f2500f292cae3ee0772c54b217c6f9396",
+    "revision": "exportnappublicpage-00108-voq",
+    "updateTime": "2026-11-29T09:43:42.702572725Z",
+    "deployedFingerprint": "6e7ba9fc566421a86980da76d09b00d1549a5e15424cdcb7105df52dceb93f87",
+    "candidateFingerprint": "b335eaac02fb20bc1ee3d33afabe4778c4df768f5d62789d9d251c727590611a"
+  },
+  "toolingPaths": [
+    ".github/releases/evidence/20261203-import-timing-test-contract.json",
+    "tools/import-timing-test-policy.py",
+    "tools/publish-test-standard-sources.py",
+    "tests/import-sb-test-policy-tests.py",
+    "docs/releases/PROCEDURE.md",
+    "docs/releases/EVOLUTIONS.md"
+  ]
+}

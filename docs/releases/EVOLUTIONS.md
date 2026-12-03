@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Import ZIP WinPalme · vérification du chronométrage
+
+Comparaison TXT/fiche NAP et choix national du mode manuel ou électronique. L’aperçu conserve les rapprochements et l’original WinPalme. La correction éventuelle de la fiche suit le parcours existant et sa confirmation séparée. Vérifications sur fixtures à 390 et 1 440 px, sans opération sur Sélestat. Antoine autorise le lot TEST des cinq fonctions, dont trois protégées. Validation utilisateur sur TEST en attente. [PR #1223](https://github.com/ffessmnap/LivePalmes/pull/1223).
+
 ## Dijon et WinPalme · PROD vérifiée le 3 décembre 2026
 
 - **LivePalmes Direct.** Lecture des trois formats de relais à six et des séries Masters mixtes. Une personne habilitée au niveau national peut rattacher deux fiches à un seul Direct depuis le bureau. Le calendrier, l’accueil et la fiche publique utilisent l’adresse du Direct principal. [Relais #1216](https://github.com/ffessmnap/LivePalmes/pull/1216) · [Rattachement #1217](https://github.com/ffessmnap/LivePalmes/pull/1217) · [Séries Masters #1218](https://github.com/ffessmnap/LivePalmes/pull/1218).

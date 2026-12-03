@@ -16,6 +16,25 @@ publisher=load('publish-test-standard-sources.py')
 production=load('standard-source-policy-v2.py')
 
 class Tests(unittest.TestCase):
+    def test_timing_contract_requires_its_five_sources_and_exact_approval(self):
+        timing = load('import-timing-test-policy.py')
+        contract = timing.contract()
+        request = {**{k: contract[k] for k in ('baselineRun', 'baselineCandidate', 'baselineHosting', 'approval')},
+                   'schema': 2, 'candidate': contract['applicationCommit'], 'functions': contract['allowedFunctions'],
+                   timing.OPTION: timing.CONTRACT_SHA256}
+        original = publisher.load
+        with patch.object(publisher, 'load', side_effect=lambda n: timing if n == 'import-timing-test-policy.py' else original(n)), patch.object(timing, 'git', return_value=''):
+            self.assertEqual(publisher.validate(request), request)
+            for change in ({'functions': request['functions'][:-1]}, {'approval': {}}, {timing.OPTION: '0' * 64}):
+                with self.assertRaises(ValueError):
+                    publisher.validate({**request, **change})
+            desired = {**contract['fingerprints'], contract['retained']['name']: contract['retained']['candidateFingerprint']}
+            baseline = {**desired, **dict.fromkeys(request['functions'], '0' * 64)}
+            timing.fingerprints(request, lambda sha: baseline if sha == request['baselineCandidate'] else desired)
+            baseline[contract['retained']['name']] = '1' * 64
+            with self.assertRaises(ValueError):
+                timing.fingerprints(request, lambda sha: baseline if sha == request['baselineCandidate'] else desired)
+
     def setUp(self):
         original=publisher.load
         loader=patch.object(publisher,'load',side_effect=lambda name:closed if name=='import-sb-test-policy.py' else original(name))

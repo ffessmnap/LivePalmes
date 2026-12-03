@@ -78,7 +78,14 @@ async function previewNativeImport(pool,input) {
   const issues=[...decoded.issues,...relayBindingIssues];
   if(competition.date!==decoded.metadata.date)issues.push({sourceLine:0,code:"competition-date-mismatch"});
   if(String(competition.bassin)!==decoded.metadata.pool)issues.push({sourceLine:0,code:"competition-pool-mismatch"});
-  if(!["E","M"].includes(decoded.metadata.timing)||competition.chrono!==decoded.metadata.timing)issues.push({sourceLine:0,code:"competition-timing-mismatch"});
+  const zip=input.sourceType==="winpalme-zip-preview";
+  const timingKey=zip?hash([competitionId,decoded.fileHash]):null;
+  const choice=input.timingChoice;
+  const timingConfirmed=zip && choice?.key===timingKey && ["E","M"].includes(choice.value) && choice.value===competition.chrono;
+  const timingMismatch=!["E","M"].includes(decoded.metadata.timing)||competition.chrono!==decoded.metadata.timing;
+  if((timingMismatch || (zip && choice!=null)) && !timingConfirmed){
+    issues.push({sourceLine:zip?decoded.metadata.timingLine||0:0,code:"competition-timing-mismatch"});
+  }
   const incoming=[],incomingRelays=[],statusRows=[];
   const integer=value=>{if(!/^\d{1,9}$/.test(String(value)))return null;return Number(value);};
   for(const row of decoded.rows) {
@@ -122,6 +129,7 @@ async function previewNativeImport(pool,input) {
   const pack={source:"nap",competition,decoded,courseReview,resolution,candidates,clubs,clubByCode,clubMatches,relayMembers,unresolvedClubs,unresolvedMembers,incoming,incomingRelays,statusRows,existing,existingRelays,issues,canConfirm,
     expectedFingerprint:hash({competition,existing,existingRelays}),previewFingerprint:hash({fileHash:decoded.fileHash,excluded:decoded.excluded.map(r=>r.sourceLine),competition,existing,existingRelays,incoming,incomingRelays,statusRows})};
   if(input.sourceType==="winpalme-zip-preview") {
+    pack.timingReview={key:timingKey,confirmed:timingConfirmed===true};
     pack.review=await require("./nap-import-review").prepareReview(pool,pack,input);
     pack.existingStatuses=await require("./nap-import-status-results").readImportStatusResults(pool,competitionId);
     const documents=input.protocolManifest||input.textManifest?await require("./nap-import-protocol").current(pool,competitionId,{withText:true}):{protocol:null,text:null};
@@ -130,6 +138,7 @@ async function previewNativeImport(pool,input) {
     pack.protocolManifest=input.protocolManifest?require("./nap-import-protocol").manifest(input.protocolManifest):null;
     pack.expectedFingerprint=hash({competition,existing,existingRelays,statuses:pack.existingStatuses});
     pack.previewFingerprint=hash([pack.previewFingerprint,pack.expectedFingerprint,pack.review.groups.map(g=>g.clubAlerts),courseReview?.sources,input.protocolManifest?require("./nap-import-protocol").manifest(input.protocolManifest):null,pack.existingProtocol,pack.textManifest,pack.existingText]);
+    if(timingConfirmed)pack.previewFingerprint=hash([pack.previewFingerprint,timingKey,choice.value]);
     pack.canConfirm=canConfirm&&issues.length===0;
   }
   return pack;

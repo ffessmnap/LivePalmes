@@ -14,6 +14,14 @@ Le manifeste `performance-base-migration-manifest.json` était déjà ignoré pa
 
 ## Import TXT WinPalme
 
+### Vérifier le chronométrage d’un ZIP
+
+L’aperçu national compare le nom, la date, le lieu, le bassin et le chronométrage du TXT avec la fiche NAP sélectionnée. La ligne BAS du TXT donne le bassin et le mode de chronométrage. Une différence de date ou de bassin conserve son propre contrôle.
+
+Dans **Chronométrage retenu**, sélectionner Manuel ou Électronique. Si la fiche porte déjà ce mode, **Retenir ce mode pour l’import** actualise l’aperçu avec les rapprochements saisis. Si le mode change, **Modifier la fiche et vérifier** demande confirmation avant de corriger la fiche via le service du portail. Cette correction est immédiate et concerne également les résultats existants, même si l’import du ZIP est ensuite abandonné. L’enregistrement des résultats et du PDF conserve sa confirmation distincte. Le journal d’import garde le mode d’origine et le choix vérifié avec le TXT source intact.
+
+La comparaison et la préparation du choix utilisent les données déjà lues, sans lecture supplémentaire à l’ouverture ni requête par résultat. Confirmer le mode courant demande une actualisation ordinaire de l’aperçu. Une correction explicite ajoute une lecture de la fiche et une mise à jour par le parcours existant avec contrôle de version et audit, puis la même actualisation. Chaque action porte sur une seule compétition.
+
 ### Relais 4×100 SB et engagements sans résultat — 22 novembre 2026
 
 Périmètre demandé et confirmé par Antoine : conserver le résultat collectif `4X100SB` et préparer le premier temps en `100BI`, le premier relayeur nageant en bipalmes. La reconnaissance de l’épreuve, le catalogue de rattachement, le plan natif et la provenance des premiers relayeurs utilisent la même définition. Les autres codes combinés ne sont pas déduits ; les contrôles d’identité, catégorie et temps du premier relayeur restent obligatoires. Aucun passage des autres relayeurs ne devient une performance individuelle.

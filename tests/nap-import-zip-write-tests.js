@@ -26,6 +26,12 @@ function zipFixture({lost="",storageLost=false,storageAbsent=false,override,inva
  return {...f,pdfState:state,pack:proposed,data:{...zipInput,expectedFingerprint:proposed.expectedFingerprint}};
 }
 if(require.main===module)(async()=>{
+ const chosen=zipPack();chosen.timingReview={confirmed:true};chosen.decoded.metadata={timing:'M',timingLine:3};
+ const timingFixture=zipFixture({override:chosen}),timingChoice={key:'fixture',value:'E'};
+ await timingFixture.writer({data:{...timingFixture.data,timingChoice}});
+ assert.deepEqual(timingFixture.state.previewInput.timingChoice,timingChoice);
+ assert.deepEqual(JSON.parse(timingFixture.state.journal.metadata).timingDecision,{file:'M',retained:'E',line:3});
+ await assert.rejects(()=>timingFixture.writer({data:{...timingFixture.data,timingChoice:{...timingChoice,value:'M'}}}),/autre contenu/);
  for(const consent of [{confirmExclusions:false},{exclusionReviewFingerprint:'stale'}]){const f=zipFixture();await assert.rejects(()=>f.writer({data:{...f.data,...consent}}),/exclusions/);assert.equal(f.state.writes,0);assert.equal(f.state.journal,null);assert.equal(f.pdfState.uploads,0);}
  let f=zipFixture();await f.writer({data:f.data});assert.equal(f.state.writes,2);assert.equal(f.pdfState.documentWrites,1);assert.equal(f.pdfState.uploads,1);assert.equal(f.state.pointer.protocol.hash,manifest.hash);assert.equal(f.state.pointer.protocol.documentId,2000);assert.equal(f.state.journal.status,"completed");
  assert.equal(f.state.previewInput.sourceType,"winpalme-zip-preview");assert.deepEqual(f.state.previewInput.clubAcknowledgements,[]);assert.deepEqual(f.state.previewInput.courseBindings,[]);assert.equal(f.state.journal.metadata.includes("base64"),false,"SQL stores no PDF bytes");assert.equal(JSON.parse(f.state.journal.metadata).sourceType,"winpalme-zip-preview");
