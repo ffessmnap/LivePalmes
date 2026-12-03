@@ -12,7 +12,7 @@
     'conflicting-swimmer-bindings':'Des profils différents ont été choisis pour une même identité.',
     'competition-date-mismatch':'La date du fichier diffère de celle de la compétition NAP.',
     'competition-pool-mismatch':'Le champ bassin du fichier diffère de NAP ; en eau libre, vérifier la fiche et les épreuves.',
-    'competition-timing-mismatch':'Le chronométrage manque ou diffère de celui de la compétition.',
+    'competition-timing-mismatch':'Vérifiez le chronométrage du TXT et de la fiche NAP dans « Chronométrage retenu », puis appliquez le mode utilisé.',
     'invalid-points-or-rank':'Points ou classement invalides.',
     'duplicate-relay-member':'Un même nageur apparaît plusieurs fois dans ce relais.',
     'multiple-competitions':'Le fichier contient plusieurs compétitions.',
@@ -141,8 +141,26 @@
     if(!panels.has(activePanel))activePanel=visible.find(g=>g.state!=='matched')?.id||visible[0]?.id||'issues';
     show(activePanel);
   }
-  function render({result,payload,host,summary,onChange,onRefresh,onSearch,onPreviewCreation,onCreateSwimmer,onCreateClub,onSave}) {
-    const renderAgain=()=>render({result,payload,host,summary,onChange,onRefresh,onSearch,onPreviewCreation,onCreateSwimmer,onCreateClub,onSave});
+  const timingLabel=value=>({M:'Manuel',E:'Électronique'}[value] || value || 'Non renseigné');
+  function competitionComparison(result) {
+    const file=result.metadata||{}, competition=result.competition;
+    const card=(title,name,date,place,pool,timing)=>`<article><h4>${escape(title)}</h4><strong>${escape(name||'Nom non renseigné')}</strong>
+      <p>Date · ${escape(birth(date)||'Non renseignée')}<br>Lieu · ${escape(place||'Non renseigné')}<br>Bassin · ${escape(pool||'Non renseigné')}${Number(pool)>0?' m':''}<br>Chronométrage · ${escape(timingLabel(timing))}</p></article>`;
+    return `<div class="import-profile-comparison">${card('Fichier WinPalme',file.competitionName,file.date,file.location,file.pool,file.timing)}
+      ${competition?card('Fiche compétition NAP',competition.libelle,competition.date,competition.lieu,competition.bassin,competition.chrono):''}</div>`;
+  }
+  function timingControls(result) {
+    if(!result.timingReview)return '';
+    const selected=result.timingReview.confirmed?result.competition.chrono:'';
+    return `<fieldset><legend>Chronométrage retenu</legend>
+      ${result.issues?.some(issue=>issue.code==='competition-timing-mismatch')?'<p>Vérifiez les deux valeurs ci-dessus et choisissez le mode utilisé pendant la compétition.</p>':''}
+      ${result.timingReview.confirmed?'<p>Choix vérifié · '+escape(timingLabel(selected))+'</p>':''}
+      <label>Mode utilisé <select data-review-timing><option value="">Choisir</option>${['M','E'].map(value=>`<option value="${value}" ${selected===value?'selected':''}>${timingLabel(value)}</option>`).join('')}</select></label>
+      <button type="button" class="ghost-button" data-apply-timing disabled>Appliquer ce choix</button>
+      <p data-timing-effect aria-live="polite"></p></fieldset>`;
+  }
+  function render({result,payload,host,summary,onChange,onRefresh,onChangeTiming,onSearch,onPreviewCreation,onCreateSwimmer,onCreateClub,onSave}) {
+    const renderAgain=()=>render({result,payload,host,summary,onChange,onRefresh,onChangeTiming,onSearch,onPreviewCreation,onCreateSwimmer,onCreateClub,onSave});
     const remember=()=>host.querySelectorAll('details[data-review-open]').forEach(el=>open.set(el.dataset.reviewOpen,el.open));
     const review=result.review,profiles=new Map((review?.profiles||[]).map(p=>[p.id,p]));
     const groups=(review?.groups||[]).map(g=>({...g,candidates:(g.candidateIds||[]).map(id=>profiles.get(id)).filter(Boolean)})),total=Math.max(1,Math.ceil(groups.length/100));page=Math.min(page,total-1);
@@ -167,6 +185,8 @@
     host.classList.add('import-grouped-review');
     host.innerHTML=`<p role="status" data-review-status>${pending.size||result.reviewStale?'Choix modifiés : actualiser l’aperçu pour les vérifier.':result.reviewReady?'Rapprochements contrôlés pour cet aperçu. Aucun résultat ni PDF enregistré.':'Contrôle national en cours : résoudre les rapprochements et les alertes.'}</p>
       ${result.requiresCompetitionChoice?`<label>Compétition existante<select data-review-competition><option value="">Choisir la compétition</option>${result.competitions.map(c=>`<option value="${c.id}">${escape(c.libelle)} — ${escape(c.lieu)} (${c.id})</option>`).join('')}</select></label>`:`<p>Compétition NAP : ${escape(result.competition?.libelle)} (${Number(result.competition?.id)})</p>`}
+      ${competitionComparison(result)}${timingControls(result)}
+      ${result.competition?'<button type="button" class="ghost-button" data-change-competition>Changer de compétition</button>':''}
       ${review?'<button type="button" class="ghost-button" data-prepare-confirmation '+(result.reviewStale?'disabled':'')+'>Préparer un message pour l’informatique</button><div data-confirmation-host></div>':''}
       ${problematic.length?`<details class="import-relay-problems"><summary>${problematic.length} relais à contrôler — identités ou résultat incomplets</summary>${problematic.slice(0,20).map(r=>`<button type="button" class="ghost-button" data-issue-relay="${r.sourceLine}">${escape(r.course)} · ${escape(r.clubCode)} · ${escape(time(r.time))} — voir le problème</button>`).join('')}${problematic.length>20?'<p>La suite est accessible dans le dossier Relais.</p>':''}</details>`:''}
       <details data-review-open="issues" ${open.get('issues')?'open':''}><summary>Alertes de l’analyse (${result.issues?.length||0})</summary>${(result.issues||[]).slice(issuePage*100,(issuePage+1)*100).map(i=>global.LivePalmesImportConfirmation?.visibleIssue(result,i)??(global.LivePalmesImportConfirmation?null:i)).filter(Boolean).map((i,index)=>{
@@ -271,7 +291,36 @@
       button.disabled=true;
       try{await performSearch(key);const create=[...host.querySelectorAll('[data-review-create]')].find(el=>el.dataset.reviewCreate===key);if(create)create.textContent='Aucun profil ne convient → Créer une fiche après vérification';}catch(error){target.textContent=error.message;}finally{button.disabled=false;}
     });
-    host.querySelector('[data-review-competition]')?.addEventListener('change',e=>{payload.competitionId=Number(e.target.value)||undefined;invalidate();});
+    host.querySelector('[data-review-competition]')?.addEventListener('change',e=>{payload.competitionId=Number(e.target.value)||undefined;delete payload.timingChoice;invalidate();});
+    const changeCompetition=host.querySelector('[data-change-competition]');
+    if(changeCompetition)changeCompetition.onclick=async()=>{
+      delete payload.competitionId;delete payload.timingChoice;invalidate();
+      try{await onRefresh();}catch(error){host.querySelector('[data-review-status]').textContent=error.message;}
+    };
+    const timing=host.querySelector('[data-review-timing]');
+    if(timing){
+      const apply=host.querySelector('[data-apply-timing]'),effect=host.querySelector('[data-timing-effect]');
+      timing.onchange=()=>{
+        const change=timing.value!==result.competition.chrono;
+        apply.disabled=!timing.value||(change&&result.previewOnly===true);
+        apply.textContent=change?'Modifier la fiche et vérifier':'Retenir ce mode pour l’import';
+        effect.textContent=!timing.value?'':change&&result.previewOnly?'La modification de cette fiche est indisponible en aperçu seul.':change?'La modification de la fiche s’appliquera aussi aux résultats déjà rattachés à cette compétition.':'La fiche compétition utilise déjà ce mode.';
+        delete payload.timingChoice;invalidate();
+      };
+      apply.onclick=async()=>{
+        const value=timing.value;
+        if(!['E','M'].includes(value)||Number(payload.competitionId)!==Number(result.competition.id))return;
+        const change=value!==result.competition.chrono;
+        if(change&&(result.previewOnly||!global.confirm(`Passer maintenant la fiche « ${result.competition.libelle} » en chronométrage ${timingLabel(value).toLowerCase()} ? Ce changement s’applique aussi aux résultats déjà rattachés. L’enregistrement du ZIP se fera séparément.`)))return;
+        timing.disabled=apply.disabled=true;
+        try{
+          if(change)await onChangeTiming(result.competition,value);
+          payload.timingChoice={key:result.timingReview.key,value};
+          remember();await onRefresh();
+        }catch(error){effect.textContent=(error.message||String(error))+' Actualisez l’aperçu pour vérifier la fiche.';}
+        finally{timing.disabled=apply.disabled=false;}
+      };
+    }
     host.querySelectorAll('[data-review-club]').forEach(el=>el.onchange=()=>{payload.clubBindings=(payload.clubBindings||[]).filter(b=>b.code!==el.dataset.reviewClub);if(el.value)payload.clubBindings.push({code:el.dataset.reviewClub,clubId:el.value});payload.clubAcknowledgements=[];invalidate();});
     host.querySelectorAll('[data-review-club-search]').forEach(input=>input.oninput=()=>{const code=input.dataset.reviewClubSearch;clubSearches.set(code,input.value);const options=clubOptions(result,payload,code,input.value),select=[...host.querySelectorAll('[data-review-club]')].find(el=>el.dataset.reviewClub===code),count=[...host.querySelectorAll('[data-review-club-count]')].find(el=>el.dataset.reviewClubCount===code);select.innerHTML=options.html;count.textContent=`${options.count} club(s), dont ${options.proposed} correspondance(s) proposée(s).`;});
     host.querySelectorAll('[data-review-ack]').forEach(el=>el.onchange=()=>{const set=new Set(payload.clubAcknowledgements||[]);if(el.checked)set.add(el.dataset.reviewAck);else set.delete(el.dataset.reviewAck);payload.clubAcknowledgements=[...set];invalidate();});

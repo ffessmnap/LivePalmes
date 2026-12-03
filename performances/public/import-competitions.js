@@ -1344,7 +1344,7 @@
       if (currentPreview?.source === 'nap') collectNativeImportChoices();
       downloadJson('controle-import-winpalme.json', {
         format: 'livepalmes-zip-review-v1', generatedAt: new Date().toISOString(), previewOnly: true,
-        manifest: m, choices: currentPayload ? Object.fromEntries(['competitionId','swimmerBindings','memberBindings','clubBindings','courseBindings','clubAcknowledgements','excludedSourceLines','confirmExclusions','exclusionReviewFingerprint','confirmReplacement','replacementReviewFingerprint'].map(k => [k, currentPayload[k] ?? null])) : null,
+        manifest: m, choices: currentPayload ? Object.fromEntries(['competitionId','timingChoice','swimmerBindings','memberBindings','clubBindings','courseBindings','clubAcknowledgements','excludedSourceLines','confirmExclusions','exclusionReviewFingerprint','confirmReplacement','replacementReviewFingerprint'].map(k => [k, currentPayload[k] ?? null])) : null,
         review: currentPreview, reviewReady: currentPreview?.reviewReady === true
       });
     };
@@ -1518,6 +1518,16 @@
       global.LivePalmesImportReview.render({result,payload:currentPayload,host:elements.warnings,summary:elements.summary,
         onChange:()=>{previewRequestId++;nativeImportOperation=null;currentPreview.reviewReady=false;currentPreview.reviewStale=true;currentPreview.canConfirm=false;},
         onSave:saveNativeImport,
+        onChangeTiming:async(competition,value)=>{
+          const revision=previewRequestId,competitionId='legacy-nap-'+competition.id;
+          const detail=await callFunction('getEngagementCompetition',{competitionId});
+          const fiche=detail.competition,mode={M:'manual',E:'electronic'};
+          if(currentPreview!==result||previewRequestId!==revision||Number(currentPayload?.competitionId)!==Number(competition.id))throw Error('La sélection de l’import a changé.');
+          if(detail.source!=='nap'||fiche?.id!==competitionId||!fiche.napFingerprint||!fiche.nativeCompetitionEditable)throw Error('Cette fiche NAP ne peut pas être modifiée depuis le portail.');
+          if(fiche.timingType!==(mode[competition.chrono]||'')||fiche.date!==competition.date||fiche.name!==String(competition.libelle).trim())throw Error('La fiche compétition a changé.');
+          await callFunction('updateEngagementCompetition',{competitionId,expectedFingerprint:fiche.napFingerprint,patch:{timingType:mode[value]}});
+          if(currentPreview!==result||previewRequestId!==revision)throw Error('La fiche a été modifiée. La sélection de l’import a changé.');
+        },
         onRefresh:async()=>{
           const requestId=++previewRequestId;
           try{const response=await callFunction('previewCompetitionImport',currentPayload);if(requestId!==previewRequestId)return;global.LivePalmesImportReview.settled();renderNativeImportPreview(response);}

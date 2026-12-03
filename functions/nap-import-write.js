@@ -35,6 +35,7 @@ function createNativeImportWriter({getPool,authorize,preview=previewNativeImport
     const immutable={rawText:input.rawText,competitionId,fileName:input.fileName,expectedFingerprint:input.expectedFingerprint,previewFingerprint:input.previewFingerprint,confirmReplacement:input.confirmReplacement===true,
       excludedSourceLines:input.excludedSourceLines||[],swimmerBindings:input.swimmerBindings||[],memberBindings:input.memberBindings||[],clubBindings:input.clubBindings||[]};
     if(zip&&!resumeReceipt)Object.assign(immutable,{sourceType:input.sourceType,courseBindings:input.courseBindings||[],clubAcknowledgements:input.clubAcknowledgements||[],replacementReviewFingerprint:input.replacementReviewFingerprint||"",protocolManifest:protocol.manifest(input.protocolManifest)});
+    if(zip&&!resumeReceipt&&input.timingChoice!=null)immutable.timingChoice=input.timingChoice;
     // Keep the request hash of already journalled clients that predate this consent.
     if(zip&&!resumeReceipt&&(input.confirmExclusions!==undefined||input.exclusionReviewFingerprint!==undefined))Object.assign(immutable,{confirmExclusions:input.confirmExclusions===true,exclusionReviewFingerprint:input.exclusionReviewFingerprint||""});
     if(typeof immutable.rawText!=="string"||Buffer.byteLength(immutable.rawText,"utf8")>5*1024*1024)throw new TypeError("Fichier hors limite.");
@@ -90,6 +91,7 @@ function createNativeImportWriter({getPool,authorize,preview=previewNativeImport
           if(hash(pack.existingProtocol||null)!==hash(currentPointer.protocol||null))throw new TypeError("Le protocole de l’import précédent a changé. Actualisez l’aperçu.");
           if(hash(pack.existingText||null)!==hash(currentPointer.textManifest||null))throw new TypeError("Le TXT du précédent import a changé. Actualisez l’aperçu.");
           saved.sourceType=immutable.sourceType;
+          if(pack.timingReview?.confirmed)saved.timingDecision={file:pack.decoded.metadata.timing||null,retained:competition.chrono,line:pack.decoded.metadata.timingLine||null};
           saved.display.sourceType="winpalme-zip";
           saved.protocol=await protocol.prepare(conn,{competitionId,nextId:next.documents,previous:currentPointer.protocol,manifest:immutable.protocolManifest,uid:actor.uid,downloadUrl:protocolStorage.downloadUrl});
           if(pack.courseReview)saved.courseCatalog=pack.courseReview.courses;
