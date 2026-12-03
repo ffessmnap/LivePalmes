@@ -2,13 +2,15 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct · accueil et bureau des performances · TEST en préparation
+## Direct · accueil et bureau des performances · TEST publié le 3 décembre 2026
 
 Antoine a validé la maquette du bureau le 3 décembre 2026 et autorisé sa mise sur TEST avec le nouvel accueil du Direct. L’accueil privilégie les compétitions en cours ou à venir et filtre la liste autorisée déjà chargée par nom, lieu, niveau ou date, sans distinction d’accents.
 
 Le bureau réunit les étapes de préparation, le bandeau de publication et les accès aux consoles par lien ou QR code. Avec consoles, les alertes occupent la partie principale, à côté du suivi des séries en abrégé. Le fonctionnement reste verrouillé pendant une pause après le démarrage. Les commandes existantes restent disponibles, dont le remplacement des séries par session, les classements, les formats de finales, la visibilité, les délégations, l’export du journal et les remises à zéro du Direct ou des seules consoles.
 
-Le lot d’interface est en préparation pour le TEST commun. La CI et la recette utiliseront des données fictives pour les commandes destructives ou de publication. [Parcours et budget de lecture](../LIVEPALMES_DIRECT.md#bureau-des-performances-et-choix-de-la-compétition).
+La [PR #1233](https://github.com/ffessmnap/LivePalmes/pull/1233) est intégrée en 0be24351. La [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/47212076727) et le [déploiement TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47212418590) ont réussi. Les fichiers d’interface servis correspondent au candidat. Le déploiement porte sur Hosting, avec équivalence backend contrôlée.
+
+La recette navigateur a couvert les parcours de préparation, classement et finales, contrôle du verrou, ainsi que l’annulation et la reprise de la RAZ. Les commandes de publication et de remise à zéro ont été testées sur des données fictives. La validation utilisateur du nouveau bureau et de l’accueil sur TEST reste à faire. [Parcours et budget de lecture](../LIVEPALMES_DIRECT.md#bureau-des-performances-et-choix-de-la-compétition).
 
 ## Direct · console Speaker 2026 · TEST publié le 3 décembre 2026
 
