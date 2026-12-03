@@ -2,9 +2,13 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct · console Speaker 2026 · maquette validée, TEST en préparation
+## Direct · console Speaker 2026 · TEST publié le 3 décembre 2026
 
 Antoine a validé la dernière maquette et demandé son intégration sur TEST. Le lot couvre l’affichage compact, les noms complets des clubs, les observations, les repères mixtes et la fiche nageur redimensionnable. Les références et le palmarès sont lus depuis les sources publiques NAP existantes. La recette de Dijon est en lecture seule. [Fonctionnement et budget](../LIVEPALMES_DIRECT.md#console-speaker--observations-et-palmarès-2026).
+
+La [PR #1231](https://github.com/ffessmnap/LivePalmes/pull/1231) a été intégrée en `df689deb`. La [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/47196263791) et le [déploiement TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47196591409) ont réussi. L’empreinte des sept fichiers servis correspond au candidat. Le déploiement porte sur Hosting et le contrôle du backend conservé a réussi.
+
+La recette de lecture des données TEST de Dijon a couvert 38 épreuves, 59 séries et 360 lignes. Les 360 libellés de club sont résolus et les huit épreuves mixtes présentent des repères Femmes et Hommes. Le rendu sur ces séries a retrouvé des détenteurs, des mentions EDF/EDFJ, des titres français et des médailles internationales 2026. La recette de l’écran connecté reste à faire avec un compte habilité.
 
 ## WinPalme · inscrits sans course et ordre des clubs · TEST publié le 3 décembre 2026
 
