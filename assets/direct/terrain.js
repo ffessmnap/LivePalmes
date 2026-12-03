@@ -2,13 +2,16 @@
   'use strict';
   const view=global.LivePalmesDirectTerrainView,ui=global.LivePalmesDirectPresentation,$=id=>document.getElementById(id),esc=view.esc;
   const supported=role=>['referee','video','speaker','live'].includes(role);
-  function create({client,competitionId,getUser,onRole,onSignOut,onPrint,dismiss,dismissed}){
+  function create({client,competitionId,getUser,onRole,onSignOut,onPrint,dismiss,dismissed,readSpeakerClubs}){
     const state=client.state,root=$('terrainRoot'),modal=document.createElement('dialog');modal.id='terrainModal';modal.className='decision-modal terrain-modal';document.body.append(modal);
     const local={lineOrder:'asc',person:null,home:false,filter:'all',expanded:false,recordKey:'',refs:[],draft:null,pinned:null,modalKind:null,modalAlert:null,personRequest:0};
     const active=()=>supported(state.role)&&Boolean(state.data);
+    const speaker=global.LivePalmesDirectSpeaker,splitter=speaker.createSplitter(root,competitionId);
+    const sources=speaker.createSources(readSpeakerClubs,()=>{if(active()&&state.role==='speaker'&&event())refreshSpeaker();});
+    let recordsRequest=null,recordsAttempted=false;
     const storageKey=()=>`direct-terrain:${competitionId}:${getUser()?.uid}:${state.role}`;
     function save(){try{localStorage.setItem(storageKey(),JSON.stringify({eventId:state.eventId,series:state.series,session:state.session,lineOrder:local.lineOrder}));}catch{}}
-    function restore(events=[]){local.person=null;local.home=false;local.filter='all';local.expanded=false;try{const saved=JSON.parse(localStorage.getItem(storageKey())||'null');if(saved&&events.some(e=>e.id===saved.eventId)){state.eventId=saved.eventId;state.series=Number(saved.series)||null;state.session=saved.session||'all';local.lineOrder=saved.lineOrder==='desc'?'desc':'asc';}}catch{}}
+    function restore(events=[]){local.person=null;local.home=false;local.filter='all';local.expanded=false;recordsAttempted=false;try{const saved=JSON.parse(localStorage.getItem(storageKey())||'null');if(saved&&events.some(e=>e.id===saved.eventId)){state.eventId=saved.eventId;state.series=Number(saved.series)||null;state.session=saved.session||'all';local.lineOrder=saved.lineOrder==='desc'?'desc':'asc';}}catch{}}
     function setLayout(enabled){
       for(const id of ['consoleLegacyBase','consoleLegacyComponents'])$(id).media=enabled?'all':'not all';
       for(const id of ['consoleDirectBase','consoleDirectComponents'])$(id).media=enabled?'not all':'all';
@@ -23,7 +26,7 @@
     function leave(){modal.close();modal.replaceChildren();root.replaceChildren();local.modalKind=null;local.person=null;local.personRequest++;setLayout(false);}
     function notice(message,error=false){
       if(!active())return;const badge=$('terrainConnection'),note=$('terrainNotice');
-      if(badge){badge.classList.toggle('error',error);badge.classList.toggle('ok',!error);badge.innerHTML=`<i class="firebase-dot ${error?'pending':'ok'}" aria-hidden="true"></i>${error?'Connexion à vérifier':'Direct actif · '+view.time(new Date().toISOString())}`;badge.title=message;}
+      if(badge){badge.classList.toggle('error',error);badge.classList.toggle('ok',!error);badge.innerHTML=`<i class="firebase-dot ${error?'pending':'ok'}" aria-hidden="true"></i>${error?'Connexion à vérifier':state.role==='speaker'?'Direct':'Direct actif · '+view.time(new Date().toISOString())}`;badge.title=message;}
       if(note){note.hidden=!error;note.textContent=error?message:'';}modalUpdates();
     }
     function event(){return state.data?.events.find(e=>e.id===state.data.selectedEventId);}
@@ -31,13 +34,29 @@
     function sessionEvents(){return state.data.events.filter(e=>global.LivePalmesDirectSessions.matches(e,state.session));}
     function nodes(){return sessionEvents().flatMap(e=>view.heats(e,e.id===event()?.id?state.data.entries:[]).map(series=>({eventId:e.id,series})));}
     async function select(eventId,series=null){if(state.loading||state.busy||state.pending)return;close();local.person=null;state.eventId=eventId;state.series=Number(series)||null;state.reserveOffset=0;await client.load(true);save();}
-    function refs(){const e=event();return e?ui.references(state.data.competition,state.data.entries,e,state.records).map((row,index)=>({...row,_key:[row.recordType,row.course,row.sex,row.category,row.time,row.swimmer,index].join('|')})):[];}
+    function refs(){const e=event(),rows=state.role==='speaker'?local.speaker?.refs:ui.references(state.data.competition,state.data.entries,e,state.records);return e?(rows||[]).map((row,index)=>({...row,_key:[row.recordType,row.course,row.sex,row.category,row.time,row.swimmer,index].join('|')})):[];}
     function references(){
       if(!active()||!['speaker','live'].includes(state.role))return;
       local.refs=refs();const selected=local.refs.find(row=>row._key===local.recordKey);
+      if(state.role==='speaker'){
+        $('entrantsSubtitle').innerHTML=speaker.header(view,event(),local.refs,local.recordKey)+(sources.state.failed?'<small class="speaker-source-status">Certaines observations sont indisponibles · MAJ repères</small>':'');
+        return;
+      }
       $('entrantsSubtitle').innerHTML=`<span class="speaker-panel-refs">${global.LivePalmesHeaderView.renderHeaderReferenceChipsHtml({recordRows:local.refs,selectedRecordKey:local.recordKey,helpers:{categoryClass:view.categoryClass,recordKey:r=>r._key,shortRecordLabel:r=>r.recordType==='RF'||r.recordType==='RFJ'?r.recordType:'MPF '+view.categoryLabel(r.category,r.sex)}})}</span>${selected?`<span class="header-ref-details speaker-panel-ref-details">${global.LivePalmesHeaderView.renderSelectedHeaderReferenceDetailsHtml(selected,{shortRecordLabel:r=>r.recordType||'MPF',recordDescription:r=>[r.swimmer,r.club,r.date,r.location||r.place].filter(Boolean).join(' · ')})}</span>`:''}`;
     }
-    async function loadReferences(refresh=false){try{await client.records(refresh);if(active()){references();if(local.person)showPerson(local.person);}}catch(error){notice(error.message,true);}}
+    function updateSpeaker(){local.speaker=state.role==='speaker'?speaker.decorate(state.data,event(),sources.state,state.records):null;}
+    function drawRows(heat=selectedSeries()){$('entrantsBody').innerHTML=view.rows(state.data,state.role,heat,local);}
+    function refreshSpeaker(){updateSpeaker();references();drawRows();if(local.person)showPerson(local.person);}
+    async function loadReferences(refresh=false){
+      if(state.role==='speaker')sources.load(refresh);
+      if(recordsRequest)return recordsRequest;
+      recordsAttempted=true;
+      recordsRequest=(async()=>{try{
+        await client.records(refresh);
+        if(active()&&event()){if(state.role==='speaker')refreshSpeaker();else{references();if(local.person)showPerson(local.person);}}
+      }catch(error){notice(error.message,true);}finally{recordsRequest=null;}})();
+      return recordsRequest;
+    }
     function render(){
       if(!active())return;setLayout(true);root.innerHTML=view.shell(state.data,state.role);
       const e=event(),sessions=global.LivePalmesDirectSessions.options(state.data.events);
@@ -54,8 +73,8 @@
       global.LivePalmesSeriesControls.renderSeriesControls({state:legacyState,data:{series:same.flatMap(item=>view.heats(item,item.id===e.id?state.data.entries:[]).map(n=>({eventId:item.eventCode,sex:item.sex,series:n,stage:item.phase,startTime:view.heatTime(item,n)})))},seriesControls:$('seriesControls'),availableSeriesNumbers:()=>numbers,finalProgramRowsForRace:()=>same.filter(row=>row.phase!=='series').map(row=>({...row,stage:row.phase,startTime:row.scheduledAt})),finalStageLabel:view.phase,isFinalStage:value=>value!=='all'&&!/^\d+$/.test(String(value))&&value!=='series',matchesRace:()=>true,raceSeries:()=>[],selectedProgramRow:()=>({...e,stage:e.phase,hasEntrants:true}),hasNextProgramSeries:()=>index>=0&&index<flat.length-1,hasPreviousProgramSeries:()=>index>0,programKey:row=>row.id,refereeProgress:()=>state.data.workflow.progress?{programKey:state.data.workflow.progress.eventId,series:state.data.workflow.progress.series,stage:state.data.events.find(item=>item.id===state.data.workflow.progress.eventId)?.phase||'series'}:null,escapeHtml:esc,previousSeriesInlineBtn:$('previousSeriesInlineBtn'),nextSeriesInlineBtn:$('nextSeriesInlineBtn')});
       const total=view.heats(e,state.data.entries).length,title=e.phase==='series'?'Série '+heat+'/'+total:view.phase(e.phase);
       $('entrantsTitle').innerHTML=`${esc(e.eventLabel)} · ${view.sex(e.sex)} · ${esc(title)} <span class="inline-entrant-count">${state.data.entries.length} engagé${e.sex==='F'?'e':''}${state.data.entries.length>1?'s':''}</span>`;
-      $('swimmerHeader').textContent=e.sex==='F'?'Nageuse':'Nageur';$('lineOrderBtn').textContent=local.lineOrder==='desc'?'Lignes 8-1':'Lignes 1-8';
-      $('entrantsBody').innerHTML=view.rows(state.data,state.role,heat,local);
+      $('swimmerHeader').textContent=e.sex==='F'?'Nageuse':e.sex==='X'&&state.role==='speaker'?'Nageuse / nageur':'Nageur';$('lineOrderBtn').textContent=local.lineOrder==='desc'?'Lignes 8-1':'Lignes 1-8';
+      updateSpeaker();drawRows(heat);
       $('refereeProgressBtn').textContent=state.data.workflow.progress?.eventId===e.id&&Number(state.data.workflow.progress.series)===heat?'Pointé JA':'Pointer ici';
       $('decisionPanel').hidden=state.role!=='referee';$('decisionPanel').innerHTML=state.role==='referee'?global.LivePalmesRefereeView.renderDecisionPanelHtml():'';
       const queue=view.queue(state.data,state.role,dismissed());$('roleQueue').hidden=state.role!=='video';if(state.role==='video')$('roleQueue').innerHTML=queue;
@@ -67,7 +86,8 @@
       $('terrainApp').hidden=local.home;$('terrainHomePanel').hidden=!local.home;
       if(local.home)document.body.classList.remove('dedicated-'+state.role+'-page');
       references();if(local.person)showPerson(local.person);save();activity();modalUpdates();
-      if(['speaker','live'].includes(state.role)&&!state.records)loadReferences();
+      if(state.role==='speaker'){sources.load();if(!state.records&&!recordsAttempted)loadReferences();}
+      if(state.role==='live'&&!state.records)loadReferences();
     }
     function activity(){const locked=state.loading||state.busy;root.inert=locked;root.setAttribute('aria-busy',String(locked));root.classList.toggle('terrain-loading',locked);modal.querySelectorAll('[data-submit-decision],[data-finalists-announced],[data-terrain-tie-submit]').forEach(button=>{if(locked&&!button.disabled){button.dataset.loadingLock='';button.disabled=true;}else if(!locked&&button.hasAttribute('data-loading-lock')){button.disabled=false;delete button.dataset.loadingLock;}});}
     function modalUpdates(){
@@ -81,9 +101,25 @@
       const first=pending[0];box.innerHTML=`<strong>${pending.length+tasks.length} information(s) à consulter</strong>${first?`<span>${esc(global.LivePalmesConsoleView.motifs[first.type]||first.type)} · ${esc(first.displayName)} · ${esc(first.eventLabel)}</span>`:''}<details><summary>Voir les informations reçues</summary>${pending.slice(0,10).map(a=>`<p>${view.time(a.createdAt)} · ${esc(global.LivePalmesConsoleView.motifs[a.type]||a.type)} — ${esc(a.displayName)} · ${esc(a.eventLabel)} · S${a.series} L${a.lane}</p>`).join('')}${tasks.map(t=>`<p>Finale · ${esc(t.label)} · ${view.sex(t.sex)}</p>`).join('')}${pending.length>10?'<p>Les autres informations sont dans la file de la console.</p>':''}</details>`;
     }
     async function showPerson(key){
-      local.person=key;const request=++local.personRequest,uid=getUser()?.uid;const panel=$('swimmerDetails');if(!panel)return;panel.hidden=false;panel.innerHTML='<p class="panel-subtitle">Chargement…</p>';
-      try{const data=await client.allData();if(!active()||uid!==getUser()?.uid||request!==local.personRequest||key!==local.person)return;panel.innerHTML=view.person(data,key,state.records);}
-      catch(error){if(request===local.personRequest&&panel.isConnected)panel.innerHTML='<p class="panel-subtitle">'+esc(error.message)+'</p>';}
+      local.person=key;const request=++local.personRequest,uid=getUser()?.uid,panel=$('swimmerDetails');
+      if(!panel)return;
+      panel.hidden=false;splitter.sync(true);
+      const selected=event(),decorations=local.speaker;
+      const draw=data=>view.person(data,key,state.records,decorations,selected);
+      if(decorations){
+        const entries=state.data.entries.map(row=>({...row,eventId:selected.id}));
+        panel.innerHTML=draw({...state.data,entries});
+      }else panel.innerHTML='<p class="panel-subtitle">Chargement…</p>';
+      try{
+        const data=await client.allData();
+        if(!active()||uid!==getUser()?.uid||request!==local.personRequest||key!==local.person)return;
+        panel.innerHTML=draw(data);
+      }catch(error){
+        if(request===local.personRequest&&panel.isConnected){
+          const message='<p class="panel-subtitle">'+esc(error.message)+'</p>';
+          if(decorations)panel.insertAdjacentHTML('beforeend',message);else panel.innerHTML=message;
+        }
+      }
     }
     function open(html,kind,pinned=client.context()){modal.innerHTML=html+'<p id="terrainModalError" class="terrain-modal-error" role="alert" hidden></p>';local.modalKind=kind;local.pinned=pinned;local.conflict=false;modal.showModal();modalUpdates();}
     function modalError(error){const target=$('terrainModalError');if(target){target.hidden=false;target.textContent=error.message;local.conflict=/aborted/.test(error.code||'');if(state.pending||local.conflict){const retry=document.createElement('button');retry.type='button';retry.className='ghost-button';if(state.pending)retry.dataset.terrainRetry='';else retry.dataset.terrainReview='';retry.textContent=state.pending?'Vérifier / réessayer le dernier envoi':'Vérifier les changements · conserver le brouillon';target.append(document.createElement('br'),retry);}}else notice(error.message,true);}
@@ -135,7 +171,7 @@
       if(target.closest('#terrainReferences')){loadReferences(true);return;}
       if(target.closest('.close-ref-details')){local.recordKey='';references();return;}
       const record=target.closest('[data-record-key]');if(record){local.recordKey=local.recordKey===record.dataset.recordKey?'':record.dataset.recordKey;references();return;}
-      if(target.closest('.close-details')){local.person=null;local.personRequest++;$('swimmerDetails').hidden=true;$('swimmerDetails').replaceChildren();$('entrantsBody').innerHTML=view.rows(state.data,state.role,selectedSeries(),local);return;}
+      if(target.closest('.close-details')){local.person=null;local.personRequest++;$('swimmerDetails').hidden=true;$('swimmerDetails').replaceChildren();splitter.sync(false);drawRows();return;}
       if(target.closest('#lineOrderBtn')){local.lineOrder=local.lineOrder==='asc'?'desc':'asc';render();return;}
       if(state.loading)return;
       const series=target.closest('#seriesControls [data-series]');if(series){const value=series.dataset.series;if(/^\d+$/.test(value)){const e=sessionEvents().find(e=>e.eventCode===event()?.eventCode&&e.sex===event()?.sex&&e.phase==='series');if(e)select(e.id,Number(value));}else{const e=sessionEvents().find(e=>e.eventCode===event()?.eventCode&&e.sex===event()?.sex&&e.phase===value);if(e)select(e.id,1);}return;}
@@ -149,7 +185,7 @@
       if(target.closest('[data-history-toggle]')){local.expanded=!local.expanded;render();return;}
       const history=target.closest('[data-history-alert-id]');if(history){const id=history.dataset.historyAlertId,a=state.data.workflow.alerts.find(a=>a.id===id);if(!target.closest('[data-history-action]')){detail(id);return;}const pinned={...client.context(),eventId:a?.eventId};if(a&&await global.LivePalmesDirectConfirm.ask(state.role==='video'?'Confirmer l’annulation par le délégué de la compétition ? Le speaker et le bureau recevront une alerte de réqualification.':'Annuler cette décision ? Une alerte sera envoyée si une correction est nécessaire.'))command('cancel',{alertId:id},pinned);return;}
       const personEvent=target.closest('[data-person-event]');if(personEvent){select(personEvent.dataset.personEvent,personEvent.dataset.personSeries);return;}
-      const row=target.closest('#entrantsBody tr[data-swimmer-id]');if(row){if(state.role==='referee')decision(row.dataset.swimmerId);else{local.person=local.person===row.dataset.swimmerId?null:row.dataset.swimmerId;if(local.person)showPerson(local.person);else $('swimmerDetails').hidden=true;$('entrantsBody').innerHTML=view.rows(state.data,state.role,selectedSeries(),local);}return;}
+      const row=target.closest('#entrantsBody tr[data-swimmer-id]');if(row){if(state.role==='referee')decision(row.dataset.swimmerId);else{local.person=local.person===row.dataset.swimmerId?null:row.dataset.swimmerId;if(local.person)showPerson(local.person);else{$('swimmerDetails').hidden=true;splitter.sync(false);}drawRows();}return;}
     }
     root.addEventListener('click',e=>{click(e).catch(error=>notice(error.message,true));});
     root.addEventListener('change',e=>{if(e.target.id==='terrainSession'){state.session=e.target.value;const first=sessionEvents()[0];if(first)select(first.id);}

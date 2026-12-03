@@ -45,6 +45,7 @@
     "tests/direct-public-sessions-tests.js",
     "tests/direct-participation-tests.js",
     "tests/direct-console-client-tests.js",
+    "tests/direct-speaker-data-tests.js",
     "tests/direct-realtime-tests.js",
     "tests/direct-realtime-client-tests.js",
     "tests/nap-direct-reset-tests.js",
