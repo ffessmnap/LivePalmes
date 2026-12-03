@@ -2,6 +2,16 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Historique · palmarès juniors publié le 3 décembre 2026
+
+Le lot ajoute 979 places de podium documentées, dont 759 individuelles en piscine, 60 individuelles en eau libre et 160 places de relais. Sept podiums existants sont corrigés pour un gain supplémentaire d’une place, soit **980 places nettes**. Les 74 places individuelles de Limoges 2019 sont incluses. Les relais de Limoges restent en réserve. Le 800 m immersion garçons de Nogent 2009 est clos sans ajout.
+
+Après l’accord d’Antoine dans Infra, une seule transaction a activé le lot `06dc86cd` à 17 h 11 min 46 s (Paris) dans la base NAP partagée. Les 29 nouveaux liens vers les fiches NAP ont été revérifiés en lecture seule. La sauvegarde chiffrée de la version `9fb604dc` a été rouverte et comparée avant écriture. L’essai isolé a vérifié l’annulation de la transaction après interruption et le retour à la version précédente. Cette version est conservée. L’opération a porté sur les seules tables dédiées de l’Historique.
+
+Les deux parties de l’archive publique correspondent au lot testé sur TEST et PROD. Le palmarès national totalise 6 754 places individuelles et 1 194 places de relais, toutes catégories confondues. Camille Heitz compte cinq médailles d’or juniors et cinq seniors en 2003. [Historique PROD](https://livepalmes.web.app/performances/historique.html) · [Historique TEST](https://livepalmes-test.web.app/performances/historique.html).
+
+La vérification s’est achevée 47 min 48 s après la transmission, dont 33 min 05 s avant l’accord direct dans Infra. Les 14 min 43 s suivantes comprennent l’essai du parcours, la reconnexion Firebase, la sauvegarde et l’activation. Les deux sites et la base ont été vérifiés moins de dix secondes après la transaction.
+
 ## Import ZIP WinPalme · vérification du chronométrage · PROD vérifiée le 3 décembre 2026
 
 Comparaison TXT/fiche NAP et choix national du mode manuel ou électronique. L’aperçu conserve les rapprochements et l’original WinPalme. La correction éventuelle de la fiche suit le parcours existant et sa confirmation séparée. Vérifications sur fixtures à 390 et 1 440 px, sans opération sur Sélestat. Antoine autorise le lot TEST des cinq fonctions, dont trois protégées. [PR #1223](https://github.com/ffessmnap/LivePalmes/pull/1223).
