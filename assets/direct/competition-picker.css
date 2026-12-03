@@ -1,0 +1,169 @@
+/* Sélection des compétitions du Direct. */
+.direct-admin #competitionPickerCard {
+  max-width: 990px;
+  margin-inline: auto;
+  padding: clamp(14px, 3vw, 26px);
+}
+
+#competitionPickerCard .direct-toolbar {
+  justify-content: flex-start;
+}
+
+#competitionPickerCard .direct-toolbar label {
+  flex: 0 1 11rem;
+  min-width: 0;
+}
+
+#myCompetitions.direct-my-competitions {
+  display: block;
+  margin-top: 20px;
+}
+
+.direct-competition-search-label input {
+  width: min(100%, 560px);
+}
+
+.direct-competition-count {
+  min-height: 1.15em;
+  margin: 9px 0 14px;
+  color: var(--direct-muted);
+  font-size: .83rem;
+}
+
+.direct-competition-count:empty {
+  display: none;
+}
+
+.direct-competition-group + .direct-competition-group,
+.direct-competition-more {
+  margin-top: 16px;
+}
+
+.direct-competition-group h3 {
+  margin: 0 0 7px;
+  font-size: .92rem;
+}
+
+.direct-competition-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.direct-competition-list .direct-competition-choice {
+  display: grid;
+  grid-template-columns: minmax(105px, 155px) minmax(0, 1fr) max-content 10px;
+  align-items: center;
+  gap: 6px 12px;
+  width: 100%;
+  min-height: 53px;
+  padding: 7px 10px;
+  color: var(--direct-ink);
+}
+
+.direct-competition-list .direct-competition-choice:hover {
+  background: #f3f8fc;
+  border-color: #9dc3d4;
+}
+
+.direct-competition-choice time {
+  color: var(--direct-muted);
+  font-size: .81rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.direct-competition-choice .direct-competition-name {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: inherit;
+  font-size: .9rem;
+}
+
+.direct-competition-choice .direct-competition-meta {
+  font-size: .78rem;
+}
+
+.direct-competition-choice .direct-competition-state {
+  justify-self: start;
+  border-radius: 6px;
+  padding: 3px 6px;
+  background: #eef4f7;
+  color: #355468;
+  font-size: .72rem;
+}
+
+.direct-competition-choice [data-direct-state="active"] {
+  background: #e7f4ed;
+  color: #215e43;
+}
+
+.direct-competition-choice [data-direct-state="canceled"],
+.direct-competition-choice [data-direct-state="resetting"] {
+  background: #fff1ed;
+  color: #903629;
+}
+
+.direct-competition-choice .direct-competition-arrow {
+  color: var(--direct-blue);
+  font-size: 1.1rem;
+}
+
+.direct-competition-more,
+.direct-competition-native {
+  border-top: 1px solid var(--direct-line);
+}
+
+.direct-competition-more > summary,
+.direct-competition-native > summary {
+  padding: 10px 0;
+  color: var(--direct-blue);
+  font-weight: 600;
+  font-size: .86rem;
+  cursor: pointer;
+}
+
+.direct-competition-more > summary span {
+  color: var(--direct-muted);
+  font-weight: normal;
+}
+
+.direct-competition-empty {
+  margin: 14px 0;
+  color: var(--direct-muted);
+  font-size: .88rem;
+}
+
+.direct-competition-native {
+  margin-top: 16px;
+}
+
+@media (max-width: 650px) {
+  .direct-competition-list .direct-competition-choice {
+    grid-template-columns: minmax(0, 1fr) max-content 9px;
+    gap: 4px 7px;
+  }
+
+  .direct-competition-choice time {
+    grid-row: 2;
+  }
+
+  .direct-competition-choice .direct-competition-name {
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+
+  .direct-competition-choice .direct-competition-state {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .direct-competition-choice .direct-competition-arrow {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+}
