@@ -2,10 +2,52 @@
   'use strict';
   const esc=global.LivePalmesDirectPresentation.esc;
   const roles={computer:'Bureau des performances',referee:'Juge arbitre',video:'Juge vidéo',speaker:'Speaker',secretary:'Secrétariat',live:'Live'};
+  const competitionLevels={departemental:'Départemental',regional:'Régional',national:'National',international:'International'};
+  const directStates={active:'Direct activé',archived:'Direct archivé',disabled:'Direct désactivé',resetting:'Remise à zéro en cours'};
+  const competitionSearch=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/œ/g,'oe').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const parisDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'});
   function competitions(host,items,select){
-    host.replaceChildren();
-    for(const item of items){const button=document.createElement('button');button.type='button';button.className='direct-competition-choice secondary';button.dataset.competitionId=item.id;const name=document.createElement('strong'),date=document.createElement('span');name.textContent=item.name;date.textContent=global.LivePalmesDirectPresentation.dateRange(item.date,item.endDate);button.append(name,date);button.onclick=()=>select(item.id);host.append(button);}
-    if(!items.length)host.textContent='Aucune compétition accessible pour cette saison.';
+    const previousSearch=host.querySelector('[data-competition-search]')?.value||'';
+    host.innerHTML='<label class="direct-competition-search-label">Rechercher une compétition<input type="search" data-competition-search placeholder="Nom, ville, niveau ou date" autocomplete="off"></label><p class="direct-competition-count" data-competition-count role="status"></p><div data-competition-results></div>';
+    const input=host.querySelector('[data-competition-search]'),results=host.querySelector('[data-competition-results]'),count=host.querySelector('[data-competition-count]');
+    const today=parisDate.format(new Date());
+    const rows=items.map(item=>{
+      const level=competitionLevels[item.level]||'',place=item.city||item.location||'',date=global.LivePalmesDirectPresentation.dateRange(item.date,item.endDate);
+      const state=item.canceled?'canceled':Object.hasOwn(directStates,item.direct?.state)?item.direct.state:'unconfigured';
+      const status=item.canceled?'Annulée':directStates[state]||'Direct à activer';
+      const search=competitionSearch([item.name,item.city,item.location,item.regionLabel,level,date,item.date,item.endDate].join(' '));
+      return {item,level,place,date,state,status,search};
+    });
+    input.value=previousSearch;
+    const dateOrder=(a,b)=>a.item.date.localeCompare(b.item.date)||a.item.name.localeCompare(b.item.name,'fr');
+    const card=({item,level,place,date,state,status})=>
+      '<li><button type="button" class="direct-competition-choice secondary" data-competition-id="'+esc(item.id)+'">'+
+      '<time datetime="'+esc(item.date)+'">'+esc(date)+'</time><span class="direct-competition-name"><strong>'+esc(item.name)+'</strong>'+
+      (place||level?'<span class="direct-competition-meta">'+esc([place,level].filter(Boolean).join(' · '))+'</span>':'')+
+      '</span><span class="direct-competition-state" data-direct-state="'+state+'">'+status+'</span><span class="direct-competition-arrow" aria-hidden="true">›</span></button></li>';
+    const list=rows=>'<ul class="direct-competition-list">'+rows.map(card).join('')+'</ul>';
+    const group=(title,rows)=>rows.length?'<section class="direct-competition-group"><h3>'+title+'</h3>'+list(rows)+'</section>':'';
+    const disclosure=(title,rows,open=false)=>rows.length?'<details class="direct-competition-more" '+(open?'open':'')+'><summary>'+title+' <span>('+rows.length+')</span></summary>'+list(rows)+'</details>':'';
+    function render(){
+      const query=competitionSearch(input.value),terms=query?query.split(' '):[];
+      const visible=rows.filter(row=>terms.every(term=>row.search.includes(term)));
+      const scheduled=visible.filter(({item})=>!item.canceled);
+      const canceled=visible.filter(({item})=>item.canceled).sort(dateOrder);
+      const active=scheduled.filter(({item})=>item.date<=today&&(item.endDate||item.date)>=today).sort(dateOrder);
+      const future=scheduled.filter(({item})=>item.date>today).sort(dateOrder);
+      const past=scheduled.filter(({item})=>(item.endDate||item.date)<today).sort((a,b)=>dateOrder(b,a));
+      count.textContent=items.length?visible.length+' compétition'+(visible.length===1?'':'s')+' '+(query?'trouvée':'accessible')+(visible.length===1?'':'s'):'';
+      results.innerHTML=visible.length
+        ?group('En cours',active)+group('À venir',query?future:future.slice(0,6))+
+          (query?'':disclosure('Afficher les autres compétitions à venir',future.slice(6)))+
+          disclosure('Compétitions passées',past,Boolean(query)||!active.length&&!future.length)+
+          disclosure('Compétitions annulées',canceled,Boolean(query)||!scheduled.length)
+        :'<p class="direct-competition-empty">'+(items.length?'Aucune compétition ne correspond à la recherche.':'Aucune compétition accessible pour cette saison.')+'</p>';
+    }
+    input.addEventListener('input',render);
+    results.addEventListener('click',event=>{const button=event.target.closest('[data-competition-id]');if(button)select(button.dataset.competitionId);});
+    input.disabled=!items.length;
+    render();
   }
   function consoles({host,data,id,current,change}){
     const identity={id,uid:current().uid},sharing=global.LivePalmesDirectConsoleShare.create({current,identity});

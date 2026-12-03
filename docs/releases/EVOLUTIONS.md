@@ -2,6 +2,14 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct · accueil et bureau des performances · TEST en préparation
+
+Antoine a validé la maquette du bureau le 3 décembre 2026 et autorisé sa mise sur TEST avec le nouvel accueil du Direct. L’accueil privilégie les compétitions en cours ou à venir et filtre la liste autorisée déjà chargée par nom, lieu, niveau ou date, sans distinction d’accents.
+
+Le bureau réunit les étapes de préparation, le bandeau de publication et les accès aux consoles par lien ou QR code. Avec consoles, les alertes occupent la partie principale, à côté du suivi des séries en abrégé. Le fonctionnement reste verrouillé pendant une pause après le démarrage. Les commandes existantes restent disponibles, dont le remplacement des séries par session, les classements, les formats de finales, la visibilité, les délégations, l’export du journal et les remises à zéro du Direct ou des seules consoles.
+
+Le lot d’interface est en préparation pour le TEST commun. La CI et la recette utiliseront des données fictives pour les commandes destructives ou de publication. [Parcours et budget de lecture](../LIVEPALMES_DIRECT.md#bureau-des-performances-et-choix-de-la-compétition).
+
 ## Direct · console Speaker 2026 · TEST publié le 3 décembre 2026
 
 Antoine a validé la dernière maquette et demandé son intégration sur TEST. Le lot couvre l’affichage compact, les noms complets des clubs, les observations, les repères mixtes et la fiche nageur redimensionnable. Les références et le palmarès sont lus depuis les sources publiques NAP existantes. La recette de Dijon est en lecture seule. [Fonctionnement et budget](../LIVEPALMES_DIRECT.md#console-speaker--observations-et-palmarès-2026).

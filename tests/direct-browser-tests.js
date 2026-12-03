@@ -184,7 +184,7 @@ async function main(){const {server,baseUrl}=await startStaticServer(),browser=a
     await evaluate(client,"document.querySelector('#competitionSelect').value='legacy-nap-900001';document.querySelector('#competitionSelect').dispatchEvent(new Event('change'))");assert.ok(await waitFor(client,"document.querySelector('#parseFiles')",5000));
     assert.equal(await evaluate(client,'return document.documentElement.scrollWidth<=innerWidth'),true,'Bureau utilisable sur mobile');
     assert.ok(await evaluate(client,"return document.querySelector('#directImportSummary').textContent.includes('Épreuves importées')"));
-    assert.equal(await evaluate(client,"return Boolean(document.querySelector('.bureau-monitor .direct-watch'))&&document.querySelector('#directImportSummary').hidden"),true,'La surveillance reste dans le suivi permanent et les imports sont repliés');
+    assert.equal(await evaluate(client,"return Boolean(document.querySelector('.bureau-layout > .direct-watch'))&&document.querySelector('#directImportSummary').hidden"),true,'La surveillance reste dans le suivi permanent et les imports sont repliés');
     assert.equal(await evaluate(client,"return document.querySelector('#competitionPickerCard').hidden"),true,'Saison et compétition repliées après le choix');
     await evaluate(client,"document.querySelector('#changeCompetition').click()");
     assert.equal(await evaluate(client,"return document.querySelector('#competitionPickerCard').hidden"),false,'Changer de compétition reste accessible');
