@@ -6,17 +6,23 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 publisher = runpy.run_path(str(ROOT / 'tools/publish-test-standard-sources.py'))
-policy = publisher['load']('winpalme-txt-test-policy.py')
 
 
 class WinPalmeTxtTest(unittest.TestCase):
+    policy_path = 'winpalme-txt-test-policy.py'
+
+    def setUp(self):
+        self.policy = publisher['load'](self.policy_path)
+
     def request(self):
+        policy = self.policy
         closed = policy.contract()
         return {**{k: closed[k] for k in ('baselineRun', 'baselineCandidate', 'baselineHosting', 'approval')},
                 'schema': 2, 'candidate': closed['applicationCommit'], 'functions': closed['allowedFunctions'],
                 policy.OPTION: policy.CONTRACT_SHA256}
 
     def test_exact_authorization_and_candidate(self):
+        policy = self.policy
         request = self.request()
         with patch.object(policy, 'git', return_value=''):
             self.assertEqual(policy.manifest(request), policy.contract())
@@ -30,6 +36,7 @@ class WinPalmeTxtTest(unittest.TestCase):
                 policy.manifest(request)
 
     def test_full_scope_and_preserved_history(self):
+        policy = self.policy
         request = self.request()
         contract = policy.contract()
         retained = contract['retained']
@@ -43,15 +50,23 @@ class WinPalmeTxtTest(unittest.TestCase):
                     policy.fingerprints(request, lambda sha: bad if sha == request['baselineCandidate'] else desired)
 
     def test_marker_stays_in_the_standard_test_only(self):
+        policy = self.policy
         request = self.request()
         original = publisher['load']
         with patch.dict(publisher['validate'].__globals__,
-                        {'load': lambda name: policy if name == 'winpalme-txt-test-policy.py' else original(name)}):
+                        {'load': lambda name: policy if name == self.policy_path else original(name)}):
             with patch.object(policy, 'git', return_value=''):
                 self.assertEqual(publisher['validate'](request), request)
+                other = 'winpalmeRoster' if policy.OPTION == 'winpalmeTxtParity' else 'winpalmeTxtParity'
+                with self.assertRaises(ValueError):
+                    publisher['validate']({**request, other: '0' * 64})
         request.pop(policy.OPTION)
         with self.assertRaises(ValueError):
             publisher['validate'](request)
+
+
+class WinPalmeRosterTest(WinPalmeTxtTest):
+    policy_path = 'winpalme-roster-test-policy.py'
 
 
 if __name__ == '__main__':

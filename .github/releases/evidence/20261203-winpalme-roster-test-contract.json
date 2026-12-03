@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "id": "winpalme-roster-test-v1",
+  "project": "livepalmes-test",
+  "applicationCommit": "f24dfddff55e2d5c3e0200566dc909df5404cd8c",
+  "baselineRun": 47066902658,
+  "baselineCandidate": "c525c12c6b96716c46531417177d5194baabfb69",
+  "baselineHosting": "sites/livepalmes-test/versions/a1e5116f04b70552",
+  "approval": {
+    "threadId": "6b11b0d7-dca0-83ed-a93f-ed280202c046",
+    "messageId": "01a23d3a-eaa4-7150-94c1-d97efb131706",
+    "text": "Ok, je te laisse faire la modification, mettre sur test et on validera pour mettre sur en prod"
+  },
+  "allowedFunctions": [
+    "closeDueEngagementCompetitions",
+    "processNapCompetitionNotifications",
+    "processNapNotificationTask"
+  ],
+  "ordinaryFunctions": [
+    "generateEngagementCompetitionTxtExport",
+    "grantEngagementQualificationException",
+    "notifyEngagementCompetitionDocuments",
+    "processEngagementQualificationJob",
+    "updateEngagementCompetition"
+  ],
+  "fingerprints": {
+    "closeDueEngagementCompetitions": "b50a7e272db01535ca724753b41171d6735dbf7857195665e83cb08d5c70d9d8",
+    "generateEngagementCompetitionTxtExport": "e6aea0aecb7c8008312391fdfec26915edca46d86c753d359a3815a15d1323f4",
+    "grantEngagementQualificationException": "a2b8c290c61a70d07cb6ae4dcd720ffecdf018a932ff1ac5c7aee5c6080ee293",
+    "notifyEngagementCompetitionDocuments": "550287f0b17d85c4fdfc96fce22b61e093a7edd2dd080b80d1133f8c4db9e013",
+    "processEngagementQualificationJob": "3aed43542b78e32b6f21a160b77c0a80d56bb81b817530ab545ddb2271458077",
+    "processNapCompetitionNotifications": "641c2d650d006464406bde75c57d2262ba7cd746de6e82d6e36f6112887492d3",
+    "processNapNotificationTask": "18ac2694bba1f51a367f6f6571c304c81890a0e80aea1715d2b43a55e76dc2b0",
+    "updateEngagementCompetition": "b6cf6e6cc0caf0915d233a198249ba5a1458e296d208f24bd8a313a2454b814b"
+  },
+  "retained": {
+    "name": "exportNapPublicPage",
+    "commit": "c952834f2500f292cae3ee0772c54b217c6f9396",
+    "revision": "exportnappublicpage-00108-voq",
+    "updateTime": "2026-11-29T09:43:42.702572725Z",
+    "deployedFingerprint": "6e7ba9fc566421a86980da76d09b00d1549a5e15424cdcb7105df52dceb93f87",
+    "candidateFingerprint": "b335eaac02fb20bc1ee3d33afabe4778c4df768f5d62789d9d251c727590611a"
+  },
+  "toolingPaths": [
+    ".github/releases/evidence/20261203-winpalme-roster-test-contract.json",
+    "tools/winpalme-roster-test-policy.py",
+    "tools/publish-test-standard-sources.py",
+    "tests/winpalme-txt-test-policy-tests.py",
+    "docs/releases/PROCEDURE.md",
+    "docs/releases/EVOLUTIONS.md"
+  ]
+}
