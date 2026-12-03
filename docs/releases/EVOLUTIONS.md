@@ -2,25 +2,16 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## WinPalme · contenu commun au téléchargement et au mail NAP
+## Dijon et WinPalme · PROD vérifiée le 3 décembre 2026
 
-Pour les mêmes engagements, le téléchargement et la pièce jointe automatique suivent le même générateur. Le format Clubs conserve le statut HC des engagements individuels dans le septième champ NAG. Les Clubs Masters conservent le calcul de la tranche du relais à partir des quatre titulaires, leur ordre de passage et le code X sans préfixe R. Seul l’horodatage de génération peut différer. Recette sur fichiers fictifs. Publication des sources mail à qualifier séparément.
+- **LivePalmes Direct.** Lecture des trois formats de relais à six et des séries Masters mixtes. Une personne habilitée au niveau national peut rattacher deux fiches à un seul Direct depuis le bureau. Le calendrier, l’accueil et la fiche publique utilisent l’adresse du Direct principal. [Relais #1216](https://github.com/ffessmnap/LivePalmes/pull/1216) · [Rattachement #1217](https://github.com/ffessmnap/LivePalmes/pull/1217) · [Séries Masters #1218](https://github.com/ffessmnap/LivePalmes/pull/1218).
+- **WinPalme.** Le téléchargement et la pièce jointe automatique utilisent le même générateur. Le format Clubs conserve le statut HC des engagements individuels dans le septième champ NAG. Le format Clubs Masters calcule la tranche du relais à partir des quatre titulaires, garde leur ordre et exporte le code X sans préfixe R. [HC #1219](https://github.com/ffessmnap/LivePalmes/pull/1219) · [Générateur commun #1220](https://github.com/ffessmnap/LivePalmes/pull/1220).
 
-## Clubs · hors concours dans le TXT WinPalme
+Antoine a validé sur TEST le candidat `5798f82adbb955b9ee4fbe188ed478c56242efd0` et autorisé directement dans Infra le raccord borné puis la PROD. Le PDF Dijon 2025 a donné 6 épreuves, 12 séries et 68 engagements, sans ligne de relais à revoir. Le PDF Dijon 2026 a donné 38 épreuves, 45 séries et 232 engagements, dont 32 Masters mixtes, sans doublon de couloir. Les rattachements et les sorties WinPalme ont été exercés sur fixtures. [CI applicative](https://github.com/ffessmnap/LivePalmes/actions/runs/46987538001) · [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/46988830752) · [Contrôle final TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46989944865).
 
-Le téléchargement manuel WinPalme du Championnat de France des Clubs reporte le statut HC des engagements individuels dans le septième champ NAG, entre le club et le code d’épreuve. Accord d’Antoine après confirmation du format WinPalme. Les tests de portage du statut et du format utilisent des dossiers fictifs. Publication TEST à confirmer.
+Le [contrat #1221](https://github.com/ffessmnap/LivePalmes/pull/1221) a borné cette livraison à Hosting et aux sources et labels des dix fonctions existantes calculées. La sauvegarde chiffrée a été rouverte et comparée avant écriture. Les dix archives installées sont attestées, les 110 autres fonctions sont conservées et les 120 fonctions sont actives. Hosting `7bdfc687241356f2` a terminé sa bascule à 7 h 34 min 46 s (Paris). Les neuf fichiers statiques sont conformes et les deux routes de l’accueil serveur sont vérifiées. Aucun rattachement de la compétition réelle de Dijon, import de données sportives, changement de configuration ou de droits, déclenchement de mail ou de tâche. [Préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/47049719393) · [Prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/47049924639) · [PROD vérifiée](https://github.com/ffessmnap/LivePalmes/actions/runs/47050121348).
 
-## Direct Dijon · un Direct pour deux fiches nationales
-
-Rattachement depuis le bureau par un responsable national. Le calendrier, l’accueil et la fiche publique utilisent l’adresse du Direct principal. Recette sur fixtures navigateur et MySQL, sans rattachement de la compétition réelle de Dijon. [PR #1217](https://github.com/ffessmnap/LivePalmes/pull/1217). [Sources TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46977296727), [Hosting TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/46978187129) et [contrôle final](https://github.com/ffessmnap/LivePalmes/actions/runs/46979129580) réussis. Les deux sources Direct ont été actualisées, les 121 autres révisions sont identiques, y compris la fonction privée Historique.
-
-## Direct Dijon · séries Masters mixtes
-
-Les en-têtes PDF Master(s) et Mixte/Mixed ouvrent une épreuve Masters Mixte. Sur l’exemple Dijon 2026, Edge et PDF.js retrouvent 38 épreuves, 45 séries et 232 engagements, dont 32 Masters mixtes, sans doublon de couloir.
-
-## Direct Dijon · relais à six
-
-Lecture des trois formats de relais des Championnats de France des Clubs et des codes de club suffixés. Le PDF Dijon 2025 lu dans Edge retrouve 6 épreuves, 12 séries et 68 engagements, sans ligne de relais à revoir. Les résultats WinPalme fictifs couvrent les trois formats. [PR #1216](https://github.com/ffessmnap/LivePalmes/pull/1216). Publication TEST à vérifier après intégration. L’exemple 2026 reste attendu pour la recette de l’alternance Clubs et Masters.
+Le parcours Infra a pris 23 min 01 s de l’accord au contrôle officiel. Les 15 min 05 s avant déclenchement couvrent le raccord, les CI et la préparation. GitHub a pris 7 min 56 s pour le workflow PROD, dont 6 min 24 s pour le job de publication.
 
 ## Identités du palmarès · choix de l’année lors d’une fusion en PROD
 
