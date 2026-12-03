@@ -179,11 +179,12 @@ class ClarityTests(unittest.TestCase):
             policy.validate_archive_delta(original, archive({**current, 'initializer.js': b'extra'}))
 
     def test_dijon_winpalme_contract_keeps_scope_and_runtime_closed(self):
-        policy = load('dijon_prod_test', 'dijon-winpalme-production-policy.py')
-        c = policy.contract()
+        adapter = load('dijon_prod_test', 'dijon-winpalme-production-policy.py')
+        policy = adapter.policy
+        c = policy.contract
         request = {'schema': 1, 'candidate': c['candidate'], 'productionCommit': c['productionCommit'],
                    'productionHosting': c['productionHosting'], 'testRun': c['testRun'],
-                   'freezeTestCandidate': True, 'standardSources': {'schema': 2, policy.MARKER: policy.CONTRACT_SHA,
+                   'freezeTestCandidate': True, 'standardSources': {'schema': 2, adapter.MARKER: adapter.CONTRACT_SHA,
                    'functions': c['allowedFunctions'], 'productionRun': c['productionRun'], 'approval': c['approval']}}
         self.assertEqual(len(policy.approved(request)), 10)
         ordinary = load('dijon_ordinary', 'standard-source-policy-v2.py')
@@ -194,7 +195,7 @@ class ClarityTests(unittest.TestCase):
         for incompatible in (
             {**request, 'testRun': c['testRun'] + 1},
             {**request, 'standardSources': {**request['standardSources'], 'functions': c['allowedFunctions'][1:]}},
-            {**request, 'standardSources': {**request['standardSources'], policy.MARKER: '0' * 64}},
+            {**request, 'standardSources': {**request['standardSources'], adapter.MARKER: '0' * 64}},
         ):
             with self.assertRaises(ValueError):
                 policy.approved(incompatible)
@@ -202,7 +203,7 @@ class ClarityTests(unittest.TestCase):
             policy.restore_witness(None, None)
 
         name = 'processNapNotificationTask'
-        current = {'name': policy.PREFIX + name, 'state': 'ACTIVE', 'environment': 'GEN_2', 'updateTime': 'earlier',
+        current = {'name': adapter.PREFIX + name, 'state': 'ACTIVE', 'environment': 'GEN_2', 'updateTime': 'earlier',
                    'buildConfig': {'runtime': 'nodejs22', 'entryPoint': name},
                    'serviceConfig': {'revision': 'one', 'environmentVariables': {'SETTING': 'same'}},
                    'labels': {'livepalmes-commit': c['productionCommit'], 'other': 'retained'}}
@@ -213,6 +214,34 @@ class ClarityTests(unittest.TestCase):
         following['serviceConfig']['environmentVariables'] = {'SETTING': 'changed'}
         with self.assertRaises(ValueError):
             policy.assert_selected(current, following, c['candidate'])
+
+    def test_import_timing_accepts_only_the_validated_portal_and_existing_sources(self):
+        adapter = load('timing_prod_test', 'import-timing-production-policy.py')
+        c = adapter.policy.contract
+        request = {'schema': 1, 'candidate': c['candidate'], 'productionCommit': c['productionCommit'],
+                   'productionHosting': c['productionHosting'], 'testRun': c['testRun'],
+                   'freezeTestCandidate': True, 'standardSources': {'schema': 2, adapter.MARKER: adapter.CONTRACT_SHA,
+                   'functions': c['allowedFunctions'], 'productionRun': c['productionRun'], 'approval': c['approval']}}
+        router = load('timing_router', 'production-source-policy.py')
+        self.assertEqual(router.for_request(request).approved(request), [
+            'createCompetitionImport', 'deleteCompetitionImport', 'previewCompetitionImport',
+            'savePerformanceCorrection', 'updateCompetitionImportRecordAlertDecision',
+        ])
+        self.assertEqual(c['inventoryCount'], 120)
+        ordinary = load('timing_ordinary', 'standard-source-policy-v2.py')
+        self.assertEqual(set(c['allowedFunctions']) - ordinary.eligible(), {
+            'createCompetitionImport', 'deleteCompetitionImport', 'savePerformanceCorrection',
+        })
+        for altered in (
+            {**request, 'candidate': '0' * 40},
+            {**request, 'standardSources': {**request['standardSources'], 'productionRun': c['productionRun'] - 1}},
+            {**request, 'standardSources': {**request['standardSources'], 'functions': c['allowedFunctions'][1:]}},
+            {**request, 'standardSources': {**request['standardSources'], 'configurationChanges': True}},
+        ):
+            with self.assertRaises(ValueError):
+                router.for_request(altered)
+        with self.assertRaises(ValueError):
+            adapter.policy.restore_witness(None, None)
 
     def test_history_identity_discovery_checks_only_create_and_runtime_permissions(self):
         candidate = 'a'*40

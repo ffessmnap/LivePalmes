@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "id": "import-timing-existing-sources-v1",
+  "candidate": "c525c12c6b96716c46531417177d5194baabfb69",
+  "productionCommit": "5798f82adbb955b9ee4fbe188ed478c56242efd0",
+  "productionRun": 47050121348,
+  "productionHosting": "sites/livepalmes/versions/7bdfc687241356f2",
+  "originsSha256": "affed3997af17b5d033912e7c01c0389c7ee3a898cdc536c2dd6076ae185d56d",
+  "inventoryCount": 120,
+  "testRun": 47066902658,
+  "testHosting": "sites/livepalmes-test/versions/a1e5116f04b70552",
+  "testOriginsSha256": "1e4350e006ea5b7b003375952a5fa639ce5c74568961df069d6bbfad86c1b3f8",
+  "testInventoryCount": 123,
+  "allowedFunctions": [
+    "createCompetitionImport",
+    "deleteCompetitionImport",
+    "previewCompetitionImport",
+    "savePerformanceCorrection",
+    "updateCompetitionImportRecordAlertDecision"
+  ],
+  "applicationPaths": [
+    "assets/portal/modules-and-clubs.js",
+    "functions/nap-import-preview.js",
+    "functions/nap-import-response.js",
+    "functions/nap-import-write.js",
+    "functions/nap-winpalme-results.js",
+    "performances/public/import-competitions.js",
+    "performances/public/import-swimmer-review.js",
+    "portail.html"
+  ],
+  "approval": {
+    "threadId": "01a131b4-e6a6-73e2-bbea-b53cc3f4cb6d",
+    "messageId": "01a23b59-6f3b-7321-a437-b15b060d5820",
+    "text": "Ok"
+  },
+  "updateMask": [
+    "build_config.source",
+    "labels"
+  ],
+  "resumeAllowed": false
+}

@@ -2059,6 +2059,8 @@ def fetch_plan(preparation, resume, directory):
             'Reprise du contrat Historique public non autorisee')
     require(not (resume != '0' and 'historyIdentityYearRelease' in value.get('standardSources', {})),
             'Reprise generique de la correction Historique non autorisee')
+    require(not (resume != '0' and 'importTimingRelease' in value.get('standardSources', {})),
+            'Reprise generique interdite pour le chronometrage ZIP')
     require(not (resume != '0' and 'dijonWinPalmeRelease' in value.get('standardSources', {})),
             'Reprise generique Dijon–WinPalme non autorisee')
     require(not value.get('verificationOnly'), 'Bilan de verification uniquement : publication interdite')
