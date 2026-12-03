@@ -2,11 +2,15 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Import ZIP WinPalme · vérification du chronométrage
+## Import ZIP WinPalme · vérification du chronométrage · PROD vérifiée le 3 décembre 2026
 
-Comparaison TXT/fiche NAP et choix national du mode manuel ou électronique. L’aperçu conserve les rapprochements et l’original WinPalme. La correction éventuelle de la fiche suit le parcours existant et sa confirmation séparée. Vérifications sur fixtures à 390 et 1 440 px, sans opération sur Sélestat. Antoine autorise le lot TEST des cinq fonctions, dont trois protégées. Validation utilisateur sur TEST en attente. [PR #1223](https://github.com/ffessmnap/LivePalmes/pull/1223).
+Comparaison TXT/fiche NAP et choix national du mode manuel ou électronique. L’aperçu conserve les rapprochements et l’original WinPalme. La correction éventuelle de la fiche suit le parcours existant et sa confirmation séparée. Vérifications sur fixtures à 390 et 1 440 px, sans opération sur Sélestat. Antoine autorise le lot TEST des cinq fonctions, dont trois protégées. [PR #1223](https://github.com/ffessmnap/LivePalmes/pull/1223).
 
 Le 3 décembre, le candidat `c525c12c` a été publié sur TEST. L’inventaire comptait 123 fonctions, dont les cinq mises à jour. La page du portail et ses trois scripts ont été vérifiés en lecture seule sur le site servi. Le délai entre la demande de développement et la vérification finale a été de 41 min 32 s, reprise du chat comprise. Les runs GitHub de publication des sources, de Hosting et de contrôle final ont duré respectivement 6 min 31 s, 4 min 21 s et 4 min 06 s. [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/47065646235) · [Sources TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/47065911188) · [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47066902658) · [Vérification finale](https://github.com/ffessmnap/LivePalmes/actions/runs/47067629516).
+
+Antoine a validé cette version sur TEST et autorisé dans Infra la publication du portail et des cinq fonctions, puis le raccord dédié. Le [contrat PROD #1225](https://github.com/ffessmnap/LivePalmes/pull/1225) a borné cette livraison à leurs sources et labels. La sauvegarde chiffrée a été rouverte et comparée avant écriture. Les cinq archives installées correspondent au candidat TEST, les 115 autres fonctions sont conservées et les 120 fonctions sont actives. Hosting `3615f05953930484` a basculé à 11 h 21 min 44 s (Paris). Les quatre fichiers du portail et les deux témoins statiques ont été vérifiés. Les configurations et droits sont conservés. Sélestat et ses résultats sont restés hors intervention. [Préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/47083719689) · [Prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/47084049019) · [PROD vérifiée](https://github.com/ffessmnap/LivePalmes/actions/runs/47084427331).
+
+Le délai du premier accord Infra au contrôle officiel est de 27 min 36 s, dont 6 min 28 s entre l’accord de mise en ligne et celui du raccord. Après ce second accord, 15 min 55 s ont couvert la préparation du raccord, la CI, le préflight et les prérequis. Le workflow PROD a pris 5 min 13 s, dont 3 min 58 s pour le job de publication.
 
 ## Dijon et WinPalme · PROD vérifiée le 3 décembre 2026
 
