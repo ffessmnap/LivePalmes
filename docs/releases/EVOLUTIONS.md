@@ -2,6 +2,12 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## WinPalme · inscrits sans course et ordre des clubs · TEST publié le 3 décembre 2026
+
+Les exports d’engagements de piscine et d’eau libre trient les blocs de A à Z par abréviation du club. Une inscription sans épreuve individuelle a une ligne NAG avec `REL` et `000000`, y compris pour un relayeur sans course individuelle ou un remplaçant disponible. Les règles habituelles de catégorie s’appliquent aux engagements. Le téléchargement et la pièce jointe automatique suivent le même format.
+
+La [PR #1228](https://github.com/ffessmnap/LivePalmes/pull/1228) est intégrée en `49fd60d0`. Les tests ciblés sur fixtures et la [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/47180758823) ont réussi. Le [reçu des sources protégées](https://github.com/ffessmnap/LivePalmes/actions/runs/47181291811) et la [preuve du TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47182526210) attestent huit révisions au candidat, 115 autres révisions conservées et 123 fonctions actives. Hosting TEST `260be8ecd8d94eaa`. [Contrôle final en lecture seule](https://github.com/ffessmnap/LivePalmes/actions/runs/47183903787) · [Diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/47184136360). La validation utilisateur, notamment l’import dans WinPalme, reste attendue avant toute mise en production.
+
 ## Historique · palmarès juniors publié le 3 décembre 2026
 
 Le lot ajoute 979 places de podium documentées, dont 759 individuelles en piscine, 60 individuelles en eau libre et 160 places de relais. Sept podiums existants sont corrigés pour un gain supplémentaire d’une place, soit **980 places nettes**. Les 74 places individuelles de Limoges 2019 sont incluses. Les relais de Limoges restent en réserve. Le 800 m immersion garçons de Nogent 2009 est clos sans ajout.
