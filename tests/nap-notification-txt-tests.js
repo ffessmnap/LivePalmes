@@ -64,6 +64,9 @@ async function run() {
   const mailed=await build(poolCompetition,poolEntries,clubs,{...services,poolTxt:builders.buildEngagementCompetitionTxt});
   const downloadedBuffer=Buffer.from(downloaded.txtBase64,"base64");
   assert.deepEqual(content(downloadedBuffer),content(mailed.buffer),"Real manual pool handler and mail serializer keep identical content");
+  const registeredOnlyLine = "NAG;Sans course;Test;01/01/2000;M;TEST;;REL;000000;;2;;";
+  assert.ok(content(downloadedBuffer).includes(registeredOnlyLine), "Un nageur piscine sans course reste importable");
+  assert.ok(downloadedBuffer.toString("utf8").indexOf(registeredOnlyLine) < downloadedBuffer.toString("utf8").indexOf("OFF;"));
   assert.match(downloadedBuffer.toString("utf8"),/\r\nOFF;FICTIF;Élodie;TEST;29\/02\/1980;\r\n/);
   assert.equal(downloaded.sqlBudget.queriesMax,24);assert.equal(reads,0,"Shared OFF serialization adds no data access");
   const teams=require("../functions/nap-team-entries");
@@ -104,6 +107,38 @@ async function run() {
   assert.equal(clubsExport.fileName,shared.fileName);
   assert.equal(clubsExport.sqlBudget.queriesMax,24);
   assert.equal(JSON.stringify(clubRoster),clubsBefore);
+  const rosterWithReserveOnly = {...clubRoster, swimmers: clubRoster.swimmers.map(swimmer =>
+    swimmer.teamRole === "reserve" ? {...swimmer, individualEntries: []} : swimmer)};
+  const reserveTxt = plain(await downloadPool([rosterWithReserveOnly], clubsCompetition));
+  const reserveRecords = nag(reserveTxt).map(line => line.split(";"));
+  assert.deepEqual(reserveRecords.filter(fields => fields[10] === "2"),
+    [["NAG","FICTIF2","Test","01/01/2000","M","TEST","","REL","000000","","2","",""]]);
+  assert.deepEqual(reserveRecords.filter(fields => fields[10] !== "2"),
+    hcLines.map(line => line.split(";")).filter(fields => fields[10] !== "2"));
+  assert.deepEqual(content(reserveTxt),content((await closureAttachment(clubsCompetition,[rosterWithReserveOnly])).buffer));
+  const unsortedClubs = new Map([
+    ["1", { clubCode: "ZBC", federalNumber: "07780251" }],
+    ["2", { clubCode: "ABC", federalNumber: "07780252" }],
+    ["3", { clubCode: "ABC", federalNumber: "07780253" }],
+    ["4", { clubCode: "MBC", federalNumber: "07780254" }]
+  ]);
+  const unsortedEntries = ["3", "4", "1", "2"].map(clubId => ({
+    ...entries[0], clubId, clubCode: clubId === "1" ? "zbc" : "",
+    clubName: `Nom ${5 - Number(clubId)}`
+  }));
+  const poolUnsortedEntries = unsortedEntries.map(entry => ({
+    ...entry, swimmers: poolEntries[0].swimmers
+  }));
+  const expectedClubs = ["ABC:07780252", "ABC:07780253", "MBC:07780254", "zbc:07780251"];
+  for (const [event, roster] of [[poolCompetition, poolUnsortedEntries], [competition, unsortedEntries]]) {
+    const sorted = await build(event, roster, unsortedClubs, {...services, poolTxt:builders.buildEngagementCompetitionTxt});
+    const clubOrder = content(sorted.buffer).filter(line => line.startsWith("CLU;")).map(line => {
+      const [, code, , federalNumber] = line.split(";");
+      return `${code}:${federalNumber}`;
+    });
+    assert.deepEqual(clubOrder, expectedClubs);
+    assert.deepEqual(roster.map(entry => entry.clubId), ["3", "4", "1", "2"]);
+  }
   // The format drives the manual download, including teams entered before this change.
   const teamCompetition = {...poolCompetition, entryFormat:"clubs_masters", date:"2026-12-12"};
   const memberIds = ["1","2","3","4"];
