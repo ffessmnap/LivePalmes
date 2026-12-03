@@ -4,7 +4,7 @@
 
 ## Import ZIP WinPalme · vérification du chronométrage
 
-Comparaison TXT/fiche NAP et choix national du mode manuel ou électronique. L’aperçu conserve les rapprochements et l’original WinPalme. La correction éventuelle de la fiche suit le parcours existant et sa confirmation séparée. Vérifications sur fixtures, sans opération sur Sélestat. Validation utilisateur sur TEST en attente.
+Comparaison TXT/fiche NAP et choix national du mode manuel ou électronique. L’aperçu conserve les rapprochements et l’original WinPalme. La correction éventuelle de la fiche suit le parcours existant et sa confirmation séparée. Vérifications sur fixtures à 390 et 1 440 px, sans opération sur Sélestat. Antoine autorise le lot TEST des cinq fonctions, dont trois protégées. Validation utilisateur sur TEST en attente. [PR #1223](https://github.com/ffessmnap/LivePalmes/pull/1223).
 
 ## Dijon et WinPalme · PROD vérifiée le 3 décembre 2026
 
