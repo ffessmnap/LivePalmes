@@ -10,6 +10,13 @@ function line(fields = []) {
   return `${fields.map((value) => text(value)).join(";")};`;
 }
 
+function registeredSwimmerLine(swimmer, clubCode) {
+  // IntraNAP uses REL with a zero time to register a swimmer without a race.
+  const field = value => String(value ?? "").trim().replace(/[;\r\n]+/g, " ");
+  return ["NAG", swimmer.lastName, swimmer.firstName, formatDate(swimmer.birthDate), swimmer.sex,
+    clubCode, "", "REL", "000000", "", swimmerWinPalmeId(swimmer), "", ""].map(field).join(";");
+}
+
 function formatDate(value) {
   const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
   return match ? `${match[3]}/${match[2]}/${match[1]}` : "";
@@ -199,13 +206,17 @@ function buildWinPalmeCompetitionTxt(competition = {}, entries = [], clubsById =
   ];
   if (waterProgram) waterProgram.definitions.forEach(item => lines.push(item.fields.map(value => text(String(value))).join(";")));
   const warnings = [];
-  entries.forEach((entry) => {
+  const clubs = entries.map(entry => {
     const club = clubsById.get(text(entry.clubId)) || {};
+    return { entry, club, clubCode: entry.clubCode || club.clubCode };
+  }).sort((left, right) => compareWinPalmeText(left.clubCode, right.clubCode)
+    || compareWinPalmeText(left.entry.clubId, right.entry.clubId));
+  clubs.forEach(({ entry, club, clubCode }) => {
     const federalNumber = text(club.federalNumber || entry.federalNumber);
     if (!federalNumber) warnings.push(`Numero federal manquant pour ${entry.clubCode || entry.clubName || entry.clubId}.`);
     lines.push(
       "XXX;XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
-      line(["CLU", entry.clubCode || club.clubCode, entry.clubName || club.clubName, federalNumber, regionCode(club), ""]),
+      line(["CLU", clubCode, entry.clubName || club.clubName, federalNumber, regionCode(club), ""]),
       ""
     );
     sortedSwimmers(entry.swimmers || []).forEach((swimmer) => {
@@ -216,7 +227,7 @@ function buildWinPalmeCompetitionTxt(competition = {}, entries = [], clubsById =
           swimmer.firstName,
           formatDate(swimmer.birthDate),
           swimmer.sex,
-          entry.clubCode || club.clubCode,
+          clubCode,
           "",
           exportCode(individual.eventCode),
           openWater ? "000001" : formatTime(individual.entryTime || individual.manualEntryTime),
@@ -226,10 +237,17 @@ function buildWinPalmeCompetitionTxt(competition = {}, entries = [], clubsById =
         ]));
       });
     });
+    if (options.includeRegisteredOnly) {
+      for (const swimmer of entry.swimmers || []) {
+        if (!(swimmer.individualEntries || []).length) {
+          lines.push(registeredSwimmerLine(swimmer, clubCode));
+        }
+      }
+    }
     (entry.relays || []).forEach((relay) => {
       lines.push(line([
         "REL",
-        entry.clubCode || club.clubCode,
+        clubCode,
         relayCategoryCode(relay.category, relay.genderMode),
         exportCode(relay.eventCode),
         openWater ? "595999" : formatTime(relay.entryTime || relay.manualEntryTime),
@@ -241,11 +259,11 @@ function buildWinPalmeCompetitionTxt(competition = {}, entries = [], clubsById =
     (entry.officials || []).forEach((person) => {
       if (!text(person.lastName) || !text(person.firstName)) throw new Error("Identite d'un officiel incomplete : verification requise.");
       const field = value => String(value ?? "").trim().replace(/[;\r\n]+/g, " ");
-      lines.push(["OFF", person.lastName, person.firstName, entry.clubCode || club.clubCode, formatOfficialDate(person), ""].map(field).join(";"));
+      lines.push(["OFF", person.lastName, person.firstName, clubCode, formatOfficialDate(person), ""].map(field).join(";"));
     });
     const leader = entry.teamLeader || {};
     if (leader.mode === "person") {
-      lines.push(line(["CEQ", leader.lastName, leader.firstName, entry.clubCode || club.clubCode, formatDate(leader.birthDate), ""]));
+      lines.push(line(["CEQ", leader.lastName, leader.firstName, clubCode, formatDate(leader.birthDate), ""]));
     }
     lines.push("XXX;XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXx", "");
   });

@@ -12,7 +12,9 @@ function createDocumentsService_buildEngagementCompetitionTxt(backendContext) {
         category: engagementTxtSwimmerCategory(swimmer, competition)
       }))
     }));
-    const result = backendContext.buildWinPalmeCompetitionTxt(competition, normalizedEntries, clubsById);
+    const result = backendContext.buildWinPalmeCompetitionTxt(competition, normalizedEntries, clubsById, {
+      includeRegisteredOnly: true
+    });
     return {
       ...result,
       fileName: `engagements-winpalme-${backendContext.engagementPdfFileName(competition.name || competition.id)}.txt`

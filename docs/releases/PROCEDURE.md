@@ -88,6 +88,8 @@ Le contrat TEST Dijon « directAttachments » couvre seulement les sources et la
 
 Le [contrat TXT commun WinPalme](../../.github/releases/evidence/20261202-winpalme-txt-test-contract.json) borne la publication TEST aux huit consommateurs calculés. Le transport standard de schéma 2 vérifie tout l’inventaire et l’écart Historique déjà attesté. Il publie d’abord les sources et labels des trois consommateurs de la clôture automatique. Les cinq consommateurs ordinaires suivent lors du TEST commun avec le sélecteur existant. Vérifier la concordance des huit révisions, la conservation des 115 autres et terminer par un contrôle en lecture seule. Aucune invocation métier ou modification des réglages d’envoi.
 
+Le [contrat des inscrits WinPalme](../../.github/releases/evidence/20261203-winpalme-roster-test-contract.json) fixe le candidat TEST qui ajoute les inscrits sans course et trie les clubs par abréviation. Le manifeste standard `winpalmeRoster` vérifie les huit dépendances calculées depuis la référence commune authentifiée. Publier d’abord les sources et labels des trois consommateurs protégés, puis les cinq sources ordinaires avec TEST commun. Vérifier les révisions, la conservation de l’inventaire et le Hosting du même candidat en lecture seule. Cet export ne modifie aucune catégorie et sa publication ne déclenche aucun envoi.
+
 ## 3. Préparer le bilan PROD
 
 ### Découvrir les prérequis avant de fermer un nouveau contrat

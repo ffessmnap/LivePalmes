@@ -26,8 +26,14 @@ PREFIX = 'projects/livepalmes-test/locations/europe-west1/functions/'
 
 def validate(value):
     keys = {'schema','candidate','baselineRun','baselineCandidate','baselineHosting','functions','approval'}
-    require(isinstance(value, dict) and set(value) in [keys, keys | {'a1PublicPrivacy'}, keys | {'a5Retirement'}, keys | {'directPublicDisplay'}, keys | {'directAttachments'}, keys | {'winpalmeTxtParity'}, keys | {'importSbResults'}, keys | {'importTiming'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}] and value['schema'] in (1, 2)
-            and (value['schema'] == 1 and not {'directPublicDisplay','directAttachments','winpalmeTxtParity','importSbResults','importTiming','foreignClubOfficials','topCompetitionCity','swimmerCareer','historyArchive','historyPublic'}.intersection(value) or value['schema'] == 2 and set(value) in [keys, keys | {'directPublicDisplay'}, keys | {'directAttachments'}, keys | {'winpalmeTxtParity'}, keys | {'importSbResults'}, keys | {'importTiming'}, keys | {'foreignClubOfficials'}, keys | {'topCompetitionCity'}, keys | {'swimmerCareer'}, keys | {'historyArchive'}, keys | {'historyPublic'}]),
+    options = {
+        1: {'a1PublicPrivacy', 'a5Retirement'},
+        2: {'directPublicDisplay', 'directAttachments', 'winpalmeTxtParity', 'winpalmeRoster',
+            'importSbResults', 'importTiming', 'foreignClubOfficials', 'topCompetitionCity',
+            'swimmerCareer', 'historyArchive', 'historyPublic'}
+    }
+    require(isinstance(value, dict) and value.get('schema') in (1, 2) and keys <= value.keys()
+            and (not (set(value) - keys) or any(set(value) == keys | {option} for option in options[value['schema']])),
             'Manifeste TEST standard incomplet ou option interdite')
     require(all(re.fullmatch('[0-9a-f]{40}', str(value[k])) for k in ['candidate','baselineCandidate'])
             and type(value['baselineRun']) is int and value['baselineRun'] > 0
@@ -41,6 +47,8 @@ def validate(value):
         closed = load('direct-attachments-test-policy.py').manifest(value)
     if 'winpalmeTxtParity' in value:
         closed = load('winpalme-txt-test-policy.py').manifest(value)
+    if 'winpalmeRoster' in value:
+        closed = load('winpalme-roster-test-policy.py').manifest(value)
     if 'foreignClubOfficials' in value:
         closed = load('foreign-officials-test-policy.py').manifest(value)
     if 'topCompetitionCity' in value:
@@ -105,6 +113,8 @@ def selection(before, candidate, names, fingerprints, retained=None, dedicated=N
 def configured(value):
     value = validate(value)
     winpalme = load('winpalme-txt-test-policy.py') if 'winpalmeTxtParity' in value else None
+    if 'winpalmeRoster' in value:
+        winpalme = load('winpalme-roster-test-policy.py')
     timing = load('import-timing-test-policy.py') if 'importTiming' in value else None
     dedicated = load('direct-attachments-test-policy.py') if timing or winpalme or 'directAttachments' in value else None
     contract_policy = timing or winpalme or dedicated
