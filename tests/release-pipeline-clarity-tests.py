@@ -178,6 +178,42 @@ class ClarityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             policy.validate_archive_delta(original, archive({**current, 'initializer.js': b'extra'}))
 
+    def test_dijon_winpalme_contract_keeps_scope_and_runtime_closed(self):
+        policy = load('dijon_prod_test', 'dijon-winpalme-production-policy.py')
+        c = policy.contract()
+        request = {'schema': 1, 'candidate': c['candidate'], 'productionCommit': c['productionCommit'],
+                   'productionHosting': c['productionHosting'], 'testRun': c['testRun'],
+                   'freezeTestCandidate': True, 'standardSources': {'schema': 2, policy.MARKER: policy.CONTRACT_SHA,
+                   'functions': c['allowedFunctions'], 'productionRun': c['productionRun'], 'approval': c['approval']}}
+        self.assertEqual(len(policy.approved(request)), 10)
+        ordinary = load('dijon_ordinary', 'standard-source-policy-v2.py')
+        self.assertEqual(set(c['allowedFunctions']) - ordinary.eligible(), {
+            'closeDueEngagementCompetitions', 'manageLivePalmesDirect', 'notifyEngagementCompetitionDocuments',
+            'processNapCompetitionNotifications', 'processNapNotificationTask'
+        })
+        for incompatible in (
+            {**request, 'testRun': c['testRun'] + 1},
+            {**request, 'standardSources': {**request['standardSources'], 'functions': c['allowedFunctions'][1:]}},
+            {**request, 'standardSources': {**request['standardSources'], policy.MARKER: '0' * 64}},
+        ):
+            with self.assertRaises(ValueError):
+                policy.approved(incompatible)
+        with self.assertRaises(ValueError):
+            policy.restore_witness(None, None)
+
+        name = 'processNapNotificationTask'
+        current = {'name': policy.PREFIX + name, 'state': 'ACTIVE', 'environment': 'GEN_2', 'updateTime': 'earlier',
+                   'buildConfig': {'runtime': 'nodejs22', 'entryPoint': name},
+                   'serviceConfig': {'revision': 'one', 'environmentVariables': {'SETTING': 'same'}},
+                   'labels': {'livepalmes-commit': c['productionCommit'], 'other': 'retained'}}
+        following = {**current, 'updateTime': 'later',
+                     'serviceConfig': {**current['serviceConfig'], 'revision': 'two'},
+                     'labels': {**current['labels'], 'livepalmes-commit': c['candidate']}}
+        policy.assert_selected(current, following, c['candidate'])
+        following['serviceConfig']['environmentVariables'] = {'SETTING': 'changed'}
+        with self.assertRaises(ValueError):
+            policy.assert_selected(current, following, c['candidate'])
+
     def test_history_identity_discovery_checks_only_create_and_runtime_permissions(self):
         candidate = 'a'*40
         value = {'candidate':candidate, 'services':['hosting','sources'], 'historyIdentityInstall':True}

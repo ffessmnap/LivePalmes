@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "dijon-winpalme-existing-sources-v1",
+  "candidate": "5798f82adbb955b9ee4fbe188ed478c56242efd0",
+  "productionCommit": "2bdfe9dbdb5fe73153ba9facebeef3876ed97a22",
+  "productionRun": 46726715476,
+  "productionHosting": "sites/livepalmes/versions/a505db0535e21dc8",
+  "originsSha256": "755458cea48f4230d844b630690fefd8e99ad708f1411fb9bc2d38dd4fc9acca",
+  "inventoryCount": 120,
+  "testRun": 46988830752,
+  "testHosting": "sites/livepalmes-test/versions/73d0485fdb6adc6f",
+  "testOriginsSha256": "dad9c7003200a9aaae01933e6707afbb979827c190bfed70dc54421aba864642",
+  "testInventoryCount": 123,
+  "allowedFunctions": [
+    "closeDueEngagementCompetitions",
+    "generateEngagementCompetitionTxtExport",
+    "grantEngagementQualificationException",
+    "manageLivePalmesDirect",
+    "notifyEngagementCompetitionDocuments",
+    "processEngagementQualificationJob",
+    "processNapCompetitionNotifications",
+    "processNapNotificationTask",
+    "readNapPublicSwimmer",
+    "updateEngagementCompetition"
+  ],
+  "applicationPaths": [
+    "assets/direct/admin.js",
+    "assets/direct/import.js",
+    "assets/livepalmes-pdf-import.js",
+    "assets/livepalmes-series-import.js",
+    "assets/public/livepalmes-public-home.js",
+    "direct-admin.html",
+    "functions/assets/public-home-template.json",
+    "functions/backend/portal-competition-handlers/generate-engagement-competition-txt-export.js",
+    "functions/nap-direct-attachment.js",
+    "functions/nap-direct-public.js",
+    "functions/nap-direct-service.js",
+    "functions/nap-direct-store.js",
+    "functions/nap-home-page.js",
+    "functions/nap-notification-txt.js",
+    "index.html"
+  ],
+  "approval": {
+    "threadId": "01a131b4-e6a6-73e2-bbea-b53cc3f4cb6d",
+    "messageId": "01a23a88-0680-7770-a4a9-ec715d9e7024",
+    "text": "Oui j’autorise"
+  },
+  "updateMask": [
+    "build_config.source",
+    "labels"
+  ],
+  "resumeAllowed": false
+}

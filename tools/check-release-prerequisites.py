@@ -397,7 +397,7 @@ def main(directory, run_id, kind):
                           == expected_hosting, 'Hosting a derive depuis le plan')
         expected = permissions(kind, bool(selected), bool(missing_indexes))
         history_year = 'historyIdentityYearRelease' in request.get('standardSources', {})
-        if history_year and kind == 'backend':
+        if kind == 'backend' and (history_year or 'dijonWinPalmeRelease' in request.get('standardSources', {})):
             expected += cycle.source_policy(request).PERMISSIONS
         if kind == 'hosting' and cycle.direct_csp.approved(request):
             expected += ['firebaserules.releases.get','firebaserules.rulesets.get']

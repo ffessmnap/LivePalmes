@@ -36,6 +36,8 @@ def dispatch(args):
         if outcome not in (['success'], ['failure']):
             raise ValueError('Resultat de publication des sources requis')
         return load(source_policy).state_check(backup, after, outcome == ['success'])
+    if report.get('sourcePolicyKind') == 'dijon-winpalme-existing-sources-v1':
+        return load('dijon-winpalme-production-policy.py').state_dispatch(args)
     if report.get('sourcePolicyKind') == 'history-identity-year-existing-v1':
         return load('history-identity-year-production-policy.py').state_dispatch(args)
     if report.get('sourcePolicyKind') == 'a6-reliability-existing-sources-v1':

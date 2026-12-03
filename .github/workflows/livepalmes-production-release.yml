@@ -250,6 +250,10 @@ jobs:
       run: python tooling/tools/portal-session-enforcement-production-policy.py readiness "$PLAN" "$PREPARATION_RUN" "${{ inputs.readiness_run }}"
     - name: Authentifier les prerequis du contrat facultatif App Check et droits courants
       run: python tooling/tools/optional-access-production-policy.py readiness "$PLAN" "$PREPARATION_RUN" "${{ inputs.readiness_run }}"
+    - name: Authentifier les prérequis officiels du lot Dijon–WinPalme
+      env:
+        READINESS_RUN: ${{ inputs.readiness_run }}
+      run: python tooling/tools/dijon-winpalme-production-policy.py readiness "$PLAN" "$PREPARATION_RUN" "$READINESS_RUN"
     - name: Fixer le commit et la cible
       run: 'echo "CANDIDATE_SHA=${{ steps.plan.outputs.candidate }}" >> "$GITHUB_ENV"
 
@@ -608,7 +612,7 @@ jobs:
     - name: Conserver l attestation des archives avant Hosting
       if: steps.state.outcome == 'success' && (steps.functions.outcome == 'success' || steps.plan.outputs.standard_hosting_only == 'true')
       run: |
-        if jq -e '.standardSources.historyIdentityYearRelease == true' "$PLAN/request.json" >/dev/null; then
+        if jq -e '(.standardSources // {}) | .historyIdentityYearRelease == true or has("dijonWinPalmeRelease")' "$PLAN/request.json" >/dev/null; then
           cp "$PLAN/standard-source-receipts.json" "$RUNNER_TEMP/standard-source-receipts.json"
         elif [ -f "$PLAN/standard-hosting-completion-policy.json" ] && [ -f "$PLAN/standard-source-receipts.json" ]; then
           cp "$PLAN/standard-source-receipts.json" "$RUNNER_TEMP/standard-source-receipts.json"
