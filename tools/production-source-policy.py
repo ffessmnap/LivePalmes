@@ -17,7 +17,9 @@ def for_request(value):
     if value.get('standardSources', {}).get('schema') == 2:
         source = value['standardSources']
         if 'dijonWinPalmeRelease' in source:
-            policy = load('dijon-winpalme-production-policy.py')
+            policy = load('dijon-winpalme-production-policy.py').policy
+        elif 'importTimingRelease' in source:
+            policy = load('import-timing-production-policy.py').policy
         elif 'historyIdentityYearRelease' in source:
             policy = load('history-identity-year-production-policy.py')
         elif 'historyPublicRelease' in source:
