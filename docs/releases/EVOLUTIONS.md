@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct · console Speaker 2026 · maquette validée, TEST en préparation
+
+Antoine a validé la dernière maquette et demandé son intégration sur TEST. Le lot couvre l’affichage compact, les noms complets des clubs, les observations, les repères mixtes et la fiche nageur redimensionnable. Les références et le palmarès sont lus depuis les sources publiques NAP existantes. La recette de Dijon est en lecture seule. [Fonctionnement et budget](../LIVEPALMES_DIRECT.md#console-speaker--observations-et-palmarès-2026).
+
 ## WinPalme · inscrits sans course et ordre des clubs · TEST publié le 3 décembre 2026
 
 Les exports d’engagements de piscine et d’eau libre trient les blocs de A à Z par abréviation du club. Une inscription sans épreuve individuelle a une ligne NAG avec `REL` et `000000`, y compris pour un relayeur sans course individuelle ou un remplaçant disponible. Les règles habituelles de catégorie s’appliquent aux engagements. Le téléchargement et la pièce jointe automatique suivent le même format.

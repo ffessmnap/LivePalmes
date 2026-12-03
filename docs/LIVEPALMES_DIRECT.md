@@ -70,6 +70,16 @@ Budget supplémentaire borné :
 
 Recette automatisée réussie : droits et refus par compétition, identité et expiration ; signal réel via émulateur Firestore ; absence de publication avant commit/rollback ; panne puis récupération, doublons/ordre inversé, plusieurs compétitions ; réception avec programme/brouillon ouvert, bureau replié, onglet masqué, coupure/reconnexion et fermeture. Les fichiers déployés ont aussi été rejoués sur un service/transport isolé, zéro écriture métier réelle. Sources, règles privées et Hosting TEST confirmés ; contrôle final sans déploiement réussi (preuves dans le registre). La latence d’émulateur ne vaut pas mesure sur tablette physique ou serveur privé distant.
 
+## Console Speaker · observations et palmarès 2026
+
+Le Speaker reprend la maquette validée le 3 décembre 2026. Ses bandeaux sont compacts, le nom complet du club figure sous le nageur et la colonne Observations distingue record détenu, sélection et titre. Le volet nageur présente les engagements et les podiums 2026. Sa largeur se règle au pointeur ou au clavier en paysage et reste mémorisée par compétition sur l’appareil. Les alertes officielles et leur journal suivent le circuit existant.
+
+La console rapproche les participants individuels par nom, prénom et année de naissance. Elle tolère les accents, apostrophes, traits d’union et les deux ordres du nom complet. Une identité ambiguë, une année absente ou un identifiant NAP contradictoire empêche d’attribuer l’observation. En série mixte individuelle, le préfixe F ou H de la catégorie détermine les références applicables. En l’absence de préfixe exploitable, aucune comparaison individuelle n’est faite. Les références RF et RFJ sont réservées au 50 m électronique. La comparaison de la MPF tient compte de la catégorie, de l’épreuve, du sexe et du bassin renseigné dans la référence.
+
+Les écarts sont exprimés au centième à partir de l’engagement. Les limites pour 50, 100, 200, 400, 800 et 1 500 m sont respectivement de 0,30 s, 0,50 s, 1 s, 2 s, 3 s et 5 s. Un titre individuel français doit correspondre à la discipline, à la distance et au sexe de la course. Les mentions EDF et EDFJ 2026 viennent des championnats du monde et d’Europe documentés dans l’Historique. Les Jeux méditerranéens et universitaires sont hors périmètre.
+
+La série reste utilisable pendant l’enrichissement. Le Speaker réutilise le lecteur Records, les deux parties compressées de l’Historique et l’annuaire NAP existants. Budget supplémentaire à l’ouverture pour les observations et les clubs : deux lectures indexées par clé d’archive et au plus une requête d’annuaire bornée à 1 001 lignes, avec cache serveur existant. Les trois appels sont groupés avec le chargement des Records déjà en place. Les changements de série, les rafraîchissements périodiques et le rendu des observations n’ajoutent aucun appel par nageur. Le clic réutilise la lecture groupée du programme existante. « MAJ repères » relance au plus les quatre appels. Une erreur de source conserve l’accès à la série et aux alertes.
+
 ## Dispositif historique et transition
 
 L'ancien pilotage national, ses consoles et ses pages publiques constituent un dispositif distinct. Leur présence dans le dépôt ne signifie pas qu'ils soient le parcours de référence.
