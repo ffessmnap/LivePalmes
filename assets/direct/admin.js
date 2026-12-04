@@ -112,7 +112,7 @@
     $('loadHistory')?.addEventListener('click',()=>action(()=>history()));
     if(config?.state==='active'&&competition.level==='national'){
       const button=document.createElement('button');button.type='button';button.className='secondary';button.dataset.clubStandingsOpen='';button.textContent='Classements des clubs';
-      button.onclick=()=>global.LivePalmesDirectClubStandingsAdmin.open({call,identity,onVersion:version=>{if(Number(version)>Number(config.version))config.version=version;}});
+      button.onclick=()=>global.LivePalmesDirectClubStandingsAdmin.open({call,identity,events:data.events,onVersion:version=>{if(Number(version)>Number(config.version))config.version=version;}});
       document.querySelector('.bureau-meet-actions').append(button);
     }
     bindPublications();mountConsoles();
