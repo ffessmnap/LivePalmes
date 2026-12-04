@@ -22,7 +22,9 @@ L’onglet Classements et finales rassemble le mode de classement public et le f
 
 ## Classements Clubs et Clubs Masters
 
-Dans un bureau national, « Classements des clubs » ouvre deux formats indépendants. Choisir le format, activer le calcul, puis importer le fichier XLSX de Portail → Engagements → Équipes · Excel. L’aperçu affiche les titulaires et le remplaçant. La confirmation enregistre la composition, le nom du fichier et les inscriptions utiles à l’affectation des résultats. Les lignes administratives sans nageur sont ignorées.
+Dans un bureau national, « Classements des clubs » ouvre deux formats indépendants. Choisir le format et activer le calcul. Dans les compositions, on peut ajouter une équipe à la main ou importer le fichier XLSX depuis Portail → Engagements → Équipes · Excel. L’aperçu affiche les titulaires et le remplaçant pour le format Clubs. La confirmation d’un import enregistre la composition, le nom du fichier et les inscriptions utiles à l’affectation des résultats. Les lignes administratives sans nageur sont ignorées.
+
+Ouvrir une équipe et choisir « Modifier la composition » pour corriger ses titulaires ou déclarer son remplaçant dans Direct. Les engagements importés sont conservés. Une équipe saisie dans Direct peut renseigner les temps d’engagement des relais présents dans les séries. Enregistrer une composition actualise le calcul privé. La version publique est mise à jour après publication par le bureau.
 
 Le calcul ne compte une épreuve que lorsque toutes les séries attendues sont couvertes. Il traite les épreuves décalées, applique le barème CMAS et la cotation Masters 2026/27, distingue les équipes de même club et exclut le Clash du général. Une affectation ambiguë, une réserve passée titulaire sans preuve dans le dossier, ou un âge Masters manquant bloque la publication. Le brouillon et les compositions privées restent dans le bureau. L’édition explicitement publiée est horodatée. Masquer un classement conserve l’édition ; la remise à zéro complète le supprime avec le journal.
 

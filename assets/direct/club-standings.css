@@ -9,6 +9,16 @@
 .direct-standings-check{display:flex;gap:7px;align-items:flex-start;padding:5px 0;font-size:13px}
 .direct-standings-check input{width:auto;min-height:auto;margin:4px 0 0;accent-color:var(--direct-blue)}
 .direct-standings-file{display:grid;gap:5px;font-size:13px;font-weight:600}.direct-standings-file input{max-width:100%;font-size:13px}
+.direct-standings-source{display:flex;flex-wrap:wrap;align-items:end;gap:8px 16px;margin:9px 0}
+.direct-standings-editor fieldset{display:grid;min-width:0;gap:8px;margin:12px 0;padding:10px;border:1px solid var(--direct-line);border-radius:8px}
+.direct-standings-editor legend{padding:0 6px;font-weight:600}
+.direct-standings-editor label{display:grid;gap:4px;min-width:0;font-size:13px}
+.direct-standings-editor label .direct-note{margin:0}
+.direct-standings-editor-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px}
+.direct-standings-editor textarea{max-width:100%;padding:6px;border:1px solid var(--direct-line);border-radius:6px;font:inherit;resize:vertical}
+.direct-standings-editor-relays label{margin:6px 0}
+.direct-standings-editor .direct-status:empty{display:none}
+.direct-standings-team-actions{padding:0 10px 8px}
 .direct-standings-roster details,.direct-standings-team{margin:5px 0;border:1px solid var(--direct-line);border-radius:8px}
 .direct-standings-roster summary,.direct-standings-team>summary,.direct-standings-person>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;cursor:pointer;padding:7px 10px;min-height:40px}
 .direct-standings-team>summary{grid-template-columns:28px minmax(0,1fr) auto;font-variant-numeric:tabular-nums}

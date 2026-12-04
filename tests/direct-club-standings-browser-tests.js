@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const XLSX=require('../performances/public/vendor/xlsx.full.min.js');
 const {startStaticServer,launchBrowser,evaluate,waitFor}=require('../tools/capture-portal-design');
+const {roster}=require('../functions/nap-direct-club-standings');
 
 function workbook(sheets){
   const book=XLSX.utils.book_new();
@@ -11,7 +12,9 @@ function workbook(sheets){
 
 function install({validWorkbook,mastersWorkbook,invalidWorkbook}){
   const competition={id:'legacy-nap-900001',name:'Championnat des clubs fictif',level:'national',date:'2026-12-12',endDate:'2026-12-13',city:'Dijon',poolLength:50};
-  const data={competition,events:[],entries:[],selectedEventId:null,permissions:{manage:true,delegate:false,roles:['computer']},config:{state:'active',publicVisible:true,consoles:['computer'],version:1,revision:1,documents:[]}};
+  const relay={id:'relay-w',phase:'series',sex:'F',eventCode:'6x50sf',eventLabel:'Relais 6 × 50 m Surface',
+    sessionKey:'1',sessionLabel:'Session 1',publication:{series:true,results:false}};
+  const data={competition,events:[relay],entries:[],selectedEventId:null,permissions:{manage:true,delegate:false,roles:['computer']},config:{state:'active',publicVisible:true,consoles:['computer'],version:1,revision:1,documents:[]}};
   const initial=()=>({enabled:false,visible:false,roster:null,publication:null,calculation:null});
   const saved=JSON.parse(sessionStorage.getItem('direct-standings-fixture')||'null');
   const divisions=saved?.divisions||{clubs:initial(),masters:initial()};
@@ -22,6 +25,7 @@ function install({validWorkbook,mastersWorkbook,invalidWorkbook}){
   };
   function save(){sessionStorage.setItem('direct-standings-fixture',JSON.stringify({divisions,version}));}
   window.__fixture={calls:[],reads:[],errors:[],divisions};
+  __fixture.advanceVersion=()=>{version++;};
   window.addEventListener('error',event=>__fixture.errors.push(event.message));
   window.addEventListener('unhandledrejection',event=>__fixture.errors.push(String(event.reason)));
 
@@ -37,7 +41,7 @@ function install({validWorkbook,mastersWorkbook,invalidWorkbook}){
     const division=divisions[mode];
     if(!division)throw Error('Classement inconnu dans la fixture');
     if(command==='read')return status(division);
-    if(request.version!==version)throw Error('Version de classement périmée');
+    if(request.version!==version)throw Object.assign(Error('Version de classement périmée'),{code:'functions/aborted'});
     if(command==='configure'){
       division.enabled=request.enabled;
       if(!division.enabled)division.visible=false;
@@ -136,15 +140,32 @@ async function main(){
     assert.ok(await waitFor(client,"__fixture.divisions.clubs.enabled&&document.querySelector('[data-standings-file]:not(:disabled)')",5000));
     assert.equal(await evaluate(client,"return __fixture.divisions.masters.enabled"),false,'Les modes Clubs et Masters sont indépendants');
 
+    await click(client,'[data-standings-add]');
+    await evaluate(client,`const form=document.querySelector('[data-standings-editor]');
+      form.elements.club.value='SANS';form.elements.label.value='Femmes 1';
+      form.elements.members.value='ESSAI Alice\\nESSAI Béatrice\\nESSAI Charlotte\\nESSAI Diane';
+      form.elements.reserve.value='ESSAI Alice';form.querySelector('details').open=true;form.elements['relay-6x50sf'].value='03:15.00';`);
+    await click(client,'[data-standings-editor] button[type=submit]');
+    assert.ok(await waitFor(client,"document.querySelector('[data-standings-editor] .direct-status.error')?.textContent.includes('une seule fois')",5000));
+    assert.equal(await evaluate(client,"return __fixture.calls.filter(c=>c.command==='roster').length"),0);
+    await evaluate(client,"document.querySelector('[data-standings-editor] [name=reserve]').value='ESSAI Ève';__fixture.advanceVersion();");
+    await click(client,'[data-standings-editor] button[type=submit]');
+    assert.ok(await waitFor(client,"__fixture.divisions.clubs.roster&&!document.querySelector('[data-standings-editor]')",5000));
+    const entered=roster(await evaluate(client,'return __fixture.divisions.clubs.roster'),'clubs');
+    assert.equal(entered.teams[0].reserve.name,'ESSAI Ève');
+    assert.equal(entered.teams[0].relays[0].entryTime,'03:15.00');
+    const requestsAfterManual=await evaluate(client,"return __fixture.calls.filter(c=>c.command==='roster').length");
+    assert.equal(requestsAfterManual,2,'Une saisie peut être réessayée après une publication concurrente de résultats');
+
     await evaluate(client,"__chooseRoster('invalid')");
     assert.ok(await waitFor(client,"document.querySelector('#directClubStandingsAdmin .direct-status.error')?.textContent.includes('Équipes')",5000));
-    assert.equal(await evaluate(client,"return __fixture.calls.filter(c=>c.command==='roster').length"),0,'Fichier hors format sans mise à jour');
+    assert.equal(await evaluate(client,"return __fixture.calls.filter(c=>c.command==='roster').length"),requestsAfterManual,'Fichier hors format sans mise à jour');
     await evaluate(client,"__chooseRoster('clubs')");
     assert.ok(await waitFor(client,"document.querySelector('#directClubStandingsAdmin [data-standings-confirm]:not(:disabled)')?.getClientRects().length",5000),'Aperçu XLSX prêt à confirmer');
-    assert.equal(await evaluate(client,"return __fixture.calls.filter(c=>c.command==='roster').length"),0,'L’aperçu reste local');
+    assert.equal(await evaluate(client,"return __fixture.calls.filter(c=>c.command==='roster').length"),requestsAfterManual,'L’aperçu reste local');
     await click(client,'[data-standings-confirm]');
     assert.ok(await waitFor(client,"__fixture.divisions.clubs.roster&&document.querySelector('[data-standings-publish]:not(:disabled)')",5000),'Composition enregistrée explicitement');
-    const saved=await evaluate(client,"return __fixture.calls.find(c=>c.command==='roster')");
+    const saved=await evaluate(client,"return __fixture.calls.find(c=>c.roster?.name==='clubs.xlsx')");
     assert.equal(saved.mode,'clubs');
     assert.equal(saved.roster.name,'clubs.xlsx');
     assert.equal(saved.roster.teams.length,1);
@@ -152,6 +173,18 @@ async function main(){
     assert.equal(saved.roster.teams[0].members.length,6);
     assert.equal(saved.roster.teams[0].relays.length,1);
     assert.equal(saved.roster.teams[0].individuals.length,2);
+    await click(client,'[data-standings-team="0"] > summary');
+    await click(client,'[data-standings-edit="0"]');
+    await evaluate(client,`const form=document.querySelector('[data-standings-editor]');
+      form.elements.members.value=form.elements.members.value.replace('EXEMPLE Gabrielle','EXEMPLE Emma');
+      form.elements.reserve.value='EXEMPLE Gabrielle';`);
+    await click(client,'[data-standings-editor] button[type=submit]');
+    assert.ok(await waitFor(client,"__fixture.divisions.clubs.roster.teams[0].reserve.name==='EXEMPLE Gabrielle'&&!document.querySelector('[data-standings-editor]')",5000));
+    const updated=roster(await evaluate(client,'return __fixture.divisions.clubs.roster'),'clubs');
+    assert.ok(updated.teams[0].members.some(member=>member.name==='EXEMPLE Emma'));
+    assert.deepEqual(updated.teams[0].relays,saved.roster.teams[0].relays);
+    assert.deepEqual(updated.teams[0].individuals,saved.roster.teams[0].individuals);
+    assert.equal(await evaluate(client,'return __fixture.divisions.clubs.publication'),null,'La saisie ne publie pas une édition');
     await click(client,'[data-standings-publish]');
     assert.ok(await waitFor(client,"__fixture.divisions.clubs.publication&&document.querySelector('[data-standings-visible]').checked&&!document.querySelector('[data-standings-visible]').disabled",5000),'La première édition confirme l’ouverture du classement public');
     await click(client,'[data-standings-visible]');
