@@ -22,6 +22,8 @@ def for_request(value):
             policy = load('import-timing-production-policy.py').policy
         elif 'directWinPalmeGroupRelease' in source:
             policy = load('direct-winpalme-group-production-policy.py').policy
+        elif 'winpalmeMastersRelaysRelease' in source:
+            policy = load('winpalme-masters-relays-production-policy.py').policy
         elif 'historyIdentityYearRelease' in source:
             policy = load('history-identity-year-production-policy.py')
         elif 'historyPublicRelease' in source:

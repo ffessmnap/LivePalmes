@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "winpalme-masters-relays-existing-sources-v1",
+  "candidate": "b40a58bbfe71df2e76720deefb40a1fdb977e6ca",
+  "productionRun": 47345897664,
+  "productionCommit": "58ca5231c9933665f214ff7412cf83ce282f64dc",
+  "productionHosting": "sites/livepalmes/versions/4c9e08e6d37827c3",
+  "inventoryCount": 120,
+  "originsSha256": "a4c9b7917815967e6fd56f265ab72cc47a42202b09d71534bd871089339c52a5",
+  "testRun": 47360301247,
+  "testHosting": "sites/livepalmes-test/versions/07e4fca517579d73",
+  "testInventoryCount": 123,
+  "testOriginsSha256": "5de0136a22e7774a51bd5845a8fc0b102d396968b969be417633fc5a85ca1cb9",
+  "allowedFunctions": [
+    "closeDueEngagementCompetitions",
+    "generateEngagementCompetitionTxtExport",
+    "grantEngagementQualificationException",
+    "notifyEngagementCompetitionDocuments",
+    "processEngagementQualificationJob",
+    "processNapCompetitionNotifications",
+    "processNapNotificationTask",
+    "updateEngagementCompetition"
+  ],
+  "applicationPaths": [
+    "functions/nap-notification-txt.js",
+    "functions/winpalme-export.js"
+  ],
+  "updateMask": [
+    "build_config.source",
+    "labels"
+  ],
+  "resumeAllowed": false,
+  "approval": {
+    "threadId": "01a131b4-e6a6-73e2-bbea-b53cc3f4cb6d",
+    "messageId": "01a241e5-03a9-7791-9ae3-76bfa7741c19",
+    "text": "Go"
+  }
+}

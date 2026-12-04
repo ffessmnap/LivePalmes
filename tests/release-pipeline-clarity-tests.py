@@ -269,6 +269,40 @@ class ClarityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             adapter.policy.restore_witness(None, None)
 
+    def test_winpalme_masters_production_is_closed_to_approved_relay_sources(self):
+        adapter = load('masters_relays_prod', 'winpalme-masters-relays-production-policy.py')
+        contract = adapter.policy.contract
+        request = {
+            'schema': 1, 'candidate': contract['candidate'], 'productionCommit': contract['productionCommit'],
+            'productionHosting': contract['productionHosting'], 'testRun': contract['testRun'],
+            'freezeTestCandidate': True,
+            'standardSources': {
+                'schema': 2, adapter.MARKER: adapter.CONTRACT_SHA, 'functions': contract['allowedFunctions'],
+                'productionRun': contract['productionRun'], 'approval': contract['approval'],
+            },
+        }
+        router = load('masters_relays_router', 'production-source-policy.py')
+        self.assertEqual(router.for_request(request).approved(request), contract['allowedFunctions'])
+        self.assertEqual(len(contract['allowedFunctions']), 8)
+        ordinary = load('masters_relays_ordinary', 'standard-source-policy-v2.py')
+        self.assertEqual(set(contract['allowedFunctions']) - ordinary.eligible(), {
+            'closeDueEngagementCompetitions', 'notifyEngagementCompetitionDocuments',
+            'processNapCompetitionNotifications', 'processNapNotificationTask',
+        })
+        source = request['standardSources']
+        for altered in (
+            {**request, 'candidate': '0' * 40},
+            {**request, 'testRun': contract['testRun'] + 1},
+            {**request, 'standardSources': {**source, 'functions': contract['allowedFunctions'][1:]}},
+            {**request, 'standardSources': {**source, 'functions': contract['allowedFunctions'] + ['other']}},
+            {**request, 'standardSources': {**source, 'configurationChanges': True}},
+            {**request, 'standardSources': {**source, 'winpalmeMastersRelays': adapter.CONTRACT_SHA}},
+        ):
+            with self.assertRaises(ValueError):
+                router.for_request(altered)
+        with self.assertRaises(ValueError):
+            adapter.policy.restore_witness(None, None)
+
     def test_history_identity_discovery_checks_only_create_and_runtime_permissions(self):
         candidate = 'a'*40
         value = {'candidate':candidate, 'services':['hosting','sources'], 'historyIdentityInstall':True}
