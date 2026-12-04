@@ -28,7 +28,7 @@ def validate(value):
     keys = {'schema','candidate','baselineRun','baselineCandidate','baselineHosting','functions','approval'}
     options = {
         1: {'a1PublicPrivacy', 'a5Retirement'},
-        2: {'directPublicDisplay', 'directAttachments', 'directClubRankings', 'winpalmeTxtParity', 'winpalmeRoster',
+        2: {'directPublicDisplay', 'directAttachments', 'directClubRankings', 'winpalmeTxtParity', 'winpalmeRoster', 'winpalmeMastersRelays',
             'importSbResults', 'importTiming', 'foreignClubOfficials', 'topCompetitionCity',
             'swimmerCareer', 'historyArchive', 'historyPublic'}
     }
@@ -51,6 +51,8 @@ def validate(value):
         closed = load('winpalme-txt-test-policy.py').manifest(value)
     if 'winpalmeRoster' in value:
         closed = load('winpalme-roster-test-policy.py').manifest(value)
+    if 'winpalmeMastersRelays' in value:
+        closed = load('winpalme-masters-relays-test-policy.py').manifest(value)
     if 'foreignClubOfficials' in value:
         closed = load('foreign-officials-test-policy.py').manifest(value)
     if 'topCompetitionCity' in value:
@@ -117,6 +119,8 @@ def configured(value):
     winpalme = load('winpalme-txt-test-policy.py') if 'winpalmeTxtParity' in value else None
     if 'winpalmeRoster' in value:
         winpalme = load('winpalme-roster-test-policy.py')
+    if 'winpalmeMastersRelays' in value:
+        winpalme = load('winpalme-masters-relays-test-policy.py')
     timing = load('import-timing-test-policy.py') if 'importTiming' in value else None
     rankings = load('direct-club-rankings-test-policy.py') if 'directClubRankings' in value else None
     dedicated = load('direct-attachments-test-policy.py') if timing or winpalme or rankings or 'directAttachments' in value else None

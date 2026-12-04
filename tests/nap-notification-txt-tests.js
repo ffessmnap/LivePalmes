@@ -174,7 +174,7 @@ async function run() {
   const masterBefore=JSON.stringify(masterEntries);
   const masterDownloaded=await downloadPool(masterEntries),masterTxt=Buffer.from(masterDownloaded.txtBase64,"base64").toString("utf8");
   assert.deepEqual(masterTxt.split("\r\n").filter(line=>line.startsWith("REL;")),
-    ["X140","X180","X220","X260","FR140","FR180","FR220","FR260","HR140","HR180","HR220","HR260"]
+    ["X140","X180","X220","X260","F140","F180","F220","F260","H140","H180","H220","H260"]
       .map(category=>`REL;TEST;${category};4X100SB;044000;1;2;3;4;`));
   const masterAutomatic=await build(poolCompetition,masterEntries,clubs,{...services,poolTxt:builders.buildEngagementCompetitionTxt});
   assert.deepEqual(content(masterAutomatic.buffer),content(Buffer.from(masterTxt)));
