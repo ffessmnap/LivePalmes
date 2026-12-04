@@ -8,6 +8,7 @@
   env.assertSafe();if(!firebase.apps.length)firebase.initializeApp(env.firebaseConfig);
   const auth=firebase.auth(),rpc=firebase.app().functions(env.functionsRegion).httpsCallable('manageLivePalmesDirect');
   let terrain=null,secretaryTab='finales';
+  let secretarySession='all',secretaryIssuesOnly=false;
   const client=global.LivePalmesDirectConsoleClient.create({role:params.get('role')||'secretary',competitionId:id,getUser:()=>auth.currentUser,call,onRender:render,onStatus:(message,error)=>{ $('consoleConnection').textContent=error?'À vérifier':client.state.syncMode==='live'?'Temps réel':'Suivi périodique';$('consoleConnection').classList.toggle('error',error);status(message,error);},onAccessError:()=>{$('consoleWorkspace').hidden=true;closePrivateDialogs();},onRetry:needed=>needed?showRetry():removeRetry(),onActivity:activity});
   function activity(){const connection=$('consoleConnection');if(!connection.classList.contains('error'))connection.textContent=client.state.syncMode==='live'?'Temps réel':'Suivi périodique';const busy=client.state.loading||client.state.busy;const root=$('modernConsoleRoot');root.inert=busy;root.setAttribute('aria-busy',String(busy));root.classList.toggle('console-loading',busy);terrain?.activity();$('consoleDialogSubmit').disabled=busy;}
   const state=client.state,load=client.load,send=client.send,deliver=client.deliver,allData=client.allData;
@@ -31,7 +32,8 @@
     $('consoleSessions').hidden=state.role==='secretary';$('consoleEvents').hidden=state.role==='secretary';$('consoleProgram').hidden=state.role==='secretary';$('consoleRecords').hidden=state.role==='secretary';
     $('consoleSessions').innerHTML=sessions.length>1?[{key:'all',label:'Toutes les sessions'},...sessions].map(session=>view.button(esc(session.label),'session',`data-session="${esc(session.key)}" aria-pressed="${state.session===session.key}"`)).join(''):'';
     $('consoleEvents').innerHTML=data.events.filter(e=>global.LivePalmesDirectSessions.matches(e,state.session)).map(event=>view.button(esc(event.eventLabel)+' · '+({F:'F',M:'H',X:'Mixte'}[event.sex])+' · '+esc(view.phaseLabel(event.phase)),'event',`data-event="${event.id}" aria-pressed="${event.id===data.selectedEventId}"`)).join('');
-    $('consoleProgress').innerHTML=view.progress(data,state.role);$('consoleQueue').innerHTML=view.queue(data,state.role,dismissed());
+    if(state.role!=='secretary')$('consoleProgress').innerHTML=view.progress(data,state.role);
+    $('consoleQueue').innerHTML=view.queue(data,state.role,dismissed());
     if(!state.dirty){$('consoleSettings').innerHTML=view.rankingSettings(data,state.role)+view.settings(data,state.role);if($('consoleFinalSettings'))$('consoleFinalSettings').open=state.settingsOpen;}
     $('consoleFinals').innerHTML=view.finals(data,state.role,state.reserveOffset);$('consoleCourse').innerHTML=view.course(data,state.role,state.series);$('consoleHistory').innerHTML=view.history(data,state.role);
     const order=state.role==='referee'?['Progress','Course','Queue','Settings','Finals','History']:state.role==='live'?['Progress','Queue','Course','Finals','Settings','History']:['Queue','Finals','Progress','Settings','Course','History'];for(const part of order)$('modernConsoleRoot').append($('console'+part));
@@ -39,9 +41,10 @@
     const toolbar=document.querySelector('.console-toolbar');if(toolbar?.closest('#secretaryNavigation'))$('modernConsoleRoot').prepend(toolbar);$('secretaryNavigation')?.remove();
     if(state.role==='secretary'){
       const pending=data.workflow.alerts.filter(a=>!a.cancelledAt&&a.secretaryStatus==='pending').length,configured=(data.finalOptions||data.events).filter(e=>['a','ab'].includes(data.workflow.races[e.id]?.format));
-      const nav=document.createElement('div');nav.id='secretaryNavigation';nav.innerHTML=`<div class="secretary-navigation-head"><nav class="bureau-tabs secretary-tabs" aria-label="Activité du secrétariat">${[['finales','Finales'],['notifications','Notifications'+(pending?' · '+pending:'')],['history','Historique']].map(([tab,label])=>`<button type="button" data-secretary-tab="${tab}" aria-pressed="${secretaryTab===tab}">${label}</button>`).join('')}</nav><details class="secretary-tools"><summary>Console et connexion</summary></details></div>${secretaryTab==='finales'&&configured.length?`<label class="secretary-final-selector">Finale<select id="secretaryFinalEvent">${configured.map(e=>`<option value="${e.id}" ${e.id===(data.finalsEvent?.id||data.selectedEventId)?'selected':''}>${esc(e.eventLabel)} · ${{F:'Femmes',M:'Hommes',X:'Mixte'}[e.sex]}</option>`).join('')}</select></label>`:''}${secretaryTab!=='notifications'&&pending?`<button class="secretary-notice" data-secretary-tab="notifications" type="button">${pending} notification${pending>1?'s':''} à prendre en compte · Voir</button>`:''}`;
+      const nav=document.createElement('div');nav.id='secretaryNavigation';nav.innerHTML=`<div class="secretary-navigation-head"><nav class="bureau-tabs secretary-tabs" aria-label="Activité du secrétariat">${[['finales','Finales'],['notifications','Notifications'+(pending?' · '+pending:'')],['progress','Suivi du direct'],['history','Historique']].map(([tab,label])=>`<button type="button" data-secretary-tab="${tab}" aria-pressed="${secretaryTab===tab}">${label}</button>`).join('')}</nav><details class="secretary-tools"><summary>Console et connexion</summary></details></div>${secretaryTab==='finales'&&configured.length?`<label class="secretary-final-selector">Finale<select id="secretaryFinalEvent">${configured.map(e=>`<option value="${e.id}" ${e.id===(data.finalsEvent?.id||data.selectedEventId)?'selected':''}>${esc(e.eventLabel)} · ${{F:'Femmes',M:'Hommes',X:'Mixte'}[e.sex]}</option>`).join('')}</select></label>`:''}${secretaryTab!=='notifications'&&pending?`<button class="secretary-notice" data-secretary-tab="notifications" type="button">${pending} notification${pending>1?'s':''} à prendre en compte · Voir</button>`:''}`;
       $('modernConsoleRoot').prepend(nav);nav.querySelector('.secretary-tools').append(toolbar);nav.querySelectorAll('[data-secretary-tab]').forEach(b=>b.onclick=()=>{secretaryTab=b.dataset.secretaryTab;render();});nav.querySelector('#secretaryFinalEvent')?.addEventListener('change',e=>action({dataset:{consoleAction:'event',event:e.target.value}}).catch(error=>status(error.message,true)));
-      $('consoleProgress').hidden=true;$('consoleCourse').hidden=true;$('consoleFinals').hidden=secretaryTab!=='finales';$('consoleQueue').hidden=secretaryTab!=='notifications';$('consoleHistory').hidden=secretaryTab!=='history';
+      $('consoleProgress').hidden=secretaryTab!=='progress';$('consoleCourse').hidden=true;$('consoleFinals').hidden=secretaryTab!=='finales';$('consoleQueue').hidden=secretaryTab!=='notifications';$('consoleHistory').hidden=secretaryTab!=='history';
+      if(secretaryTab==='progress')renderSecretaryProgress();
       if(secretaryTab==='finales'&&!configured.length)$('consoleFinals').innerHTML='<section class="direct-card direct-empty">Aucune finale paramétrée.</section>';
       if(secretaryTab==='notifications'&&!pending)$('consoleQueue').innerHTML='<section class="direct-card direct-empty">Aucune notification à traiter.</section>';
       const history=$('consoleHistoryDetails');if(history)history.open=true;
@@ -49,6 +52,22 @@
 
     $('consoleWorkspace').hidden=false;state.eventId=data.selectedEventId;client.remember();activity();dialogUpdates();
   }
+  function renderSecretaryProgress(){
+    const data=state.data,host=$('consoleProgress');
+    const fields=['data-secretary-progress-session','data-secretary-progress-issues'];
+    const focused=fields.find(field=>document.activeElement?.hasAttribute(field));
+    if(!['all',...global.LivePalmesDirectSessions.options(data.events).map(session=>session.key)].includes(secretarySession))secretarySession='all';
+    host.innerHTML=view.secretaryProgress(data,secretarySession,secretaryIssuesOnly);
+    if(focused)host.querySelector(`[${focused}]`)?.focus({preventScroll:true});
+  }
+  $('consoleProgress').onchange=event=>{
+    if(state.role!=='secretary'||secretaryTab!=='progress')return;
+    const field=event.target;
+    if(field.hasAttribute('data-secretary-progress-session'))secretarySession=field.value;
+    else if(field.hasAttribute('data-secretary-progress-issues'))secretaryIssuesOnly=field.checked;
+    else return;
+    renderSecretaryProgress();
+  };
   const context=client.context;
   function removeRetry(){$('consoleRetry')?.remove();}
   function showRetry(){if($('consoleRetry'))return;const button=document.createElement('button');button.type='button';button.id='consoleRetry';button.textContent='Vérifier / réessayer le dernier envoi';button.onclick=async()=>{try{await deliver();if(!state.pending){$('consoleDialog').close();terrain?.close();await load(true);}}catch(error){status(error.message,true);}};(terrain?.active()?$('terrainActions'):document.querySelector('.console-toolbar')).append(button);}
