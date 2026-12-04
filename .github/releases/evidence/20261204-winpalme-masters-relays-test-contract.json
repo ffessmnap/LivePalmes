@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "id": "winpalme-masters-relays-test-v1",
+  "project": "livepalmes-test",
+  "applicationCommit": "8786dc1d06e41d6c853ca14c64c9090baa1b2bda",
+  "baselineRun": 47322422007,
+  "baselineCandidate": "58ca5231c9933665f214ff7412cf83ce282f64dc",
+  "baselineHosting": "sites/livepalmes-test/versions/dd929d5777fe331e",
+  "approval": {
+    "threadId": "01a2416f-aaaa-7402-9e51-12dc9d054fbf",
+    "messageId": "01a2417d-8336-7480-b6eb-81abe9c760c9",
+    "text": "Oui, publier le correctif sur TEST"
+  },
+  "allowedFunctions": [
+    "closeDueEngagementCompetitions",
+    "processNapCompetitionNotifications",
+    "processNapNotificationTask"
+  ],
+  "ordinaryFunctions": [
+    "generateEngagementCompetitionTxtExport",
+    "grantEngagementQualificationException",
+    "notifyEngagementCompetitionDocuments",
+    "processEngagementQualificationJob",
+    "updateEngagementCompetition"
+  ],
+  "fingerprints": {
+    "closeDueEngagementCompetitions": "022df876ca375188a9eb7db6a73085a31f11805da5740e7ec4dfe9d1d7db34f2",
+    "generateEngagementCompetitionTxtExport": "813e1ca140f4bca0c7f1d48197ebfe47f19701df6fa46715ede221753c42f7a0",
+    "grantEngagementQualificationException": "7abdf291ad6cdc27723f6e18b890d936a0dd36b531240fd1b4197a28d494f207",
+    "notifyEngagementCompetitionDocuments": "b93508fbb514127cef3e2e19a15b9bef1308286fabef5e368a1145f72e40b290",
+    "processEngagementQualificationJob": "856032e65fea2c51ce435cb598b5edc7e4e8c8cef427d7a09dc371f4a518484b",
+    "processNapCompetitionNotifications": "5f09dfdd5db4c1d68f42694e64b858cde0fa809391edd205a5562c92171e4a5c",
+    "processNapNotificationTask": "2365e05afaa1c132003dcbca6a6d7c72e081adcb88c7cd851a2cdfcc513eed57",
+    "updateEngagementCompetition": "cc90ee8f67a75f1d18a3dd5864f9b79ee3b46dd9640ca5f02414e3eb52475bd2"
+  },
+  "retained": {
+    "name": "exportNapPublicPage",
+    "commit": "c952834f2500f292cae3ee0772c54b217c6f9396",
+    "revision": "exportnappublicpage-00108-voq",
+    "updateTime": "2026-11-29T09:43:42.702572725Z",
+    "deployedFingerprint": "6e7ba9fc566421a86980da76d09b00d1549a5e15424cdcb7105df52dceb93f87",
+    "candidateFingerprint": "b335eaac02fb20bc1ee3d33afabe4778c4df768f5d62789d9d251c727590611a"
+  },
+  "toolingPaths": [
+    ".github/releases/evidence/20261204-winpalme-masters-relays-test-contract.json",
+    "tools/winpalme-masters-relays-test-policy.py",
+    "tools/publish-test-standard-sources.py",
+    "tests/winpalme-txt-test-policy-tests.py",
+    "docs/releases/PROCEDURE.md",
+    "docs/releases/EVOLUTIONS.md"
+  ]
+}

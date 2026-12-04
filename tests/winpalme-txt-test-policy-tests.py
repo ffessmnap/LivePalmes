@@ -69,5 +69,9 @@ class WinPalmeRosterTest(WinPalmeTxtTest):
     policy_path = 'winpalme-roster-test-policy.py'
 
 
+class WinPalmeMastersRelaysTest(WinPalmeTxtTest):
+    policy_path = 'winpalme-masters-relays-test-policy.py'
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -92,6 +92,8 @@ Le [contrat TXT commun WinPalme](../../.github/releases/evidence/20261202-winpal
 
 Le [contrat des inscrits WinPalme](../../.github/releases/evidence/20261203-winpalme-roster-test-contract.json) fixe le candidat TEST qui ajoute les inscrits sans course et trie les clubs par abréviation. Le manifeste standard `winpalmeRoster` vérifie les huit dépendances calculées depuis la référence commune authentifiée. Publier d’abord les sources et labels des trois consommateurs protégés, puis les cinq sources ordinaires avec TEST commun. Vérifier les révisions, la conservation de l’inventaire et le Hosting du même candidat en lecture seule. Cet export ne modifie aucune catégorie et sa publication ne déclenche aucun envoi.
 
+Pour les catégories des relais Masters, le [contrat TEST WinPalme](../../.github/releases/evidence/20261204-winpalme-masters-relays-test-contract.json) fixe les huit empreintes calculées et la référence TEST du 4 décembre. Le manifeste standard `winpalmeMastersRelays` publie le code des trois fonctions protégées. Le TEST commun publie ensuite les cinq fonctions ordinaires et Hosting. Terminer par le contrôle en lecture seule du même candidat.
+
 ## 3. Préparer le bilan PROD
 
 ### Découvrir les prérequis avant de fermer un nouveau contrat
