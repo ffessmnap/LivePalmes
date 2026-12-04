@@ -42,6 +42,39 @@
   }
   function deadline(q,key,race){const at=race.announced?.times?.[key]||q.announcedAt;if(!at)return '';const end=new Date(new Date(at).getTime()+30*60000);return '<small class="console-deadline">Forfait avant '+esc(end.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))+'</small>';}
   function replacement(q,rows){if(!q?.pendingRoster)return '';const name=key=>rows.has(key)?ui.name(rows.get(key)):'Participation à vérifier';return '<div class="console-roster-changes"><strong>Changement à annoncer</strong><ul>'+['a','b'].flatMap(group=>q.pendingRoster[group].filter(key=>!q.roster[group].includes(key)).map(key=>'<li>'+esc(name(key))+' entre en finale '+group.toUpperCase()+'.</li>')).join('')+[...q.roster.a,...q.roster.b].filter(key=>![...q.pendingRoster.a,...q.pendingRoster.b].includes(key)).map(key=>'<li>'+esc(name(key))+' sort de la composition'+(q.withdrawals[key]?' (forfait)':'')+'.</li>').join('')+'</ul></div>';}
+  function secretaryProgress(data,session,issuesOnly){
+    const sessions=global.LivePalmesDirectSessions,online=data.config.publicVisible;
+    const pending=new Map();
+    for(const alert of data.workflow.alerts){
+      if(!alert.cancelledAt&&alert.computerStatus==='pending')pending.set(alert.eventId,(pending.get(alert.eventId)||0)+1);
+    }
+    const rows=data.events.filter(event=>sessions.matches(event,session)).map(event=>{
+      const progress=ui.stats(event,event.id===data.selectedEventId?data.entries:undefined);
+      const complete=ui.status({...event,progress,publication:{series:true,results:true}}).key==='complete';
+      const placed=data.workflow.progress?.eventId===event.id;
+      const decisions=pending.get(event.id)||0,unmatched=progress.unassignedResults||0;
+      const issues=[unmatched&&`${unmatched} résultat${unmatched===1?'':'s'} non associé${unmatched===1?'':'s'}`,
+        decisions&&`${decisions} décision${decisions===1?'':'s'} à traiter`].filter(Boolean);
+      const state=issues.length?'À vérifier':complete?'Terminée':progress.resultEntries||placed?'En cours':'À venir';
+      const series=!progress.seriesEntries?'À charger':!event.publication?.series?'Masquées':online?'Publiées':'Hors ligne';
+      const results=!progress.resultEntries?'En attente':!event.publication?.results?'Masqués':!online?'Hors ligne':complete?'Publiés':'Partiellement publiés';
+      return {event,progress,state,series,results,issues,placed};
+    });
+    const visible=issuesOnly?rows.filter(row=>row.issues.length):rows;
+    const filters=sessions.filter(data.events,session,'data-secretary-progress-session');
+    const empty=data.events.length?'Aucun signal à vérifier dans cette sélection.':'Aucune épreuve chargée.';
+    return `<section class="direct-card secretary-progress-card" aria-labelledby="secretaryProgressTitle">
+      <header class="secretary-progress-head"><div><h2 id="secretaryProgressTitle">Suivi du direct</h2><p class="direct-note">Page publique ${online?'en ligne':'hors ligne'}</p></div>
+        <div class="secretary-progress-filters">${filters}${data.events.length?`<label class="secretary-progress-check"><input type="checkbox" data-secretary-progress-issues ${issuesOnly?'checked':''}>À vérifier seulement</label>`:''}</div></header>
+      ${visible.length?`<table class="secretary-progress-table"><thead><tr><th scope="col">Épreuve</th><th scope="col">Séries</th><th scope="col">Résultats</th><th scope="col">État</th></tr></thead><tbody>${visible.map(({event,progress,state,series,results,issues,placed})=>{
+        const label=[{F:'Femmes',M:'Hommes',X:'Mixte'}[event.sex],event.phase==='series'?'':phaseLabel(event.phase)].filter(Boolean).join(' · ');
+        const detail=[event.scheduledAt,label,placed&&`Repère JA · série ${data.workflow.progress.series}`].filter(Boolean).join(' · ');
+        const received=progress.resultEntries?`<small>${progress.matchedResults}${progress.seriesEntries?` / ${progress.seriesEntries}`:''} associés</small>`:'';
+        return `<tr><th scope="row">${esc(event.eventLabel)}<small>${esc(detail)}</small></th><td>${series}</td><td>${results}${received}</td>
+          <td><span class="secretary-progress-state" data-state="${state==='À vérifier'?'issue':state==='Terminée'?'done':state==='En cours'?'current':'waiting'}">${state}</span>${issues.length?`<small>${esc(issues.join(' · '))}</small>`:''}</td></tr>`;
+      }).join('')}</tbody></table>`:`<p class="direct-note">${empty}</p>`}
+    </section>`;
+  }
   function history(data,role){const alerts=data.workflow.alerts,filters={speaker:['announceDecision','announceFinalists','announceReplacement','confirmSwimoffCancelled'],secretary:['withdraw','reinstate','preWithdraw','secretaryDone'],video:['decision','videoConfirm','videoReject','takeover','cancel'],live:[]},items=data.workflow.history.filter(item=>!filters[role]||filters[role].includes(item.command));return `<section class="direct-card"><details id="consoleHistoryDetails"><summary>Historique partagé · ${['computer','referee'].includes(role)?data.workflow.historyCount??data.workflow.history.length:items.length} actions</summary><p class="console-hint">Les 300 dernières actions sont affichées. Le bouton PDF / imprimer charge l’historique complet.</p><div class="direct-table-wrap"><table class="console-history-table"><thead><tr><th>Heure</th><th>Console / compte</th><th>Course / série / ligne</th><th>Action</th><th>Nageur</th><th>Motif</th></tr></thead><tbody>${items.slice().reverse().map(item=>`<tr><td>${esc(new Date(item.at).toLocaleString('fr-FR'))}</td><td>${esc(labels[item.role])} · ${esc(item.actorLabel||'Compte LivePalmes')}</td><td>${esc(item.eventLabel||'—')}${item.sex?' · '+esc(item.sex):''}${item.series?' · S'+item.series:''}${item.lane!=null?' · L'+item.lane:''}</td><td>${item.late?'Hors délai confirmé · ':''}${esc(item.partial?'Annonce des qualifiés certains — départage en attente':commands[item.command]||item.command)}</td><td>${esc(item.participant)}</td><td>${esc(motifs[item.type]||item.type||'')}${item.comment?'<br>'+esc(item.comment):''}</td></tr>`).join('')}</tbody></table></div>${['referee','computer'].includes(role)?`<h3>Décisions et corrections</h3><div class="console-queue">${alerts.filter(a=>!a.cancelledAt&&!['requalification','ja_cancellation','swimoff_cancelled'].includes(a.type)).slice().reverse().map(alert=>`<article class="console-alert"><strong>${esc(motifs[alert.type]||alert.type)} · ${esc(alert.displayName)}</strong><small>${esc(alert.eventLabel)} · série ${alert.series} · ligne ${alert.lane} · ${esc(({none:'Circuit direct',pending:'Vidéo en attente',confirmed:'Confirmé par la vidéo',rejected:'Refusé par la vidéo','taken-over':'Repris par le JA'})[alert.videoStatus]||'')}</small>${button(role==='computer'?'Réqualification / délégué':'Annuler la décision JA','cancel',`data-alert="${alert.id}" data-event="${alert.eventId}"`)}</article>`).join('')}</div>`:''}</details></section>`;}
   function toggleFormatRow(event){
     const row=event.target.closest('[data-format-event]');if(!row||event.target.closest('input,select,button,a,label,option'))return false;
@@ -50,5 +83,5 @@
     if(event.type==='keydown')event.preventDefault();input.checked=!input.checked;return true;
   }
   function syncInvitedLimit(row){const limit=row?.querySelector('[data-invited-limit]'),lanes=Number(row?.querySelector('[data-lanes]')?.value);if(!limit)return;for(const option of limit.options)option.disabled=Number(option.value)>lanes;if(limit.value!==''&&Number(limit.value)>lanes)limit.value='';}
-  global.LivePalmesConsoleView={rankingSettings,toggleFormatRow,syncInvitedLimit,phaseLabel,withdrawalConfirmation,replacement,labels,motifs,button,queue,finalTasks,course,progress,settings,finals,history,time};
+  global.LivePalmesConsoleView={rankingSettings,toggleFormatRow,syncInvitedLimit,phaseLabel,withdrawalConfirmation,replacement,labels,motifs,button,queue,finalTasks,course,progress,secretaryProgress,settings,finals,history,time};
 })(window);

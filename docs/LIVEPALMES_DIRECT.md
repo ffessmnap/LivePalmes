@@ -22,6 +22,8 @@ L’onglet Classements et finales rassemble le mode de classement public et le f
 
 ## Classements Clubs et Clubs Masters
 
+L’onglet « Suivi du direct » du secrétariat indique pour chaque épreuve la visibilité des séries et des résultats, l’avancement et les résultats non associés ou décisions restant à traiter. Les filtres de session et de vérification travaillent sur les données déjà reçues par la console. L’onglet ne déclenche aucun appel supplémentaire ni action de publication.
+
 Dans un bureau national, « Classements des clubs » ouvre deux formats indépendants. Choisir le format et activer le calcul. Dans les compositions, on peut ajouter une équipe à la main ou importer le fichier XLSX depuis Portail → Engagements → Équipes · Excel. L’aperçu affiche les titulaires et le remplaçant pour le format Clubs. La confirmation d’un import enregistre la composition, le nom du fichier et les inscriptions utiles à l’affectation des résultats. Les lignes administratives sans nageur sont ignorées.
 
 Ouvrir une équipe et choisir « Modifier la composition » pour corriger ses titulaires ou déclarer son remplaçant dans Direct. Les engagements importés sont conservés. Une équipe saisie dans Direct peut renseigner les temps d’engagement des relais présents dans les séries. Enregistrer une composition actualise le calcul privé. La version publique est mise à jour après publication par le bureau.
