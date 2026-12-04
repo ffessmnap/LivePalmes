@@ -183,10 +183,13 @@ function install(input){
   const settingsRequest=await evaluate(client,"return __calls.find(c=>c.action==='settings')");
   assert.equal(settingsRequest.publicVisible,false,'Les réglages généraux s’appliquent après la pause');
   assert.deepEqual(settingsRequest.consoles.sort(),['computer','referee','secretary','speaker'],'Les réglages généraux conservent le mode verrouillé');
+  await evaluate(client,'window.__beforeBureauReload=true');
   await client.send('Page.reload');
-  assert.ok(await waitFor(client,"document.querySelector('[data-preparation-mode=solo]')?.disabled",5000),'Le verrou local résiste à un rechargement avant le premier résultat');
-  assert.ok(await evaluate(client,"return document.querySelector('.bureau-meet-settings #resetDirect')!==null"),'RAZ complet accessible depuis les réglages généraux');
-  await evaluate(client,"document.querySelector('.bureau-meet-settings').open=true;window.__answer='SUPPRIMER';document.querySelector('#resetDirect').click()");
+  assert.ok(await waitFor(client,"!window.__beforeBureauReload&&document.querySelector('[data-preparation-mode=solo]')?.disabled&&document.querySelector('.bureau-tools #resetDirect')",10000),'Le nouveau document conserve le verrou et la commande de remise à zéro');
+  await clickVisible(client,'.bureau-tools > summary');
+  await clickVisible(client,'.bureau-meet-settings > summary');
+  await evaluate(client,"window.__answer='SUPPRIMER'");
+  await clickVisible(client,'#resetDirect');
   assert.ok(await waitFor(client,"document.querySelector('#resumeReset')&&!LivePalmesDirectAdmin.state.busy",5000));
   await evaluate(client,"document.querySelector('#resumeReset').click()");
   assert.ok(await waitFor(client,"document.querySelector('[data-preparation-mode=solo]')?.disabled===false",5000),'Une RAZ complète permet une nouvelle préparation');

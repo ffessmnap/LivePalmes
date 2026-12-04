@@ -8,7 +8,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 OPTION = 'directClubRankings'
 CONTRACT_PATH = '.github/releases/evidence/20261204-direct-club-rankings-test-contract.json'
-CONTRACT_SHA256 = 'f005095df3a905fdd089338ad92e958a7a71792f7412f12c7ad492d298af56d6'
+CONTRACT_SHA256 = '56b53c7219d6184b1b27254f8599ec077358df779a17082f797335be295087bc'
 NAMES = frozenset({'manageLivePalmesDirect', 'readNapPublicSwimmer'})
 RETAINED_NAME = 'exportNapPublicPage'
 
