@@ -37,9 +37,7 @@ function projectPoolRelay(competition, entry, relay) {
       throw Object.assign(error, { code: "winpalme-relay-precondition" });
     }
   }
-  return relay.genderMode === "mixed"
-    ? { ...relay, category: String(relay.category || "").trim().replace(/^R(\d+)$/i, "$1") }
-    : relay;
+  return relay;
 }
 
 function markClubsHorsConcours(buffer, entries) {

@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## WinPalme · catégories des relais Masters dans le TXT piscine
+
+Antoine a signalé le rejet de `HR220` à l’import dans WinPalme. Le générateur écrit la lettre du relais suivie de la tranche d’âge, par exemple `H220`, `F220` ou `X220`. Le test compare les lignes complètes pour les quatre tranches d’âge dans le téléchargement et la pièce jointe de clôture. Validation utilisateur sur TEST en attente.
+
 ## Direct et WinPalme · lot groupé publié le 4 décembre 2026
 
 Le lot réunit la console Speaker (#1231), l’accueil et le bureau simplifiés (#1233), les classements Clubs et Clubs Masters avec l’import Excel (#1235), la saisie des compositions et du remplaçant (#1237), le suivi du Direct au secrétariat (#1238), et les exports WinPalme avec les inscrits sans course en `REL` et le tri des clubs par abréviation (#1228).
