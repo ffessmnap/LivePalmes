@@ -2,6 +2,14 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct · bureau simplifié et classements Clubs/Masters · TEST publié le 4 décembre 2026
+
+Antoine a validé le rendu et autorisé le TEST du bureau, de l’import des compositions et des deux classements nationaux. Les alertes restent au centre et les séries à droite. Les commandes secondaires sont accessibles dans Outils du bureau, dont la remise à zéro, les imports, les réglages et le journal. Le classement exige un dossier confirmé puis une publication distincte. Le détail public présente les équipes, titulaires, remplaçants, temps et points.
+
+La [PR #1235](https://github.com/ffessmnap/LivePalmes/pull/1235) a été intégrée en e5011cec. La CI a exécuté les parcours du bureau, le modèle et le stockage sur données fictives, dont Excel, visibilité, reprise et remise à zéro. Le transport [des deux sources Direct](https://github.com/ffessmnap/LivePalmes/actions/runs/47298714128), le [Hosting commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47299514999) et sa [vérification finale](https://github.com/ffessmnap/LivePalmes/actions/runs/47300154583) ont réussi. Hosting TEST 96cf7e38e2736f4b vérifié.
+
+Les vérifications sur les données de Dijon restent en lecture seule. La recette utilisateur et le contrôle de l’export final des équipes et du 4 × 100 m SB Masters restent à faire. [Parcours et budget](../LIVEPALMES_DIRECT.md#classements-clubs-et-clubs-masters).
+
 ## Direct · accueil et bureau des performances · TEST publié le 3 décembre 2026
 
 Antoine a validé la maquette du bureau le 3 décembre 2026 et autorisé sa mise sur TEST avec le nouvel accueil du Direct. L’accueil privilégie les compétitions en cours ou à venir et filtre la liste autorisée déjà chargée par nom, lieu, niveau ou date, sans distinction d’accents.
