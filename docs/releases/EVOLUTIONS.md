@@ -2,13 +2,17 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## WinPalme · catégories des relais Masters dans le TXT piscine · TEST vérifié le 4 décembre 2026
+## WinPalme · catégories des relais Masters dans le TXT piscine · PROD vérifiée le 4 décembre 2026
 
-Antoine a signalé le rejet de `HR220` à l’import dans WinPalme. Le générateur écrit la lettre du relais suivie de la tranche d’âge, par exemple `H220`, `F220` ou `X220`. Le test compare les lignes complètes pour les quatre tranches d’âge dans le téléchargement et la pièce jointe de clôture. Validation utilisateur sur TEST en attente.
+Antoine a signalé le rejet de `HR220` à l’import dans WinPalme. Le générateur écrit la lettre du relais suivie de la tranche d’âge, par exemple `H220`, `F220` ou `X220`. Le test compare les lignes complètes pour les quatre tranches d’âge dans le téléchargement et la pièce jointe de clôture.
 
 La [PR #1241](https://github.com/ffessmnap/LivePalmes/pull/1241) a été intégrée en `b40a58bb` après la [CI](https://github.com/ffessmnap/LivePalmes/actions/runs/47356420883). La fixture CAAP produit exactement la ligne signalée avec `H220`. Les [trois sources protégées](https://github.com/ffessmnap/LivePalmes/actions/runs/47358128463), le [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47360301247) et le [contrôle final](https://github.com/ffessmnap/LivePalmes/actions/runs/47361707159) ont réussi. La comparaison des reçus avant et après identifie les huit fonctions attendues sur 123 et la version Hosting `07e4fca517579d73`.
 
-Environ 50 minutes se sont écoulées entre la demande de modification et le constat du contrôle final, en incluant le développement, l’accord sur les fonctions protégées, les contrôles GitHub et la publication TEST. La recette d’import dans WinPalme reste à faire. Le [diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/47361775523) identifie quatre fonctions de clôture et notification qui demandent un contrat dédié. La demande d’Antoine couvre TEST.
+Environ 50 minutes se sont écoulées entre la demande de modification et le constat du contrôle final, en incluant le développement, l’accord sur les fonctions protégées, les contrôles GitHub et la publication TEST. La recette d’import dans WinPalme reste à faire. Le [diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/47361775523) a identifié quatre fonctions de clôture et notification à publier via un contrat dédié. Antoine a validé le contenu du TXT sur TEST et donné ensuite son accord PROD dans Infra.
+
+La [mise en PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/47379274552) est vérifiée à 17 h 50 (Paris) sur le candidat `b40a58bb` et Hosting `4273ce613b9608b8`. La recette TEST a retrouvé quatre relais X180 et deux X220 à Dijon. Les tests sur fixtures couvrent les douze combinaisons sexe et tranche, sur le téléchargement et la pièce jointe. Les archives des huit fonctions mises à jour sont attestées, les 112 autres révisions sont conservées et les trois fichiers Hosting contrôlés correspondent au candidat. La sauvegarde chiffrée a été rouverte et comparée avant publication. Les configurations, les engagements et les réglages de messagerie ont été préservés. [Contrat #1243](https://github.com/ffessmnap/LivePalmes/pull/1243) · [Dossier](https://github.com/ffessmnap/LivePalmes/actions/runs/47378279741) · [Préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/47378642141) · [Prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/47378963455).
+
+Le délai depuis l’accord dans Infra jusqu’à la fin du run PROD est de 20 min. Le run a duré 6 min 45 s, dont 5 min 41 s pour le job de publication. Le reste comprend le raccord du contrat, la CI, le dossier et les contrôles préalables.
 
 ## Direct et WinPalme · lot groupé publié le 4 décembre 2026
 
