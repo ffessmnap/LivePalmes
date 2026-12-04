@@ -2061,6 +2061,8 @@ def fetch_plan(preparation, resume, directory):
             'Reprise generique de la correction Historique non autorisee')
     require(not (resume != '0' and 'directWinPalmeGroupRelease' in value.get('standardSources', {})),
             'Reprise generique interdite pour la livraison Direct–WinPalme groupee')
+    require(not (resume != '0' and 'winpalmeMastersRelaysRelease' in value.get('standardSources', {})),
+            'Reprise generique interdite pour la correction des relais Masters')
     require(not (resume != '0' and 'importTimingRelease' in value.get('standardSources', {})),
             'Reprise generique interdite pour le chronometrage ZIP')
     require(not (resume != '0' and 'dijonWinPalmeRelease' in value.get('standardSources', {})),
