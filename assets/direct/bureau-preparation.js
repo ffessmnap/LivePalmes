@@ -39,6 +39,7 @@
     function showStep(number){
       stepButtons.forEach(({button,body},index)=>{
         const open=index+1===number;
+        steps[index].classList.toggle('is-open',open);
         body.hidden=!open;button.setAttribute('aria-expanded',String(open));button.textContent=open?'Replier':'Ouvrir';
         button.setAttribute('aria-label',(open?'Replier':'Ouvrir')+' · '+steps[index].querySelector('h2').textContent);
       });
@@ -55,7 +56,8 @@
     root.addEventListener('direct:open-series',()=>{root.open=true;showStep(2);});
     workspace.insertBefore(root,workspace.children[1]||null);
     root.querySelector('summary strong').textContent='Préparation du Direct';
-    const toggle=document.createElement('button');toggle.type='button';toggle.className='secondary';toggle.textContent='Préparation et réglages';toggle.setAttribute('aria-expanded',String(root.open));toggle.onclick=()=>{root.open=!root.open;if(root.open)root.scrollIntoView({block:'nearest'});};workspace.querySelector('.bureau-meet-actions').prepend(toggle);
+    const modeBadge=document.createElement('span');modeBadge.className='bureau-mode-badge';
+    const toggle=document.createElement('button');toggle.type='button';toggle.className='secondary';toggle.textContent='Préparation et réglages';toggle.setAttribute('aria-expanded',String(root.open));toggle.onclick=()=>{root.open=!root.open;if(root.open)root.scrollIntoView({block:'nearest'});};workspace.querySelector('.bureau-meet-actions').prepend(modeBadge,toggle);
     root.addEventListener('toggle',()=>{toggle.setAttribute('aria-expanded',String(root.open));});
     root.querySelector('[data-preparation-roles]').append(roles);root.querySelector('[data-preparation-import]').append(importButton);root.querySelector('[data-preparation-pdf]').append(pdf);
     importButton.textContent='Charger les séries (PDF)';
@@ -70,6 +72,10 @@
       root.querySelector('[data-preparation-save]').hidden=!changed;root.querySelector('[data-preparation-save]').disabled=locked||modeLocked;
       root.querySelector('[data-preparation-lock]').hidden=!modeLocked;
       continueToSeries.disabled=changed;
+      modeBadge.hidden=!modeLocked;
+      modeBadge.textContent=selected==='solo'?'Bureau seul':'Avec consoles';
+      modeBadge.title=modeLocked?'Mode verrouillé depuis le démarrage du Direct':'';
+      importButton.textContent=modeLocked?'Mettre à jour les séries (PDF)':'Charger les séries (PDF)';
       root.querySelector('[data-preparation-mode-state]').textContent=modeLocked?'Verrouillé':changed?'À enregistrer':selected==='solo'?'Prêt · bureau seul':'Prêt · avec consoles';
       root.querySelector('[data-preparation-summary]').textContent=archiveCorrection?'Archive · consoles fermées':(selected==='solo'?'Bureau seul':'Avec consoles')+(modeLocked?' · mode verrouillé':'');
     }

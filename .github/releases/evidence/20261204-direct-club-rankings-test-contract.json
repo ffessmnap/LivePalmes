@@ -1,0 +1,39 @@
+{
+  "schema": 2,
+  "id": "direct-club-rankings-test-v2",
+  "project": "livepalmes-test",
+  "applicationCommit": "6e8a2e5c3018ce7570b500377d5e1c949894c727",
+  "baselineRun": 47212418590,
+  "baselineCandidate": "0be243517c93f27cf5982fed890958aa1c65d56f",
+  "baselineHosting": "sites/livepalmes-test/versions/872e1c542d6c05b8",
+  "approval": {
+    "threadId": "6b11bd17-5c1c-83ed-8862-7d4a031f71af",
+    "messageId": "748718e6-ec72-4c17-9a84-26a5f354467f",
+    "text": "Ok, je valide tout ça, je veux que tout ça soit sur test et avoir le nouveau bureau des performances complètement sur test comme on a décidé qu'on voulait qu'il soit. Vraiment propre comme j'avais dit Voilà, donc refais-moi tout ça et mets-moi sur test proprement. S'il y a des décisions à faire, tu me dis"
+  },
+  "allowedFunctions": [
+    "manageLivePalmesDirect",
+    "readNapPublicSwimmer"
+  ],
+  "fingerprints": {
+    "manageLivePalmesDirect": "6ca5a4a8d04e98db256f616432b7cf7631520ba3cc41c7a296be467102ecbf09",
+    "readNapPublicSwimmer": "10e73d73bb5fbc23675364c56e0bdce03e42cadf7daf1b27b47b9ac27573f72b"
+  },
+  "retained": {
+    "name": "exportNapPublicPage",
+    "commit": "c952834f2500f292cae3ee0772c54b217c6f9396",
+    "revision": "exportnappublicpage-00108-voq",
+    "updateTime": "2026-11-29T09:43:42.702572725Z",
+    "deployedFingerprint": "6e7ba9fc566421a86980da76d09b00d1549a5e15424cdcb7105df52dceb93f87",
+    "candidateFingerprint": "b335eaac02fb20bc1ee3d33afabe4778c4df768f5d62789d9d251c727590611a"
+  },
+  "toolingPaths": [
+    ".github/releases/evidence/20261204-direct-club-rankings-test-contract.json",
+    "docs/releases/PROCEDURE.md",
+    "tests/direct-admin-workflow-browser-tests.js",
+    "tests/direct-club-rankings-test-policy-tests.py",
+    "tools/direct-club-rankings-test-policy.py",
+    "tools/publish-test-standard-sources.py",
+    "tools/verification-tests.json"
+  ]
+}

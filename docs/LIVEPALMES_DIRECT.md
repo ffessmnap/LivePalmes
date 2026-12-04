@@ -20,6 +20,14 @@ Le mode et les consoles sont figés dans le bureau quand des résultats existent
 
 L’onglet Classements et finales rassemble le mode de classement public et le format des finales par course (sans finale, A ou A et B). Administration du Direct retrouve la remise à zéro complète, les réglages de visibilité et les délégations. Historique conserve la réinitialisation des seules consoles et l’export du journal. Les contrôles et les commandes existants sont réutilisés ; aucun appel supplémentaire lors de la recherche ou du changement de présentation.
 
+## Classements Clubs et Clubs Masters
+
+Dans un bureau national, « Classements des clubs » ouvre deux formats indépendants. Choisir le format, activer le calcul, puis importer le fichier XLSX de Portail → Engagements → Équipes · Excel. L’aperçu affiche les titulaires et le remplaçant. La confirmation enregistre la composition, le nom du fichier et les inscriptions utiles à l’affectation des résultats. Les lignes administratives sans nageur sont ignorées.
+
+Le calcul ne compte une épreuve que lorsque toutes les séries attendues sont couvertes. Il traite les épreuves décalées, applique le barème CMAS et la cotation Masters 2026/27, distingue les équipes de même club et exclut le Clash du général. Une affectation ambiguë, une réserve passée titulaire sans preuve dans le dossier, ou un âge Masters manquant bloque la publication. Le brouillon et les compositions privées restent dans le bureau. L’édition explicitement publiée est horodatée. Masquer un classement conserve l’édition ; la remise à zéro complète le supprime avec le journal.
+
+Budget de lecture : zéro lecture de classement en bureau avant ouverture de la commande. Après activation et confirmation, chaque ouverture ou actualisation lit une ligne d’état et la configuration, puis deux lectures bornées à 301 épreuves et 15 001 lignes par compétition. Une publication recalcule sous le verrou de version Direct. Côté public, une compétition nationale ajoute au plus une lecture primaire sur cache froid par révision pour signaler les éditions visibles. L’ouverture du classement lit seulement les éditions publiques via la même clé, après le contrôle habituel de visibilité et de rattachement. Aucun appel par équipe ou nageur, aucun nouveau listener, aucune migration.
+
 ## Fonctionnement actuel
 
 LivePalmes Direct accompagne les compétitions piscine de tous niveaux issues du calendrier NAP. La préparation des engagements reste dans le Portail LivePalmes.
