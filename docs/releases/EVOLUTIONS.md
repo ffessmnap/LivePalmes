@@ -2,13 +2,23 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct et WinPalme · lot groupé publié le 4 décembre 2026
+
+Le lot réunit la console Speaker (#1231), l’accueil et le bureau simplifiés (#1233), les classements Clubs et Clubs Masters avec l’import Excel (#1235), la saisie des compositions et du remplaçant (#1237), le suivi du Direct au secrétariat (#1238), et les exports WinPalme avec les inscrits sans course en `REL` et le tri des clubs par abréviation (#1228).
+
+[TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47322422007) du candidat `58ca5231`. À la demande d’Antoine dans Infra, la recette a vérifié le Speaker connecté, le programme, l’ouverture d’une fiche, l’accueil et les deux panneaux de classement. La CI a exercé les parcours d’écriture sur des données fictives. Les exports Excel et TXT téléchargés depuis la GED TEST pendant l’ouverture des engagements concordent pour les 54 relais Clubs, dont neuf encore incomplets, et les six relais Masters 4 × 100 m SB. Les postes et leur ordre concordent, avec quatre relais X180 et deux X220. Les compositions restent celles observées au moment de l’export.
+
+La [publication PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/47345897664) a réussi à 14 h 47, heure de Paris. Les sources et labels des dix fonctions prévues ont été mis à jour avec leurs archives attestées. Les 110 autres révisions sont conservées et 120 fonctions sont actives. Les 27 fichiers servis correspondent au candidat sur Hosting `4c9e08e6d37827c3`. La sauvegarde chiffrée a été rouverte et comparée avant publication. Le retour du code et du site utilise cette sauvegarde et la référence Hosting précédente selon le contrat. La recette et les contrôles n’ont modifié aucun engagement à Dijon et n’ont déclenché aucun envoi. [Contrat #1239](https://github.com/ffessmnap/LivePalmes/pull/1239) · [Dossier](https://github.com/ffessmnap/LivePalmes/actions/runs/47344962623) · [Préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/47345259669) · [Prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/47345556127).
+
+Le run PROD a duré 8 min 23 s, dont 6 min 53 s pour le job de publication. Il s’est achevé 1 h après l’accord initial, avec la préparation du circuit, la recette connectée et la qualification des exports. Le délai entre la consigne de prendre les exports actuels dans la GED et la fin du run a été de 17 min.
+
 ## Direct · bureau simplifié et classements Clubs/Masters · TEST publié le 4 décembre 2026
 
 Antoine a validé le rendu et autorisé le TEST du bureau, de l’import des compositions et des deux classements nationaux. Les alertes restent au centre et les séries à droite. Les commandes secondaires sont accessibles dans Outils du bureau, dont la remise à zéro, les imports, les réglages et le journal. Le classement exige un dossier confirmé puis une publication distincte. Le détail public présente les équipes, titulaires, remplaçants, temps et points.
 
 La [PR #1235](https://github.com/ffessmnap/LivePalmes/pull/1235) a été intégrée en e5011cec. La CI a exécuté les parcours du bureau, le modèle et le stockage sur données fictives, dont Excel, visibilité, reprise et remise à zéro. Le transport [des deux sources Direct](https://github.com/ffessmnap/LivePalmes/actions/runs/47298714128), le [Hosting commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47299514999) et sa [vérification finale](https://github.com/ffessmnap/LivePalmes/actions/runs/47300154583) ont réussi. Hosting TEST 96cf7e38e2736f4b vérifié.
 
-Les vérifications sur les données de Dijon restent en lecture seule. La recette utilisateur et le contrôle de l’export final des équipes et du 4 × 100 m SB Masters restent à faire. [Parcours et budget](../LIVEPALMES_DIRECT.md#classements-clubs-et-clubs-masters).
+Les vérifications sur les données de Dijon restent en lecture seule. Le bilan PROD du 4 décembre consigne la recette du lot groupé et la comparaison de l’Excel et du TXT disponibles pendant l’ouverture des engagements. [Parcours et budget](../LIVEPALMES_DIRECT.md#classements-clubs-et-clubs-masters).
 
 ## Direct · accueil et bureau des performances · TEST publié le 3 décembre 2026
 
@@ -18,7 +28,7 @@ Le bureau réunit les étapes de préparation, le bandeau de publication et les 
 
 La [PR #1233](https://github.com/ffessmnap/LivePalmes/pull/1233) est intégrée en 0be24351. La [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/47212076727) et le [déploiement TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47212418590) ont réussi. Les fichiers d’interface servis correspondent au candidat. Le déploiement porte sur Hosting, avec équivalence backend contrôlée.
 
-La recette navigateur a couvert les parcours de préparation, classement et finales, contrôle du verrou, ainsi que l’annulation et la reprise de la RAZ. Les commandes de publication et de remise à zéro ont été testées sur des données fictives. La validation utilisateur du nouveau bureau et de l’accueil sur TEST reste à faire. [Parcours et budget de lecture](../LIVEPALMES_DIRECT.md#bureau-des-performances-et-choix-de-la-compétition).
+La recette navigateur a couvert les parcours de préparation, classement et finales, contrôle du verrou, ainsi que l’annulation et la reprise de la RAZ. Les commandes de publication et de remise à zéro ont été testées sur des données fictives. Le bureau et l’accueil ont ensuite été vérifiés sur le candidat TEST groupé, à la demande d’Antoine. [Parcours et budget de lecture](../LIVEPALMES_DIRECT.md#bureau-des-performances-et-choix-de-la-compétition).
 
 ## Direct · console Speaker 2026 · TEST publié le 3 décembre 2026
 
@@ -26,13 +36,13 @@ Antoine a validé la dernière maquette et demandé son intégration sur TEST. L
 
 La [PR #1231](https://github.com/ffessmnap/LivePalmes/pull/1231) a été intégrée en `df689deb`. La [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/47196263791) et le [déploiement TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47196591409) ont réussi. L’empreinte des sept fichiers servis correspond au candidat. Le déploiement porte sur Hosting et le contrôle du backend conservé a réussi.
 
-La recette de lecture des données TEST de Dijon a couvert 38 épreuves, 59 séries et 360 lignes. Les 360 libellés de club sont résolus et les huit épreuves mixtes présentent des repères Femmes et Hommes. Le rendu sur ces séries a retrouvé des détenteurs, des mentions EDF/EDFJ, des titres français et des médailles internationales 2026. La recette de l’écran connecté reste à faire avec un compte habilité.
+La recette de lecture des données TEST de Dijon a couvert 38 épreuves, 59 séries et 360 lignes. Les 360 libellés de club sont résolus et les huit épreuves mixtes présentent des repères Femmes et Hommes. Le rendu sur ces séries a retrouvé des détenteurs, des mentions EDF/EDFJ, des titres français et des médailles internationales 2026. L’écran connecté a ensuite été vérifié avec un compte habilité sur le TEST du lot groupé.
 
 ## WinPalme · inscrits sans course et ordre des clubs · TEST publié le 3 décembre 2026
 
 Les exports d’engagements de piscine et d’eau libre trient les blocs de A à Z par abréviation du club. Une inscription sans épreuve individuelle a une ligne NAG avec `REL` et `000000`, y compris pour un relayeur sans course individuelle ou un remplaçant disponible. Les règles habituelles de catégorie s’appliquent aux engagements. Le téléchargement et la pièce jointe automatique suivent le même format.
 
-La [PR #1228](https://github.com/ffessmnap/LivePalmes/pull/1228) est intégrée en `49fd60d0`. Les tests ciblés sur fixtures et la [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/47180758823) ont réussi. Le [reçu des sources protégées](https://github.com/ffessmnap/LivePalmes/actions/runs/47181291811) et la [preuve du TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47182526210) attestent huit révisions au candidat, 115 autres révisions conservées et 123 fonctions actives. Hosting TEST `260be8ecd8d94eaa`. [Contrôle final en lecture seule](https://github.com/ffessmnap/LivePalmes/actions/runs/47183903787) · [Diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/47184136360). Antoine a validé cette version sur TEST le 3 décembre (« je valide ceci ça me va »), pour la présence des inscrits sans course et le tri des clubs. Le diagnostic PROD calcule huit sources à mettre à jour. Quatre requièrent un circuit de publication dédié. La mise en production attend l’accord explicite d’Antoine.
+La [PR #1228](https://github.com/ffessmnap/LivePalmes/pull/1228) est intégrée en `49fd60d0`. Les tests ciblés sur fixtures et la [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/47180758823) ont réussi. Le [reçu des sources protégées](https://github.com/ffessmnap/LivePalmes/actions/runs/47181291811) et la [preuve du TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47182526210) attestent huit révisions au candidat, 115 autres révisions conservées et 123 fonctions actives. Hosting TEST `260be8ecd8d94eaa`. [Contrôle final en lecture seule](https://github.com/ffessmnap/LivePalmes/actions/runs/47183903787) · [Diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/47184136360). Antoine a validé cette version sur TEST le 3 décembre (« je valide ceci ça me va »), pour la présence des inscrits sans course et le tri des clubs. Le diagnostic PROD calcule huit sources à mettre à jour. Quatre requièrent un circuit de publication dédié. Antoine a ensuite donné son accord PROD pour le lot groupé.
 
 ## Historique · palmarès juniors publié le 3 décembre 2026
 
