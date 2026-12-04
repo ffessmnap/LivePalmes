@@ -23,7 +23,7 @@ function install(input){
   if(mode){data.config.consoles=['computer','referee','speaker','secretary'];data.permissions=mode==='manager'||liveMode?{manage:true,delegate:true,roles:[]}:{manage:false,delegate:false,roles:['referee','speaker']};}
   if(mode==='bureau-published'){data.events[0].publication.results=true;Object.assign(data.events[0].progress,{resultEntries:1,matchedResults:1,completeSeriesCount:1});}
   const races={},workflow={races,lanes:8,rankingMode:'scratch',alerts:liveMode?[{id:'decision-fixture',eventId:events[0].id,eventLabel:events[0].eventLabel,createdAt:'2026-11-07T09:00:00Z',type:'forfait',displayName:'Alice EXEMPLE',club:'CLUBTEST',sex:'F',session:1,series:1,lane:1,computerStatus:'pending'}]:[],history:[]};
-  window.showDirectoryPicker=async()=>({name:'ResultatsSeries',async *values(){}});
+  window.showDirectoryPicker=async()=>({name:'ResultatsSeries',async *values(){if(window.__folderProblem)throw Error('Coupure réseau fictive');}});
   window.__grants=[{uid:'judge',manage:false,consoles:['referee'],active:true,expiresAt:'2099-01-01T00:00:00Z',account:{label:'Camille EXEMPLE',email:'juge@example.test',active:true}}];
   const api=async request=>{
     window.__calls.push(structuredClone(request));
@@ -136,7 +136,9 @@ function install(input){
   assert.equal(consoleUrl.searchParams.get('id'),'900001');assert.equal(consoleUrl.searchParams.get('role'),'referee');
   await evaluate(client,"document.querySelector('.direct-console-share[open] button').click();document.querySelector('.bureau-console-access').open=false");
   assert.match(await evaluate(client,"return document.querySelector('[data-bureau-tab=settings]').textContent"),/Classements et finales/);
-  await evaluate(client,"document.querySelector('[data-bureau-tab=settings]').click();const ranking=document.querySelector('#consoleRankingMode');ranking.value='classified';ranking.dispatchEvent(new Event('change',{bubbles:true}))");
+  await clickVisible(client,'.bureau-tools > summary');
+  await clickVisible(client,'.bureau-tools [data-bureau-tab=settings]');
+  await evaluate(client,"const ranking=document.querySelector('#consoleRankingMode');ranking.value='classified';ranking.dispatchEvent(new Event('change',{bubbles:true}))");
   assert.ok(await waitFor(client,"__calls.some(c=>c.action==='consoleCommand'&&c.command==='rankingMode'&&c.rankingMode==='classified')&&!LivePalmesDirectBureau.instance.state.loading",5000),'Réglage du classement par la commande existante');
   assert.deepEqual(await evaluate(client,"return [...document.querySelector('[data-format]').options].map(option=>option.value)"),['none','a','ab']);
   await evaluate(client,"const format=document.querySelector('[data-format]');format.value='ab';format.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-console-action=configure]').click()");
@@ -149,6 +151,7 @@ function install(input){
   assert.equal(await evaluate(client,"return document.querySelector('.direct-preparation').open"),false);
   await clickVisible(client,preparationToggle);
   await clickVisible(client,'[aria-controls=directPreparationStep3]');
+  await evaluate(client,"const original=LivePalmesDirectTxt.createRunner;LivePalmesDirectTxt.createRunner=options=>original({...options,interval:30})");
   await clickVisible(client,'[data-watch-folder]');
   assert.ok(await waitFor(client,"document.querySelector('[data-watch-authorize]')",5000));
   assert.equal(await evaluate(client,"return LivePalmesDirectAdmin.watcher.active"),false,'Choisir le dossier ne démarre pas la surveillance');
@@ -161,6 +164,18 @@ function install(input){
   assert.equal(await evaluate(client,"return document.querySelector('[data-preparation-mode=solo]').disabled"),true,'Le mode reste verrouillé pendant une pause');
   assert.equal(await evaluate(client,"return __calls.filter(c=>c.action==='publishBatch').length"),0,'Le scénario sans fichiers ne publie aucune donnée fictive');
   assert.equal(await evaluate(client,"return document.querySelector('.direct-preparation').open"),false,'La préparation se replie au lancement');
+  assert.ok(await evaluate(client,"return document.querySelector('.bureau-mode-badge')?.textContent.includes('Avec consoles')"),'Mode affiché après le démarrage');
+  await evaluate(client,'window.__folderProblem=true');
+  await clickVisible(client,'[data-watch-resume]');
+  assert.ok(await waitFor(client,"document.querySelector('[data-bureau-watch-alert]:not([hidden])')?.textContent.includes('Coupure réseau fictive')&&!LivePalmesDirectAdmin.watcher.active",5000),'Coupure WinPalme reprise dans les alertes centrales');
+  await clickVisible(client,'[data-bureau-watch-detail]');
+  assert.equal(await evaluate(client,"return document.activeElement===document.querySelector('.direct-watch')"),true,'Accès direct au diagnostic depuis l’alerte');
+  await evaluate(client,'window.__folderProblem=false');
+  await clickVisible(client,'[data-watch-resume]');
+  assert.ok(await waitFor(client,"LivePalmesDirectAdmin.watcher.active&&document.querySelector('[data-bureau-watch-alert]').hidden",5000));
+  await clickVisible(client,'[data-watch-stop]');
+  assert.ok(await waitFor(client,"!LivePalmesDirectAdmin.watcher.active&&!document.querySelector('#openSeriesImport').disabled",5000));
+  await clickVisible(client,'.bureau-tools > summary');
   await clickVisible(client,'.bureau-meet-settings > summary');
   await evaluate(client,"document.querySelector('#publicVisible').value='false'");
   await clickVisible(client,'#saveSettings');

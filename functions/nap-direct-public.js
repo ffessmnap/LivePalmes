@@ -21,6 +21,8 @@ async function readPublic(pool,environment,input,{clock=Date.now}={}) {
   }
   if(rows.length!==1||!rows[0].direct_visible||!['active','archived'].includes(rows[0].direct_state))throw fail("Le Direct de cette compétition n’est pas ouvert.","not-found");
   const metadata=rows[0],competition=eventFromRow(metadata);
+  const standings=competition.level==='national'?require('./nap-direct-club-standings'):null;
+  if(input.view==='standings')return {source:'nap',standings:standings?await standings.publicView(store,id,true):{}};
   const clubView=input.view==='club';
   const key=`${environment}:${id}:${metadata.direct_revision}:${input.eventId||''}:${clubView?'club':'event'}`;
   let payload=cache.get(key);
@@ -42,7 +44,8 @@ async function readPublic(pool,environment,input,{clock=Date.now}={}) {
       const qualifications=require('./nap-direct-public-qualifications');
       const state=(await store.q("SELECT JSON_EXTRACT(after_json,'$.races') AS races_json,JSON_UNQUOTE(JSON_EXTRACT(after_json,'$.rankingMode')) AS ranking_mode FROM livepalmes_direct_publications WHERE environment=? AND competition_id=? AND id=? LIMIT 1",[...store.scope(id),qualifications.stateId]))[0];
       const navigation=views.map(event=>{const fragments=courses.sourceEvents(views,event),summary=courses.course(event,fragments);return {...event,sessionState:courses.sessionState(event),...(fragments.length>1?{courseProgress:summary.progress,coursePublication:summary.publication}:{})};});
-      const result={lastResultsPublishedAt,rankingMode:model.rankingMode(state?.ranking_mode),view:clubView?'club':'event',events:navigation,selectedEventId:selected?.id||null,...(clubView?{rankingGroups:courses.rankingGroups(views,entries)}:grouped?{course:grouped}:{}),entries:qualifications.attach(events,publicRows,model.parseJson(state?.races_json,{}))};
+      const standingsAvailable=standings&&!clubView?await standings.publicView(store,id):[];
+      const result={lastResultsPublishedAt,...(standingsAvailable.length?{standingsAvailable}:{}),rankingMode:model.rankingMode(state?.ranking_mode),view:clubView?'club':'event',events:navigation,selectedEventId:selected?.id||null,...(clubView?{rankingGroups:courses.rankingGroups(views,entries)}:grouped?{course:grouped}:{}),entries:qualifications.attach(events,publicRows,model.parseJson(state?.races_json,{}))};
       if(cache.size>=100)cache.delete(cache.keys().next().value);cache.set(key,result);return result;
     })().finally(()=>pending.delete(key)));
     payload=await pending.get(key);

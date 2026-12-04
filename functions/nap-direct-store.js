@@ -241,6 +241,6 @@ function createStore(pool,environment,{clock=Date.now}={}) {
       return {...result,version:Number(current.version)+1,revision:Number(current.public_revision)+1};
     },{allowClosed:true,allowReset:true});
   }
-  return {native,config,access,detail,program,events,entries,watchContext,settings,preview,publish,previewBatch,publishBatch,visibility,grants,grant,history,document,reset,scope,q,eventView,configView,effectiveState,clock,changeAttachment};
+  return {native,config,access,detail,program,events,entries,watchContext,settings,preview,publish,previewBatch,publishBatch,visibility,grants,grant,history,document,reset,scope,q,eventView,configView,effectiveState,clock,changeAttachment,transaction,journal};
 }
 module.exports={createStore,fail};

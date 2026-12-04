@@ -1,0 +1,22 @@
+
+.direct-standings-dialog{width:min(920px,calc(100vw - 24px));max-width:920px;max-height:90dvh;overflow:auto;padding:16px}
+.direct-standings-dialog .direct-dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.direct-standings-dialog .direct-dialog-head :is(h2,p){margin:0}
+.direct-standings-dialog h3{margin:0;font-size:15px}.direct-standings-dialog h4{margin:8px 0 4px;font-size:13px}
+.direct-standings-admin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.direct-standings-dialog .direct-card{margin:0 0 10px;padding:12px;min-width:0}
+.direct-standings-dialog .direct-actions{gap:7px;flex-wrap:wrap}
+.direct-standings-check{display:flex;gap:7px;align-items:flex-start;padding:5px 0;font-size:13px}
+.direct-standings-check input{width:auto;min-height:auto;margin:4px 0 0;accent-color:var(--direct-blue)}
+.direct-standings-file{display:grid;gap:5px;font-size:13px;font-weight:600}.direct-standings-file input{max-width:100%;font-size:13px}
+.direct-standings-roster details,.direct-standings-team{margin:5px 0;border:1px solid var(--direct-line);border-radius:8px}
+.direct-standings-roster summary,.direct-standings-team>summary,.direct-standings-person>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;cursor:pointer;padding:7px 10px;min-height:40px}
+.direct-standings-team>summary{grid-template-columns:28px minmax(0,1fr) auto;font-variant-numeric:tabular-nums}
+.direct-standings-roster summary span,.direct-standings-person summary span{color:var(--direct-muted);font-size:12px}
+.direct-standings-roster [open]>summary,.direct-standings-team[open]>summary{background:#edf7f9}
+.direct-standings-people{display:grid;grid-template-columns:2fr 1fr;gap:12px;padding:5px 10px}
+.direct-standings-people ol{margin:0;padding-left:22px;columns:2}
+.direct-standings-roster details>.direct-note,.direct-standings-team>div{padding:5px 10px}
+.direct-standings-list table{min-width:410px;font-size:13px}
+.direct-standings-issues{border-left:3px solid #aa731f;padding:5px 9px;background:#fff2db}
+@media(max-width:620px){.direct-standings-dialog{padding:10px}.direct-standings-admin,.direct-standings-people{grid-template-columns:1fr}.direct-standings-people ol{columns:1}.direct-standings-roster summary{grid-template-columns:1fr}.direct-standings-team>summary{padding:6px;grid-template-columns:23px minmax(0,1fr) auto}}

@@ -68,6 +68,13 @@ function createService({getPool,environment,authorize,lookupUser,lookupAccounts,
     if(input.action==='consoleCommand')return finish(await consoles.command(id,actor,input,permissions));
     const canWrite=permissions.manage||permissions.roles.includes('computer');
     if(!canWrite)throw fail("Bureau des performances requis pour cette action.","permission-denied");
+    if(input.action==='clubStandings'){
+      if(!permissions.manage){
+        const config=store.configView(await store.config(id));
+        if(!config?.consoles.includes('computer'))throw fail('Console du bureau inactive.','permission-denied');
+      }
+      return require('./nap-direct-club-standings').command(store,id,permissions.competition,actor,input);
+    }
     if(input.action==='watchContext')return store.watchContext(id,input);
     if(input.action==='reset'){
       if(typeof purgeDocuments!=='function'||typeof checkResetDocuments!=='function')throw fail('Service de suppression des PDF indisponible. Aucune réinitialisation engagée.');
