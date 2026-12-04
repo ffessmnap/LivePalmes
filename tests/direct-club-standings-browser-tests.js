@@ -12,7 +12,9 @@ function workbook(sheets){
 
 function install({validWorkbook,mastersWorkbook,invalidWorkbook}){
   const competition={id:'legacy-nap-900001',name:'Championnat des clubs fictif',level:'national',date:'2026-12-12',endDate:'2026-12-13',city:'Dijon',poolLength:50};
-  const data={competition,events:[{id:'relay-w',phase:'series',sex:'F',eventCode:'6x50sf',eventLabel:'Relais 6 × 50 m Surface'}],entries:[],selectedEventId:null,permissions:{manage:true,delegate:false,roles:['computer']},config:{state:'active',publicVisible:true,consoles:['computer'],version:1,revision:1,documents:[]}};
+  const relay={id:'relay-w',phase:'series',sex:'F',eventCode:'6x50sf',eventLabel:'Relais 6 × 50 m Surface',
+    sessionKey:'1',sessionLabel:'Session 1',publication:{series:true,results:false}};
+  const data={competition,events:[relay],entries:[],selectedEventId:null,permissions:{manage:true,delegate:false,roles:['computer']},config:{state:'active',publicVisible:true,consoles:['computer'],version:1,revision:1,documents:[]}};
   const initial=()=>({enabled:false,visible:false,roster:null,publication:null,calculation:null});
   const saved=JSON.parse(sessionStorage.getItem('direct-standings-fixture')||'null');
   const divisions=saved?.divisions||{clubs:initial(),masters:initial()};
