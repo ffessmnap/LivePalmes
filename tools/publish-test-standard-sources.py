@@ -28,7 +28,7 @@ def validate(value):
     keys = {'schema','candidate','baselineRun','baselineCandidate','baselineHosting','functions','approval'}
     options = {
         1: {'a1PublicPrivacy', 'a5Retirement'},
-        2: {'directPublicDisplay', 'directAttachments', 'winpalmeTxtParity', 'winpalmeRoster',
+        2: {'directPublicDisplay', 'directAttachments', 'directClubRankings', 'winpalmeTxtParity', 'winpalmeRoster',
             'importSbResults', 'importTiming', 'foreignClubOfficials', 'topCompetitionCity',
             'swimmerCareer', 'historyArchive', 'historyPublic'}
     }
@@ -45,6 +45,8 @@ def validate(value):
         closed = load('import-timing-test-policy.py').manifest(value)
     if 'directAttachments' in value:
         closed = load('direct-attachments-test-policy.py').manifest(value)
+    if 'directClubRankings' in value:
+        closed = load('direct-club-rankings-test-policy.py').manifest(value)
     if 'winpalmeTxtParity' in value:
         closed = load('winpalme-txt-test-policy.py').manifest(value)
     if 'winpalmeRoster' in value:
@@ -116,8 +118,9 @@ def configured(value):
     if 'winpalmeRoster' in value:
         winpalme = load('winpalme-roster-test-policy.py')
     timing = load('import-timing-test-policy.py') if 'importTiming' in value else None
-    dedicated = load('direct-attachments-test-policy.py') if timing or winpalme or 'directAttachments' in value else None
-    contract_policy = timing or winpalme or dedicated
+    rankings = load('direct-club-rankings-test-policy.py') if 'directClubRankings' in value else None
+    dedicated = load('direct-attachments-test-policy.py') if timing or winpalme or rankings or 'directAttachments' in value else None
+    contract_policy = rankings or timing or winpalme or dedicated
     closed = contract_policy.contract() if contract_policy else {}
     retained = closed.get('retained')
     publisher = load('publish-test-direct-sources.py')
@@ -163,6 +166,8 @@ def configured(value):
             load('direct-public-display-test-policy.py').fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if 'directAttachments' in value:
             load('direct-attachments-test-policy.py').fingerprints(value, publisher.cycle.test_backend_fingerprints)
+        if rankings:
+            rankings.fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if winpalme:
             winpalme.fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if timing:
