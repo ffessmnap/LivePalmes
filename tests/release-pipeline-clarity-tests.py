@@ -243,6 +243,32 @@ class ClarityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             adapter.policy.restore_witness(None, None)
 
+    def test_direct_winpalme_group_pins_the_candidate_and_complete_protected_selection(self):
+        adapter = load('direct_winpalme_group_prod', 'direct-winpalme-group-production-policy.py')
+        c = adapter.policy.contract
+        request = {'schema': 1, 'candidate': c['candidate'], 'productionCommit': c['productionCommit'],
+                   'productionHosting': c['productionHosting'], 'testRun': c['testRun'],
+                   'freezeTestCandidate': True, 'standardSources': {'schema': 2, adapter.MARKER: adapter.CONTRACT_SHA,
+                   'functions': c['allowedFunctions'], 'productionRun': c['productionRun'], 'approval': c['approval']}}
+        router = load('direct_winpalme_group_router', 'production-source-policy.py')
+        self.assertEqual(router.for_request(request).approved(request), c['allowedFunctions'])
+        self.assertEqual(len(c['allowedFunctions']), 10)
+        ordinary = load('direct_winpalme_group_ordinary', 'standard-source-policy-v2.py')
+        self.assertEqual(set(c['allowedFunctions']) - ordinary.eligible(), {
+            'closeDueEngagementCompetitions', 'manageLivePalmesDirect', 'notifyEngagementCompetitionDocuments',
+            'processNapCompetitionNotifications', 'processNapNotificationTask',
+        })
+        for altered in (
+            {**request, 'testRun': c['testRun'] + 1},
+            {**request, 'candidate': '0' * 40},
+            {**request, 'standardSources': {**request['standardSources'], 'functions': c['allowedFunctions'][1:]}},
+            {**request, 'standardSources': {**request['standardSources'], 'functions': c['allowedFunctions'] + ['other']}},
+        ):
+            with self.assertRaises(ValueError):
+                router.for_request(altered)
+        with self.assertRaises(ValueError):
+            adapter.policy.restore_witness(None, None)
+
     def test_history_identity_discovery_checks_only_create_and_runtime_permissions(self):
         candidate = 'a'*40
         value = {'candidate':candidate, 'services':['hosting','sources'], 'historyIdentityInstall':True}

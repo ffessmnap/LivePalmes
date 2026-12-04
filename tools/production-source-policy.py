@@ -20,6 +20,8 @@ def for_request(value):
             policy = load('dijon-winpalme-production-policy.py').policy
         elif 'importTimingRelease' in source:
             policy = load('import-timing-production-policy.py').policy
+        elif 'directWinPalmeGroupRelease' in source:
+            policy = load('direct-winpalme-group-production-policy.py').policy
         elif 'historyIdentityYearRelease' in source:
             policy = load('history-identity-year-production-policy.py')
         elif 'historyPublicRelease' in source:

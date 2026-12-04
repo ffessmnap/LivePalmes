@@ -398,7 +398,8 @@ def main(directory, run_id, kind):
         expected = permissions(kind, bool(selected), bool(missing_indexes))
         history_year = 'historyIdentityYearRelease' in request.get('standardSources', {})
         if kind == 'backend' and any(marker in request.get('standardSources', {}) for marker in
-                                     ('historyIdentityYearRelease', 'dijonWinPalmeRelease', 'importTimingRelease')):
+                                     ('historyIdentityYearRelease', 'dijonWinPalmeRelease', 'importTimingRelease',
+                                      'directWinPalmeGroupRelease')):
             expected += cycle.source_policy(request).PERMISSIONS
         if kind == 'hosting' and cycle.direct_csp.approved(request):
             expected += ['firebaserules.releases.get','firebaserules.rulesets.get']
