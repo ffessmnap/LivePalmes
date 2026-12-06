@@ -61,6 +61,12 @@ L’aperçu PDF reconnaît les libellés WinPalme « 6x100m SBI », « 6x50m SF 
 
 Pour Direct, un en-tête d’épreuve qui contient Master ou Masters et Mixte ou Mixed affiche « Masters Mixte », quel que soit le texte entre ces mentions. La catégorie de chaque engagement reste celle de sa ligne PDF. Le contrôle de Dijon 2026 retrouve 45 séries, dont 8 Masters mixtes, et 232 engagements sans doublon de couloir.
 
+## Première ligne utilisée pour les résultats
+
+Le bureau détermine la première ligne en comparant toutes les lignes d’un résultat WinPalme stable aux couloirs de sa série PDF publiée. Une série centrée ou des couloirs vides ne décalent pas les résultats. Le bureau affiche par exemple « Première ligne utilisée : 2 ». Il conserve cette valeur pendant la surveillance et vérifie chaque série avant publication. Le dossier peut être vide au démarrage.
+
+Si les premières séries stables donnent des valeurs contradictoires, la publication attend la saisie de la première ligne puis la reprise. Une série dont la répartition ne correspond pas reste signalée même après une saisie. Choisir à nouveau le dossier lance une nouvelle détection.
+
 ## Import des séries du 25 m apnée
 
 Le bureau reconnaît les en-têtes WinPalme « 25m Apnée - Femmes » et « 25m Apnée - Hommes » sous le code `25ap`. L’aperçu conserve les séries, horaires et couloirs de chaque épreuve.

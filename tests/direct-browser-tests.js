@@ -198,11 +198,11 @@ async function main(){const {server,baseUrl}=await startStaticServer(),browser=a
     await evaluate(client,"document.querySelector('[data-watch-start]').click()");
     assert.ok(await waitFor(client,"document.querySelector('[data-watch-status]').textContent.includes('Confirmer')",5000));
     assert.equal(await evaluate(client,"return window.__directCalls.filter(x=>x==='publishBatch').length"),await evaluate(client,'return window.__publishBefore'),'Aucune publication sans confirmation');
-    await evaluate(client,"document.querySelector('[data-watch-series-first]').value='2';document.querySelector('[data-watch-series-first]').dispatchEvent(new Event('input'));for(const attr of ['grid','existing','authorize'])document.querySelector('[data-watch-'+attr+']').checked=true;document.querySelector('[data-watch-start]').click()");
+    await evaluate(client,"for(const attr of ['grid','existing','authorize'])document.querySelector('[data-watch-'+attr+']').checked=true;document.querySelector('[data-watch-start]').click()");
     assert.ok(await waitFor(client,"window.__directCalls.filter(x=>x==='publishBatch').length===window.__publishBefore+1",5000),'Premier TXT publié');
     assert.deepEqual(await evaluate(client,'return __lastPublishedGroups[0].rows.map(row=>row.lane)'),[4,5],'Le TXT 3/4 est publié sur les lignes 4/5 du PDF');
     assert.equal(await evaluate(client,"return document.querySelector('#watchAlert').hidden"),true,'Alerte retirée après démarrage');
-    assert.ok(await evaluate(client,"return !document.querySelector('[data-watch-txt-first]')&&document.querySelector('[data-watch-series-first]').disabled"),'Décalage verrouillé pendant la veille');
+    assert.ok(await evaluate(client,"return !document.querySelector('[data-watch-txt-first]')&&document.querySelector('[data-watch-lane-form]').hidden"),'Aucune saisie lorsque les couloirs concordent');
     assert.ok(await evaluate(client,"return document.querySelector('[data-watch-grid]').disabled&&document.querySelector('[data-watch-existing]').disabled&&document.querySelector('[data-watch-authorize]').disabled&&document.querySelector('[data-watch-folder]').disabled&&document.querySelector('[data-preparation-mode=consoles]').disabled&&!document.querySelector('.direct-preparation').open"),'Réglages et confirmations verrouillés ; préparation repliée au démarrage');
     await evaluate(client,"document.querySelector('.direct-preparation').open=true");
     assert.ok(await waitFor(client,"!document.querySelector('.bureau-monitor').hidden&&!document.querySelector('[data-watch-stop]').disabled",1000),'Arrêter reste accessible depuis la préparation rouverte');
@@ -212,6 +212,7 @@ async function main(){const {server,baseUrl}=await startStaticServer(),browser=a
     const watchShot=await client.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(output,`watch-${width}.png`),Buffer.from(watchShot.data,'base64'));
     await evaluate(client,"window.__txtBody=window.__txtBody.replace('3;011011','8;011011')");
     assert.ok(await waitFor(client,"!document.querySelector('#watchAlert').hidden && LivePalmesDirectAdmin.watcher.active",5000),'Décalage incompatible : fichier bloqué, surveillance maintenue');
+    assert.ok(await evaluate(client,"return !document.querySelector('[data-watch-lane-form]').hidden"),'La question sur la première ligne apparaît en cas de doute');
     assert.equal(await evaluate(client,"return __directCalls.filter(x=>x==='publishBatch').length"),await evaluate(client,'return __publishBefore+2'),'Aucun résultat envoyé avec une répartition incompatible');
     assert.ok(await evaluate(client,"return document.querySelector('[data-watch-phase]').textContent==='Publication automatique active · à vérifier'"));
     await evaluate(client,'scrollTo(0,document.body.scrollHeight)');
@@ -220,11 +221,12 @@ async function main(){const {server,baseUrl}=await startStaticServer(),browser=a
     const errorShot=await client.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(output,`watch-error-${width}.png`),Buffer.from(errorShot.data,'base64'));
     await evaluate(client,"window.__txtBody=window.__txtBody.replace('8;011011','3;011011')");
     assert.ok(await waitFor(client,"document.querySelector('#watchAlert').hidden && LivePalmesDirectAdmin.watcher.active",5000),'Fichier corrigé repris automatiquement et alerte effacée');
+    assert.ok(await evaluate(client,"return document.querySelector('[data-watch-lane-form]').hidden"));
     await evaluate(client,"document.querySelector('[data-watch-stop]').click();window.__txtBody=window.__txtBody.replace('011011','011010')");
     assert.equal(await evaluate(client,'return LivePalmesDirectAdmin.watcher.active'),false);
     await evaluate(client,"LivePalmesDirectAdmin.watcher.mount(document.querySelector('.direct-watch'));document.querySelector('[data-watch-folder]').click()");
     assert.ok(await waitFor(client,"document.querySelector('[data-watch-authorize]')",5000));
-    assert.equal(await evaluate(client,"return document.querySelector('[data-watch-series-first]').value"),'2','Première ligne mémorisée pour la reprise');
+    assert.equal(await evaluate(client,"return document.querySelector('[data-watch-lane-form]').hidden"),true,'La reprise redétecte la ligne sans saisie');
     assert.equal(await evaluate(client,"return document.querySelector('[data-watch-prefix]')"),null,'Aucune saisie du préfixe TXT');
     assert.equal(await evaluate(client,"return document.querySelector('[data-watch-authorize]').checked"),false,'Aucune reprise de publication sans confirmation');
     await evaluate(client,"window.__emptyFolder=true;document.querySelector('[data-watch-folder]').click()");
@@ -236,13 +238,36 @@ async function main(){const {server,baseUrl}=await startStaticServer(),browser=a
     assert.ok(await waitFor(client,"__directCalls.filter(x=>x==='publishBatch').length>"+beforeNew,5000),'Premier TXT futur reconnu automatiquement');
     await evaluate(client,"document.querySelector('[data-watch-stop]').click();const key='livepalmes-direct-watch-v1:'+encodeURIComponent(firebase.auth().currentUser.uid)+':'+encodeURIComponent(LivePalmesDirectAdmin.state.competitionId),old=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...old,txtFirstLane:0,seriesFirstLane:1}));window.__legacyPublishCount=__directCalls.filter(x=>x==='publishBatch').length;LivePalmesDirectAdmin.watcher.mount(document.querySelector('.direct-watch'));document.querySelector('[data-watch-folder]').click()");
     assert.ok(await waitFor(client,"document.querySelector('[data-watch-authorize]')",5000));
-    assert.ok(await evaluate(client,"return document.querySelector('[data-watch-series-first]').value===''&&!document.querySelector('[data-watch-legacy]').hidden&&!document.querySelector('[data-watch-grid]').checked&&!document.querySelector('[data-watch-authorize]').checked&&!document.querySelector('[data-watch-existing]').checked&&document.querySelector('[data-watch-folder-state]').textContent.includes('à vérifier')"),'Ancien décalage non converti : première ligne à renseigner, associations à revalider et confirmations décochées');
+    assert.ok(await evaluate(client,"return document.querySelector('[data-watch-series-first]').value===''&&document.querySelector('[data-watch-lane-form]').hidden&&!document.querySelector('[data-watch-grid]').checked&&!document.querySelector('[data-watch-authorize]').checked&&!document.querySelector('[data-watch-existing]').checked&&document.querySelector('[data-watch-folder-state]').textContent.includes('à vérifier')"),'Ancien décalage ignoré, confirmations décochées');
     await evaluate(client,"for(const attr of ['grid','authorize'])document.querySelector('[data-watch-'+attr+']').checked=true;document.querySelector('[data-watch-start]').click()");
-    assert.ok(await waitFor(client,"document.querySelector('[data-watch-status]').classList.contains('error')",1000));
+    assert.ok(await waitFor(client,"LivePalmesDirectAdmin.watcher.active",1000));
     assert.equal(await evaluate(client,"return __directCalls.filter(x=>x==='publishBatch').length"),await evaluate(client,'return __legacyPublishCount'),'Aucun résultat republié depuis un ancien réglage non revalidé');
     await evaluate(client,"document.querySelector('[data-watch-stop]').click();window.__otherWatcher=LivePalmesDirectWatchUI.create({getIdentity:()=>({uid:'autre-compte',id:'legacy-nap-900001'}),call:async()=>__watchContext});__otherWatcher.mount(document.querySelector('.direct-watch'));document.querySelector('[data-watch-folder]').click()");
     assert.ok(await waitFor(client,"document.querySelector('[data-watch-authorize]')",5000));
-    assert.equal(await evaluate(client,"return document.querySelector('[data-watch-series-first]').value"),'1','Réglages non partagés entre comptes');
+    assert.equal(await evaluate(client,"return document.querySelector('[data-watch-series-first]').value"),'','Aucune ligne héritée entre comptes');
+
+    await evaluate(client,`window.__emptyFolder=false;
+      const eventId=__watchContext.events[0].id;
+      __watchContext.entries.push(...__watchContext.entries.filter(row=>row.series===1).map(row=>({...row,series:2})));
+      __watchContext.seriesFingerprints[eventId+':2']='d'.repeat(64);
+      window.showDirectoryPicker=async()=>({async *values(){
+        for(const [series,lanes] of [[1,[3,4]],[2,[4,5]]]){
+          const name='DEMO_AS_01_01_0'+series+'_100SF.txt';
+          const file=new File([lanes.map(lane=>lane+';011012;;;;;').join(String.fromCharCode(10))],name);
+          yield {kind:'file',name,getFile:async()=>file};
+        }
+      }});
+      window.__beforeConflict=__directCalls.filter(x=>x==='publishBatch').length;
+      LivePalmesDirectAdmin.watcher.mount(document.querySelector('.direct-watch'));
+      document.querySelector('[data-watch-folder]').click()`);
+    assert.ok(await waitFor(client,"document.querySelector('[data-watch-authorize]')",5000));
+    await evaluate(client,"for(const attr of ['grid','existing','authorize'])document.querySelector('[data-watch-'+attr+']').checked=true;document.querySelector('[data-watch-start]').click()");
+    assert.ok(await waitFor(client,"!document.querySelector('[data-watch-resume]').hidden&&!document.querySelector('[data-watch-lane-form]').hidden",5000));
+    assert.equal(await evaluate(client,"return __directCalls.filter(x=>x==='publishBatch').length"),await evaluate(client,'return __beforeConflict'));
+    await evaluate(client,"document.querySelector('[data-watch-series-first]').value='2';document.querySelector('[data-watch-lane-form]').requestSubmit();document.querySelector('[data-watch-resume]').click()");
+    assert.ok(await waitFor(client,"__directCalls.filter(x=>x==='publishBatch').length===__beforeConflict+1",5000));
+    assert.deepEqual(await evaluate(client,"return __lastPublishedGroups.map(group=>group.seriesNumber)"),[1],'La saisie manuelle débloque uniquement la série dont tous les couloirs concordent');
+    await evaluate(client,"document.querySelector('[data-watch-stop]').click()");
 
   }
   await checkAttachment(client,baseUrl);

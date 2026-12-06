@@ -38,6 +38,21 @@ async function main(){
  const shiftedBody=Array.from({length:6},(_,i)=>`${i+1};0110${String(i).padStart(2,'0')};000000;000000;000000;000000;000000`).join('\n'),shiftedFile={...file,text:shiftedBody},shiftedSnapshot={...snapshot,entries:Array.from({length:6},(_,i)=>({...snapshot.entries[0],key:'lane-'+i,lastName:'NAGEUR '+i,lane:i+2}))};
  assert.throws(()=>txt.buildGroup(shiftedFile,shiftedSnapshot,'event'),/lignes du fichier \[1, 2, 3, 4, 5, 6\].*séries importées \[2, 3, 4, 5, 6, 7\]/,'Un décalage est expliqué, jamais deviné');
  const shifted=txt.buildGroup(shiftedFile,shiftedSnapshot,'event',{txtFirstLane:1,seriesFirstLane:2});
+ let detected;
+ const auto=(file,context)=>txt.buildGroup(file,context,'event','auto',first=>{detected=first;});
+ assert.deepEqual(auto(shiftedFile,shiftedSnapshot).rows,shifted.rows);
+ assert.equal(detected,2);
+ const centeredFile={...file,text:shiftedBody.split('\n').slice(1,5).join('\n')};
+ const centered={...shiftedSnapshot,entries:shiftedSnapshot.entries.slice(1,5)};
+ assert.deepEqual(auto(centeredFile,centered).rows.map(row=>row.lane),[3,4,5,6]);
+ assert.equal(detected,2,'Une série centrée ne commence pas forcément à la première ligne utilisée');
+ for(const first of [0,1]){
+   const entries=shiftedSnapshot.entries.map((row,i)=>({...row,lane:first+i}));
+   assert.deepEqual(auto(shiftedFile,{...snapshot,entries}).rows.map(row=>row.lane),entries.map(row=>row.lane));
+   assert.equal(detected,first);
+ }
+ assert.throws(()=>auto(shiftedFile,centered),error=>error.code==='lane-layout');
+ assert.throws(()=>auto(shiftedFile,{...shiftedSnapshot,entries:shiftedSnapshot.entries.map((r,i)=>i===2?{...r,lane:9}:r)}),error=>error.code==='lane-layout');
  assert.deepEqual(shifted.rows.map(row=>row.lane),[2,3,4,5,6,7]);assert.deepEqual(shifted.rows.map(row=>row.lastName),Array.from({length:6},(_,i)=>'NAGEUR '+i));
  assert.deepEqual(txt.parse(name,shiftedBody).rows.map(row=>row.lane),[1,2,3,4,5,6],'TXT original intact');
  const reversed=txt.buildGroup(shiftedFile,{...shiftedSnapshot,entries:shiftedSnapshot.entries.map(row=>({...row,lane:row.lane-2}))},'event',{txtFirstLane:1,seriesFirstLane:0});assert.equal(reversed.rows[0].lane,0,'Décalage négatif explicite');

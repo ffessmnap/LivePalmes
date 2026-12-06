@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct · première ligne utilisée dans les résultats · 6 décembre 2026
+
+Le bureau détecte la première ligne sur les résultats stables associés aux séries publiées et demande une saisie en cas de doute. Le contrôle local de la grille de Venelles avec des TXT fictifs retrouve la ligne 2 pour les 58 séries et leurs 312 engagements, y compris la première série placée aux couloirs 3 à 6. Les contrôles navigateur couvrent le dossier vide, les associations, les résultats contradictoires et la reprise manuelle. Le calcul utilise les données déjà chargées par le bureau, sans lecture serveur supplémentaire.
+
 ## Direct · caractères des séries PDF de Dijon · PROD vérifiée le 6 décembre 2026
 
 Le lecteur de séries corrige le décodage de la police WinPalme identifiée par le pied de page et préserve les caractères Unicode des autres polices. La comparaison locale des PDF de Dijon et de Venelles retrouve les noms, clubs, catégories, mentions, horaires, séries et couloirs des 441 et 312 engagements. Les 24 écarts de graphie de Dijon sont résolus. Les fichiers de compétition ont été lus en aperçu local.
