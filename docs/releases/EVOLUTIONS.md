@@ -2,9 +2,11 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct · première ligne utilisée dans les résultats · 6 décembre 2026
+## Direct · première ligne utilisée dans les résultats · TEST vérifié le 6 décembre 2026
 
 Le bureau détecte la première ligne sur les résultats stables associés aux séries publiées et demande une saisie en cas de doute. Le contrôle local de la grille de Venelles avec des TXT fictifs retrouve la ligne 2 pour les 58 séries et leurs 312 engagements, y compris la première série placée aux couloirs 3 à 6. Les contrôles navigateur couvrent le dossier vide, les associations, les résultats contradictoires et la reprise manuelle. Le calcul utilise les données déjà chargées par le bureau, sans lecture serveur supplémentaire.
+
+La [PR #1251](https://github.com/ffessmnap/LivePalmes/pull/1251) est intégrée en `16eac0e1`. La [CI du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/47676096771) et la [publication TEST commune](https://github.com/ffessmnap/LivePalmes/actions/runs/47676317973) ont réussi. Les six fichiers servis sur TEST, bureau, lecteur, interface de surveillance et guide illustré HTML/PDF, correspondent au candidat. Le [diagnostic de préparation](https://github.com/ffessmnap/LivePalmes/actions/runs/47676895284) est rattaché à cette preuve. La validation utilisateur reste attendue.
 
 ## Direct · caractères des séries PDF de Dijon · PROD vérifiée le 6 décembre 2026
 
