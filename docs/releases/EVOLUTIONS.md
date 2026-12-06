@@ -2,9 +2,11 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct · lecture du 25 m apnée dans les séries PDF · 6 décembre 2026
+## Direct · lecture du 25 m apnée dans les séries PDF · TEST vérifié le 6 décembre 2026
 
 Le lecteur omettait les deux épreuves de 25 m apnée de la Coupe du sprint à Venelles. Le correctif associe le libellé WinPalme au code `25ap`. Le contrôle local du PDF complet retrouve 40 engagements féminins en sept séries et 25 masculins en cinq séries, soit 312 engagements sur l’ensemble du programme. Antoine a autorisé la livraison jusqu’à TEST. La recette utilisateur reste à faire.
+
+La [PR #1245](https://github.com/ffessmnap/LivePalmes/pull/1245) a été intégrée en `17a8760e`. La [CI du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/47628872846) et la [publication TEST commune](https://github.com/ffessmnap/LivePalmes/actions/runs/47629281902) ont réussi. Les fichiers du bureau et du lecteur PDF servis sur TEST ont été comparés octet par octet au candidat par leur empreinte Git. Le PDF a été vérifié en aperçu local, sans réimport dans la compétition. Le [diagnostic de préparation](https://github.com/ffessmnap/LivePalmes/actions/runs/47629749923) est rattaché à cette preuve TEST.
 
 ## WinPalme · catégories des relais Masters dans le TXT piscine · PROD vérifiée le 4 décembre 2026
 
