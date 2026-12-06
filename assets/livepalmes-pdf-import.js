@@ -174,21 +174,22 @@
     return letters && letters === letters.toUpperCase() ? withPlainE : text.replace(/[ÉÈÊË]/g, "E").replace(/Ç/g, "C");
   }
 
-  function splitImportedPersonName(value) {
-    const tokens = fixPdfEncoding(value)
+  function splitImportedPersonName(value, preserveSeriesText = false) {
+    const text = preserveSeriesText ? String(value || "").normalize("NFC") : fixPdfEncoding(value);
+    const words = text
       .trim()
       .split(/\s+/)
-      .filter(Boolean)
-      .map(normalizePdfUppercaseEToken);
+      .filter(Boolean);
+    const tokens = preserveSeriesText ? words : words.map(normalizePdfUppercaseEToken);
     let firstIndex = Math.max(0, tokens.length - 1);
     for (let index = 0; index < tokens.length; index += 1) {
-      const letters = tokens[index].replace(/[^A-Za-zÀ-ÖØ-öø-ÿ-]/g, "");
+      const letters = tokens[index].replace(/[^\p{L}]/gu, "");
       if (letters && letters !== letters.toUpperCase()) {
         firstIndex = index;
         break;
       }
     }
-    const titleCase = (text) => text.toLowerCase().replace(/(^|\s|-)([a-zà-öø-ÿ])/g, (match) => match.toUpperCase());
+    const titleCase = (text) => text.toLowerCase().replace(/(^|\s|-)(\p{L})/gu, (match) => match.toUpperCase());
     return {
       lastName: titleCase(tokens.slice(0, firstIndex).join(" ")),
       firstName: tokens.slice(firstIndex).join(" ")

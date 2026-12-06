@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct · caractères des séries PDF de Dijon · 6 décembre 2026
+
+Le lecteur de séries corrige le décodage de la police WinPalme identifiée par le pied de page et préserve les caractères Unicode des autres polices. La comparaison locale des PDF de Dijon et de Venelles retrouve les noms, clubs, catégories, mentions, horaires, séries et couloirs des 441 et 312 engagements. Les 24 écarts de graphie de Dijon sont résolus. Les fichiers de compétition ont été lus en aperçu local.
+
 ## Direct · lecture du 25 m apnée dans les séries PDF · PROD vérifiée le 6 décembre 2026
 
 Le lecteur omettait les deux épreuves de 25 m apnée de la Coupe du sprint à Venelles. Le correctif associe le libellé WinPalme au code `25ap`. Le contrôle du PDF complet retrouve 40 engagements féminins en sept séries et 25 masculins en cinq séries. Ces 65 engagements font partie des 312 du programme. Antoine a validé le correctif sur TEST puis donné son feu vert pour la PROD dans Infra.
