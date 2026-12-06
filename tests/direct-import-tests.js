@@ -17,6 +17,26 @@ assert.equal(relay[0].rows[0].birthYear,'');
 assert.equal(relay[0].rows[0].sourceEntryId,undefined,'Une équipe unique conserve son identité historique pour rejoindre les résultats PDF');
 assert.ok(adapter.parseSeries(['4 x 100 m Surface - Mixte','série : 2 / 3 Horaire indicatif : 09:00','2 EQUIPE CLUB CLUB 04:10.00'],'partiel.pdf',fallback)[0].rows[0].sourceEntryId,'Un PDF partiel conserve la position, sans supposer l’équipe unique dans les autres séries');
 const model=require('../functions/nap-direct-model');
+const sprint = adapter.parseSeries([
+  '25m Apnée - Femmes',
+  'série: 1 / 2 Horaire indicatif : 14:30',
+  '3 EXEMPLE Alice 12 FCA CLUB 17.07',
+  'série: 2 / 2 Horaire indicatif : 14:33',
+  '4 EXEMPLE Léa 14 FMI CLUB 15.10',
+  '25m Apnée - Hommes',
+  'série: 1 / 1 Horaire indicatif : 14:51',
+  '5 EXEMPLE Hugo 12 HCA CLUB 16.79',
+  '50m Apnée - Femmes',
+  'série: 1 / 1 Horaire indicatif : 16:15',
+  '4 EXEMPLE Léa 14 FMI CLUB 32.10'
+], 'sprint-fictif.pdf', fallback);
+assert.deepEqual(sprint.map(({event, rows}) => [
+  event.eventCode, event.sex, event.expectedSeries, rows.map(row => [row.series, row.lane])
+]), [
+  ['25ap', 'F', 2, [[1, 3], [2, 4]]],
+  ['25ap', 'M', 1, [[1, 5]]],
+  ['50ap', 'F', 1, [[1, 4]]]
+]);
 assert.doesNotThrow(()=>model.prepare(relay[0],{id:'legacy-nap-900001',date:'2026-11-07'}),'Une équipe de relais est publiable sans année de naissance');
 for(const heading of ['Masters 40+ Mixte','Master Groupe A Mixed','MIXED - Masters Toutes catégories']){
   const mixed=adapter.parseSeries([

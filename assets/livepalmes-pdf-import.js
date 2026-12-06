@@ -1,5 +1,6 @@
 (function attachLivePalmesPdfImport(global) {
   const EVENT_ALIASES = {
+    "25mapnee": "25ap",
     "50mapnee": "50ap",
     "50mapnée": "50ap",
     "50msurface": "50sf",

@@ -61,6 +61,10 @@ L’aperçu PDF reconnaît les libellés WinPalme « 6x100m SBI », « 6x50m SF 
 
 Pour Direct, un en-tête d’épreuve qui contient Master ou Masters et Mixte ou Mixed affiche « Masters Mixte », quel que soit le texte entre ces mentions. La catégorie de chaque engagement reste celle de sa ligne PDF. Le contrôle de Dijon 2026 retrouve 45 séries, dont 8 Masters mixtes, et 232 engagements sans doublon de couloir.
 
+## Import des séries du 25 m apnée
+
+Le bureau reconnaît les en-têtes WinPalme « 25m Apnée - Femmes » et « 25m Apnée - Hommes » sous le code `25ap`. L’aperçu conserve les séries, horaires et couloirs de chaque épreuve.
+
 ## Import des relais Multi
 
 Le libellé PDF « 4x100m Multi » est reconnu comme le relais `4x100sb`, selon la correspondance confirmée par Antoine le 21 novembre 2026. Les équipes, catégories et positions de série/ligne du document sont conservées, y compris sans horaire disponible. Cette reconnaissance s’applique aux prochaines lectures de PDF ; aucune donnée existante n’est réécrite. Elle ne s’étend pas aux autres distances Multi.
