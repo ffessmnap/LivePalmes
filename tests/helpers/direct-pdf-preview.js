@@ -16,6 +16,16 @@ async function writeProgram(file) {
   pdf.text("série : 1 / 1 Horaire indicatif : 09:00");
   pdf.text("4 EXEMPLE Béa 08 FJU CLUB 01:10.00");
   pdf.text("5 LIGNE INCOMPLETE");
+  pdf.text("6 FRANÇOIS Ève 08 FJU CLUB 01:11.00");
+  // Mêmes octets Windows-1252 que WinPalme, lus en MacRoman par PDF.js.
+  const font = pdf.ref({ Type: "Font", Subtype: "Type1", BaseFont: "Times-Roman", Encoding: "MacRomanEncoding" });
+  pdf.page.fonts.WinPalme = font;
+  font.end();
+  for (const line of ["7 PELÉ Hélène 08 FJU CLUB 01:12.00", "Imprimées le :"]) {
+    const hex = Buffer.from(line, "latin1").toString("hex");
+    pdf.addContent(`BT /WinPalme 12 Tf 1 0 0 -1 72 ${pdf.y + 10} Tm <${hex}> Tj ET`);
+    pdf.moveDown();
+  }
   pdf.text("800 m Surface - Femmes");
   pdf.text("série : 1 / 1 Horaire indicatif : 10:00");
   const rowY = pdf.y;
@@ -59,6 +69,9 @@ async function checkPdfPreview(client) {
     assert.equal(valid.length, 3, JSON.stringify({errors: result.groups.map(g => g.error), refusals: result.refusals}));
     assert.equal(valid[0].rows[0].firstName, "Béa");
     assert.equal(valid[0].rows[0].lane, 4);
+    assert.deepEqual(valid[0].rows.filter(row => row.lane >= 6).map(row => [row.lastName, row.firstName]), [
+      ["François", "Ève"], ["Pelé", "Hélène"]
+    ], "La police Unicode garde ses accents et la police WinPalme retrouve ses caractères");
     const secondRace = valid.find(group => group.event.eventCode === "800sf");
     assert.deepEqual(secondRace.rows.map(row => [row.lane, row.firstName]), [[4, "Béa"]]);
     const copies = await client.send("Runtime.evaluate", {

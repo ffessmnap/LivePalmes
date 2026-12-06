@@ -91,7 +91,16 @@
   function inheritImportedSeedSources(parsed) { return importUtils().inheritImportedSeedSources(parsed); }
   function mergeImportedSeriesData(parsed, mode = "session") { return importUtils().mergeImportedSeriesData(parsed, mode); }
 
-  async function extractPdfLines(file) {
+  function winPalmeCharacterMap() {
+    // Certains exports WinPalme écrivent des octets Windows-1252 dans une police
+    // que PDF.js lit en MacRoman. Inverser le décodage pour cette police seule.
+    const bytes = Uint8Array.from({ length: 128 }, (_, index) => 128 + index);
+    const mac = new TextDecoder("macintosh").decode(bytes);
+    const windows = new TextDecoder("windows-1252").decode(bytes);
+    return new Map(Array.from(mac, (character, index) => [character, windows[index]]));
+  }
+
+  async function extractPdfLines(file, { preserveSeriesText = false, fixPdfEncoding: cleanText = String } = {}) {
     const pdfjs = await import("./vendor/pdfjs-6.5.438/pdf.min.mjs");
     pdfjs.GlobalWorkerOptions.workerSrc = "assets/vendor/pdfjs-6.5.438/pdf.worker.min.mjs";
     const buffer = await file.arrayBuffer();
@@ -99,12 +108,26 @@
     try {
       const pdf = await loading.promise;
       const lines = [];
+      const winPalmeFonts = new Set();
+      const characters = preserveSeriesText ? winPalmeCharacterMap() : null;
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
         const page = await pdf.getPage(pageNumber);
-        const text = await page.getTextContent();
+        const text = await page.getTextContent({ disableNormalization: preserveSeriesText });
+        if (preserveSeriesText) {
+          // Le pied de page imprimé avec la police des engagements fournit un
+          // témoin indépendant des noms. Les autres polices gardent leur Unicode.
+          for (const item of text.items) {
+            if (/ImprimÈes le\s*:|Listes de dÈpart\s*-\s*page\s*:/.test(item.str)) {
+              winPalmeFonts.add(item.fontName);
+            }
+          }
+        }
         const seenFragments = new Set();
         const items = text.items.map(item => {
           if (!item.str?.trim()) return item;
+          if (winPalmeFonts.has(item.fontName)) {
+            item = { ...item, str: Array.from(item.str, c => characters.get(c) ?? c).join("") };
+          }
           const key = JSON.stringify([item.transform[4], item.transform[5], item.str]);
           // Garder le saut de ligne même si PDF.js le porte sur une surimpression.
           if (seenFragments.has(key)) return { ...item, str: "" };
@@ -115,7 +138,7 @@
         const seen = new Set();
         function appendLine(parts) {
           if (!parts.length) return;
-          const line = fixPdfEncoding(parts.map(item => item.str).join(" ")).replace(/\s+/g, " ").trim();
+          const line = cleanText(parts.map(item => item.str).join(" ")).replace(/\s+/g, " ").trim();
           // Une autre épreuve peut imprimer exactement la même ligne ailleurs sur la page.
           const [x, y] = parts[0].transform.slice(4);
           const key = JSON.stringify([x, y, line]);
@@ -507,7 +530,7 @@
   };
 
   window.LivePalmesSeriesImport = {
-    extractPdfLines: (file, options = {}) => withContext(options, () => extractPdfLines(file)),
+    extractPdfLines,
     parseImportedSeriesLines: (lines, fileName, options = {}) => withContext(options, () => parseImportedSeriesLines(lines, fileName)),
     showPdfImportDebug: (parsed, lines, options = {}) => withContext(options, () => showPdfImportDebug(parsed, lines)),
     prepareImportedSeriesForMode: (parsed, mode, forcedSession, options = {}) => withContext(options, () => prepareImportedSeriesForMode(parsed, mode, forcedSession)),

@@ -65,6 +65,8 @@ Pour Direct, un en-tête d’épreuve qui contient Master ou Masters et Mixte ou
 
 Le bureau reconnaît les en-têtes WinPalme « 25m Apnée - Femmes » et « 25m Apnée - Hommes » sous le code `25ap`. L’aperçu conserve les séries, horaires et couloirs de chaque épreuve.
 
+Pour les noms de nageurs et d’équipes, le bureau conserve les accents et cédilles du PDF. Certains exports WinPalme utilisent des caractères Windows dans une police interprétée en MacRoman. Le lecteur repère ce cas grâce au pied de page et corrige uniquement les fragments écrits avec cette police.
+
 ## Import des relais Multi
 
 Le libellé PDF « 4x100m Multi » est reconnu comme le relais `4x100sb`, selon la correspondance confirmée par Antoine le 21 novembre 2026. Les équipes, catégories et positions de série/ligne du document sont conservées, y compris sans horaire disponible. Cette reconnaissance s’applique aux prochaines lectures de PDF ; aucune donnée existante n’est réécrite. Elle ne s’étend pas aux autres distances Multi.

@@ -3,8 +3,16 @@
   const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
   const isRelay=(eventCode,row={})=>row.relay===true||/^relay\|/i.test(row.swimmerId||'')||/^\d+\s*[x×]\s*\d+/i.test(eventCode||'');
   function options(){const pdf=global.LivePalmesPdfImport;return {...pdf,includeCategoryProvenance:true,includeParticipationStatus:true,includeUnparsedSeriesRows:true,includeMastersMixedLabel:true,data:{events:[],entrants:[],series:[],program:[]},sampleData:{entrants:[]},importedSeriesTime:global.LivePalmesTime.importedSeriesTime,normalizePersonName:normalize,formatDisplayName:r=>[r.lastName,r.firstName].filter(Boolean).join(' '),eventSignature:normalize};}
+  function seriesOptions() {
+    return {
+      ...options(),
+      preserveSeriesText: true,
+      fixPdfEncoding: value => String(value ?? '').normalize('NFC'),
+      splitImportedPersonName: value => global.LivePalmesPdfImport.splitImportedPersonName(value, true)
+    };
+  }
   function parseSeries(lines,name,fallback){
-    const parsed=global.LivePalmesSeriesImport.parseImportedSeriesLines(lines,name,options());
+    const parsed=global.LivePalmesSeriesImport.parseImportedSeriesLines(lines,name,seriesOptions());
     return parsed.program.map(program=>{
       const event=parsed.events.find(e=>e.id===program.eventId),matching=parsed.series.filter(r=>r.eventId===program.eventId&&r.sex===program.sex&&String(r.session||'')===String(program.session||'')&&(r.stage||'series')===(program.stage||'series')),rows=matching.map(r=>{
         const entry=parsed.entrants.find(e=>e.swimmerId===r.swimmerId&&e.eventId===r.eventId&&e.sex===r.sex&&String(e.session||'')===String(r.session||''));
@@ -47,7 +55,7 @@
       if(file.size>10*1024*1024||!file.name.toLowerCase().endsWith('.pdf')){groups.push({error:`${file.name} : PDF requis, 10 Mo maximum.`});continue;}
       try{const bytes=await file.arrayBuffer();if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw Error('Signature PDF absente.');
         const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
-        const lines=await global.LivePalmesSeriesImport.extractPdfLines(file,options());
+        const lines=await global.LivePalmesSeriesImport.extractPdfLines(file,kind==='series'?seriesOptions():options());
         const parsed=kind==='series'?parseSeries(lines,file.name,fallback):parseResults(lines,file.name,fallback);
         if(!parsed.length)throw Error('Aucune participation reconnue. Le document n’a pas été publié.');
         for(const group of parsed){group.source={type:'pdf',name:file.name,hash};group.selected=true;group.operationKey=crypto.randomUUID();group.rows=group.rows.map(row=>({...row,selected:kind==='series'||Boolean(row.lastName&&row.club&&(row.relay||Number(row.birthYear)))}));groups.push(group);}
