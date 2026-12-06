@@ -59,34 +59,51 @@
     if(values.some(value=>!Number.isInteger(value)||value<0||value>20))fail('Premières lignes invalides : choisir des numéros entiers entre 0 et 20.');
     return {txtFirstLane:values[0],seriesFirstLane:values[1],offset:values[1]-values[0]};
   }
-  function buildGroup(file,snapshot,eventId,lanes){
+  function laneError(message) {
+    return Object.assign(new Error(message), {code:'lane-layout'});
+  }
+  function inferFirstLane(rows, entries) {
+    const sorted = list => list.map(row => row.lane).sort((a,b) => a-b);
+    const source = sorted(rows), target = sorted(entries);
+    if (!source.length || source.length !== target.length) return null;
+    const offset = target[0] - source[0], first = 1 + offset;
+    if (first < 0 || first > 20 || !target.every((lane,i) => lane === source[i]+offset && (i === 0 || lane !== target[i-1]))) return null;
+    return first;
+  }
+  function buildGroup(file,snapshot,eventId,lanes,onVerifiedLane){
     const parsed=parse(file.name,file.text);if(!parsed.rows.length){
       const content=String(file.text).replace(/^\uFEFF/,'').split(/\r?\n/).filter(line=>line.trim());
       if(content.some(line=>!/^(?:\s*;*\s*|0.*|[1-8](?:\s.*|-.*)?|Fin du fichier\s*)$/i.test(line)))fail('Aucun résultat reconnu dans '+file.name+'. Format attendu : numéro de ligne de 1 à 8, suivi de ; ou : puis des informations du résultat.');
       return null;
     }
     const event=snapshot.events.find(e=>e.id===eventId);
-    const mapping=laneMapping(lanes);
-    parsed.rows=parsed.rows.map(row=>{
-      const lane=row.lane+mapping.offset;
-      if(row.lane<mapping.txtFirstLane||lane<0||lane>20)fail('Décalage de lignes incompatible : '+file.name+'. Contrôler les premières lignes du fichier et des séries.');
-      return {...row,lane};
-    });
     if(!event||code(event.eventCode)!==parsed.eventCode||Number(event.sessionKey)!==parsed.session)fail('Association à vérifier : '+file.name+' · session '+parsed.session+', épreuve '+parsed.event+'. Choisir l’épreuve correspondante dans les réglages.');
     const entries=snapshot.entries.filter(row=>row.eventId===event.id&&Number(row.series)===parsed.series),fingerprint=snapshot.seriesFingerprints[event.id+':'+parsed.series];
     if(!fingerprint||!entries.length)fail(file.name+' · série '+parsed.series+' absente des séries publiées. Vérifier l’association ou importer cette série.');
+    if (lanes === 'auto') {
+      const first = inferFirstLane(parsed.rows, entries);
+      if (first === null) throw laneError(file.name+' · Les lignes du résultat ne correspondent pas aux couloirs de la série publiée.');
+      lanes = {txtFirstLane:1,seriesFirstLane:first};
+    }
+    const mapping=laneMapping(lanes);
+    parsed.rows=parsed.rows.map(row=>{
+      const lane=row.lane+mapping.offset;
+      if(row.lane<mapping.txtFirstLane||lane<0||lane>20)throw laneError('Décalage de lignes incompatible : '+file.name+'. Contrôler les premières lignes du fichier et des séries.');
+      return {...row,lane};
+    });
     if(entries.length!==parsed.rows.length||new Set(entries.map(row=>row.lane)).size!==entries.length||parsed.rows.some(row=>!entries.some(entry=>entry.lane===row.lane))){
       const numbers=rows=>rows.map(row=>row.lane).sort((a,b)=>a-b).join(', ');
       const original=parsed.rows.map(row=>({...row,lane:row.lane-mapping.offset}));
-      fail(file.name+' · série '+parsed.series+' : lignes du fichier ['+numbers(original)+'], après décalage ['+numbers(parsed.rows)+'], séries importées ['+numbers(entries)+']. Vérifier les premières lignes et l’association ; réimporter le PDF seulement si la répartition a changé.');
+      throw laneError(file.name+' · série '+parsed.series+' : lignes du fichier ['+numbers(original)+'], après décalage ['+numbers(parsed.rows)+'], séries importées ['+numbers(entries)+']. Vérifier les premières lignes et l’association ; réimporter le PDF seulement si la répartition a changé.');
     }
     const eventInput={...event};delete eventInput.heatSchedule;
+    onVerifiedLane?.(mapping.seriesFirstLane);
     return {kind:'results',event:eventInput,seriesNumber:parsed.series,seriesFingerprint:fingerprint,operationKey:crypto.randomUUID(),source:{type:'winpalme-txt',name:file.name,hash:file.hash},rows:parsed.rows.map(result=>{
       const entry=entries.find(row=>row.lane===result.lane);
       return {...result,series:parsed.series,lastName:entry.lastName,firstName:entry.firstName,birthYear:entry.birthYear,club:entry.club,category:entry.category,participationStatus:entry.participationStatus||'',relay:entry.kind==='relay',sourceEntryId:entry.sourceEntryId||null,entryTime:entry.seed?.raw||'',relayMembers:entry.members||[]};
     })};
   }
-  function createRunner({read,build,publish,onState=()=>{},now=Date.now,interval=30000,schedule=setTimeout,cancel=clearTimeout}){
+  function createRunner({read,build,publish,validateBatch,onState=()=>{},now=Date.now,interval=30000,schedule=setTimeout,cancel=clearTimeout}){
     const acknowledged=new Map(),observed=new Map(),blocked=new Map(),ignored=new Set();let active=false,busy=false,timer=null,generation=0,pending=null,lastCheck=null,lastMessage='',lastError=false,filesCount=0;
     const emit=(message=lastMessage,error=lastError)=>{lastMessage=message;lastError=error;onState({active,busy,pending:Boolean(pending),lastCheck,message,error,issues:[...blocked.values()],filesCount,publishedFiles:acknowledged.size-ignored.size,ignoredFiles:ignored.size});};
     function stop(){active=false;generation++;if(timer!=null)cancel(timer);timer=null;emit(busy?'Arrêt demandé · le lot déjà envoyé peut terminer.':'Surveillance arrêtée.',false);}
@@ -107,11 +124,18 @@
         }
         const batch=[],groups=[];
         for(const file of changed){
-          try{const group=build(file);blocked.delete(file.name);if(!group){acknowledged.set(file.name,file.hash);ignored.add(file.name);continue;}batch.push(file);groups.push(group);if(batch.length===100)break;}
-          catch(error){const message=error.message||'Fichier de résultats non reconnu';blocked.set(file.name,{name:file.name,message:message.includes(file.name)?message:file.name+' · '+message});}
+          try{const group=build(file);blocked.delete(file.name);if(!group){acknowledged.set(file.name,file.hash);ignored.add(file.name);continue;}batch.push(file);groups.push(group);if(!validateBatch&&batch.length===100)break;}
+          catch(error){const message=error.message||'Fichier de résultats non reconnu';blocked.set(file.name,{name:file.name,code:error.code,message:message.includes(file.name)?message:file.name+' · '+message});}
         }
         if(batch.length){
           if(version!==generation)return;
+          // La première détection compare tous les résultats stables disponibles,
+          // même si leur diffusion nécessite plusieurs lots de 100.
+          if(validateBatch){
+            validateBatch(groups);
+            validateBatch=null;
+            if(groups.length>100){groups.length=100;batch.length=100;}
+          }
           pending={groups,files:batch,receipt:null};await publish(groups,null,saveReceipt);
           if(version!==generation)return;batch.forEach(f=>{acknowledged.set(f.name,f.hash);ignored.delete(f.name);});pending=null;
           emit(batch.length+' fichier(s) publié(s). Le public peut actualiser.',false);

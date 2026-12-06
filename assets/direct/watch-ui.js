@@ -2,31 +2,42 @@
   'use strict';
   const txt=global.LivePalmesDirectTxt,esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const settingsKey=identity=>'livepalmes-direct-watch-v1:'+encodeURIComponent(identity.uid)+':'+encodeURIComponent(identity.id);
-  function loadSettings(identity){try{const value=JSON.parse(global.localStorage.getItem(settingsKey(identity)));txt.laneMapping(value);return value&&Array.isArray(value.associations)&&value.associations.length<=300?value:null;}catch{return null;}}
+  function loadSettings(identity){try{const value=JSON.parse(global.localStorage.getItem(settingsKey(identity)));return value&&Array.isArray(value.associations)&&value.associations.length<=300?value:null;}catch{return null;}}
   function saveSettings(identity,value){try{global.localStorage.setItem(settingsKey(identity),JSON.stringify(value));return true;}catch{return false;}}
   function create({getIdentity,call,onPublished=()=>{},onAlert=()=>{},onState=()=>{}}){
-    let host=null,configuration=null,runner=null,directory=null,snapshot=null,initial=[],identity=null,request=0,laneEdited=false,archiveMode=false;
+    let host=null,configuration=null,runner=null,directory=null,snapshot=null,initial=[],identity=null,request=0,firstLane=null,laneConflict=false,archiveMode=false;
     const find=selector=>host?.querySelector(selector)||configuration?.querySelector(selector);
     const findAll=selector=>[...new Set([...(host?.querySelectorAll(selector)||[]),...(configuration?.querySelectorAll(selector)||[])])];
     function current(token=request){const value=getIdentity();if(token!==request||!identity||identity.id!==value.id||identity.uid!==value.uid)throw Error('La compétition ou la connexion a changé. Reconfigurer la surveillance.');}
-    function reset(){request++;runner?.stop();runner=null;directory=null;snapshot=null;initial=[];identity=null;onAlert('');onState({active:false,busy:false});}
+    function reset(){request++;runner?.stop();runner=null;directory=null;snapshot=null;initial=[];identity=null;firstLane=null;laneConflict=false;onAlert('');onState({active:false,busy:false});}
     function stop(){runner?.stop();}
     function message(text,error=false,warning=false){const node=find('[data-watch-status]');if(node){node.textContent=text;node.classList.toggle('error',error);node.classList.toggle('direct-warning',warning);}host?.classList.toggle('direct-watch-error',error);if(error){const phase=find('[data-watch-phase]');if(phase){phase.textContent=archiveMode?(runner?'Mise à jour de l’archive en pause':'Mise à jour de l’archive non démarrée'):(runner?'Publication automatique en pause':'Suivi automatique arrêté sur ce poste');find('[data-watch-state]').dataset.state='error';phase.dataset.state='error';}}onAlert(error||warning?text:'',error?'error':'warning');}
     function mount(target,{archiveCorrection=false,configurationHost}={}){
-      reset();host=target;if(!host)return;laneEdited=false;archiveMode=archiveCorrection;
+      reset();host=target;if(!host)return;archiveMode=archiveCorrection;
       configuration=configurationHost||host.directWatchConfiguration||null;host.directWatchConfiguration=configuration;
-      host.innerHTML=`<div class="direct-watch-head"><h2>Publication des résultats</h2></div><div class="direct-watch-state" data-watch-state data-state="stopped" role="status"><strong class="direct-watch-phase" data-watch-phase data-state="stopped">Suivi automatique arrêté sur ce poste</strong><p data-watch-state-help>Choisir le dossier WinPalme, vérifier les associations puis confirmer le démarrage.</p></div><div class="direct-actions"><button type="button" class="secondary" data-watch-stop disabled hidden>Arrêter</button><button type="button" data-watch-resume hidden>Reprendre</button></div><p data-watch-status class="direct-status" role="status" aria-live="polite"></p><details data-watch-issues hidden><summary></summary><ul></ul></details><div data-watch-consents><button type="button" data-watch-start disabled>${archiveMode?'Démarrer la mise à jour de l’archive':'Démarrer les résultats en direct'}</button><p class="direct-note">Publier les séries puis choisir le dossier pour préparer le démarrage.</p></div><p class="direct-note" data-watch-locked hidden>Réglages et confirmations verrouillés pendant le direct. Arrêter pour les modifier.</p><details class="direct-watch-help"><summary>Mode d’emploi</summary><p class="direct-note">Garder cette page ouverte et le poste éveillé. Contrôle toutes les 30 secondes, diffusion après deux lectures identiques.</p><p class="direct-note">Une correction de temps ne demande pas de réimporter les séries. Après un regroupement ou changement de nageur/ligne, importer le PDF à jour. Pour modifier la première ligne après un démarrage, arrêter puis choisir de nouveau le dossier.</p></details><dl class="bureau-watch-stamps"><div><dt>Dernier contrôle</dt><dd data-watch-last-check>—</dd></div><div><dt>Dernière publication</dt><dd data-watch-last-publication>—</dd></div></dl><p class="bureau-watch-counts" data-watch-counts></p><p class="bureau-watch-file" data-watch-last-file></p>`;
+      host.innerHTML=`<div class="direct-watch-head"><h2>Publication des résultats</h2></div><div class="direct-watch-state" data-watch-state data-state="stopped" role="status"><strong class="direct-watch-phase" data-watch-phase data-state="stopped">Suivi automatique arrêté sur ce poste</strong><p data-watch-state-help>Choisir le dossier WinPalme, vérifier les associations puis confirmer le démarrage.</p></div><div class="direct-actions"><button type="button" class="secondary" data-watch-stop disabled hidden>Arrêter</button><button type="button" data-watch-resume hidden>Reprendre</button></div><p data-watch-status class="direct-status" role="status" aria-live="polite"></p><details data-watch-issues hidden><summary></summary><ul></ul></details><div data-watch-consents><button type="button" data-watch-start disabled>${archiveMode?'Démarrer la mise à jour de l’archive':'Démarrer les résultats en direct'}</button><p class="direct-note">Publier les séries puis choisir le dossier pour préparer le démarrage.</p></div><p class="direct-note" data-watch-locked hidden>Réglages et confirmations verrouillés pendant le direct. Arrêter pour les modifier.</p><details class="direct-watch-help"><summary>Mode d’emploi</summary><p class="direct-note">Garder cette page ouverte et le poste éveillé. Contrôle toutes les 30 secondes, diffusion après deux lectures identiques.</p><p class="direct-note">Une correction de temps ne demande pas de réimporter les séries. Après un regroupement ou changement de nageur/ligne, importer le PDF à jour. La première ligne est vérifiée à partir des résultats stables et des couloirs de chaque série.</p></details><dl class="bureau-watch-stamps"><div><dt>Dernier contrôle</dt><dd data-watch-last-check>—</dd></div><div><dt>Dernière publication</dt><dd data-watch-last-publication>—</dd></div></dl><p class="bureau-watch-counts" data-watch-counts></p><p class="bureau-watch-file" data-watch-last-file></p>`;
       if(!configuration){configuration=document.createElement('div');host.append(configuration);}
-      const saved=loadSettings(getIdentity()),legacy=saved&&saved.txtFirstLane!==1;
-      configuration.innerHTML=`<div class="direct-actions"><button type="button" data-watch-folder>Choisir le dossier WinPalme</button><span class="direct-note" data-watch-folder-state>Non choisi</span></div><p class="direct-note">Choisir le dossier ne démarre pas la diffusion des résultats.</p><div class="direct-watch-folder-help"><p class="direct-note">Pour retrouver le dossier des résultats dans WinPalme :</p><p>Data → bonne bibliothèque → renc → cette compétition → <strong>ResultatsSeries</strong></p></div><div class="direct-watch-lanes"><label>Première ligne utilisée dans les séries<input data-watch-series-first type="number" min="0" max="20" step="1" required value="${legacy?'':esc(saved?.seriesFirstLane??1)}"></label></div><p class="direct-note">Exemple : bassin de 8 lignes, seules les lignes <strong>2 à 7</strong> sont utilisées → indiquer <strong>2</strong>.</p><p class="direct-note" data-watch-lane-summary></p><p class="direct-warning" data-watch-legacy ${legacy?'':'hidden'}>Un ancien réglage TXT a été retrouvé. Indiquer la première ligne utilisée dans les séries ; les associations restent à vérifier avant tout démarrage.</p><div data-watch-setup></div>`;
+      configuration.innerHTML=`<div class="direct-actions"><button type="button" data-watch-folder>Choisir le dossier WinPalme</button><span class="direct-note" data-watch-folder-state>Non choisi</span></div><p class="direct-note">Choisir le dossier ne démarre pas la diffusion des résultats.</p><div class="direct-watch-folder-help"><p class="direct-note">Pour retrouver le dossier des résultats dans WinPalme :</p><p>Data → bonne bibliothèque → renc → cette compétition → <strong>ResultatsSeries</strong></p></div><div data-watch-setup></div>`;
       if(configuration!==host)configuration.append(find('.direct-watch-help'),find('[data-watch-consents]'));
-      find('[data-watch-series-first]').addEventListener('input',()=>{laneEdited=true;if(find('[data-watch-grid]'))find('[data-watch-grid]').checked=false;updateLanes();});updateLanes();
+      const lanes=document.createElement('div');
+      lanes.innerHTML='<p class="direct-note" data-watch-lane-summary aria-live="polite"></p><form data-watch-lane-form hidden><label>Quelle est la première ligne utilisée ? <input data-watch-series-first type="number" min="0" max="20" required></label> <button class="secondary" type="submit">Appliquer</button></form>';
+      host.querySelector('[data-watch-status]').before(lanes);
+      find('[data-watch-lane-form]').onsubmit=event=>{
+        event.preventDefault();
+        const field=find('[data-watch-series-first]');
+        if(!field.reportValidity()||runner?.busy)return;
+        firstLane=txt.laneMapping({txtFirstLane:1,seriesFirstLane:field.value}).seriesFirstLane;
+        laneConflict=false;
+        showLane(false);
+      };
       if(typeof global.showDirectoryPicker!=='function'){find('[data-watch-folder]').disabled=true;message('Surveillance disponible dans Chrome ou Edge sur ordinateur. L’import PDF reste disponible.');return;}
       if(archiveCorrection){find('[data-watch-phase]').textContent='Mise à jour de l’archive non démarrée';find('[data-watch-state-help]').textContent='La compétition reste archivée et les consoles restent fermées.';find('h2').textContent='Mise à jour des résultats de l’archive';find('.direct-watch-help p').textContent='Choisir ResultatsSeries sur le poste WinPalme. Importer les séries PDF à jour avant de choisir le dossier. La compétition reste archivée et les consoles restent fermées.';}
       find('[data-watch-stop]').onclick=()=>stop();
       find('[data-watch-resume]').onclick=()=>{try{current();runner?.start();}catch(error){message(error.message,true);}};
       find('[data-watch-folder]').onclick=async()=>{
+        firstLane=null;laneConflict=false;
         stop();runner=null;find('[data-watch-resume]').hidden=true;find('[data-watch-issues]').hidden=true;find('[data-watch-setup]').innerHTML='';find('[data-watch-consents]').innerHTML='';find('[data-watch-consents]').hidden=false;host.dataset.watchConfigured='false';find('[data-watch-folder-state]').textContent='Non choisi';find('[data-watch-setup]').hidden=false;const token=++request;identity={...getIdentity()};
+        showLane(false);
         try{
           directory=await global.showDirectoryPicker({mode:'read',id:'livepalmes-direct-results'});current(token);
           snapshot=await call('watchContext',{competitionId:identity.id});current(token);
@@ -36,12 +47,17 @@
         }catch(error){if(token===request&&error.name!=='AbortError')message(error.message,true);}
       };
     }
-    function updateLanes(){const output=find('[data-watch-lane-summary]');try{const lanes=txt.laneMapping({txtFirstLane:1,seriesFirstLane:find('[data-watch-series-first]').value});output.textContent='Première ligne utilisée : '+lanes.seriesFirstLane;output.classList.remove('error');}catch{output.textContent='Indiquer un numéro de ligne entier entre 0 et 20.';output.classList.add('error');}}
+    function showLane(ask){
+      const summary=find('[data-watch-lane-summary]');
+      summary.textContent=firstLane===null?(runner?'Première ligne en attente du premier résultat.':''):'Première ligne utilisée : '+firstLane;
+      find('[data-watch-lane-form]').hidden=!ask;
+    }
     function setup(){
+      firstLane=null;laneConflict=false;
+      find('[data-watch-series-first]').value='';
+      showLane(false);
       const saved=loadSettings(identity),prefix=initial[0]?.info.prefix;
       const restored=saved&&(!prefix||saved.prefix===prefix)?saved:null;
-      const legacy=restored&&restored.txtFirstLane!==1;find('[data-watch-legacy]').hidden=!legacy;
-      if(!laneEdited)find('[data-watch-series-first]').value=legacy?'':restored?.seriesFirstLane??1;find('[data-watch-series-first]').disabled=false;updateLanes();
       const associations=new Map((restored?.associations||[]).filter(pair=>Array.isArray(pair)&&pair.length===2&&typeof pair[0]==='string'&&typeof pair[1]==='string'));
       const counts=new Map(),proposals=new Map();
       for(const event of snapshot.events){
@@ -64,14 +80,31 @@
           const mapping=new Map([...findAll('[data-watch-map]')].filter(n=>n.value).map(n=>[n.dataset.watchMap,n.value]));
           if(!mapping.size)throw Error('Associer au moins une épreuve avant de démarrer.');
           if(new Set(mapping.values()).size!==mapping.size)throw Error('Une épreuve du Direct est associée à plusieurs numéros WinPalme.');
-          const lanes=txt.laneMapping({txtFirstLane:1,seriesFirstLane:find('[data-watch-series-first]').value});
-          const build=file=>{if(file.info.prefix!==prefix)throw Error('Code compétition du fichier de résultats différent : '+file.name);return txt.buildGroup(file,snapshot,mapping.get(file.info.key),lanes);};
+          const candidates=new WeakMap();
+          const build=file=>{
+            if(file.info.prefix!==prefix)throw Error('Code compétition du fichier de résultats différent : '+file.name);
+            let verified;
+            const lanes=firstLane===null?'auto':{txtFirstLane:1,seriesFirstLane:firstLane};
+            const group=txt.buildGroup(file,snapshot,mapping.get(file.info.key),lanes,value=>{verified=value;});
+            if(group)candidates.set(group,verified);
+            return group;
+          };
+          const validateBatch=groups=>{
+            if(firstLane!==null)return;
+            const values=new Set(groups.map(group=>candidates.get(group)));
+            if(values.size!==1){
+              laneConflict=true;
+              throw Error('Les séries indiquent des premières lignes différentes. Préciser la première ligne avant de reprendre.');
+            }
+            firstLane=values.values().next().value;
+            laneConflict=false;
+          };
           const files=await txt.readDirectory(directory);current(token);
           prefix=prefix||files[0]?.info.prefix||null;
           if(files.some(file=>file.info.prefix!==prefix))throw Error('Le dossier a changé de compétition. Choisir de nouveau le dossier.');
           const includeExisting=find('[data-watch-existing]').checked;
-          let stored=saveSettings(identity,{...lanes,prefix,associations:[...mapping]});
-          runner=txt.createRunner({read:async()=>{const next=await txt.readDirectory(directory);if(!prefix&&next.length){prefix=next[0].info.prefix;stored=saveSettings(identity,{...lanes,prefix,associations:[...mapping]});}if(next.some(file=>file.info.prefix!==prefix))throw Error('Le dossier a changé de compétition. Choisir de nouveau le dossier.');return next;},build,publish:async(groups,receipt,onReceipt=()=>true)=>{
+          let stored=saveSettings(identity,{prefix,associations:[...mapping]});
+          runner=txt.createRunner({read:async()=>{const next=await txt.readDirectory(directory);if(!prefix&&next.length){prefix=next[0].info.prefix;stored=saveSettings(identity,{prefix,associations:[...mapping]});}if(next.some(file=>file.info.prefix!==prefix))throw Error('Le dossier a changé de compétition. Choisir de nouveau le dossier.');return next;},build,validateBatch,publish:async(groups,receipt,onReceipt=()=>true)=>{
             current(token);
             if(!receipt){receipt=await call('previewBatch',{competitionId:identity.id,groups});current(token);if(onReceipt(receipt)===false)return;}
             current(token);if(!runner.active)throw Error('Surveillance arrêtée avant publication.');
@@ -79,7 +112,10 @@
           },onState:state=>{
             if(token!==request)return;
             const stamp=find('[data-watch-last-check]');if(stamp&&state.lastCheck)stamp.textContent=new Date(state.lastCheck).toLocaleTimeString('fr-FR');const time='';
-            const issues=state.issues||[],warning=issues.length>0;host.dataset.watchConfigured=String(Boolean(runner));find('[data-watch-consents]').hidden=Boolean(runner);find('[data-watch-counts]').textContent=state.lastCheck?state.filesCount+' fichiers · '+state.publishedFiles+' publiés'+(issues.length?' · '+issues.length+' à vérifier':'')+(state.ignoredFiles?' · '+state.ignoredFiles+' ignorés ou déjà présents':''):'';
+            const issues=state.issues||[],warning=issues.length>0;
+            showLane(laneConflict||issues.some(issue=>issue.code==='lane-layout'));
+            find('[data-watch-lane-form] button').disabled=state.busy;
+            host.dataset.watchConfigured=String(Boolean(runner));find('[data-watch-consents]').hidden=Boolean(runner);find('[data-watch-counts]').textContent=state.lastCheck?state.filesCount+' fichiers · '+state.publishedFiles+' publiés'+(issues.length?' · '+issues.length+' à vérifier':'')+(state.ignoredFiles?' · '+state.ignoredFiles+' ignorés ou déjà présents':''):'';
             message(state.message+(warning?' · '+issues.length+' résultats en attente de vérification'+(state.active?' ; les autres continuent.':'.'):'')+time+(!stored?' · Réglages non mémorisés : stockage du navigateur indisponible.':'')+(document.hidden?' · Onglet en arrière-plan : les contrôles peuvent être retardés.':''),state.error,warning);
             const details=find('[data-watch-issues]');details.hidden=!warning;details.querySelector('summary').textContent=issues.length+' résultats à vérifier';details.querySelector('ul').innerHTML=issues.slice(0,10).map(issue=>'<li>'+esc(issue.message)+'</li>').join('')+(issues.length>10?'<li>Et '+(issues.length-10)+' autre(s) fichier(s).</li>':'');
             const phase=find('[data-watch-phase]');phase.textContent=state.error?'Publication automatique en pause':state.active?warning?'Publication automatique active · à vérifier':'Publication automatique active':'Publication automatique arrêtée';if(archiveMode)phase.textContent=state.error?'Mise à jour de l’archive en pause':state.active?'Mise à jour de l’archive active':'Mise à jour de l’archive arrêtée';phase.dataset.state=state.error?'error':state.active?warning?'warning':'active':'stopped';
@@ -91,7 +127,7 @@
             onState(state);
           }});
           if(!includeExisting)runner.ignore(initial);
-          findAll('[data-watch-setup] input,[data-watch-setup] select,[data-watch-consents] input,[data-watch-start],[data-watch-series-first]').forEach(node=>node.disabled=true);
+          findAll('[data-watch-setup] input,[data-watch-setup] select,[data-watch-consents] input,[data-watch-start]').forEach(node=>node.disabled=true);
           find('[data-watch-setup]').hidden=true;
           runner.start();
         }catch(error){if(token===request)message(error.message,true);}
