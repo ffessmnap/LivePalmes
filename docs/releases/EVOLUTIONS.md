@@ -2,11 +2,15 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct · caractères des séries PDF de Dijon · TEST vérifié le 6 décembre 2026
+## Direct · caractères des séries PDF de Dijon · PROD vérifiée le 6 décembre 2026
 
 Le lecteur de séries corrige le décodage de la police WinPalme identifiée par le pied de page et préserve les caractères Unicode des autres polices. La comparaison locale des PDF de Dijon et de Venelles retrouve les noms, clubs, catégories, mentions, horaires, séries et couloirs des 441 et 312 engagements. Les 24 écarts de graphie de Dijon sont résolus. Les fichiers de compétition ont été lus en aperçu local.
 
-La [PR #1248](https://github.com/ffessmnap/LivePalmes/pull/1248) a été intégrée en `b416f554`. La [CI du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/47634705576) et le [déploiement TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47635207579) ont réussi. Les empreintes du bureau et de ses trois scripts servis sur TEST correspondent au candidat. Le test du bureau couvre 390, 1024 et 1440 pixels. Le [diagnostic de préparation](https://github.com/ffessmnap/LivePalmes/actions/runs/47635879946) utilise la même preuve TEST. La validation utilisateur reste attendue.
+La [PR #1248](https://github.com/ffessmnap/LivePalmes/pull/1248) a été intégrée en `b416f554`. La [CI du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/47634705576) et le [déploiement TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47635207579) ont réussi. Les empreintes du bureau et de ses trois scripts servis sur TEST correspondent au candidat. Le test du bureau couvre 390, 1024 et 1440 pixels. Le [diagnostic de préparation](https://github.com/ffessmnap/LivePalmes/actions/runs/47635879946) utilise la même preuve TEST. Antoine a accepté la version présentée sur TEST et donné ensuite son accord de mise en PROD dans Infra.
+
+La version `b416f554` est en PROD sur Hosting `1dec7c147a895559`. La page du bureau charge les versions prévues des trois scripts, et les quatre fichiers servis correspondent octet par octet au candidat. Les 120 fonctions ont conservé leur révision. La sauvegarde a été chiffrée, rouverte et comparée avant la bascule. Les données de compétition sont restées intactes et les PDF existants n’ont pas été réimportés. [Contrôle préalable](https://github.com/ffessmnap/LivePalmes/actions/runs/47637444263) · [Prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/47637557748) · [Publication PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/47637750627)
+
+Antoine a accepté la version TEST à 11 h 11 et donné son feu vert dans Infra à 11 h 18. Les quatre fichiers PROD ont été vérifiés à 11 h 21, heure de Paris, soit 3 min 45 s après le feu vert. Le run PROD a duré 2 min 38 s, dont 1 min 21 s pour le job de publication.
 
 ## Direct · lecture du 25 m apnée dans les séries PDF · PROD vérifiée le 6 décembre 2026
 
