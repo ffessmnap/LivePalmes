@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct · lecture du 25 m apnée dans les séries PDF · 6 décembre 2026
+
+Le lecteur omettait les deux épreuves de 25 m apnée de la Coupe du sprint à Venelles. Le correctif associe le libellé WinPalme au code `25ap`. Le contrôle local du PDF complet retrouve 40 engagements féminins en sept séries et 25 masculins en cinq séries, soit 312 engagements sur l’ensemble du programme. Antoine a autorisé la livraison jusqu’à TEST. La recette utilisateur reste à faire.
+
 ## WinPalme · catégories des relais Masters dans le TXT piscine · PROD vérifiée le 4 décembre 2026
 
 Antoine a signalé le rejet de `HR220` à l’import dans WinPalme. Le générateur écrit la lettre du relais suivie de la tranche d’âge, par exemple `H220`, `F220` ou `X220`. Le test compare les lignes complètes pour les quatre tranches d’âge dans le téléchargement et la pièce jointe de clôture.
