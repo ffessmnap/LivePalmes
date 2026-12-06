@@ -2,9 +2,11 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct · caractères des séries PDF de Dijon · 6 décembre 2026
+## Direct · caractères des séries PDF de Dijon · TEST vérifié le 6 décembre 2026
 
 Le lecteur de séries corrige le décodage de la police WinPalme identifiée par le pied de page et préserve les caractères Unicode des autres polices. La comparaison locale des PDF de Dijon et de Venelles retrouve les noms, clubs, catégories, mentions, horaires, séries et couloirs des 441 et 312 engagements. Les 24 écarts de graphie de Dijon sont résolus. Les fichiers de compétition ont été lus en aperçu local.
+
+La [PR #1248](https://github.com/ffessmnap/LivePalmes/pull/1248) a été intégrée en `b416f554`. La [CI du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/47634705576) et le [déploiement TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47635207579) ont réussi. Les empreintes du bureau et de ses trois scripts servis sur TEST correspondent au candidat. Le test du bureau couvre 390, 1024 et 1440 pixels. Le [diagnostic de préparation](https://github.com/ffessmnap/LivePalmes/actions/runs/47635879946) utilise la même preuve TEST. La validation utilisateur reste attendue.
 
 ## Direct · lecture du 25 m apnée dans les séries PDF · PROD vérifiée le 6 décembre 2026
 
