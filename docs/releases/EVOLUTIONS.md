@@ -2,9 +2,9 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct public · liseré du club sélectionné · 7 décembre 2026
+## Direct public · liseré du club sélectionné · TEST validé le 7 décembre 2026
 
-Le général et les classements par équipe signalent le club choisi par un liseré seul. La mention « Mon club » reste dans la description accessible. [PR #1270](https://github.com/ffessmnap/LivePalmes/pull/1270), [CI du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/47926100301) et [publication Hosting TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/47926509698) réussies. Sur le [Direct TEST de Dijon](https://livepalmes-test.web.app/direct.html?id=5148), le liseré de 3 px apparaît au général et sur les équipes PAN Hommes A, Hommes B et Femmes A, sans texte ajouté au nom. Retour utilisateur attendu. [Diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/47927372068).
+Le général et les classements par équipe signalent le club choisi par un liseré seul. La mention « Mon club » reste dans la description accessible. [PR #1270](https://github.com/ffessmnap/LivePalmes/pull/1270), [CI du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/47926100301) et [publication Hosting TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/47926509698) réussies. Sur le [Direct TEST de Dijon](https://livepalmes-test.web.app/direct.html?id=5148), le liseré de 3 px apparaît au général et sur les équipes PAN Hommes A, Hommes B et Femmes A, sans texte ajouté au nom. Antoine a validé cette présentation sur TEST le 7 décembre 2026 (« Parfait je valide »). [Diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/47927372068).
 
 ## Direct public · repères dans les classements équipes · publié sur TEST le 7 décembre 2026
 
