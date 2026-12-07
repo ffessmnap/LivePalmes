@@ -2,9 +2,13 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct public · équipes WinPalme dans « Mon club »
+## Direct public · équipes WinPalme dans « Mon club » · publié sur TEST le 7 décembre 2026
 
 Une seule entrée par club réunit les équipes numérotées et les participations sous le sigle seul. Les relais gardent leur code WinPalme et les affectations du bureau reposent sur les compositions Excel. Modification du Hosting public, zéro lecture supplémentaire. Validation utilisateur en attente.
+
+La [PR #1262](https://github.com/ffessmnap/LivePalmes/pull/1262) est intégrée en `33a5ddaa`. La [CI du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/47895962036) et la [publication TEST commune](https://github.com/ffessmnap/LivePalmes/actions/runs/47896317208) ont réussi. La page et ses quatre scripts servis par TEST correspondent au commit intégré. Le parcours navigateur a été vérifié sur quatre largeurs de 320 à 1 280 px, avec reprise d’un ancien favori. La lecture locale du PDF provisoire de Dijon retrouve 448 départs sous 21 clubs, dont 39 pour le CNHC et 45 pour le PAN. Aucune opération sur la compétition réelle.
+
+Le [diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/47897320689) retrouve les sept fonctions du lot antérieur de notifications et la déclaration dans `functions/index.js` qui nécessitent un parcours Infra spécifique. Le regroupement public des équipes touche uniquement le Hosting.
 
 ## Accueil public · boutons des performances · TEST validé le 7 décembre 2026
 
