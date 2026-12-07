@@ -2,9 +2,11 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct public · repères dans les classements équipes · 7 décembre 2026
+## Direct public · repères dans les classements équipes · publié sur TEST le 7 décembre 2026
 
-Les onglets distinguent le général, les hommes, les femmes et les Masters mixtes. Un repère « Mon club » accompagne chaque équipe du club choisi sur ce Direct. Sur téléphone, l’épreuve et les points apparaissent ensemble pour les individuels et les relais. Présentation du Hosting, avec les données déjà chargées. Publication et recette TEST à confirmer.
+Les onglets distinguent le général, les hommes, les femmes et les Masters mixtes. Un repère « Mon club » accompagne chaque équipe du club choisi sur ce Direct. Sur téléphone, l’épreuve et les points apparaissent ensemble pour les individuels et les relais. Présentation du Hosting, avec les données déjà chargées. Retour utilisateur attendu sur cette version.
+
+La [PR #1268](https://github.com/ffessmnap/LivePalmes/pull/1268) est intégrée en `81a5301e`. La [CI du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/47923411634) et la [publication Hosting sur TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/47923736598) ont réussi. Les cinq fichiers servis correspondent au candidat. Sur le [Direct TEST de Dijon](https://livepalmes-test.web.app/direct.html?id=5148), le choix du PAN via « Mon club » signale son général, Hommes A, Hommes B et Femmes A. Les quatre couleurs actives ont été contrôlées. À 320 et 390 px, Hommes A affiche « +50 pts » au 100 m bipalmes et « +100 pts » au 6 × 100 m, dans la largeur de l’écran. Le tableau à 1 280 px conserve ses colonnes. Le [diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/47924524380) retrouve les sept fonctions réservées et la déclaration serveur du lot de notifications antérieur, qui relève du circuit Infra.
 
 ## Direct public · bouton Classements, bandeau et sigles de club · publié sur TEST le 7 décembre 2026
 
