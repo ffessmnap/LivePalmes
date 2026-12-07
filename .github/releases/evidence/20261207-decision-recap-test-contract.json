@@ -62,6 +62,7 @@
     "tools/publish-test-standard-sources.py",
     "tests/import-sb-test-policy-tests.py",
     "docs/releases/PROCEDURE.md",
-    "docs/releases/EVOLUTIONS.md"
+    "docs/releases/EVOLUTIONS.md",
+    "tests/nap-swimmer-ns-tests.js"
   ]
 }

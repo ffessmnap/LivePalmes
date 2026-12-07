@@ -50,7 +50,7 @@ async function main(){
   const handlers=handler({engagementClubAccessContext:async()=>{throw Error("denied");},ENVIRONMENT:{sportingDataSource:"nap"},db:{get collection(){touched=true;throw Error("unexpected read");}}});
   await assert.rejects(handlers.requestEngagementClubSwimmerChange({data:{nsAction:"save",nonSelectable:true}}),/denied/);assert.equal(touched,false);
   const index=fs.readFileSync("functions/index.js","utf8");const code=index.slice(index.indexOf("exports.resolveEngagementSwimmerChangeRequest ="),index.indexOf("exports.updateEngagementNationalSwimmerIdentity ="));
-  const sandbox={exports:{},onCall:(_options,fn)=>fn,ENVIRONMENT:{sportingDataSource:"nap"},ENGAGEMENT_SWIMMER_CORRECTION_OPTIONS:{},defineSecret:x=>x,
+  const sandbox={exports:{},onCall:(_options,fn)=>fn,ENVIRONMENT:{sportingDataSource:"nap"},ENGAGEMENT_SWIMMER_CORRECTION_MAIL_OPTIONS:{secrets:[]},defineSecret:x=>x,
     engagementAccessContext:async()=>({national:false}),HttpsError:class extends Error{constructor(code,msg){super(msg);this.code=code;}}};
   vm.runInNewContext(code,sandbox);await assert.rejects(sandbox.exports.resolveEngagementSwimmerChangeRequest({data:{}}),error=>error.code==="permission-denied");
   assert.equal(f.count().queries<=15,true,"fixed budget, no directory scan");
