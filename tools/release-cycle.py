@@ -403,6 +403,24 @@ def backend_fingerprints(sha):
 
 
 @lru_cache(maxsize=64)
+def production_conservative_fingerprints(sha):
+    raw = backend_fingerprints(sha)
+    if not history_provenance.exists(ROOT, sha):
+        return raw
+    registry = 'tools/firebase-test-backend-lots.js'
+    if git('ls-tree', sha, '--', registry).split()[:3] != ['100644', 'blob', '499cc562e1a18f6309e00091a8fa0966f7dfbb6d']:
+        return raw
+    builder = 'tools/prepare-production-functions.js'
+    if git('ls-tree', sha, '--', builder).split()[:3] != ['100644', 'blob', '1f06e059d7b9379915d12f9a84f8f3d418232a35']:
+        return raw
+    projection = json.loads(run(['node', str(ROOT/'tools/production-registry-comparison.js'), str(ROOT), sha]))
+    standalone = history_identity_fingerprint(sha)
+    require((projection['raw'] | standalone) == raw and set(projection['qualified']) == set(projection['raw']),
+            'Reconstruction du contrôle historique PROD inexacte')
+    return projection['qualified'] | standalone
+
+
+@lru_cache(maxsize=64)
 def test_backend_fingerprints(sha):
     require(isinstance(sha, str) and SHA.fullmatch(sha), 'Commit backend TEST absent')
     return history_provenance.fingerprints(ROOT, sha, 'test-selection', lambda ref:
@@ -1689,7 +1707,8 @@ def freeze_plan(directory, evidence=False):
         source_policy(request).test_evidence(root, SimpleNamespace(**globals()))
     if source_policy(request).enabled(request):
         manifest = source_policy(request).freeze(request, read(root/'baseline.json'), names, selected,
-              production_selection_fingerprints, backend_fingerprints, git, read(root/'paths.json'))
+              production_selection_fingerprints, production_conservative_fingerprints if request.get('standardSources', {}).get('schema') == 2
+              else backend_fingerprints, git, read(root/'paths.json'))
         write(root/'standard-source-manifest.json', manifest)
         if manifest.get('kind') == 'standard-existing-sources-v2' and manifest['selected']:
             completion = standard_sources.load('standard-source-hosting-completion.py')
@@ -1806,8 +1825,9 @@ def verify_excluded_backend(directory, state, selected):
     baseline = read(root / 'baseline.json')
     require(review['productionRun'] == baseline['productionRun']
             and review['candidate'] == request['candidate'], 'Origine revue backend differente du bilan')
-    desired = backend_fingerprints(request['candidate'])
-    base = backend_fingerprints(request['productionCommit'])
+    conservative = production_conservative_fingerprints if request.get('standardSources', {}).get('schema') == 2 else backend_fingerprints
+    desired = conservative(request['candidate'])
+    base = conservative(request['productionCommit'])
     retained = {}
     for function in state['functions']:
         name = function['name'].split('/')[-1]
@@ -1815,7 +1835,7 @@ def verify_excluded_backend(directory, state, selected):
             continue
         require(function.get('state') == 'ACTIVE' and SHA.fullmatch(str(function.get('commit', '')))
                 and function.get('revision'), 'Provenance fonction conservee inconnue: ' + name)
-        previous = backend_fingerprints(function['commit'])
+        previous = conservative(function['commit'])
         require(name in desired and name in previous, 'Export conserve absent: ' + name)
         if previous[name] != desired[name]:
             retained[name] = (function, previous[name])
