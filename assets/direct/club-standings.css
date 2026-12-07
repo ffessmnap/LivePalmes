@@ -43,3 +43,33 @@
 .direct-standings-team>summary::after,.direct-standings-person>summary::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);justify-self:center}
 .direct-standings-team[open]>summary::after,.direct-standings-person[open]>summary::after{transform:rotate(225deg)}
 .direct-standings-list summary:focus-visible{outline-offset:-3px}
+
+.direct-standings-dialog .direct-nav{flex-wrap:wrap}
+.direct-standings-dialog [data-standings-category]{
+  --tab-line:#c7d1d9;--tab-bg:#f3f5f7;--tab-text:#475569;--tab-active:#475569;
+  background:var(--tab-bg);border-color:var(--tab-line);color:var(--tab-text)
+}
+.direct-standings-dialog [data-standings-category=men]{--tab-line:#9fc4f6;--tab-bg:#eff6ff;--tab-text:#1d4ed8;--tab-active:#1d4ed8}
+.direct-standings-dialog [data-standings-category=women]{--tab-line:#efadc3;--tab-bg:#fff1f6;--tab-text:#9d174d;--tab-active:#be185d}
+.direct-standings-dialog [data-standings-category=masters]{--tab-line:#9bd7bd;--tab-bg:#edf9f2;--tab-text:#087443;--tab-active:#087443}
+.direct-standings-dialog .direct-nav [aria-pressed=true]{background:var(--tab-active);border-color:var(--tab-active);color:white}
+.direct-standings-mine{border-inline-start:3px solid var(--direct-cyan)}
+.direct-standings-mine small{display:inline-block;font-size:.72rem;font-weight:600;color:var(--direct-muted)}
+.direct-contributions .contribution-label{display:none}
+@media(max-width:620px){
+  .direct-standings-list .direct-contributions{min-width:0}
+  .direct-contributions thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .direct-contributions,.direct-contributions tbody{display:block}
+  .direct-contributions tr{
+    display:grid;grid-template-columns: minmax(0,1fr) auto;grid-template-areas:"event points" "time rank";
+    align-items:baseline;gap:3px 8px;padding:8px 4px;border-bottom:1px solid var(--direct-line)
+  }
+  .direct-contributions td{padding:0;border:0}
+  .direct-contributions .contribution-label{display:inline}
+  .contribution-event{grid-area:event;font-weight:600;overflow-wrap:anywhere}
+  .contribution-event details{font-weight:400}
+  .contribution-time,.contribution-rank{color:var(--direct-muted);font-size:.77rem}
+  .contribution-time{grid-area:time}
+  .contribution-rank{grid-area:rank;text-align:end}
+  .contribution-points{grid-area:points;text-align:end;font-weight:700;color:var(--direct-blue);white-space:nowrap}
+}

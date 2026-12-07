@@ -211,6 +211,7 @@ async function main(){
 
     await click(client,'[data-standings-visible]');
     assert.ok(await waitFor(client,"__fixture.divisions.clubs.visible",5000),'Affichage public enregistré séparément');
+    await evaluate(client,"localStorage.setItem('livepalmes-direct-club:legacy-nap-900001','Dijon Palmes Exemple_2')");
     await client.send('Page.navigate',{url:publicUrl});
     assert.ok(await waitFor(client,"document.querySelector('#directClubStandingsButton:not([hidden]):not(:disabled)')&&!LivePalmesDirectPublic.state.loading",5000));
     assert.deepEqual(await evaluate(client,"return __fixture.reads.filter(view=>view==='standings')"),[],'La page publique ne charge pas les classements avant le clic');
@@ -220,13 +221,25 @@ async function main(){
     assert.deepEqual(await evaluate(client,"return __fixture.reads.filter(view=>view==='standings')"),['standings'],'Un seul chargement groupé');
     assert.match(await evaluate(client,"return document.querySelector('#directClubStandingsPublic').textContent"),/198/);
     assert.deepEqual(await evaluate(client,"return [...document.querySelectorAll('[data-standings-category]')].map(tab=>tab.textContent)"),['Général clubs','Hommes','Femmes','Masters']);
+    assert.equal(await evaluate(client,"return document.querySelector('.direct-standings-mine small')?.textContent"),'Mon club');
     await click(client,'[data-standings-category=men]');
     await click(client,'[data-standings-category=women]');
     await click(client,'#directClubStandingsPublic .direct-standings-team > summary');
     await click(client,'#directClubStandingsPublic .direct-standings-person > summary');
     assert.match(await evaluate(client,"return document.querySelector('#directClubStandingsPublic details[open] .direct-table-wrap').textContent"),/100 m Surface/);
+    assert.equal(await evaluate(client,"return document.querySelector('.direct-standings-mine small')?.textContent"),'Mon club');
+    assert.equal(await evaluate(client,"return getComputedStyle(document.querySelector('[data-standings-category=women]')).backgroundColor"),'rgb(190, 24, 93)');
+    await client.send('Emulation.setDeviceMetricsOverride',{width:320,height:740,deviceScaleFactor:1,mobile:true});
+    assert.ok(await evaluate(client,`return [...document.querySelectorAll('.direct-contributions')].every(table=>{
+      const points=table.querySelector('.contribution-points'),event=table.querySelector('.contribution-event');
+      const time=table.querySelector('.contribution-time'),row=points.getBoundingClientRect();
+      return points.innerText.startsWith('+')&&points.innerText.endsWith(' pts')&&row.width>0&&row.right<=window.innerWidth&&
+        Math.abs(row.top-event.getBoundingClientRect().top)<3&&time.getBoundingClientRect().top>=row.bottom&&
+        table.parentElement.scrollWidth===table.parentElement.clientWidth;
+    })`),'Épreuve et points sur la première ligne, temps et place en dessous, en individuel et en relais');
     await click(client,'[data-standings-category=masters]');
     assert.match(await evaluate(client,"return document.querySelector('#directClubStandingsPublic').textContent"),/Palmes Masters Exemple.*501/);
+    assert.equal(await evaluate(client,"return document.querySelector('.direct-standings-mine')"),null);
     assert.deepEqual(await evaluate(client,"return __fixture.reads.filter(view=>view==='standings')"),['standings'],'Les catégories et le détail se consultent localement');
     assert.deepEqual(await evaluate(client,'return __fixture.errors'),[]);
 

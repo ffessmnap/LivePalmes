@@ -4,21 +4,30 @@
   const esc=global.LivePalmesDirectPresentation.esc,ui=global.LivePalmesDirectPresentation;
   const tabs={general:'Général clubs',men:'Hommes',women:'Femmes',masters:'Masters'};
   let dialog=null,button=null,editions={},selected='general',request=0,revision=null,previewing=false;
+  let highlightedClub='';
   const table=(results,relay=false)=>{
     if(!results.length)return '<p class="direct-note">Aucune contribution comptabilisée.</p>';
-    return '<div class="direct-table-wrap"><table><thead><tr><th>Épreuve</th><th>Temps</th><th>Place</th><th>Points</th></tr></thead><tbody>'+
-      results.map(row=>'<tr><td>'+esc(row.eventLabel||row.event||row.eventCode)+(relay&&row.members?.length?'<details><summary>Relayeurs</summary>'+row.members.map(esc).join(' · ')+'</details>':'')+
-      '</td><td>'+esc(row.time||row.timing||row.status||'—')+'</td><td>'+esc(row.rank||'—')+'</td><td>'+esc(row.points??0)+'</td></tr>').join('')+'</tbody></table></div>';
+    return '<div class="direct-table-wrap"><table class="direct-contributions"><thead><tr><th>Épreuve</th><th>Temps</th><th>Place</th><th>Points</th></tr></thead><tbody>'+
+      results.map(row=>`<tr>
+        <td class="contribution-event">${esc(row.eventLabel||row.event||row.eventCode)}${relay&&row.members?.length?'<details><summary>Relayeurs</summary>'+row.members.map(esc).join(' · ')+'</details>':''}</td>
+        <td class="contribution-time"><span class="contribution-label" aria-hidden="true">Temps </span>${esc(row.time||row.timing||row.status||'—')}</td>
+        <td class="contribution-rank"><span class="contribution-label" aria-hidden="true">Place </span>${esc(row.rank||'—')}</td>
+        <td class="contribution-points"><span class="contribution-label">${row.points>0?'+':''}</span>${esc(row.points??0)}<span class="contribution-label"> pts</span></td>
+      </tr>`).join('')+'</tbody></table></div>';
   };
+  function teamHeading(row,label){
+    const mine=!previewing&&highlightedClub&&global.LivePalmesDirectEventView.baseClub(row.club).toUpperCase()===highlightedClub;
+    return `<details class="direct-standings-team${mine?' direct-standings-mine':''}"><summary><span>${esc(row.rank)}</span><strong>${esc(label)}${mine?' <small>Mon club</small>':''}</strong><b>${esc(row.points)} pts</b></summary>`;
+  }
   const person=person=>'<details class="direct-standings-person"><summary><strong>'+esc(person.name)+'</strong><span>'+esc(person.points??0)+' pts</span></summary>'+table(person.results||[])+'</details>';
   function teamView(row){
-    return '<details class="direct-standings-team"><summary><span>'+esc(row.rank)+'</span><strong>'+esc(row.club+' · '+row.label)+'</strong><b>'+esc(row.points)+' pts</b></summary>'+
+    return teamHeading(row,row.club+' · '+row.label)+
     '<div><h4>Titulaires</h4>'+(row.members||[]).map(person).join('')+
     (row.reserve?'<h4>Remplaçant</h4>'+person(row.reserve):'')+
     (row.relays?.length?'<h4>Relais</h4>'+table(row.relays,true):'')+'</div></details>';
   }
   function generalView(row){
-    return '<details class="direct-standings-team"><summary><span>'+esc(row.rank)+'</span><strong>'+esc(row.club)+'</strong><b>'+esc(row.points)+' pts</b></summary>'+
+    return teamHeading(row,row.club)+
     '<div><p>Hommes · '+esc(row.men?.label||'Équipe absente')+' · '+esc(row.men?.points||0)+' pts</p>'+
     '<p>Femmes · '+esc(row.women?.label||'Équipe absente')+' · '+esc(row.women?.points||0)+' pts</p></div></details>';
   }
@@ -61,9 +70,10 @@
       if(tab){selected=tab.dataset.standingsCategory;render();dialog.querySelector('[data-standings-category="'+selected+'"]')?.focus();}
     };
   }
-  function update(data){
+  function update(data,club=''){
     setup();
     if(!button)return;
+    highlightedClub=club.toUpperCase();
     button.hidden=!data.standingsAvailable?.length;
     document.getElementById('calendarLink').hidden=!button.hidden;
     const current=data.config?.revision;
