@@ -63,6 +63,8 @@
     "tests/import-sb-test-policy-tests.py",
     "docs/releases/PROCEDURE.md",
     "docs/releases/EVOLUTIONS.md",
-    "tests/nap-swimmer-ns-tests.js"
+    "tests/nap-swimmer-ns-tests.js",
+    "tests/release-cycle-tests.py",
+    "tests/test-mail-sources-tests.py"
   ]
 }

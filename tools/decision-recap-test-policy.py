@@ -8,7 +8,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / '.github/releases/evidence/20261207-decision-recap-test-contract.json'
-DIGEST = 'ca9b6cb9808436021fe7e77782ca7edcad87a359016db279766c24cae6665d40'
+DIGEST = '912f2475fa5b45e86a0244bdda87e5b01e3d25bfa8e9c0e97b525a003a55dd9b'
 TARGET = 'resolveEngagementSwimmerChangeRequest'
 REFERENCE = 'processNapNotificationTask'
 PREFIX = 'projects/livepalmes-test/locations/europe-west1/functions/'
