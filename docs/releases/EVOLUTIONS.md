@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct public · bouton Classements, bandeau et sigles de club
+
+Le bouton des classements est libellé « Classements ». Le bandeau affiche la ville et les dates et conserve la mention d’archive le cas échéant. Les séries et résultats publiés utilisent le sigle commun dans la colonne Club. Le code WinPalme complet reste disponible pour identifier les relais dans « Mon club » et pour affecter les résultats aux équipes. Présentation du Hosting, validation utilisateur attendue sur TEST.
+
 ## Direct · places HC et accès aux classements équipes · publié sur TEST le 7 décembre 2026
 
 Les résultats conservent les temps HC dans l’ordre chronométrique et affichent la mention seule à la place du rang. Le classement public des équipes se consulte depuis l’en-tête dès qu’une édition est visible. Le bureau précise le fonctionnement de la première publication et les écarts de composition. Périmètre Hosting, accès et lectures existants. Retour utilisateur attendu sur TEST.

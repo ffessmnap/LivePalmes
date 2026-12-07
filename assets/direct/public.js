@@ -30,7 +30,7 @@
     if(state.series==='all'&&data.course?.sourceEventIds?.length>1)state.series=selected?.heatSchedule?.[0]?.number||'all';
     if(expandedEvent!==data.selectedEventId){state.expandedSplits.clear();expandedEvent=data.selectedEventId;}
     const title=document.getElementById('meetTitle');title.textContent=data.competition.name;title.title=data.competition.name;document.title=`${data.competition.name} — LivePalmes Direct`;
-    document.getElementById('meetMeta').textContent=[data.competition.city,ui.dateRange(data.competition.date,data.competition.endDate),data.competition.poolLength?`Bassin de ${data.competition.poolLength} m`:'',data.config.state==='archived'?'Archive du Direct':''].filter(Boolean).join(' · ');
+    document.getElementById('meetMeta').textContent=[data.competition.city,ui.dateRange(data.competition.date,data.competition.endDate),data.config.state==='archived'?'Archive du Direct':''].filter(Boolean).join(' · ');
     document.getElementById('calendarLink').href=`competition.html?id=${encodeURIComponent(data.competition.id)}`;
     if(savedClubCompetition!==data.competition.id){savedClubCompetition=data.competition.id;try{state.highlightClub=global.LivePalmesDirectEventView.baseClub(localStorage.getItem('livepalmes-direct-club:'+data.competition.id));}catch{state.highlightClub='';}}
     document.getElementById('clubHighlightLabel').textContent=state.highlightClub||'Mon club';
