@@ -54,7 +54,6 @@
 .direct-standings-dialog [data-standings-category=masters]{--tab-line:#9bd7bd;--tab-bg:#edf9f2;--tab-text:#087443;--tab-active:#087443}
 .direct-standings-dialog .direct-nav [aria-pressed=true]{background:var(--tab-active);border-color:var(--tab-active);color:white}
 .direct-standings-mine{border-inline-start:3px solid var(--direct-cyan)}
-.direct-standings-mine small{display:inline-block;font-size:.72rem;font-weight:600;color:var(--direct-muted)}
 .direct-contributions .contribution-label{display:none}
 @media(max-width:620px){
   .direct-standings-list .direct-contributions{min-width:0}

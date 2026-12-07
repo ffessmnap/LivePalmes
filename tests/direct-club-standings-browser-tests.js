@@ -221,13 +221,14 @@ async function main(){
     assert.deepEqual(await evaluate(client,"return __fixture.reads.filter(view=>view==='standings')"),['standings'],'Un seul chargement groupé');
     assert.match(await evaluate(client,"return document.querySelector('#directClubStandingsPublic').textContent"),/198/);
     assert.deepEqual(await evaluate(client,"return [...document.querySelectorAll('[data-standings-category]')].map(tab=>tab.textContent)"),['Général clubs','Hommes','Femmes','Masters']);
-    assert.equal(await evaluate(client,"return document.querySelector('.direct-standings-mine small')?.textContent"),'Mon club');
+    assert.equal(await evaluate(client,"return document.querySelector('.direct-standings-mine > summary strong')?.innerText"),'Dijon Palmes Exemple');
+    assert.equal(await evaluate(client,"return getComputedStyle(document.querySelector('.direct-standings-mine')).borderInlineStartWidth"),'3px');
     await click(client,'[data-standings-category=men]');
     await click(client,'[data-standings-category=women]');
     await click(client,'#directClubStandingsPublic .direct-standings-team > summary');
     await click(client,'#directClubStandingsPublic .direct-standings-person > summary');
     assert.match(await evaluate(client,"return document.querySelector('#directClubStandingsPublic details[open] .direct-table-wrap').textContent"),/100 m Surface/);
-    assert.equal(await evaluate(client,"return document.querySelector('.direct-standings-mine small')?.textContent"),'Mon club');
+    assert.equal(await evaluate(client,"return document.querySelector('.direct-standings-mine > summary strong')?.innerText"),'Dijon Palmes Exemple · Femmes A');
     assert.equal(await evaluate(client,"return getComputedStyle(document.querySelector('[data-standings-category=women]')).backgroundColor"),'rgb(190, 24, 93)');
     await client.send('Emulation.setDeviceMetricsOverride',{width:320,height:740,deviceScaleFactor:1,mobile:true});
     assert.ok(await evaluate(client,`return [...document.querySelectorAll('.direct-contributions')].every(table=>{
