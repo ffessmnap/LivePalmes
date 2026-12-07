@@ -500,7 +500,7 @@ class CurrentPublicationTests(unittest.TestCase):
             for changed in [False,True]:
                 desired={n:'2'*64 for n in ['readNapPublicSwimmer',retained]}
                 old={**desired,retained:'1'*64} if changed else desired
-                with patch.object(cycle,'backend_fingerprints',side_effect=lambda sha:desired if sha=='b'*40 else old):
+                with patch.object(cycle,'production_conservative_fingerprints',side_effect=lambda sha:desired if sha=='b'*40 else old):
                     if changed:
                         with self.assertRaisesRegex(ValueError,'Revue incomplete'):
                             cycle.verify_excluded_backend(plan,{'functions':manifest['origins']},manifest['selected'])
