@@ -18,13 +18,28 @@
   const phaseLabel=value=>['series','meilleure-serie'].includes(value)?'':value==='finale-A'?'Finale A':value==='finale-B'?'Finale B':String(value||'');
   function rankings(entries,rankingMode='scratch'){
     const rows=entries.map(row=>({...row,rank:null,categoryRank:null})),eligible=rows.filter(row=>row.result?.cs>0&&!row.result.status).sort((a,b)=>a.result.cs-b.result.cs),categories=new Map();
-    let previous=null,rank=0,count=0,scratchRank=0,total=0;
-    eligible.forEach(row=>{
-      const classified=rankingMode!=='classified'||!['NS','IN','HC'].includes(row.participationStatus);
-      if(row.result.cs!==previous){rank=count+1;scratchRank=total+1;}
-      row.rank=classified?rank:scratchRank;previous=row.result.cs;total++;if(classified)count++;
-      if(row.category){const category=categories.get(row.category)||{count:0,total:0,time:null,rank:0,scratchRank:0};if(category.time!==row.result.cs){category.rank=category.count+1;category.scratchRank=category.total+1;}category.time=row.result.cs;row.categoryRank=classified?category.rank:category.scratchRank;category.total++;if(classified)category.count++;categories.set(row.category,category);}
-    });return rows;
+    const counter=()=>({time:null,classifiedCount:0,total:0,rank:0,scratchRank:0});
+    const overall=counter();
+    function place(group,row){
+      if(row.result.cs!==group.time){
+        group.time=row.result.cs;
+        group.rank=group.classifiedCount+1;
+        group.scratchRank=group.total+1;
+      }
+      group.total++;
+      if(row.participationStatus==='HC')return null;
+      if(rankingMode==='classified' && ['NS','IN'].includes(row.participationStatus))return group.scratchRank;
+      group.classifiedCount++;
+      return group.rank;
+    }
+    for(const row of eligible){
+      row.rank=place(overall,row);
+      if(row.category){
+        if(!categories.has(row.category))categories.set(row.category,counter());
+        row.categoryRank=place(categories.get(row.category),row);
+      }
+    }
+    return rows;
   }
   const publicationStatus = (results,count,total,progress=null) => `<span class="direct-publication-status" data-publication-status><strong>${results ? progress ? 'Classement provisoire' : 'Résultats publiés' : 'Engagements'}</strong><span> · ${results ? progress?.total ? progress.complete + '/' + progress.total + ' séries' : count + '/' + total : 'Résultats non publiés'}</span></span>`;
   function scheduleFor(event, number) {
@@ -50,6 +65,12 @@
     return `<tr id="${id}" class="direct-split-row" ${open?'':'hidden'}><td colspan="${columns}">${ui.passageTable(row,event,splits)}</td></tr>`;
   }
   function participationBadge(row,extra=''){const labels={NS:'Nageurs étrangers non sélectionnables',IN:'Nageurs invités',HC:'Nageurs hors concours'},code=row.participationStatus;return labels[code]?`<button type="button" class="direct-participation-status ${extra}" data-participation-help aria-haspopup="dialog" aria-label="${code} — ${labels[code]} : signification des mentions" title="${labels[code]}">${code}</button>`:'';}
+  function resultPlace(row,rank,program=false){
+    const badge=participationBadge(row,program?'':'direct-position-status');
+    if(row.participationStatus==='HC')return badge;
+    const number=rank ? (program?'<span class="direct-sr-only">Place </span>':'')+esc(rank) : '—';
+    return badge?number+' '+badge:number;
+  }
   function categoryCell(row,results){
     const badge=ui.categoryBadge(row.category);
     return row.category?`<button type="button" class="direct-category-filter" data-category-filter="${esc(row.category)}" aria-label="Filtrer la catégorie ${esc(row.category)}">${badge}</button>`:badge;
@@ -61,7 +82,7 @@
       const marker=qualifications?`<span class="direct-qualification ${row.qualification==='QB'?'final-b':''} ${!['Q','QA','QB'].includes(row.qualification)?'empty':''}" ${row.qualification?'title="Qualifié en finale '+(row.qualification==='QB'?'B':'A')+'"':'aria-hidden="true"'}>${esc(row.qualification||'Q')}</span>`:'';
       const number=`<span class="direct-result-number">${esc(result)}</span>`;
       const time=splits.length?`<button type="button" class="direct-split-toggle" data-splits="${id}" data-splits-key="${esc(key)}" aria-expanded="${open}" aria-controls="${id}" aria-label="${esc(result)} · Temps de passage de ${esc(ui.name(row))}">${number}<span class="direct-split-indicator" aria-hidden="true"></span></button>`:number;
-      return `<tr class="direct-participant-row${highlightClub && baseClub(row.club) === highlightClub ? ' direct-team-row' : ''}"><td class="direct-position">${esc(heat ? row.lane ?? '—' : results ? (categoryPlaces ? row.categoryRank : row.rank) || '—' : seedValue(row) < Infinity ? index + 1 : '—')+(results&&!heat&&row.participationStatus?' '+participationBadge(row,'direct-position-status'):'')}</td><td class="direct-name-cell"><span class="direct-name-line"><button type="button" class="direct-person direct-person-button" data-person="${esc(row.key)}" title="Programme et résultats de ${esc(ui.name(row))}">${esc(ui.name(row))}</button>${ui.birthYear(row)}${!results||heat?participationBadge(row):''}</span></td><td class="direct-club-cell"><abbr title="${esc(row.clubLabel || row.club)}">${esc(club(row))}</abbr></td><td class="direct-category-cell">${categoryCell(row,results)}</td><td class="direct-time direct-seed-cell" ${row.seed?.status === 'no_reference' ? 'title="Sans référence"' : ''}>${esc(seed(row))}</td>${results ? `<td class="direct-time direct-result-cell"><span class="direct-result-line">${delta(row)}<span class="direct-result-value">${marker}${time}</span></span></td>` : ''}${jump ? `<td><button type="button" class="direct-heat-link" data-heat-jump="${esc(row.series)}" aria-label="Voir la série ${esc(row.series)}, ligne ${esc(row.lane ?? 'non précisée')}">${esc(row.series ?? '—')}/${esc(row.lane ?? '—')}<span aria-hidden="true"> ↓</span></button></td>` : ''}</tr>${splits.length?passageRow(row,splits,{id,columns,open,event}):''}`;
+      return `<tr class="direct-participant-row${highlightClub && baseClub(row.club) === highlightClub ? ' direct-team-row' : ''}"><td class="direct-position">${heat ? esc(row.lane ?? '—') : results ? resultPlace(row,categoryPlaces ? row.categoryRank : row.rank) : seedValue(row)<Infinity ? index+1 : '—'}</td><td class="direct-name-cell"><span class="direct-name-line"><button type="button" class="direct-person direct-person-button" data-person="${esc(row.key)}" title="Programme et résultats de ${esc(ui.name(row))}">${esc(ui.name(row))}</button>${ui.birthYear(row)}${!results||heat?participationBadge(row):''}</span></td><td class="direct-club-cell"><abbr title="${esc(row.clubLabel || row.club)}">${esc(club(row))}</abbr></td><td class="direct-category-cell">${categoryCell(row,results)}</td><td class="direct-time direct-seed-cell" ${row.seed?.status === 'no_reference' ? 'title="Sans référence"' : ''}>${esc(seed(row))}</td>${results ? `<td class="direct-time direct-result-cell"><span class="direct-result-line">${delta(row)}<span class="direct-result-value">${marker}${time}</span></span></td>` : ''}${jump ? `<td><button type="button" class="direct-heat-link" data-heat-jump="${esc(row.series)}" aria-label="Voir la série ${esc(row.series)}, ligne ${esc(row.lane ?? 'non précisée')}">${esc(row.series ?? '—')}/${esc(row.lane ?? '—')}<span aria-hidden="true"> ↓</span></button></td>` : ''}</tr>${splits.length?passageRow(row,splits,{id,columns,open,event}):''}`;
     }).join('') || `<tr><td colspan="${columns}" class="direct-empty">Aucune participation pour cette sélection.</td></tr>`}</tbody></table></div>`;
   }
   function render({data, event, state, records = []}) {
@@ -81,5 +102,5 @@
       ${series.length ? `<section class="direct-heat-section" id="eventHeats" aria-labelledby="heatTitle"><nav class="direct-nav direct-heat-nav" aria-label="Série">${series.map(n => `<button type="button" data-heat="${n}" aria-pressed="${n === selected}" aria-controls="heatTable" ${multi?`aria-label="${esc(sessionFor(n)?.sessionLabel)} · Série ${n} · ${esc(scheduleFor(event,n))}"`: ''}>Série ${n}${multi?`<span class="direct-heat-session"> · S${esc(sessionFor(n)?.sessionKey)}</span>`:''}${scheduleFor(event,n) ? `<time>${esc(scheduleFor(event,n))}</time>` : ''}</button>`).join('')}</nav><div class="direct-section-head"><h3 id="heatTitle">Série ${esc(selected)}${multi?` · ${esc(selectedHeat?.sessionLabel)}`:''}${scheduled ? ` <time class="direct-schedule">${esc(scheduled)}</time>` : ''}</h3>${publicationStatus(heatResults,heatRows.filter(hasResult).length,heatRows.length)}</div><div id="heatTable">${table(heatRows, {results:heatResults,heat:true,highlightClub:state.highlightClub,event,expandedSplits:state.expandedSplits})}</div></section>` : ''}
     </article>`;
   }
-  global.LivePalmesDirectEventView = {render,scratch,rankings,heats,latestPublishedHeat,hasResult,resultMode,scheduleFor,format,seed,club,baseClub,delta,esc,phaseLabel,participationBadge};
+  global.LivePalmesDirectEventView = {render,scratch,rankings,heats,latestPublishedHeat,hasResult,resultMode,scheduleFor,format,seed,club,baseClub,delta,esc,phaseLabel,participationBadge,resultPlace};
 })(window);

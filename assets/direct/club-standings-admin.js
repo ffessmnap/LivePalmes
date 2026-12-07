@@ -103,13 +103,20 @@
       individuals:original?.individuals||[],relays:[...(original?.relays||[]),...addedRelays]};
     void request('roster',{roster:{name:previous?.name||'Saisie dans Direct',teams}},'[data-standings-team="'+index+'"] > summary');
   }
+  function issueLabel(issue){
+    if(typeof issue==='string')return issue;
+    const event=context.events.find(item=>item.id===issue.eventId);
+    const team=value?.roster?.teams.find(item=>item.id===issue.teamId);
+    const label=[team?[team.club,team.label].join(' · '):issue.club,event?.eventLabel,issue.message].filter(Boolean);
+    return label.join(' · ');
+  }
   function render(focus){
     if(!dialog)return;
     const calculation=value?.calculation,count=calculation?.completeEvents||0;
     const issues=calculation?.issues||[],pending=Boolean(draft);
     const allowed=Boolean(value?.enabled),blocked=busy||Boolean(editor),disabled=blocked?' disabled':'',stamp=ui.publicationTime(value?.publication?.updatedAt);
     const canPublish=allowed&&count&&calculation?.teams?.length&&!issues.length&&!pending;
-    const publication=value?.visible?'Visible sur le Direct':value?.publication?'Édition masquée':'Aucune édition publique';
+    const publication=value?.visible?'Visible sur le Direct':value?.publication?'Édition masquée':allowed?'La première publication rend le classement visible sur le Direct.':'Aucune édition publique';
     dialog.innerHTML='<header class="direct-dialog-head"><div><h2 id="directClubStandingsTitle">Classements des clubs</h2><p class="direct-note">Compétition nationale</p></div><button type="button" class="secondary" data-standings-close>Fermer</button></header>'+
       '<nav class="bureau-tabs" aria-label="Format du classement">'+Object.entries(labels).map(([id,label])=>'<button type="button" data-standings-mode="'+id+'" aria-pressed="'+(mode===id)+'"'+disabled+'>'+label+'</button>').join('')+'</nav>'+
       '<div class="direct-standings-admin"><section class="direct-card"><h3>Activation et visibilité</h3>'+
@@ -118,7 +125,7 @@
       '<p class="direct-note">'+publication+(stamp?' · Mis à jour à '+esc(stamp.time):'')+'</p>'+
       '<a href="direct.html?id='+encodeURIComponent(context.id)+'" target="_blank" rel="noopener">Ouvrir la page publique</a></section>'+
       '<section class="direct-card"><h3>Calcul et publication</h3><p class="direct-note">'+(calculation?count+' / '+calculation.totalEvents+' épreuves comptabilisées.':'Activer le classement et confirmer les compositions pour lancer les contrôles.')+'</p>'+
-      (issues.length?'<p class="direct-note">Publication bloquée tant que ces écarts restent à résoudre.</p><details class="direct-standings-issues"><summary>'+issues.length+' écarts à vérifier</summary><ul>'+issues.slice(0,40).map(issue=>'<li>'+esc(typeof issue==='string'?issue:issue.message||JSON.stringify(issue))+'</li>').join('')+'</ul></details>':'')+
+      (issues.length?'<p class="direct-note">Publication bloquée tant que ces écarts restent à résoudre.</p><details class="direct-standings-issues" open><summary>'+issues.length+' écarts à vérifier</summary><ul>'+issues.slice(0,40).map(issue=>'<li>'+esc(issueLabel(issue))+'</li>').join('')+'</ul></details>':'')+
       '<div class="direct-actions"><button type="button" class="secondary" data-standings-refresh'+disabled+'>Actualiser le calcul</button>'+(count?'<button type="button" class="secondary" data-standings-preview'+disabled+'>Aperçu du calcul</button>':'')+
       '<button type="button" data-standings-publish'+(blocked||!canPublish?' disabled':'')+'>Publier le classement</button></div></section></div>'+
       '<section class="direct-card direct-standings-compositions"><h3>Compositions des équipes</h3>'+

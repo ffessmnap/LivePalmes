@@ -16,13 +16,20 @@ async function main(){
   const relay=adapter.parseSeries(['4 x 100 m Surface - Mixte','série: 1 / 1 Horaire indicatif : 09:00','1 CLUB EXEMPLE XSE CLUB 04:00.00 NS'],'relais.pdf',event);assert.equal(relay[0].rows[0].participationStatus,'NS');
   assert.throws(()=>model.entry({...parsed[0].rows[0],participationStatus:'IN NS'}),/Mention/,'Un cumul ambigu ne crée pas une nouvelle règle');
   const ranked=Array.from({length:8},(_,i)=>({key:String(i),category:'FSE',series:1,lane:i+1,seed:{cs:6000+i},result:{cs:6000+i,status:''},participationStatus:['NS','','IN','HC','','','',''][i]}));
-  assert.deepEqual(view.rankings(ranked,'classified').map(row=>row.rank),[1,1,3,4,2,3,4,5]);
-  assert.deepEqual(view.rankings(ranked,'classified').map(row=>row.categoryRank),[1,1,3,4,2,3,4,5]);
-  const correction=ranked.slice(0,6).map((row,i)=>({...row,participationStatus:['HC','IN','','','',''][i]}));assert.deepEqual(view.rankings(correction,'classified').map(row=>row.rank),[1,2,1,2,3,4],'Correction explicite : rang scratch réel des mentions, compteur distinct pour les classés');
-  assert.deepEqual(view.rankings(correction).map(row=>row.rank),[1,2,3,4,5,6],'Scratch intégral par défaut, toutes les participations comptent');
-  assert.deepEqual(view.rankings(correction.map((row,i)=>({...row,category:i%2?'FJU':'FSE'})),'classified').map(row=>row.categoryRank),[1,1,1,1,2,2],'Même séparation des compteurs dans chaque catégorie');
-  const tied=ranked.map((row,i)=>({...row,result:{cs:i<5?6000:7000,status:''}}));assert.deepEqual(view.rankings(tied,'classified').map(row=>row.rank),[1,1,1,1,1,3,3,3],'Vrais ex æquo et mentions : seuls les classés consomment une place');
+  assert.deepEqual(view.rankings(ranked,'classified').map(row=>row.rank),[1,1,3,null,2,3,4,5]);
+  assert.deepEqual(view.rankings(ranked,'classified').map(row=>row.categoryRank),[1,1,3,null,2,3,4,5]);
+  const correction=ranked.slice(0,6).map((row,i)=>({...row,participationStatus:['HC','IN','','','',''][i]}));assert.deepEqual(view.rankings(correction,'classified').map(row=>row.rank),[null,2,1,2,3,4],'Correction explicite : rang scratch réel des mentions, compteur distinct pour les classés');
+  assert.deepEqual(view.rankings(correction).map(row=>row.rank),[null,1,2,3,4,5],'HC sans rang, NS et IN classés par défaut');
+  assert.deepEqual(view.rankings(correction.map((row,i)=>({...row,category:i%2?'FJU':'FSE'})),'classified').map(row=>row.categoryRank),[null,1,1,1,2,2],'Même séparation des compteurs dans chaque catégorie');
+  const tied=ranked.map((row,i)=>({...row,result:{cs:i<5?6000:7000,status:''}}));assert.deepEqual(view.rankings(tied,'classified').map(row=>row.rank),[1,1,1,null,1,3,3,3],'Vrais ex æquo et mentions : seuls les classés consomment une place');
   assert.deepEqual(view.scratch(ranked,{mode:'results',categories:[]}).map(row=>row.key),ranked.map(row=>row.key),'Ordre des chronos, sans réutiliser la place affichée');
+  const dijon=ranked.map((row,i)=>({...row,participationStatus:i<4?'HC':''}));
+  for(const rankingMode of ['scratch','classified']){
+    const results=view.scratch(dijon,{mode:'results',rankingMode,categories:[]});
+    assert.deepEqual(results.map(row=>row.key),dijon.map(row=>row.key));
+    assert.deepEqual(results.map(row=>row.rank),[null,null,null,null,1,2,3,4]);
+    assert.deepEqual(results.map(row=>row.categoryRank),results.map(row=>row.rank));
+  }
   for(const lanes of [6,8])for(const format of ['a','ab']){
     const roster=Array.from({length:24},(_,i)=>({...ranked[0],key:model.hash('quota-'+i),series:Math.floor(i/8)+1,lane:i%8+1,lastName:'EXEMPLE',firstName:String(i),result:{cs:6000+i*10,status:''},participationStatus:i===0?'HC':i===1?'NS':i<=7?'IN':''})),raceEvent={...event,id:model.hash('quota'),expectedSeries:3},state=flow.empty();state.races[raceEvent.id]={format,lanes};
     let q=flow.qualification(state,raceEvent,roster);assert.equal(q.invitedQuotaMissing,true);assert.throws(()=>flow.next(state,{command:'announceFinalists',operationKey:'fixture-quota',eventId:raceEvent.id},{role:'computer',actor:'fixture',event:raceEvent,entries:roster,consoles:['computer']}),/invités/);
