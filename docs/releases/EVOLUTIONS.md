@@ -12,7 +12,7 @@ La [PR #1255](https://github.com/ffessmnap/LivePalmes/pull/1255) est intégrée 
 
 Le [premier diagnostic](https://github.com/ffessmnap/LivePalmes/actions/runs/47872541562) avait relevé un écart sur `acknowledgeEngagementQualificationAlert`. Le comparateur historique incluait dans toutes les empreintes une liste d’exceptions propre à TEST. Le contrôle PROD qualifie uniquement le retrait vérifié de la fonction de correction de cette liste. Il recalcule les dépendances de chaque fonction et vérifie que le calcul d’origine est intégralement reproductible.
 
-Le candidat figé pour Infra regroupe les mails et la première ligne du bassin dans le Direct, validée séparément ci-dessous. Le changement de déclaration du résolveur demande une revue des liaisons SMTP sur le seul service de correction. La [découverte initiale en lecture seule](https://github.com/ffessmnap/LivePalmes/actions/runs/47874336707) a retrouvé les 120 fonctions et vérifié les permissions générales. L’accord de publication appartient à Infra.
+Les deux contrôles concordent sur les 16 fonctions à publier et les 104 à conserver. La découverte PROD a confirmé les six liaisons SMTP à ajouter au seul résolveur et les permissions contrôlées. Le candidat commun contient aussi la première ligne du bassin dans le Direct, validée séparément ci-dessous. Le [dossier pour décision dans Infra](20261207-confirmations-recaps-infra.md) rassemble les deux validations, le périmètre, les preuves et les conditions du retour arrière. La publication attend un accord ciblé et le précontrôle du parcours sensible.
 
 ## Aperçus TEST · nettoyage des PR clôturées
 
