@@ -187,7 +187,7 @@ class DossierTests(unittest.TestCase):
                'commit':self.base,'state':'ACTIVE','revision':'v1','updateTime':'before'} for n in desired]}
         fn=lambda sha: desired if sha==self.candidate else before
         with patch.object(draft.cycle,'production_selection_fingerprints',side_effect=fn), \
-                patch.object(draft.cycle,'backend_fingerprints',side_effect=fn):
+                patch.object(draft.cycle,'production_conservative_fingerprints',side_effect=fn):
             selected,rows=draft.backend_selection(state,self.candidate)
             self.assertEqual(selected,['readNapPublicSwimmer'])
             request={'candidate':self.candidate}
@@ -213,7 +213,7 @@ class DossierTests(unittest.TestCase):
         controls={k:'1'*64 for k in draft.cycle.standard_sources.CONTROL_KEYS}
         root=Path(self.temp.name)/'standard';root.mkdir()
         with patch.object(draft.cycle,'production_selection_fingerprints',side_effect=fingerprint), \
-                patch.object(draft.cycle,'backend_fingerprints',side_effect=fingerprint), \
+                patch.object(draft.cycle,'production_conservative_fingerprints',side_effect=fingerprint), \
                 patch.object(draft.cycle,'test_backend_fingerprints',side_effect=fingerprint), \
                 patch.object(draft.cycle,'git',return_value='e'*40), \
                 patch.object(draft,'controls_from_artifact',return_value=controls):

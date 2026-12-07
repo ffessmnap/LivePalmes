@@ -15,6 +15,22 @@ function print(code = source, registrySource = metadata, productionPreparer = "1
     productionPreparer, files: {}, common: [productionPreparer] });
 }
 const before = print();
+// The conservative engine sees the complete TEST registry. Only the reviewed
+// removal may be qualified for PROD; application dependencies remain in its hash.
+const qualified = require("../tools/production-registry-comparison").compare;
+const git = (...args) => require("node:child_process").execFileSync("git", args, { cwd: root, encoding: "utf8" });
+const oldRegistry = git("cat-file", "blob", "5c9357a0c2d2cbc31d42805316c3648bb798b33d");
+const newRegistry = git("cat-file", "blob", "499cc562e1a18f6309e00091a8fa0966f7dfbb6d");
+const example = { source, registrySource: newRegistry, registry: shared.registry(newRegistry), files: {}, common: [],
+  productionPreparer: "1f06e059d7b9379915d12f9a84f8f3d418232a35" };
+const pair = qualified(example, oldRegistry);
+assert.notEqual(pair.raw.other, pair.qualified.other);
+const modified = qualified({ ...example, source: source.replace("()=>1", "()=>3") }, oldRegistry);
+assert.equal(modified.qualified.other, pair.qualified.other);
+assert.notEqual(modified.qualified.getCurrentAccessUser, pair.qualified.getCurrentAccessUser);
+assert.throws(() => qualified({ ...example, registrySource: newRegistry + "\n" }, oldRegistry));
+assert.throws(() => qualified(example, newRegistry));
+assert.throws(() => qualified({ ...example, productionPreparer: "unknown" }, oldRegistry));
 assert.equal(before.schema, "production-selection-v1");
 assert.equal(before.registryKnown, true);
 const moved = metadata.replace('"getCurrentAccessUser", ', '').replace('email: [', 'email: ["getCurrentAccessUser",')

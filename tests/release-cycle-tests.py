@@ -13,6 +13,37 @@ spec=importlib.util.spec_from_file_location('cycle',Path(__file__).parents[1]/'t
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 
 class ReleaseTests(unittest.TestCase):
+    def test_decision_mail_discovery_observes_only_two_existing_services(self):
+        from types import SimpleNamespace
+        observer = m.standard_sources.load('check-release-prerequisites.py')
+        prefix = 'projects/livepalmes/locations/europe-west1/functions/'
+        target, reference = prefix+'resolveEngagementSwimmerChangeRequest', prefix+'processNapNotificationTask'
+        def service(name, keys):
+            return {'name': name, 'state': 'ACTIVE', 'serviceConfig': {'revision': name+'-r1',
+                'serviceAccountEmail': 'mail@livepalmes.iam.gserviceaccount.com',
+                'secretEnvironmentVariables': [dict(key=k, secret=k, version='latest', projectId='livepalmes') for k in keys]}}
+        smtp = ['LIVEPALMES_MAIL_FROM', 'LIVEPALMES_SMTP_HOST', 'LIVEPALMES_SMTP_PORT',
+                'LIVEPALMES_SMTP_USER', 'LIVEPALMES_SMTP_PASS', 'LIVEPALMES_SMTP_SECURE']
+        services = {target: service(target, ['LIVEPALMES_NAP_PASSWORD']), reference: service(reference, smtp)}
+        urls = []
+        def get(url):
+            urls.append(url)
+            return services[url.split('?')[0]]
+        state = SimpleNamespace(API='', request=get)
+        with patch.object(observer, 'read', return_value={'permissions': ['iam.serviceAccounts.actAs']}):
+            result = observer.observe_decision_mail_bindings(state, services.values())
+        self.assertTrue(result['canUseRuntime'])
+        self.assertEqual(result['missingSmtpKeys'], sorted(smtp))
+        self.assertEqual([url.split('?')[0] for url in urls], [target, reference])
+        services[target]['serviceConfig']['secretEnvironmentVariables'] += services[reference]['serviceConfig']['secretEnvironmentVariables']
+        with patch.object(observer, 'read', return_value={}):
+            result = observer.observe_decision_mail_bindings(state, services.values())
+        self.assertEqual(result['missingSmtpKeys'], [])
+        self.assertFalse(result['canUseRuntime'])
+        services[reference]['serviceConfig']['secretEnvironmentVariables'][0]['projectId'] = 'another-project'
+        with self.assertRaises(ValueError):
+            observer.observe_decision_mail_bindings(state, services.values())
+
     def test_direct_release_is_closed_and_preserves_the_structurally_unchanged_backend(self):
         policy = m.direct_release
         request = {'schema':1, 'candidate':policy.CANDIDATE, 'productionCommit':policy.BASE,

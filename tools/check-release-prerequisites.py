@@ -14,6 +14,7 @@ IAM = 'https://cloudresourcemanager.googleapis.com/v1/projects/livepalmes:testIa
 TASK_QUEUE_IAM = 'https://cloudtasks.googleapis.com/v2/projects/livepalmes/locations/europe-west1/queues/processNapNotificationTask:testIamPermissions'
 QUOTAS = 'https://serviceusage.googleapis.com/v1beta1/projects/livepalmes/services/cloudbuild.googleapis.com/consumerQuotaMetrics?view=FULL&pageSize=200'
 INDEXES = 'https://firestore.googleapis.com/v1/projects/livepalmes/databases/(default)/collectionGroups/engagementAccessRequests/indexes?pageSize=0'
+DECISION_RECAP_CANDIDATE = 'd5c2465dd98722769c4ac81c80801f1535ddfa9f'
 
 
 def load(name, file):
@@ -163,6 +164,47 @@ def observe_production_rules(directory, run_id):
     cycle.write(directory/'production-rules-observation.json',report)
 
 
+def observe_decision_mail_bindings(state, functions):
+    prefix = 'projects/livepalmes/locations/europe-west1/functions/'
+    resolver = 'resolveEngagementSwimmerChangeRequest'
+    reference = 'processNapNotificationTask'
+    smtp = {'LIVEPALMES_MAIL_FROM', 'LIVEPALMES_SMTP_HOST', 'LIVEPALMES_SMTP_PORT',
+            'LIVEPALMES_SMTP_USER', 'LIVEPALMES_SMTP_PASS', 'LIVEPALMES_SMTP_SECURE'}
+    rows = {f['name']: f for f in functions}
+    configs = {}
+    for name in (resolver, reference):
+        resource = prefix + name
+        fields = 'name,state,serviceConfig(revision,serviceAccountEmail,secretEnvironmentVariables)'
+        current = state.request(state.API + resource + '?fields=' + fields)
+        config = current['serviceConfig']
+        cycle.require(current['name'] == resource and current['state'] == 'ACTIVE'
+                      and config['revision'] == rows[resource]['serviceConfig']['revision'], 'Révision PROD incohérente')
+        configs[name] = config
+    account = configs[resolver]['serviceAccountEmail']
+    cycle.require(re.fullmatch(r'[a-z0-9._-]+@[a-z0-9.-]+gserviceaccount\.com', account)
+                  and account == configs[reference]['serviceAccountEmail'], 'Comptes runtime distincts')
+
+    def bindings(name):
+        items = configs[name].get('secretEnvironmentVariables', [])
+        result = {v['key']: str(v['version']) for v in items
+                  if v.get('projectId') in {'livepalmes', '718081132564'} and v.get('secret') == v['key']
+                  and re.fullmatch('latest|[1-9][0-9]*', str(v.get('version')))}
+        cycle.require(len(result) == len(items), 'Référence de secret PROD ambiguë ou externe')
+        return result
+
+    target, source = bindings(resolver), bindings(reference)
+    cycle.require(smtp <= source.keys() and 'LIVEPALMES_NAP_PASSWORD' in target
+                  and target.keys() <= smtp | {'LIVEPALMES_NAP_PASSWORD'}
+                  and all(target[k] == source[k] for k in smtp & target.keys()), 'Liaisons PROD hors périmètre')
+    permission = 'iam.serviceAccounts.actAs'
+    iam = read('https://iam.googleapis.com/v1/projects/-/serviceAccounts/'+account+':testIamPermissions',
+               {'permissions': [permission]})
+    return {'resolver': resolver, 'reference': reference, 'sameRuntimeAccount': True,
+            'canUseRuntime': permission in iam.get('permissions', []),
+            'existingResolverKeys': sorted(target), 'missingSmtpKeys': sorted(smtp - target.keys()),
+            'referenceSmtpKeys': sorted(smtp), 'secretValuesRead': False}
+
+
 def discover(directory, kind):
     """Observe a new need before inventing a baseline; this is never a release plan."""
     identity_context()
@@ -213,6 +255,9 @@ def discover(directory, kind):
     stage = 'permissions'
     try:
         requested = permissions(kind, 'sources' in value['services'], False)
+        decision_mail = value['candidate'] == DECISION_RECAP_CANDIDATE and kind == 'backend' and 'sources' in value['services']
+        if decision_mail:
+            requested += ['cloudfunctions.functions.sourceCodeGet', 'cloudfunctions.functions.sourceCodeSet']
         if history_identity and kind == 'backend':
             requested += ['cloudfunctions.functions.create','cloudfunctions.functions.sourceCodeSet','cloudfunctions.functions.setIamPolicy',
                           'run.services.getIamPolicy','run.services.setIamPolicy']
@@ -273,6 +318,12 @@ def discover(directory, kind):
             report['functions'] = [{**{k:f[k] for k in ['name','state','updateTime'] if k in f},
                 'revision':f.get('serviceConfig',{}).get('revision'),
                 'commit':f.get('labels',{}).get('livepalmes-commit')} for f in functions]
+            if decision_mail:
+                stage = 'decision-mail-bindings'
+                report['decisionMailBindings'] = observe_decision_mail_bindings(state, functions)
+                report['requiredPermissions'].append('iam.serviceAccounts.actAs')
+                if not report['decisionMailBindings']['canUseRuntime']:
+                    report['missingPermissions'].append('iam.serviceAccounts.actAs')
             if history_identity:
                 stage = 'history-identity-runtime'
                 prefix = 'projects/livepalmes/locations/europe-west1/functions/'

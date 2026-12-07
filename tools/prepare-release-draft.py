@@ -76,7 +76,7 @@ def changes_from_records(records, paths, production, candidate):
 
 def backend_selection(state, candidate):
     desired = cycle.production_selection_fingerprints(candidate)
-    conservative = cycle.backend_fingerprints(candidate)
+    conservative = cycle.production_conservative_fingerprints(candidate)
     selected, rows = [], []
     functions = state.get('functions', [])
     cycle.require(0 < len(functions) <= 500 and len({f['name'] for f in functions}) == len(functions),
@@ -85,7 +85,7 @@ def backend_selection(state, candidate):
         name, commit = f['name'].split('/')[-1], f.get('commit', '')
         cycle.require(f.get('state') == 'ACTIVE' and f.get('revision') and cycle.SHA.fullmatch(str(commit)),
                       'Origine PROD inconnue : '+name)
-        before, old = cycle.production_selection_fingerprints(commit), cycle.backend_fingerprints(commit)
+        before, old = cycle.production_selection_fingerprints(commit), cycle.production_conservative_fingerprints(commit)
         cycle.require(name in desired and name in before and name in old and name in conservative,
                       'Dependance backend inconnue : '+name)
         cycle.require((before[name] != desired[name]) == (old[name] != conservative[name]),
@@ -138,7 +138,7 @@ def standard_request(request, authorization, state, baseline, paths, test, root,
         'productionRun':baseline['productionRun'],'suite':'retained-backend-fingerprints-v2','functions':[]}
     manifest = cycle.source_policy(request).freeze(request,baseline,
         {f['name'].split('/')[-1]:f for f in state['functions']},selected,
-        cycle.production_selection_fingerprints,cycle.backend_fingerprints,cycle.git,paths)
+        cycle.production_selection_fingerprints,cycle.production_conservative_fingerprints,cycle.git,paths)
     cycle.verify_standard_test_sources(request, test, selected)
     cycle.write(root/'standard-source-manifest.json',manifest)
     return selected
