@@ -2,9 +2,13 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct · places HC et accès aux classements équipes
+## Direct · places HC et accès aux classements équipes · publié sur TEST le 7 décembre 2026
 
 Les résultats conservent les temps HC dans l’ordre chronométrique et affichent la mention seule à la place du rang. Le classement public des équipes se consulte depuis l’en-tête dès qu’une édition est visible. Le bureau précise le fonctionnement de la première publication et les écarts de composition. Périmètre Hosting, accès et lectures existants. Retour utilisateur attendu sur TEST.
+
+La [PR #1264](https://github.com/ffessmnap/LivePalmes/pull/1264) est intégrée en `fa2e1a23`. La [CI du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/47909009090) a réussi. Le sélecteur automatique réserve les chemins d’administration au parcours manuel. La [publication TEST Hosting seul](https://github.com/ffessmnap/LivePalmes/actions/runs/47909669462) a réussi avec le contrôle backend. Les dix fichiers applicatifs servis correspondent au candidat.
+
+Vérification en lecture sur [le Direct TEST de Dijon](https://livepalmes-test.web.app/direct.html?id=5148), écran de 390 px : quatre vues accessibles depuis l’en-tête. Le 50 m Surface femmes affiche quatre HC suivis de CNHC_2 au rang 1 en 22,12 s. Avec les résultats fictifs, PAN Hommes A totalise 150 points, dont 50 en individuel et 100 en relais. Le PAN affiche 288 au général et PSP 631 en Masters. Les essais locaux couvrent aussi les catégories et ex æquo jusqu’à 1 280 px. Le [diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/47910678088) relève les sept fonctions de notifications et la déclaration serveur du lot antérieur nécessitant son circuit Infra. La validation utilisateur de cette nouvelle présentation reste à recueillir.
 
 ## Direct public · équipes WinPalme dans « Mon club » · publié sur TEST le 7 décembre 2026
 
