@@ -10,7 +10,7 @@
     const groups=new Map(),relays=new Map();
     for(const row of ranked){
       const event=events.get(row.eventId);
-      if(row.club!==club||!event||!global.LivePalmesDirectSessions.matches(event,session))continue;
+      if(view.baseClub(row.club)!==club||!event||!global.LivePalmesDirectSessions.matches(event,session))continue;
       const target=row.kind==='relay'?relays:groups;
       if(!target.has(row.key))target.set(row.key,{person:row,rows:[]});
       target.get(row.key).rows.push({row,event});
@@ -21,7 +21,8 @@
   }
   function groupHtml({person,rows},showDates=false){
     const dates=new Set(rows.map(({event})=>event.date));
-    return `<section class="direct-club-person"><h3>${esc(ui.name(person))}${ui.birthYear(person)} ${ui.categoryBadge(person.category)}</h3>${[...dates].map(date=>`${showDates?'<h4>'+esc(new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'</h4>':''}${global.LivePalmesDirectProgramView.table(rows.filter(({event})=>event.date===date),{scope:'club',group:person.key+'-'+date})}`).join('')}</section>`;
+    const teamCode=person.kind==='relay' && view.baseClub(person.club)!==person.club && person.club;
+    return `<section class="direct-club-person"><h3>${esc(ui.name(person))}${teamCode?' · '+esc(teamCode):''}${ui.birthYear(person)} ${ui.categoryBadge(person.category)}</h3>${[...dates].map(date=>`${showDates?'<h4>'+esc(new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'</h4>':''}${global.LivePalmesDirectProgramView.table(rows.filter(({event})=>event.date===date),{scope:'club',group:person.key+'-'+date})}`).join('')}</section>`;
   }
   function render(data,club,session){
     if(!club)return '<p class="direct-empty">Choisissez un club pour consulter son programme et ses résultats publiés.</p>';
