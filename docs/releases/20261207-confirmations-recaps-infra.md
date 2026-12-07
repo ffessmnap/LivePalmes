@@ -1,8 +1,10 @@
-# Confirmations de corrections et récapitulatifs — décision à prendre dans Infra
+# Confirmations de corrections et récapitulatifs — dossier Infra
 
-<!-- description: Périmètre PROD proposé, validations TEST, concordance des contrôles et liaisons SMTP à approuver pour la version du 7 décembre 2026. -->
+<!-- description: Préparation et décision PROD, validations TEST et liaisons SMTP de la livraison du 7 décembre 2026. -->
 
-**État au 7 décembre 2026.** Antoine a validé TEST et demandé la préparation du passage en PROD. Le candidat applicatif est figé en `d5c2465dd98722769c4ac81c80801f1535ddfa9f`. La PROD de référence est `b416f55499eec85a49a00699fd205659eb699774`, Hosting `sites/livepalmes/versions/1dec7c147a895559`. La décision de publier appartient à Antoine dans Infra. [Dossier issu des deux validations](https://github.com/ffessmnap/LivePalmes/actions/runs/47877643034)
+**Livraison réalisée le 7 décembre 2026.** Antoine a validé et autorisé dans Infra le candidat commun `8192fca6`, qui inclut aussi l’accueil et les dernières évolutions du Direct public. La publication a vérifié les 16 sources, les six liaisons du seul résolveur, les 104 révisions conservées et la version Hosting `a252efb9b7b344f0`. La préparation du candidat antérieur est conservée ci-dessous. [Registre du lot commun](EVOLUTIONS.md#portail-accueil-et-direct--lot-commun-en-prod-le-7-décembre-2026) · [Publication PROD vérifiée](https://github.com/ffessmnap/LivePalmes/actions/runs/47933565916).
+
+**Préparation initiale du 7 décembre 2026.** Antoine avait validé TEST et demandé la préparation du passage en PROD du candidat `d5c2465dd98722769c4ac81c80801f1535ddfa9f`. La référence de départ était `b416f55499eec85a49a00699fd205659eb699774`, Hosting `sites/livepalmes/versions/1dec7c147a895559`. [Dossier issu des deux validations](https://github.com/ffessmnap/LivePalmes/actions/runs/47877643034)
 
 ## Contenu validé
 
