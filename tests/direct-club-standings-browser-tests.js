@@ -214,7 +214,7 @@ async function main(){
     await client.send('Page.navigate',{url:publicUrl});
     assert.ok(await waitFor(client,"document.querySelector('#directClubStandingsButton:not([hidden]):not(:disabled)')&&!LivePalmesDirectPublic.state.loading",5000));
     assert.deepEqual(await evaluate(client,"return __fixture.reads.filter(view=>view==='standings')"),[],'La page publique ne charge pas les classements avant le clic');
-    assert.ok(await evaluate(client,"return document.querySelector('.direct-header-actions #directClubStandingsButton').textContent==='Classements équipes'&&document.querySelector('#calendarLink').hidden"));
+    assert.ok(await evaluate(client,"return document.querySelector('.direct-header-actions #directClubStandingsButton').textContent==='Classements'&&document.querySelector('#calendarLink').hidden"));
     await click(client,'#directClubStandingsButton');
     assert.ok(await waitFor(client,"document.querySelector('#directClubStandingsPublic[open]')?.textContent.includes('Dijon Palmes Exemple')",5000));
     assert.deepEqual(await evaluate(client,"return __fixture.reads.filter(view=>view==='standings')"),['standings'],'Un seul chargement groupé');
@@ -240,7 +240,7 @@ async function main(){
     assert.ok(await waitFor(client,"!__fixture.divisions.clubs.visible",5000),'Masquage de l’édition sans effacer sa composition');
     await client.send('Page.navigate',{url:publicUrl});
     assert.ok(await waitFor(client,"window.LivePalmesDirectPublic?.state.data&&!LivePalmesDirectPublic.state.loading",5000));
-    assert.ok(await evaluate(client,"return document.querySelector('.direct-header-actions #directClubStandingsButton').textContent==='Classements équipes'&&document.querySelector('#calendarLink').hidden"));
+    assert.ok(await evaluate(client,"return document.querySelector('.direct-header-actions #directClubStandingsButton').textContent==='Classements'&&document.querySelector('#calendarLink').hidden"));
     await click(client,'#directClubStandingsButton');
     assert.ok(await waitFor(client,"document.querySelector('#directClubStandingsPublic[open] [data-standings-category=masters]')",5000));
     assert.deepEqual(await evaluate(client,"return [...document.querySelectorAll('#directClubStandingsPublic [data-standings-category]')].map(button=>button.dataset.standingsCategory)"),['masters'],'Masquer les Clubs laisse publics les seuls Masters');
