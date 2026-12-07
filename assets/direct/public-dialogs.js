@@ -58,7 +58,7 @@
       try {
         const data = await (refresh&&onRefresh?onRefresh():getData());
         if (!clubs.open || request !== clubRequest) return;
-        const options = [...new Set(data.entries.map(row => row.club).filter(Boolean))].sort((a,b) => a.localeCompare(b,'fr'));
+        const options = [...new Set(data.entries.map(row => global.LivePalmesDirectEventView.baseClub(row.club)).filter(Boolean))].sort((a,b) => a.localeCompare(b,'fr'));
         if(!options.includes(selected))selected='';
         if(!global.LivePalmesDirectSessions.options(data.events).some(item=>item.key===session))session='all';
         function renderClub(focus){

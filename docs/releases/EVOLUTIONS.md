@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct public · équipes WinPalme dans « Mon club »
+
+Une seule entrée par club réunit les équipes numérotées et les participations sous le sigle seul. Les relais gardent leur code WinPalme et les affectations du bureau reposent sur les compositions Excel. Modification du Hosting public, zéro lecture supplémentaire. Validation utilisateur en attente.
+
 ## Accueil public · boutons des performances · TEST validé le 7 décembre 2026
 
 La carte « Performances françaises » adapte son nombre de colonnes à sa largeur disponible. Les six liens gardent des hauteurs identiques et le nom du Trophée Damien Hébert tient sur une ligne. Les boutons conservent 34 px de hauteur sur ordinateur et une cible tactile de 44 px sur mobile. Le contrôle dans Chromium couvre 17 largeurs de 320 à 1 920 px.

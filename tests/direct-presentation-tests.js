@@ -59,6 +59,18 @@ const summary=LivePalmesDirectAdminSummary.render({config:{state:'active'},event
 for(const state of ['archived','disabled','resetting']){const readonly=LivePalmesDirectAdminSummary.render({config:{state},events:[{...event,progress:partial}]});assert.ok(readonly.includes('Épreuves importées'));assert.ok(!readonly.includes('data-visibility'),'Aucune action de visibilité pour '+state);}
 const sessions=require('../assets/direct/sessions'),morning={...event,date:'2026-11-07',sessionKey:'1',sessionLabel:'Matin'},afternoon={...event,date:'2026-11-07',sessionKey:'2',sessionLabel:'Après-midi'};
 assert.equal(sessions.filter([morning],'all','data-session'),'','Une seule session : pas de filtre');assert.equal(sessions.options([morning,{...morning,date:'2026-11-08'}]).length,2,'Même numéro sur deux dates distingué');
+require('../assets/direct/program-view');
+require('../assets/direct/public-club-view');
+const dijonCodes=['CNHC','CNHC_1','CNHC_2','CNHC_3','PAN_1','PAN_3','AQUA21_1'];
+const starts=dijonCodes.map((club,index)=>({...row,eventId:event.id,club,key:'relay-'+index,kind:'relay',lastName:'Relais',firstName:''}));
+const meet={events:[morning],entries:starts};
+assert.deepEqual(LivePalmesDirectClubView.program(meet,'CNHC').relays.map(group=>group.person.club),dijonCodes.slice(0,4));
+const aix=LivePalmesDirectClubView.render(meet,'PAN','all');
+assert.match(aix,/Relais · PAN_1/);
+assert.match(aix,/Relais · PAN_3/);
+assert.doesNotMatch(aix,/CNHC/);
+assert.equal(view.baseClub('AQUA21_1'),'AQUA21');
+assert.equal(view.baseClub('CLUB_2B'),'CLUB_2B');
 const filtered=LivePalmesDirectAdminSummary.render({events:[{...morning,progress:partial},{...afternoon,progress:complete}]},sessions.key(afternoon));assert.ok(filtered.includes('data-summary-session'));assert.ok(!filtered.includes('Matin</span>'),'Le tableau suit la session choisie');
 console.log('Présentation Direct : noms, tirets, avancement partiel/complet/masqué, limites, bilans et distances des passages vérifiés.');
 assert.deepEqual(partial.heats,[{number:1,seriesEntries:2,resultEntries:2,matchedResults:2},{number:2,seriesEntries:1,resultEntries:0,matchedResults:0}],'Détail par série issu du même agrégat borné');
