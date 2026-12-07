@@ -50,6 +50,9 @@ def verify_deployment(cycle, directory, run, job):
     require(after['candidate'] == candidate and after['errors'] == []
             and before.keys() == actual.keys() and len(actual) == len(after['functions']) == manifest['inventoryCount']
             and all(f['state'] == 'ACTIVE' for f in actual.values()), 'Inventaire ou candidat PROD non conforme')
+    if 'decisionRecapRelease' in source:
+        require(all(after.get(key) == value for key, value in policy.binding_receipt().items()),
+                'Preuve finale des liaisons du résolveur absente ou différente')
     changed = {PREFIX+name for name in selected}
     require(changed <= before.keys() and all(
         before[name]['revision'] != row['revision'] and before[name]['updateTime'] != row['updateTime']

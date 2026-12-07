@@ -303,6 +303,70 @@ class ClarityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             adapter.policy.restore_witness(None, None)
 
+    def test_decision_recap_release_limits_the_binding_delta_and_its_inverse(self):
+        adapter = load('decision_recap_prod', 'decision-recap-production-policy.py')
+        policy, prefix = adapter.policy, adapter.shared.PREFIX
+        contract = policy.contract
+        request = {
+            'schema': 1, 'candidate': contract['candidate'], 'productionCommit': contract['productionCommit'],
+            'productionHosting': contract['productionHosting'], 'testRun': contract['testRun'],
+            'freezeTestCandidate': True,
+            'standardSources': {'schema': 2, adapter.MARKER: adapter.CONTRACT_SHA,
+                                'functions': contract['allowedFunctions'], 'productionRun': contract['productionRun'],
+                                'approval': contract['approval']},
+        }
+        router = load('decision_recap_router', 'production-source-policy.py')
+        self.assertEqual(router.for_request(request).approved(request), contract['allowedFunctions'])
+        self.assertEqual(len(contract['allowedFunctions']), 16)
+        with self.assertRaises(ValueError):
+            router.for_request({**request, 'testRun': contract['testRun'] + 1})
+        with self.assertRaises(ValueError):
+            policy.restore_witness(None, None)
+
+        def binding(key, version):
+            return {'key': key, 'secret': key, 'version': version, 'projectId': 'livepalmes'}
+
+        def function(name, bindings):
+            return {'name': prefix + name, 'state': 'ACTIVE', 'environment': 'GEN_2', 'updateTime': 'before',
+                    'labels': {'livepalmes-commit': 'a' * 40, 'keep': 'label'},
+                    'buildConfig': {'runtime': 'nodejs22', 'entryPoint': name},
+                    'serviceConfig': {'serviceAccountEmail': 'runtime@example.test', 'revision': 'before',
+                                      'secretEnvironmentVariables': bindings, 'timeoutSeconds': 120}}
+
+        target, donor = prefix + adapter.TARGET, prefix + adapter.REFERENCE
+        nap = binding(adapter.NAP, 'latest')
+        smtp = [binding(key, str(i)) for i, key in enumerate(sorted(adapter.SMTP), 1)]
+        before = {target: function(adapter.TARGET, [nap]), donor: function(adapter.REFERENCE, smtp)}
+        planned = policy.expected_after(before)
+        self.assertEqual(before[target]['serviceConfig']['secretEnvironmentVariables'], [nap])
+        self.assertEqual(planned[donor], before[donor])
+        initial_mask = 'build_config.source,labels'
+        for desired, bindings in [(planned[target], [nap, *smtp]), (before[target], [nap])]:
+            body = {'name': target, 'buildConfig': {'source': {}}, 'labels': {}}
+            self.assertEqual(policy.add_bindings_to_patch(body, initial_mask, desired), ','.join(policy.update_mask))
+            self.assertEqual(body['serviceConfig'], {'secretEnvironmentVariables': bindings})
+        body = {'name': donor}
+        self.assertEqual(policy.add_bindings_to_patch(body, initial_mask, planned[donor]), initial_mask)
+        self.assertEqual(body, {'name': donor})
+        for modified in [
+            {target: function(adapter.TARGET, [nap, smtp[0]]), donor: before[donor]},
+            {target: before[target], donor: function(adapter.REFERENCE, smtp[:-1])},
+            {target: before[target], donor: function(adapter.REFERENCE, [*smtp, smtp[0]])},
+            {target: before[target], donor: function(adapter.REFERENCE, [{**smtp[0], 'projectId': 'other'}, *smtp[1:]])},
+        ]:
+            with self.assertRaises(ValueError):
+                policy.expected_after(modified)
+
+        deployed = {**planned[target], 'updateTime': 'after',
+                    'serviceConfig': {**planned[target]['serviceConfig'], 'revision': 'after'},
+                    'labels': {**before[target]['labels'], 'livepalmes-commit': contract['candidate']}}
+        policy.assert_selected(planned[target], deployed, contract['candidate'])
+        with self.assertRaises(ValueError):
+            policy.assert_selected(before[target], deployed, contract['candidate'])
+        deployed['serviceConfig']['timeoutSeconds'] = 300
+        with self.assertRaises(ValueError):
+            policy.assert_selected(planned[target], deployed, contract['candidate'])
+
     def test_history_identity_discovery_checks_only_create_and_runtime_permissions(self):
         candidate = 'a'*40
         value = {'candidate':candidate, 'services':['hosting','sources'], 'historyIdentityInstall':True}

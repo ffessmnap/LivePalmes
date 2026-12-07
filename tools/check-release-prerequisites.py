@@ -450,7 +450,7 @@ def main(directory, run_id, kind):
         history_year = 'historyIdentityYearRelease' in request.get('standardSources', {})
         if kind == 'backend' and any(marker in request.get('standardSources', {}) for marker in
                                      ('historyIdentityYearRelease', 'dijonWinPalmeRelease', 'importTimingRelease',
-                                      'directWinPalmeGroupRelease', 'winpalmeMastersRelaysRelease')):
+                                      'directWinPalmeGroupRelease', 'winpalmeMastersRelaysRelease', 'decisionRecapRelease')):
             expected += cycle.source_policy(request).PERMISSIONS
         if kind == 'hosting' and cycle.direct_csp.approved(request):
             expected += ['firebaserules.releases.get','firebaserules.rulesets.get']
@@ -516,6 +516,8 @@ def main(directory, run_id, kind):
                 report['standardSources'] = {'manifestSha256':cycle.source_policy(request).digest(manifest),
                     'existingSources':manifest['selected'],'retainedFunctions':manifest['inventoryCount']-len(manifest['selected']),
                     'configurationChanges':False,'bindingChanges':False,'mailPause':False,'newFunctions':[]}
+                if 'decisionRecapRelease' in request.get('standardSources', {}):
+                    report['standardSources'].update(configurationChanges=True, bindingChanges=True)
             if 'publicAccessRelease' in request:
                 report['standardSources']['configurationChanges'] = True
                 report['standardSources']['capacityChanges'] = manifest['capacityChanges']

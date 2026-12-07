@@ -41,6 +41,7 @@ def dispatch(args):
         'import-timing-existing-sources-v1': 'import-timing-production-policy.py',
         'direct-winpalme-group-existing-sources-v1': 'direct-winpalme-group-production-policy.py',
         'winpalme-masters-relays-existing-sources-v1': 'winpalme-masters-relays-production-policy.py',
+        'decision-recap-existing-sources-v1': 'decision-recap-production-policy.py',
     }.get(report.get('sourcePolicyKind'))
     if closed_policy:
         return load(closed_policy).policy.state_dispatch(args)

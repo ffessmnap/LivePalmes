@@ -27,6 +27,9 @@ class ClosedSourcePolicy:
     configuration = staticmethod(configuration)
     digest = staticmethod(digest)
     assert_retained = staticmethod(assert_retained)
+    binding_changes = False
+    update_mask = ("build_config.source", "labels")
+    check_source_paths = staticmethod(v2.source_paths)
 
     def __init__(self, path, contract_sha, marker, kind, label):
         self.path = path
@@ -40,7 +43,7 @@ class ClosedSourcePolicy:
         raw = self.path.read_bytes().replace(b"\r\n", b"\n")
         require(hashlib.sha256(raw).hexdigest() == self.contract_sha, f"Contrat {self.label} modifié")
         c = json.loads(raw)
-        require(c["schema"] == 1 and c["id"] == self.kind and c["updateMask"] == ["build_config.source", "labels"]
+        require(c["schema"] == 1 and c["id"] == self.kind and c["updateMask"] == list(self.update_mask)
                 and c["resumeAllowed"] is False, f"Contrat {self.label} incompatible")
         v2.approval(c["approval"])
         return c
@@ -66,7 +69,7 @@ class ClosedSourcePolicy:
         application = sorted(p for p in actual if not p.startswith((".github/", "docs/", "tools/", "tests/")))
         require(sorted(changed) == sorted(actual) and application == c["applicationPaths"],
                 f"Diff complet {self.label} hors contrat")
-        v2.source_paths(c["productionCommit"], c["candidate"], actual, git)
+        self.check_source_paths(c["productionCommit"], c["candidate"], actual, git)
 
     def validate_manifest(self, value):
         c = self.contract
@@ -74,20 +77,23 @@ class ClosedSourcePolicy:
                 and all(value[key] == c[key] for key in ("candidate", "productionRun", "productionCommit",
                                                         "productionHosting", "testRun", "approval", "inventoryCount"))
                 and len(value["origins"]) == c["inventoryCount"] and fingerprint_inventory(value["origins"]) == c["originsSha256"]
-                and value["configurationChanges"] is value["bindingChanges"] is False
+                and value["configurationChanges"] is value["bindingChanges"] is self.binding_changes
                 and value["newFunctions"] == value["deletedFunctions"] == [],
                 f"Manifeste, sélection ou origines {self.label} incompatibles")
         return value
 
     def freeze(self, request, baseline, functions, selected, precise, conservative, git, changed):
         self.paths(request, changed, git)
-        return self.validate_manifest(v2.freeze_selected(request, baseline, functions, selected, precise,
-                                                    conservative, git, changed, self.approved(request), self.kind))
+        value = v2.freeze_selected(request, baseline, functions, selected, precise,
+                                   conservative, git, changed, self.approved(request), self.kind)
+        value.update(configurationChanges=self.binding_changes, bindingChanges=self.binding_changes)
+        return self.validate_manifest(value)
 
     def manifest(self, directory, request=None):
         root = Path(directory)
         request = request or json.loads((root / "request.json").read_bytes())
-        return self.validate_manifest(v2.read_manifest(root, request, self.approved(request), self.kind))
+        return self.validate_manifest(v2.read_manifest(root, request, self.approved(request), self.kind,
+                                                      binding_changes=self.binding_changes))
 
     def guard(self, directory, after=False):
         root = Path(directory)
@@ -142,6 +148,9 @@ class ClosedSourcePolicy:
                 require(proof["manifestSha256"] == digest(value) and proof["existingSources"] == value["selected"]
                         and proof["retainedFunctions"] == value["inventoryCount"] - len(value["selected"]),
                         f"Prérequis backend {self.label} hors manifeste")
+                if self.binding_changes:
+                    require(proof["configurationChanges"] is proof["bindingChanges"] is True,
+                            "Liaisons hors prérequis")
 
     def state_dispatch(self, args):
         mode, directory, destination, *outcome = args
@@ -169,6 +178,7 @@ class ClosedSourcePolicy:
         before_list = saved("functions.json")
         self.initial(before_list, value)
         before = {row["name"]: row for row in before_list}
+        planned = self.expected_after(before) if self.binding_changes else before
         rows = state.inventory()
         current = {row["name"]: row for row in rows}
         if mode == "check" and outcome in (["success"], ["failure"]):
@@ -177,12 +187,14 @@ class ClosedSourcePolicy:
                 require(len(rows) == len(current), "Inventaire final dupliqué")
                 assert_retained(before, current, selected, state)
                 for name in sorted(selected):
-                    self.assert_selected(before[name], current[name], value["candidate"])
+                    self.assert_selected(planned[name], current[name], value["candidate"])
                 require(outcome == ["success"], f"Publication des sources {self.label} non réussie")
             except ValueError as error:
                 errors.append(str(error))
-            after_file.write_text(json.dumps({"candidate": value["candidate"],
-                "functions": [state.identity(row) for row in rows], "errors": errors}), encoding="utf-8")
+            result = {"candidate": value["candidate"], "functions": [state.identity(row) for row in rows], "errors": errors}
+            if self.binding_changes and not errors:
+                result.update(self.binding_receipt())
+            after_file.write_text(json.dumps(result), encoding="utf-8")
             require(not errors, f"Contrôle final {self.label} en échec")
             return
 
@@ -197,7 +209,7 @@ class ClosedSourcePolicy:
                 and all(state.identity(f) == expected[n] for n, f in current.items()), f"Dérive avant le retour {self.label}")
         assert_retained(before, current, selected, state)
         for name in sorted(selected):
-            self.assert_selected(before[name], current[name], value["candidate"])
+            self.assert_selected(planned[name], current[name], value["candidate"])
         archives, payloads = {}, {}
         for entry in report["sources"]:
             names = {PREFIX + n for n in entry["functions"]}
@@ -217,11 +229,15 @@ class ClosedSourcePolicy:
         for name in sorted(selected):
             actual = state.request(state.API + name)
             require(state.identity(actual) == expected[name], "Dérive avant le retour de " + name.split("/")[-1])
-            self.assert_selected(before[name], actual, value["candidate"])
-            operation = state.request(state.API + name + "?updateMask=build_config.source,labels", "PATCH", {
+            self.assert_selected(planned[name], actual, value["candidate"])
+            mask = "build_config.source,labels"
+            body = {
                 "name": name, "buildConfig": {"source": {"storageSource": uploads[archives[name]]}},
                 "labels": before[name]["labels"],
-            })
+            }
+            if self.binding_changes:
+                mask = self.add_bindings_to_patch(body, mask, before[name])
+            operation = state.request(state.API + name + "?updateMask=" + mask, "PATCH", body)
             state.wait_operation(operation)
             restored = state.request(state.API + name)
             self.assert_selected(before[name], restored, before[name]["labels"]["livepalmes-commit"])
