@@ -1,6 +1,5 @@
 """Publish the validated common release with one narrowly scoped binding change."""
 from copy import deepcopy
-from functools import cached_property
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import re
@@ -17,6 +16,8 @@ CONTRACT_SHA = "ca2e3782078efccc778d9d1cae8b97208f0f215b5d864126b95e74ec4c3a7e24
 TARGET = "resolveEngagementSwimmerChangeRequest"
 REFERENCE = "processNapNotificationTask"
 NAP = "LIVEPALMES_NAP_PASSWORD"
+TEST_REGISTRY = "tools/firebase-test-backend-lots.js"
+TEST_REGISTRY_TRANSITION = ("5c9357a0c2d2cbc31d42805316c3648bb798b33d", "499cc562e1a18f6309e00091a8fa0966f7dfbb6d")
 SMTP = {
     "LIVEPALMES_MAIL_FROM", "LIVEPALMES_SMTP_HOST", "LIVEPALMES_SMTP_PASS",
     "LIVEPALMES_SMTP_PORT", "LIVEPALMES_SMTP_SECURE", "LIVEPALMES_SMTP_USER",
@@ -37,7 +38,7 @@ class DecisionRecapPolicy(shared.ClosedSourcePolicy):
     binding_changes = True
     update_mask = (*shared.ClosedSourcePolicy.update_mask, "service_config.secret_environment_variables")
 
-    @cached_property
+    @property
     def contract(self):
         value = super().contract
         shared.require(value["bindingTarget"] == TARGET and value["bindingReference"] == REFERENCE
@@ -48,10 +49,12 @@ class DecisionRecapPolicy(shared.ClosedSourcePolicy):
 
     @staticmethod
     def check_source_paths(production, candidate, paths, git):
-        # The complete candidate and application diff are pinned by the contract.
-        # The reviewed resolver declaration is the only protected blob allowed to differ.
+        # The application diff is pinned. The TEST registry only removes the
+        # resolver from the ordinary TEST lot; the PROD comparators qualify that exact transition.
         shared.require("functions/index.js" in paths, "Déclaration du résolveur absente")
-        for name in set(shared.v2.legacy.PROTECTED) - {"functions/index.js"}:
+        shared.require(tuple(git("rev-parse", ref + ":" + TEST_REGISTRY) for ref in (production, candidate))
+                       == TEST_REGISTRY_TRANSITION, "Transition du registre TEST hors contrat")
+        for name in set(shared.v2.legacy.PROTECTED) - {"functions/index.js", TEST_REGISTRY}:
             shared.require(git("rev-parse", production + ":" + name) == git("rev-parse", candidate + ":" + name),
                            "Configuration ou dépendance hors contrat : " + name)
 
