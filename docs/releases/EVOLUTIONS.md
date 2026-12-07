@@ -2,9 +2,11 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct public · bouton Classements, bandeau et sigles de club
+## Direct public · bouton Classements, bandeau et sigles de club · publié sur TEST le 7 décembre 2026
 
 Le bouton des classements est libellé « Classements ». Le bandeau affiche la ville et les dates et conserve la mention d’archive le cas échéant. Les séries et résultats publiés utilisent le sigle commun dans la colonne Club. Le code WinPalme complet reste disponible pour identifier les relais dans « Mon club » et pour affecter les résultats aux équipes. Présentation du Hosting, validation utilisateur attendue sur TEST.
+
+La [PR #1266](https://github.com/ffessmnap/LivePalmes/pull/1266) est intégrée en `0c2f79bf`. La [CI du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/47912845593) et la [publication Hosting sur TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/47913235483) ont réussi. La page et ses deux scripts servis correspondent au candidat. Sur le [Direct TEST de Dijon](https://livepalmes-test.web.app/direct.html?id=5148), le bandeau affiche « Dijon · 12–13 décembre 2026 » et le bouton « Classements ». Dans la série 2 du relais masculin 6 × 100 m, les lignes 2 et 4 affichent PAN tout en conservant respectivement PAN_3 et PAN_1 dans les engagements. La colonne a aussi été vérifiée sur les séries publiées du 200 m Surface. Les essais locaux couvrent quatre largeurs de 320 à 1 280 px. Le [diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/47914032757) retrouve le lot antérieur de notifications qui suit son propre circuit Infra.
 
 ## Direct · places HC et accès aux classements équipes · publié sur TEST le 7 décembre 2026
 
