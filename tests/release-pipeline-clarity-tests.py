@@ -323,6 +323,19 @@ class ClarityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             policy.restore_witness(None, None)
 
+        def registry_git(*args):
+            reference = args[-1]
+            if reference == contract['candidate'] + ':' + adapter.TEST_REGISTRY:
+                return adapter.TEST_REGISTRY_TRANSITION[1]
+            if reference == contract['productionCommit'] + ':' + adapter.TEST_REGISTRY:
+                return adapter.TEST_REGISTRY_TRANSITION[0]
+            return 'unchanged'
+
+        policy.check_source_paths(contract['productionCommit'], contract['candidate'], ['functions/index.js'], registry_git)
+        with self.assertRaises(ValueError):
+            policy.check_source_paths(contract['productionCommit'], contract['candidate'],
+                                      ['functions/index.js'], lambda *args: 'unreviewed')
+
         def binding(key, version):
             return {'key': key, 'secret': key, 'version': version, 'projectId': 'livepalmes'}
 
