@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct public · repères dans les classements équipes · 7 décembre 2026
+
+Les onglets distinguent le général, les hommes, les femmes et les Masters mixtes. Un repère « Mon club » accompagne chaque équipe du club choisi sur ce Direct. Sur téléphone, l’épreuve et les points apparaissent ensemble pour les individuels et les relais. Présentation du Hosting, avec les données déjà chargées. Publication et recette TEST à confirmer.
+
 ## Direct public · bouton Classements, bandeau et sigles de club · publié sur TEST le 7 décembre 2026
 
 Le bouton des classements est libellé « Classements ». Le bandeau affiche la ville et les dates et conserve la mention d’archive le cas échéant. Les séries et résultats publiés utilisent le sigle commun dans la colonne Club. Le code WinPalme complet reste disponible pour identifier les relais dans « Mon club » et pour affecter les résultats aux équipes. Présentation du Hosting, validation utilisateur attendue sur TEST.
