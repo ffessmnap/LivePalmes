@@ -6,6 +6,10 @@
 
 Antoine demande la confirmation au demandeur quand la case est cochée, et les contacts organisateur et informatique uniquement en adresses de réponse pour le rappel J−1 et les récapitulatifs clubs de clôture. L’envoi WinPalme à l’informatique est conservé. Un essai réel de confirmation est autorisé vers la boîte de recette LivePalmes. Publication TEST et constat d’envoi à consigner séparément.
 
+## Aperçus TEST · nettoyage des PR clôturées
+
+Le nettoyage des aperçus est programmé chaque jour à 03 h 17 UTC sur `main` et reste disponible sur demande. Il vérifie l’état de la PR avant de supprimer son canal `pr-<numéro>` sur `livepalmes-test`. Les clôtures de PR ne déclenchent plus le workflow qui échouait au démarrage.
+
 ## Direct · première ligne utilisée dans les résultats · TEST validé le 7 décembre 2026
 
 Le bureau détecte la première ligne sur les résultats stables associés aux séries publiées et demande une saisie en cas de doute. Le contrôle local de la grille de Venelles avec des TXT fictifs retrouve la ligne 2 pour les 58 séries et leurs 312 engagements, y compris la première série placée aux couloirs 3 à 6. Les contrôles navigateur couvrent le dossier vide, les associations, les résultats contradictoires et la reprise manuelle. Le calcul utilise les données déjà chargées par le bureau, sans lecture serveur supplémentaire.
