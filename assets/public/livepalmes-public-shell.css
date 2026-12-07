@@ -86,11 +86,6 @@ body.public-shell-page{margin:0;background:#f3f9fa;color:#153c4a;font-family:Int
 .public-shell-page .performance-public-topbar .performance-page-nav a:hover { background: #dfe9ec; }
 .public-shell-page .performance-public-topbar .performance-page-nav a.active { background: #086f7e; color: #fff; }
 .public-shell-page .performance-page-nav a:focus-visible{outline:2px solid #086f7e;outline-offset:-3px}
-.public-home-page .performance-card .public-home-card-actions:has(.performance-history-button){grid-template-columns:repeat(3,minmax(0,160px))}
-.public-home-page .performance-card .public-home-card-actions:has(.performance-history-button) .performance-trophy-button{grid-column:auto;width:100%;white-space:normal}
-@media(max-width:620px){
- .public-home-page .performance-card .public-home-card-actions:has(.performance-history-button){grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 .public-shell-page .public-header-actions{position:static;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .public-shell-page .public-page-switch{background:#e4f3f5;color:#086f7e;border-color:#d5e4e8}
 .public-shell-page .firebase-header-status{color:#56717d;background:#e4f3f5}
