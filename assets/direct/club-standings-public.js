@@ -2,7 +2,7 @@
 (function(global){
   'use strict';
   const esc=global.LivePalmesDirectPresentation.esc,ui=global.LivePalmesDirectPresentation;
-  const tabs={general:'Général clubs',men:'Hommes',women:'Femmes',masters:'Clubs Masters'};
+  const tabs={general:'Général clubs',men:'Hommes',women:'Femmes',masters:'Masters'};
   let dialog=null,button=null,editions={},selected='general',request=0,revision=null,previewing=false;
   const table=(results,relay=false)=>{
     if(!results.length)return '<p class="direct-note">Aucune contribution comptabilisée.</p>';
@@ -28,7 +28,7 @@
     const edition=editions[selected==='masters'?'masters':'clubs'];
     const rows=selected==='general'?edition?.general||[]:(edition?.teams||[]).filter(team=>team.sex===({masters:'X',men:'M',women:'F'})[selected]);
     const published=ui.publicationTime(edition?.updatedAt);
-    dialog.innerHTML='<header class="direct-dialog-head"><h2 id="directClubStandingsPublicTitle">'+(previewing?'Aperçu du calcul':'Classements des clubs')+'</h2><button type="button" class="secondary" data-standings-close>Fermer</button></header>'+
+    dialog.innerHTML='<header class="direct-dialog-head"><h2 id="directClubStandingsPublicTitle">'+(previewing?'Aperçu du calcul':'Classements équipes')+'</h2><button type="button" class="secondary" data-standings-close>Fermer</button></header>'+
       (available.length?'<nav class="direct-nav" aria-label="Classement affiché">'+available.map(tab=>'<button type="button" data-standings-category="'+tab+'" aria-pressed="'+(selected===tab)+'">'+tabs[tab]+'</button>').join('')+'</nav>':'')+
       (edition?'<p class="direct-note">'+(published?'Mis à jour à <time datetime="'+esc(published.iso)+'">'+esc(published.time)+'</time> · ':'')+
       esc(edition.completeEvents)+' / '+esc(edition.totalEvents)+' épreuves · '+(edition.completeEvents===edition.totalEvents?'Programme complet':'Classement provisoire')+'</p>'+
@@ -65,6 +65,7 @@
     setup();
     if(!button)return;
     button.hidden=!data.standingsAvailable?.length;
+    document.getElementById('calendarLink').hidden=!button.hidden;
     const current=data.config?.revision;
     if(current!==revision){revision=current;if(dialog.open&&!previewing){if(button.hidden)dialog.close();else void load();}}
   }

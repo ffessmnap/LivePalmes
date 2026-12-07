@@ -30,3 +30,16 @@
 .direct-standings-list table{min-width:410px;font-size:13px}
 .direct-standings-issues{border-left:3px solid #aa731f;padding:5px 9px;background:#fff2db}
 @media(max-width:620px){.direct-standings-dialog{padding:10px}.direct-standings-admin,.direct-standings-people{grid-template-columns:1fr}.direct-standings-people ol{columns:1}.direct-standings-roster summary{grid-template-columns:1fr}.direct-standings-team>summary{padding:6px;grid-template-columns:23px minmax(0,1fr) auto}}
+
+.direct-header-actions #directClubStandingsButton{display:inline-flex;align-items:center;justify-content:center;min-height:44px;font-weight:650;line-height:1.15}
+@media(max-width:600px){
+  .direct-public-topbar:has(#directClubStandingsButton:not([hidden])){flex-wrap:wrap}
+  .direct-public-topbar:has(#directClubStandingsButton:not([hidden])) .direct-header-actions{margin-left:auto}
+}
+
+.direct-standings-team>summary{grid-template-columns:28px minmax(0,1fr) auto 12px}
+.direct-standings-person>summary{grid-template-columns:minmax(0,1fr) auto 12px}
+.direct-standings-team>summary>b{color:var(--direct-blue)}
+.direct-standings-team>summary::after,.direct-standings-person>summary::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);justify-self:center}
+.direct-standings-team[open]>summary::after,.direct-standings-person[open]>summary::after{transform:rotate(225deg)}
+.direct-standings-list summary:focus-visible{outline-offset:-3px}

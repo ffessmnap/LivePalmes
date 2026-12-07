@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct · places HC et accès aux classements équipes
+
+Les résultats conservent les temps HC dans l’ordre chronométrique et affichent la mention seule à la place du rang. Le classement public des équipes se consulte depuis l’en-tête dès qu’une édition est visible. Le bureau précise le fonctionnement de la première publication et les écarts de composition. Périmètre Hosting, accès et lectures existants. Retour utilisateur attendu sur TEST.
+
 ## Direct public · équipes WinPalme dans « Mon club » · publié sur TEST le 7 décembre 2026
 
 Une seule entrée par club réunit les équipes numérotées et les participations sous le sigle seul. Les relais gardent leur code WinPalme et les affectations du bureau reposent sur les compositions Excel. Modification du Hosting public, zéro lecture supplémentaire. Validation utilisateur en attente.

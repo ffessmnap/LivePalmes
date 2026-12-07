@@ -130,6 +130,9 @@ async function main(){
     await client.send('Page.addScriptToEvaluateOnNewDocument',{source:'('+install.toString()+')('+JSON.stringify({validWorkbook,mastersWorkbook,invalidWorkbook})+')'});
     await client.send('Emulation.setDeviceMetricsOverride',{width:1280,height:950,deviceScaleFactor:1,mobile:false});
 
+    await client.send('Page.navigate',{url:publicUrl});
+    assert.ok(await waitFor(client,"window.LivePalmesDirectPublic?.state.data&&!LivePalmesDirectPublic.state.loading",5000));
+    assert.ok(await evaluate(client,"return document.querySelector('#directClubStandingsButton').hidden&&!document.querySelector('#calendarLink').hidden"));
     await client.send('Page.navigate',{url:adminUrl});
     assert.ok(await waitFor(client,"document.querySelector('[data-club-standings-open]')",5000));
     assert.equal(await evaluate(client,"return __fixture.calls.filter(c=>c.action==='clubStandings').length"),0,'Aucune lecture du classement à l’ouverture du bureau');
@@ -211,10 +214,13 @@ async function main(){
     await client.send('Page.navigate',{url:publicUrl});
     assert.ok(await waitFor(client,"document.querySelector('#directClubStandingsButton:not([hidden]):not(:disabled)')&&!LivePalmesDirectPublic.state.loading",5000));
     assert.deepEqual(await evaluate(client,"return __fixture.reads.filter(view=>view==='standings')"),[],'La page publique ne charge pas les classements avant le clic');
+    assert.ok(await evaluate(client,"return document.querySelector('.direct-header-actions #directClubStandingsButton').textContent==='Classements équipes'&&document.querySelector('#calendarLink').hidden"));
     await click(client,'#directClubStandingsButton');
     assert.ok(await waitFor(client,"document.querySelector('#directClubStandingsPublic[open]')?.textContent.includes('Dijon Palmes Exemple')",5000));
     assert.deepEqual(await evaluate(client,"return __fixture.reads.filter(view=>view==='standings')"),['standings'],'Un seul chargement groupé');
     assert.match(await evaluate(client,"return document.querySelector('#directClubStandingsPublic').textContent"),/198/);
+    assert.deepEqual(await evaluate(client,"return [...document.querySelectorAll('[data-standings-category]')].map(tab=>tab.textContent)"),['Général clubs','Hommes','Femmes','Masters']);
+    await click(client,'[data-standings-category=men]');
     await click(client,'[data-standings-category=women]');
     await click(client,'#directClubStandingsPublic .direct-standings-team > summary');
     await click(client,'#directClubStandingsPublic .direct-standings-person > summary');
@@ -234,6 +240,7 @@ async function main(){
     assert.ok(await waitFor(client,"!__fixture.divisions.clubs.visible",5000),'Masquage de l’édition sans effacer sa composition');
     await client.send('Page.navigate',{url:publicUrl});
     assert.ok(await waitFor(client,"window.LivePalmesDirectPublic?.state.data&&!LivePalmesDirectPublic.state.loading",5000));
+    assert.ok(await evaluate(client,"return document.querySelector('.direct-header-actions #directClubStandingsButton').textContent==='Classements équipes'&&document.querySelector('#calendarLink').hidden"));
     await click(client,'#directClubStandingsButton');
     assert.ok(await waitFor(client,"document.querySelector('#directClubStandingsPublic[open] [data-standings-category=masters]')",5000));
     assert.deepEqual(await evaluate(client,"return [...document.querySelectorAll('#directClubStandingsPublic [data-standings-category]')].map(button=>button.dataset.standingsCategory)"),['masters'],'Masquer les Clubs laisse publics les seuls Masters');

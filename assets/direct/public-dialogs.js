@@ -16,7 +16,7 @@
       dialog.innerHTML = frame(title,'<p class="direct-status" role="status">Chargement…</p>');
       if (!dialog.open) dialog.showModal();
     }
-    function openParticipation(){mentions.innerHTML=frame('Mentions de participation','<dl><dt>NS</dt><dd>Nageurs étrangers non sélectionnables</dd><dt>IN</dt><dd>Nageurs invités</dd><dt>HC</dt><dd>Nageurs hors concours</dd></dl><p>Ces mentions sont distinctes des forfaits, abandons et disqualifications. Un temps valide reste affiché.</p>'+(getRankingMode()==='classified'?'<p>Places recalculées : les nageurs ordinaires sont classés entre eux. NS / IN / HC gardent leur rang réel dans le classement incluant toutes les participations.</p>':'<p>Scratch intégral : toutes les participations comptent dans les places affichées.</p>'));if(!mentions.open)mentions.showModal();}
+    function openParticipation(){mentions.innerHTML=frame('Mentions de participation','<dl><dt>NS</dt><dd>Nageurs étrangers non sélectionnables</dd><dt>IN</dt><dd>Nageurs invités</dd><dt>HC</dt><dd>Nageurs hors concours</dd></dl><p>Ces mentions sont distinctes des forfaits, abandons et disqualifications. Les HC restent à leur place dans l’ordre des chronos. La colonne Place affiche HC.</p>'+(getRankingMode()==='classified'?'<p>Places recalculées : les nageurs ordinaires sont classés entre eux. NS et IN gardent leur rang réel dans le classement incluant toutes les participations.</p>':'<p>Les temps des nageurs classés, y compris NS et IN, déterminent les places.</p>'));if(!mentions.open)mentions.showModal();}
     for(const dialog of [person,clubs])dialog.addEventListener('click',event=>{
       const toggle=event.target.closest('[data-program-detail]');
       if(!toggle)return;
