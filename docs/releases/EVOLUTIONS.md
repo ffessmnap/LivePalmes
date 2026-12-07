@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Accueil public · boutons des performances · 7 décembre 2026
+
+La carte « Performances françaises » adapte son nombre de colonnes à sa largeur disponible. Les six liens gardent des hauteurs identiques et le nom du Trophée Damien Hébert tient sur une ligne. Les boutons conservent 34 px de hauteur sur ordinateur et une cible tactile de 44 px sur mobile. Publication TEST et retour utilisateur en attente.
+
 ## Portail · confirmations des corrections et destinataires des récapitulatifs · TEST du 7 décembre 2026
 
 La case de notification commande l’envoi de la décision au demandeur d’une correction de fiche nageur ou officiel. Sur TEST, seule la boîte de recette LivePalmes peut recevoir cet envoi. Le 7 décembre à 17 h 51 (Paris), la reprise d’une notification sur une décision fictive déjà validée a produit une confirmation reçue dans cette boîte, avec le commentaire de la décision. Les cas case cochée et décochée ont été vérifiés avec des données fictives.

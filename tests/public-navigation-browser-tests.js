@@ -144,6 +144,24 @@ async function main() {
     await load("/index.html?palmares=reference");
     const homePerformanceLinks = await evaluate(client, `return [...document.querySelectorAll('.performance-card .public-home-card-actions a')].map(link=>link.textContent);`);
     assert.deepEqual(homePerformanceLinks, performancesOrder.filter(label=>label!=="Records régionaux"));
+    for (const [width, columns] of [[320, 1], [360, 2], [390, 2], [620, 3], [700, 3], [701, 1], [920, 2], [1440, 3]]) {
+      await client.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width <= 700 });
+      const buttons = await evaluate(client, `const card = document.querySelector('.performance-card');
+        const bounds = card.getBoundingClientRect();
+        return [...card.querySelectorAll('.public-home-card-actions a')].map(link => {
+          const box = link.getBoundingClientRect();
+          const label = document.createRange();
+          label.selectNodeContents(link);
+          const text = label.getBoundingClientRect();
+          return {
+            top: box.top, height: box.height,
+            fits: label.getClientRects().length === 1 && text.left >= box.left && text.right <= box.right &&
+              text.top >= box.top && text.bottom <= box.bottom && box.left >= bounds.left && box.right <= bounds.right
+          };
+        });`);
+      assert.equal(buttons.filter(button => button.top === buttons[0].top).length, columns, "Colonnes à " + width + " px");
+      assert.ok(buttons.every(button => button.fits && button.height === buttons[0].height), "Libellés et hauteurs à " + width + " px");
+    }
     // Modifier/new-tab activation must retain the browser's native behaviour.
     await load("/index.html"); await open("performances");
     const expected = baseUrl + "/performances/nageur.html";
