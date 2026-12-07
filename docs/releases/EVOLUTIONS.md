@@ -6,7 +6,7 @@
 
 La carte « Performances françaises » adapte son nombre de colonnes à sa largeur disponible. Les six liens gardent des hauteurs identiques et le nom du Trophée Damien Hébert tient sur une ligne. Les boutons conservent 34 px de hauteur sur ordinateur et une cible tactile de 44 px sur mobile. Le contrôle dans Chromium couvre 17 largeurs de 320 à 1 920 px.
 
-La [PR #1259](https://github.com/ffessmnap/LivePalmes/pull/1259) est intégrée en `ed0c0638`. La [CI du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/47882750374) et la [publication Hosting sur TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/47883121256) ont réussi. Les deux feuilles de style servies par TEST correspondent à la version vérifiée. Le [diagnostic de préparation](https://github.com/ffessmnap/LivePalmes/actions/runs/47884213488) est rattaché à cette preuve. Retour visuel d’Antoine en attente.
+La [PR #1259](https://github.com/ffessmnap/LivePalmes/pull/1259) est intégrée en `ed0c0638`. La [CI du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/47882750374) et la [publication Hosting sur TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/47883121256) ont réussi. Les deux feuilles de style servies par TEST correspondent à la version vérifiée. Le [diagnostic de préparation](https://github.com/ffessmnap/LivePalmes/actions/runs/47884213488) relève dans la version commune le lot antérieur des confirmations et récapitulatifs. Sept fonctions exclues du parcours ordinaire et la déclaration dans `functions/index.js` requièrent le circuit Infra de ce lot. La retouche d’accueil touche uniquement les styles. Retour visuel d’Antoine en attente.
 
 ## Portail · confirmations des corrections et destinataires des récapitulatifs · TEST du 7 décembre 2026
 
