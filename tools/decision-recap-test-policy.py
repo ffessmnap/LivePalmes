@@ -8,7 +8,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / '.github/releases/evidence/20261207-decision-recap-test-contract.json'
-DIGEST = 'fd3b7288fa33a4883de9759fe6a6e59e9eae0bd3cc67f6937099940024b3f534'
+DIGEST = 'ca9b6cb9808436021fe7e77782ca7edcad87a359016db279766c24cae6665d40'
 TARGET = 'resolveEngagementSwimmerChangeRequest'
 REFERENCE = 'processNapNotificationTask'
 PREFIX = 'projects/livepalmes-test/locations/europe-west1/functions/'
@@ -46,7 +46,8 @@ def check_sources(request, paths, policy, cycle):
     candidate, base = request['candidate'], c['baselineCandidate']
     # The sealed application commit contains the resolver declaration change.
     policy.source_paths(c['applicationCommit'], candidate, paths, cycle.git)
-    for path in set(policy.PROTECTED) - {'functions/index.js'}:
+    # The same sealed commit removes this mail sender from the ordinary TEST lot.
+    for path in set(policy.PROTECTED) - {'functions/index.js', 'tools/firebase-test-backend-lots.js'}:
         require(cycle.git('rev-parse', base+':'+path) == cycle.git('rev-parse', candidate+':'+path),
                 'Configuration TEST hors contrat : '+path)
     desired, old = map(cycle.test_backend_fingerprints, [candidate, base])
