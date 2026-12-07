@@ -192,9 +192,9 @@ const METADATA = Object.freeze({
 });
 
 const ALL_SAFE_LOTS = Object.freeze(["access", "engagement-core", "performance", "publications"]);
-// Exact TEST-only exceptions: NAP resolution and notification previews have
-// neither SMTP bindings nor sends. PROD remains email and outside ordinary PROD.
-const TEST_NON_MAIL_FUNCTIONS = Object.freeze(["prepareEngagementLicenseControlBatch", "resolveEngagementSwimmerChangeRequest",
+// These TEST-only previews and preparations do not send mail. The national
+// correction resolver uses SMTP and belongs exclusively to the email lot.
+const TEST_NON_MAIL_FUNCTIONS = Object.freeze(["prepareEngagementLicenseControlBatch",
   "notifyEngagementCompetitionDocuments", "listEngagementCompetitionMailJobs",
   "prepareEngagementOpeningNotificationEmails", "prepareEngagementClubRecapEmails", "sendEngagementPreparedEmails"]);
 
