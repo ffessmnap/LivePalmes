@@ -1,0 +1,67 @@
+{
+  "schema": 2,
+  "id": "decision-recap-test-v1",
+  "project": "livepalmes-test",
+  "applicationCommit": "89aef339642570d577a0bd452bff5a3dc1dd2960",
+  "baselineRun": 47676317973,
+  "baselineCandidate": "16eac0e1a877faddeb18fa08713572a473373d1b",
+  "baselineHosting": "sites/livepalmes-test/versions/e4379ef5f39906bf",
+  "approval": {
+    "threadId": "01a2513b-4c22-7f21-b160-aec06de7ba19",
+    "messageId": "01a25140-0eaa-7040-ba50-8b4706f5726e",
+    "text": "OK, vas-y sur TEST. Je veux que le mail parte au demandeur quand je coche la case. Pour le rappel à 24 h et les récaps de clôture, mets l’organisateur et l’informatique uniquement en adresse de réponse. On garde l’envoi du fichier WinPalme."
+  },
+  "allowedFunctions": [
+    "closeDueEngagementCompetitions",
+    "grantEngagementQualificationException",
+    "listAccessUserDeletionRequests",
+    "listEngagementAccessRequests",
+    "listEngagementSwimmerChangeRequests",
+    "notifyEngagementCompetitionDocuments",
+    "processEngagementQualificationJob",
+    "processNapCompetitionNotifications",
+    "processNapNotificationTask",
+    "requestAccessUserDeletion",
+    "requestEngagementClubSwimmerChange",
+    "resolveAccessUserDeletionRequest",
+    "resolveEngagementAccessRequest",
+    "resolveEngagementSwimmerChangeRequest",
+    "submitEngagementAccessRequest",
+    "updateEngagementCompetition"
+  ],
+  "fingerprints": {
+    "closeDueEngagementCompetitions": "748d8bc4539fdecf988e0ec3c048b8ece9a9031766a85e26c65558402402b50c",
+    "grantEngagementQualificationException": "7b5cbc6904ab98b39da9ab9b531745950ea0da9aec0a7294db21977082812075",
+    "listAccessUserDeletionRequests": "94d45d828edfa7574d1b72621f779b0e475e9952f8bb3d074b659a9885807d8e",
+    "listEngagementAccessRequests": "3bcec18dab1b6fe57fa3fa9afd1c4458eac3eac250ed1e3db1298c7d6fdd6950",
+    "listEngagementSwimmerChangeRequests": "8a536ad8266652019c3232a1081fd33324a5fbcadf99479b0d7ec6e923bc597f",
+    "notifyEngagementCompetitionDocuments": "9db054710f660535ab751bea97214a4042aaa30df61707e5ea2ff82f99d74037",
+    "processEngagementQualificationJob": "849d16f49bd34a4c5dfe49ffc4087f828809c64a9cb6fe367c429882bb00700f",
+    "processNapCompetitionNotifications": "2877f713f7963c4f1f912633ba19c43d62443bc7f0448133af37649228c72ea8",
+    "processNapNotificationTask": "95df429f0509f685fe9bc7c261168f7cd61359ee2a721d622c926177474c6fb5",
+    "requestAccessUserDeletion": "aaa04164bf4bacbb5cffdb1c1e8d2771cfc3e457dba8af952f0350af5354eb24",
+    "requestEngagementClubSwimmerChange": "b316c7fc8db1676eae353d503fc62c5127e394d9dd944f8e5dc207bd046e72d1",
+    "resolveAccessUserDeletionRequest": "a45bf303267b3755b1bce8f3464e86dd46ab580fbf5c8b332a53a9b3228f43cc",
+    "resolveEngagementAccessRequest": "7f3c8d1876730483199066b4ceaa9df2bc103013e2c573ffd03a4de0136fe63c",
+    "resolveEngagementSwimmerChangeRequest": "d1b90008e933bcbd5cc58d97a296ac138a9888de7f190bbd9eebad70ce2f9f88",
+    "submitEngagementAccessRequest": "8e45ea0ab5040f34453451f4b4f1b5a11d873557ba6825cd5187cd0511863890",
+    "updateEngagementCompetition": "cee1828d688e84b6ae2c4b001c67836c9fab7d2e85f62685b668293c697cb907"
+  },
+  "retained": {
+    "name": "exportNapPublicPage",
+    "commit": "c952834f2500f292cae3ee0772c54b217c6f9396",
+    "revision": "exportnappublicpage-00108-voq",
+    "updateTime": "2026-11-29T09:43:42.702572725Z",
+    "deployedFingerprint": "6e7ba9fc566421a86980da76d09b00d1549a5e15424cdcb7105df52dceb93f87",
+    "candidateFingerprint": "b335eaac02fb20bc1ee3d33afabe4778c4df768f5d62789d9d251c727590611a"
+  },
+  "toolingPaths": [
+    ".github/releases/evidence/20261207-decision-recap-test-contract.json",
+    "tools/decision-recap-test-policy.py",
+    "tools/publish-test-mail-sources.py",
+    "tools/publish-test-standard-sources.py",
+    "tests/import-sb-test-policy-tests.py",
+    "docs/releases/PROCEDURE.md",
+    "docs/releases/EVOLUTIONS.md"
+  ]
+}

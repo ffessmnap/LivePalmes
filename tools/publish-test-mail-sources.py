@@ -403,7 +403,7 @@ def baseline(entry, directory):
     return expected
 
 
-def main(mode, release, directory, candidate):
+def main(mode, release, directory, candidate, *, binding_policy=None):
     require(mode in {'identity', 'prepare', 'deploy', 'verify', 'recover', 'diagnostic'}, 'Mode TEST interdit')
     directory, candidate = Path(directory).resolve(), Path(candidate).resolve()
     entry = contract(release)
@@ -429,14 +429,16 @@ def main(mode, release, directory, candidate):
             return
         expected = baseline(entry, directory)
         require(cycle.snapshot(PROJECT) == expected, 'TEST a change depuis la reference autorisee')
-        before, witness = inventory(), controls()
+        before = inventory()
         require(compact(before) == expected['functions'], 'Inventaire TEST modifie pendant la lecture')
         selected = select(before, sha, entry)
         cycle.write(directory / 'before.json', before)
-        cycle.write(directory / 'controls.json', witness)
+        if binding_policy is None:
+            cycle.write(directory / 'controls.json', controls())
         cycle.write(directory / 'hosting.json', cycle.snapshot(PROJECT)['hosting'])
         groups = {}
-        for function in before:
+        archive_inventory = binding_policy.expected(before) if binding_policy else before
+        for function in archive_inventory:
             if function['name'].split('/')[-1] in selected:
                 secrets = tuple(sorted(v['key'] for v in function.get('serviceConfig', {}).get('secretEnvironmentVariables', [])))
                 groups.setdefault(secrets, []).append(function['name'].split('/')[-1])
@@ -453,11 +455,13 @@ def main(mode, release, directory, candidate):
     require(plan['candidate'] == sha and plan['release'] == release and plan['contractSha256'] == contract_sha, 'Plan TEST modifie')
     before = cycle.read(directory / 'before.json')
     require(plan['selected'] == select(before, sha, entry), 'Selection TEST modifiee')
-    require(controls() == cycle.read(directory / 'controls.json'), 'Reglages, file, planificateur ou messages modifies')
+    if binding_policy is None:
+        require(controls() == cycle.read(directory / 'controls.json'), 'Reglages, file, planificateur ou messages modifies')
     require(cycle.snapshot(PROJECT)['hosting'] == cycle.read(directory / 'hosting.json'), 'Hosting TEST modifie')
     if mode == 'deploy':
         require(inventory() == before, 'Sources TEST modifiees avant publication')
         previous = {f['name'].split('/')[-1]: f for f in before}
+        planned = {f['name'].split('/')[-1]: f for f in binding_policy.expected(before)} if binding_policy else previous
         names = [n for row in plan['archives'] for n in row['names']]
         require(len(names) == len(set(names)) and set(names) == set(plan['selected']), 'Archives hors selection calculee')
         # Validate every archive before any upload or function update.
@@ -465,7 +469,9 @@ def main(mode, release, directory, candidate):
             require(re.fullmatch(r'source-[0-9]+\.zip', archive['file']), 'Chemin archive interdit')
             data = (directory / archive['file']).read_bytes()
             require(hashlib.sha256(data).hexdigest() == archive['sha256'], 'Archive TEST alteree')
-            secrets = {v['key'] for name in archive['names'] for v in previous[name].get('serviceConfig', {}).get('secretEnvironmentVariables', [])}
+            groups = {tuple(sorted(v['key'] for v in planned[name].get('serviceConfig', {}).get('secretEnvironmentVariables', []))) for name in archive['names']}
+            require(len(groups) == 1, 'Archive TEST avec liaisons incompatibles')
+            secrets = set(next(iter(groups)))
             expected = archive_helper.test_archive(candidate, sha, secrets, archive['names'])
             require(archive_identity(data) == archive_identity(expected), 'Contenu archive hors candidat ferme')
         for archive in plan['archives']:
@@ -489,7 +495,10 @@ def main(mode, release, directory, candidate):
             receipts.update({name: {'storageSource': source, 'archiveSha256': archive['sha256']} for name in archive['names']})
             cycle.write(receipt_path, receipts)
             def publish(name):
-                update_existing(previous[name], source, sha)
+                if binding_policy:
+                    binding_policy.update(state, source_patch, previous[name], planned[name], source, sha)
+                else:
+                    update_existing(previous[name], source, sha)
                 print('Source TEST actualisee : ' + name, flush=True)
             with ThreadPoolExecutor(max_workers=3) as executor:
                 list(executor.map(publish, archive['names']))
@@ -505,18 +514,22 @@ def main(mode, release, directory, candidate):
         require(hashlib.sha256(data).hexdigest() == archive['sha256'], 'Archive candidate alteree avant verification')
         for name in archive['names']:
             managed[name] = attest_source(rows[name], data)
-    verify(before, after, plan['selected'], sha, {name: row['storageSource'] for name, row in managed.items()})
+    expected = binding_policy.expected(before) if binding_policy else before
+    verify(expected, after, plan['selected'], sha, {name: row['storageSource'] for name, row in managed.items()})
     snapshot = cycle.snapshot(PROJECT)
-    require(snapshot['functions'] == compact(after), 'Inventaire TEST modifie pendant la verification')
+    require(snapshot['functions'] == compact(after) and snapshot['hosting'] == cycle.read(directory / 'hosting.json'), 'Inventaire ou Hosting TEST modifie pendant la verification')
     proof = {'schema': 1, 'candidate': sha, 'release': release, 'contractSha256': contract_sha,
         'applicationAnchor': entry['applicationCommit'], 'state': {'functions': [f for f in snapshot['functions'] if f['name'].split('/')[-1] in plan['selected']]},
         'currentTestState': snapshot, 'selected': plan['selected'], 'archives': plan['archives'],
         'uploadedSources': uploads,
         'managedSources': managed,
-        'mailSettingUnchanged': True, 'schedulerUnchanged': True, 'queueUnchanged': True, 'pendingMessagesPreserved': True,
-        'configurationsUnchanged': True, 'otherFunctionsUnchanged': True, 'hostingUnchanged': True, 'taskContentsRead': False,
-        'controlsBefore': cycle.read(directory / 'controls.json'), 'controlsAfter': controls()}
-    require(proof['controlsBefore'] == proof['controlsAfter'], 'Derive technique apres verification')
+        'otherFunctionsUnchanged': True, 'hostingUnchanged': True, 'taskContentsRead': False}
+    if binding_policy:
+        proof.update(binding_policy.receipt())
+    else:
+        proof.update(mailSettingUnchanged=True, schedulerUnchanged=True, queueUnchanged=True, pendingMessagesPreserved=True,
+                     configurationsUnchanged=True, controlsBefore=cycle.read(directory / 'controls.json'), controlsAfter=controls())
+        require(proof['controlsBefore'] == proof['controlsAfter'], 'Derive technique apres verification')
     cycle.write(directory / 'test-backend-proof.json', proof)
 
 
