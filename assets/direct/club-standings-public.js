@@ -17,7 +17,7 @@
   };
   function teamHeading(row,label){
     const mine=!previewing&&highlightedClub&&global.LivePalmesDirectEventView.baseClub(row.club).toUpperCase()===highlightedClub;
-    return `<details class="direct-standings-team${mine?' direct-standings-mine':''}"><summary><span>${esc(row.rank)}</span><strong>${esc(label)}${mine?' <small>Mon club</small>':''}</strong><b>${esc(row.points)} pts</b></summary>`;
+    return `<details class="direct-standings-team${mine?' direct-standings-mine':''}"><summary${mine?' aria-description="Mon club"':''}><span>${esc(row.rank)}</span><strong>${esc(label)}</strong><b>${esc(row.points)} pts</b></summary>`;
   }
   const person=person=>'<details class="direct-standings-person"><summary><strong>'+esc(person.name)+'</strong><span>'+esc(person.points??0)+' pts</span></summary>'+table(person.results||[])+'</details>';
   function teamView(row){

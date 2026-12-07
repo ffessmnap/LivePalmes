@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct public · liseré du club sélectionné · 7 décembre 2026
+
+Le général et les classements par équipe signalent le club choisi par un liseré seul. Le lecteur d’écran dispose de la mention « Mon club ». Publication TEST à confirmer.
+
 ## Direct public · repères dans les classements équipes · publié sur TEST le 7 décembre 2026
 
 Les onglets distinguent le général, les hommes, les femmes et les Masters mixtes. Un repère « Mon club » accompagne chaque équipe du club choisi sur ce Direct. Sur téléphone, l’épreuve et les points apparaissent ensemble pour les individuels et les relais. Présentation du Hosting, avec les données déjà chargées. Retour utilisateur attendu sur cette version.
