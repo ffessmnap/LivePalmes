@@ -29,7 +29,7 @@ def validate(value):
     options = {
         1: {'a1PublicPrivacy', 'a5Retirement'},
         2: {'directPublicDisplay', 'directAttachments', 'directClubRankings', 'winpalmeTxtParity', 'winpalmeRoster', 'winpalmeMastersRelays',
-            'importSbResults', 'importTiming', 'foreignClubOfficials', 'topCompetitionCity',
+            'importSbResults', 'importTiming', 'decisionRecap', 'foreignClubOfficials', 'topCompetitionCity',
             'swimmerCareer', 'historyArchive', 'historyPublic'}
     }
     require(isinstance(value, dict) and value.get('schema') in (1, 2) and keys <= value.keys()
@@ -43,6 +43,8 @@ def validate(value):
     closed = load('import-sb-test-policy.py').manifest(value) if 'importSbResults' in value else direct
     if 'importTiming' in value:
         closed = load('import-timing-test-policy.py').manifest(value)
+    if 'decisionRecap' in value:
+        closed = load('decision-recap-test-policy.py').manifest(value)
     if 'directAttachments' in value:
         closed = load('direct-attachments-test-policy.py').manifest(value)
     if 'directClubRankings' in value:
@@ -123,8 +125,9 @@ def configured(value):
         winpalme = load('winpalme-masters-relays-test-policy.py')
     timing = load('import-timing-test-policy.py') if 'importTiming' in value else None
     rankings = load('direct-club-rankings-test-policy.py') if 'directClubRankings' in value else None
-    dedicated = load('direct-attachments-test-policy.py') if timing or winpalme or rankings or 'directAttachments' in value else None
-    contract_policy = rankings or timing or winpalme or dedicated
+    mail = load('decision-recap-test-policy.py') if 'decisionRecap' in value else None
+    dedicated = load('direct-attachments-test-policy.py') if timing or winpalme or rankings or mail or 'directAttachments' in value else None
+    contract_policy = rankings or timing or winpalme or mail or dedicated
     closed = contract_policy.contract() if contract_policy else {}
     retained = closed.get('retained')
     publisher = load('publish-test-direct-sources.py')
@@ -164,6 +167,8 @@ def configured(value):
         elif 'historyPublic' in value:
             load('history-publication-policy.py').check_test_sources(value, publisher.cycle.git,
                                                                    publisher.cycle.test_backend_fingerprints)
+        elif mail:
+            mail.check_sources(value, paths, policy, publisher.cycle)
         else:
             policy.source_paths(value['baselineCandidate'], sha, paths, publisher.cycle.git)
         if 'directPublicDisplay' in value:
@@ -245,7 +250,13 @@ def trusted_revisions(directory, current, api):
             require(len(rows) == len(names) and {r['name'] for r in rows} == {PREFIX+n for n in names}
                     and all(r.get('commit') == manifest['candidate'] and r.get('state') == 'ACTIVE'
                             and r.get('revision') and r.get('updateTime') for r in rows), 'Revisions TEST incompletes')
-            require(all(proof.get(k) is True for k in ['configurationsUnchanged','otherFunctionsUnchanged',
+            if 'decisionRecap' in manifest:
+                evidence = load('decision-recap-test-policy.py').receipt()
+                require('configurationsUnchanged' not in proof and all(proof.get(k) == v for k,v in evidence.items()),
+                        'Preuve de liaison SMTP TEST différente')
+            else:
+                require(proof.get('configurationsUnchanged') is True, 'Configuration standard TEST modifiée')
+            require(all(proof.get(k) is True for k in ['otherFunctionsUnchanged',
                     'hostingUnchanged']) and (proof.get('controlsUnchanged') is True if manifest['schema'] == 1
                         else proof.get('operationalControls') == 'not-requested'
                         and 'controlsUnchanged' not in proof and 'controls' not in proof)
@@ -284,6 +295,9 @@ def main(mode, release, directory, candidate):
     raw = os.environ.get('STANDARD_SOURCE_REQUEST', '')
     value = read_request(raw)
     publisher = configured(value)
+    if 'decisionRecap' in value:
+        mail = load('decision-recap-test-policy.py')
+        return mail.publish(mode, value, directory, candidate, publisher, mail)
     if mode == 'deploy':
         # Keep the transport, adding a fresh identity/configuration gate to each PATCH.
         before = {f['name']: f for f in publisher.cycle.read(Path(directory)/'before.json')}

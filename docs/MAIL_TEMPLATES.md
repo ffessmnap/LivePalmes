@@ -49,6 +49,8 @@ Périmètre actif confirmé pour le lot suivant : `access`, `swimmer_correction`
 
 ## Notifications de décision — 8 novembre 2026
 
+Évolution du 7 décembre 2026 pour les corrections de nageurs et d’officiels. Le résolveur NAP déclare les liaisons SMTP nécessaires. En TEST, seul le demandeur dont l’adresse est la boîte de recette LivePalmes peut recevoir une confirmation de correction, identifiée par le préfixe `[TEST LivePalmes]`. Une case décochée conserve l’état `opted_out`. Les autres destinataires TEST restent en `blocked_test`. Le parcours conserve la réservation transactionnelle et les mêmes budgets de lecture.
+
 Le lot décisions raccorde les six types actifs : accès, correction nageur, correction officiel (`person-change`), retrait NS, clôture de doublon et suppression de compte. Réactivations sans demande et anciennes suppressions NAP désactivées ne sont pas créées/réactivées. Le dialogue commun propose le commentaire public et `notifyRequester` coché par défaut. Tout refus exige un commentaire, même sans mail ; une approbation peut rester sans commentaire. Le destinataire est celui de la demande (adresse corrigée retenue pour l’accès, `requestedByEmail` pour les autres ; jamais le compte supprimé). Les messages Firebase Auth restent indépendants.
 
 La décision durable porte l’intention de notification. Réservation transactionnelle par type/demande/occurrence `requestedAt`/décision, puis `read`/`pick`/`requestMail` et gel du snapshot, destinataire, texte et versions dans le même document. Le transport suit seulement ce gel et la décision enregistrée. Finalisation vérifiant clé, jeton, occurrence et décision ; une occurrence suivante n’est jamais écrasée. Les anciens appels d’envoi directs ne sont plus invoqués par les résolveurs.

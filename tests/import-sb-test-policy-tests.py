@@ -16,6 +16,30 @@ publisher=load('publish-test-standard-sources.py')
 production=load('standard-source-policy-v2.py')
 
 class Tests(unittest.TestCase):
+    def test_decision_mail_bindings_are_limited_to_one_test_function(self):
+        mail = load('decision-recap-test-policy.py')
+        def binding(key):
+            return dict(key=key, secret=key, projectId='206080168534', version='1')
+        def function(name, names):
+            return dict(name=mail.PREFIX+name, serviceConfig=dict(serviceAccountEmail='test-runtime',
+                        secretEnvironmentVariables=[binding(key) for key in sorted(names)]))
+        target = function(mail.TARGET, ['LIVEPALMES_NAP_PASSWORD'])
+        donor = function(mail.REFERENCE, mail.SMTP)
+        planned = mail.expected([target, donor])
+        self.assertEqual(len(target['serviceConfig']['secretEnvironmentVariables']), 1)
+        self.assertEqual(planned[1], donor)
+        self.assertEqual({v['key'] for v in planned[0]['serviceConfig']['secretEnvironmentVariables']},
+                         mail.SMTP | {'LIVEPALMES_NAP_PASSWORD'})
+        for key, value in [('projectId', 'livepalmes'), ('version', ''), ('secret', 'OTHER')]:
+            invalid = deepcopy(donor)
+            invalid['serviceConfig']['secretEnvironmentVariables'][0][key] = value
+            with self.assertRaises(ValueError):
+                mail.expected([target, invalid])
+        invalid = deepcopy(target)
+        invalid['serviceConfig']['serviceAccountEmail'] = 'another'
+        with self.assertRaises(ValueError):
+            mail.expected([invalid, donor])
+
     def test_timing_contract_requires_its_five_sources_and_exact_approval(self):
         timing = load('import-timing-test-policy.py')
         contract = timing.contract()

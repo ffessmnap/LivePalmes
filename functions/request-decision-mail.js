@@ -104,14 +104,17 @@ async function deliver(db, ref, services, retryKey = "", retry = true) {
         prepared: { snapshot, to, subject: mail.subject, text: mail.text }, status: "sending" };
       if (!await save(state)) return { status: "superseded" };
     }
-    // Fail closed: TEST never invokes a transporter; PROD requires existing bindings.
-    if (services.projectId !== "livepalmes") state = { ...state, status: "blocked_test", reason: "test-emails-disabled" };
+    const testCorrection = services.projectId === "livepalmes-test"
+      && ["swimmer_correction", "official_correction"].includes(state.kind)
+      && state.prepared.to === require("./engagement-mail-control").TEST_ADDRESS;
+    if (services.projectId !== "livepalmes" && !testCorrection) state = { ...state, status: "blocked_test", reason: "test-emails-disabled" };
     else {
       const config = services.smtpConfig();
       if (!config.ready) throw new TypeError("Configuration SMTP indisponible.");
       smtpStarted = true;
       await services.send({ from: `LivePalmes <${config.fromEmail}>`, to: state.prepared.to,
-        subject: state.prepared.subject, text: state.prepared.text, html: livePalmesMailHtml(state.prepared.text) }, config);
+        subject: testCorrection ? `[TEST LivePalmes] ${state.prepared.subject}` : state.prepared.subject,
+        text: state.prepared.text, html: livePalmesMailHtml(state.prepared.text) }, config);
       smtpAccepted = true;
       state = { ...state, status: "sent", sentAt: new Date().toISOString(), reason: "" };
     }

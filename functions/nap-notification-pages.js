@@ -33,7 +33,7 @@ async function page(event,competition,services){
   const grouped=event.deliveryMode==='bcc-v1';
   function mails(kind,selected,details){
     if(!grouped)return selected.map(recipient=>services.mail(kind,competition,recipient,details));
-    const headers=require('./competition-mail-addresses').headers(competition,kind);
+    const headers=require('./nap-club-mail-headers').headers(competition,kind);
     const result=[];
     if(selected.some(recipient=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(recipient.email||''))))throw new TypeError('Adresse de destinataire invalide.');
     const size=50-(headers.cc||[]).length;
@@ -51,7 +51,7 @@ async function page(event,competition,services){
     const documents=event.kind==='documents'?(competition.clubDocuments||[]).filter(document=>event.documentIds.includes(String(document.id))):[];
     if(event.kind==='documents'&&documents.length!==new Set(event.documentIds).size&&!grouped)throw new TypeError('Document supprime ou inaccessible : reprenez la notification.');
     if(grouped&&event.kind==='documents'&&!documents.length)return {jobs:[],done:true,cancelled:true};
-    const groupSize=grouped?50-(require('./competition-mail-addresses').headers(competition,event.kind).cc||[]).length:50;
+    const groupSize=grouped?50-(require('./nap-club-mail-headers').headers(competition,event.kind).cc||[]).length:50;
     const offset=cursor(event.cursor,selected.length),batch=selected.slice(offset,offset+(grouped?Math.min(1000,250*groupSize):50));
     return {jobs:mails(event.kind,batch,{documents}),done:offset+batch.length>=selected.length,
       nextCursor:String(offset+batch.length),sourceHash:hash([competition.napFingerprint,selected,documents]),attachmentCount:0};
@@ -68,7 +68,7 @@ async function page(event,competition,services){
   if(event.phase==='clubs'){
     const offset=cursor(event.cursor,entries.length),batch=[];
     const selected=services.clubRecipients(recipients).filter(recipient=>control.clubAllowed(setting,recipient));
-    const groupSize=grouped?50-(require('./competition-mail-addresses').headers(competition,'club_recap').cc||[]).length:50;
+    const groupSize=grouped?50-(require('./nap-club-mail-headers').headers(competition,'club_recap').cc||[]).length:50;
     let groupCount=0;
     for(const entry of entries.slice(offset,offset+5)){
       const needed=grouped?Math.ceil(selected.filter(recipient=>String(recipient.clubId)===String(entry.clubId)).length/groupSize):0;

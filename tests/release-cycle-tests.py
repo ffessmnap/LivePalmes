@@ -228,9 +228,9 @@ class ReleaseTests(unittest.TestCase):
             m.deploy_command(command,'livepalmes')
         self.assertEqual(run.call_count,1); streamed.assert_not_called()
 
-    def test_native_resolution_is_safe_only_in_test(self):
+    def test_native_resolution_with_mail_is_protected_on_both_projects(self):
         root=Path(__file__).parents[1]
-        self.assertIn('resolveEngagementSwimmerChangeRequest',m.safe_functions(root,'livepalmes-test'))
+        self.assertNotIn('resolveEngagementSwimmerChangeRequest',m.safe_functions(root,'livepalmes-test'))
         self.assertNotIn('resolveEngagementSwimmerChangeRequest',m.safe_functions(root,'livepalmes'))
         self.assertNotIn('resolveEngagementSwimmerChangeRequest',m.safe_functions(root))
 

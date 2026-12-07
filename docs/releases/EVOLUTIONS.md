@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Portail · confirmations des corrections et destinataires des récapitulatifs · préparation TEST du 7 décembre 2026
+
+Antoine demande la confirmation au demandeur quand la case est cochée, et les contacts organisateur et informatique uniquement en adresses de réponse pour le rappel J−1 et les récapitulatifs clubs de clôture. L’envoi WinPalme à l’informatique est conservé. Un essai réel de confirmation est autorisé vers la boîte de recette LivePalmes. Publication TEST et constat d’envoi à consigner séparément.
+
 ## Aperçus TEST · nettoyage des PR clôturées
 
 Le nettoyage des aperçus est programmé chaque jour à 03 h 17 UTC sur `main` et reste disponible sur demande. Il vérifie l’état de la PR avant de supprimer son canal `pr-<numéro>` sur `livepalmes-test`. Les clôtures de PR ne déclenchent plus le workflow qui échouait au démarrage.

@@ -60,7 +60,8 @@ assert.throws(()=>mail.copies({organizerEmail:many.slice(0,6).join(";"),computer
   assert.ok(opening.jobs.every(job=>job.recipients.length+job.cc.length<=50));
   assert.equal(opening.jobs[0].replyTo.length,3);
   const closed=await page({kind:"closure",phase:"clubs",deliveryMode:"bcc-v1",cursor:""},competition,services);
-  assert.equal(pdfs,1);assert.equal(closed.jobs.length,1);assert.equal(closed.jobs[0].cc.length,3);
+  assert.equal(pdfs,1);assert.equal(closed.jobs.length,1);assert.deepEqual(closed.jobs[0].cc,[]);
+  assert.deepEqual(closed.jobs[0].replyTo,mail.copies(competition));
   const exports=await page({kind:"closure",phase:"exports",deliveryMode:"bcc-v1",cursor:""},competition,services);
   assert.equal(exports.jobs.length,3);assert.equal(exports.attachmentCount,3);
   const fees = exports.jobs.find(job => job.type === 'organizer_fees_pdf');
@@ -72,6 +73,6 @@ assert.throws(()=>mail.copies({organizerEmail:many.slice(0,6).join(";"),computer
   const crowded={...competition,organizerEmail:many.slice(0,5).join(";"),computerEmail:many.slice(5,10).join(";")};
   const maximum=Array.from({length:10000},(_,i)=>({email:`admin${i}@example.org`,clubId:"1"}));
   const bounded=await page({kind:"closure",phase:"clubs",deliveryMode:"bcc-v1",cursor:""},crowded,{...services,recipients:async()=>maximum});
-  assert.equal(bounded.jobs.length,250);assert.ok(bounded.jobs.every(job=>job.cc.length+job.recipients.length===50));
+  assert.equal(bounded.jobs.length,200);assert.ok(bounded.jobs.every(job=>job.cc.length===0&&job.recipients.length===50));
   console.log("Competition contacts: semicolons, validation/deduplication, bounded CCI+CC groups, role-specific TXT/judges and single shared attachments passed offline.");
 })().catch(error=>{console.error(error);process.exitCode=1;});

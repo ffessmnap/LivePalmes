@@ -144,6 +144,19 @@ async function copies(){
   assert.deepEqual([...mime.envelope.to].sort(),['hidden@example.org','info@example.org','org@example.org']);
   assert.equal(db.rows.get(ref.path).sentCount,2);assert.equal(db.rows.get(ref.path).copyResults.length,2);
   await delivery.deliver(db,ref,services);assert.equal(sends,1);
+  for (const type of ['deadline_reminder','club_recap_pdf']) {
+    // Include a group prepared before the change, with the old CC and notice.
+    for (const cc of [[],base.cc]) {
+      db.rows.set(ref.path,{...structuredClone(base),type,cc});
+      await delivery.deliver(db,ref,{...services,content:job=>({text:job.contactNotice})});
+      const message=mime.message.toString();
+      assert.doesNotMatch(message,/^Cc:|^Bcc:/im);
+      assert.match(message,/Reply-To: org@example.org, info@example.org/);
+      assert.ok(!message.includes('removed@example.org'));
+      assert.deepEqual([...mime.envelope.to].sort(),['hidden@example.org','org@example.org']);
+      assert.deepEqual(db.rows.get(ref.path).copyResults,[]);
+    }
+  }
   db.rows.set(ref.path,structuredClone(base));
   await delivery.deliver(db,ref,{...services,send:async()=>({accepted:['hidden@example.org','org@example.org'],rejected:['info@example.org']})});
   assert.equal(db.rows.get(ref.path).status,'partial');assert.equal(db.rows.get(ref.path).copyFailedCount,1);

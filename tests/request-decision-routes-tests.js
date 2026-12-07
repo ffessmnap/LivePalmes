@@ -19,7 +19,7 @@ function fixture(type, decision) {
     smtpConfig: () => { throw Error("No SMTP on TEST"); } });
   const context = { national: true, uid: "national", email: "national@example.test" };
   const dependencies = { exports: {}, ENVIRONMENT: { sportingDataSource: "nap" }, PORTAL_ACCESS_REQUEST_OPTIONS: {}, ENGAGEMENT_MAIL_SECRETS: [],
-    ENGAGEMENT_SWIMMER_CORRECTION_OPTIONS: {}, ENGAGEMENT_SWIMMER_CORRECTION_MAIL_OPTIONS: {}, defineSecret: value => value,
+    ENGAGEMENT_SWIMMER_CORRECTION_OPTIONS: {}, ENGAGEMENT_SWIMMER_CORRECTION_MAIL_OPTIONS: { secrets: [] }, defineSecret: value => value,
     onCall: (_, callback) => callback, portalSessionService: () => ({ assertSession: async () => {} }), engagementAccessContext: async () => context,
     accessManagementContext: async () => context, cleanText: value => String(value || ""), db, HttpsError,
     assertEngagementAccessRequestScope: () => {}, cleanEngagementAccessRequestPayload: value => value, resolveExistingClubForAccessRequest: async value => value,

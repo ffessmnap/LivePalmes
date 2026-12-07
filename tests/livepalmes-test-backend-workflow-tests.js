@@ -128,6 +128,8 @@ try {
   const manifest = fs.readFileSync(manifestPath, "utf8");
   const expectedNames=napOnly?["closeDueEngagementCompetitions"]:selectedLot==="email"?require("../tools/prepare-test-public-access-guards").NAMES:selectedLot==="all-safe"?ALL_SAFE_LOTS.flatMap(activeLotFunctions).concat(TEST_NON_MAIL_FUNCTIONS):selectedLot==="history-identities"?["initializeNapHistoryIdentityTest","manageNapHistoryIdentity"]:activeLotFunctions(selectedLot);
   assert.deepEqual(Object.keys(JSON.parse(manifest).endpoints).sort(), [...expectedNames].sort());
+  if (selectedLot === "all-safe") assert.ok(!JSON.parse(manifest).endpoints.resolveEngagementSwimmerChangeRequest,
+    "Le résolveur de corrections avec SMTP relève du seul lot mail.");
   for (const [name, endpoint] of Object.entries(JSON.parse(manifest).endpoints)) {
     if (selectedLot === "email") assert.deepEqual(endpoint.secretEnvironmentVariables.map(item => item.key).sort(),
       name === "getPublicEngagementClubDirectory" ? ["LIVEPALMES_NAP_PASSWORD"] : [...require("../tools/refresh-test-access-requests").SECRETS].sort());

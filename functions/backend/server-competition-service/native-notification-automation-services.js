@@ -115,7 +115,7 @@ function createCompetitionService_nativeNotificationAutomationServices(backendCo
         copyEligible:email=>require("../../competition-mail-addresses").copies(competition).includes(email),
         content:job=>{
           const footer=`\n\nVous pouvez gérer les notifications email dans la rubrique Mon compte :\n${backendContext.ENVIRONMENT.hostingOrigin}/portail.html#mon-compte`;
-          const text=String(job.textBody||'').slice(0,5000)+(job.deliveredCc?.length&&job.contactNotice?'\n\n'+job.contactNotice:'')+(['opening_notification','competition_documents','club_recap_pdf','deadline_reminder'].includes(job.type)?footer:'');
+          const text=String(job.textBody||'').slice(0,5000)+(job.contactNotice?'\n\n'+job.contactNotice:'')+(['opening_notification','competition_documents','club_recap_pdf','deadline_reminder'].includes(job.type)?footer:'');
           return {text,html:backendContext.livePalmesMailHtml(text)};
         },
         eligible:(job,item,snapshot)=>{

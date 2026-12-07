@@ -26,7 +26,7 @@ async function main(){
     engagementClubAccessContext:async()=>({uid:"club-test",clubId}),engagementAccessContext:async()=>({uid:"national-test",national})};
   const handler=require("../functions/portal-national-handlers").createNationalHandlers(backend).requestEngagementClubSwimmerChange;
   const source=fs.readFileSync("functions/index.js","utf8"),code=source.slice(source.indexOf("exports.resolveEngagementSwimmerChangeRequest ="),source.indexOf("exports.updateEngagementNationalSwimmerIdentity ="));
-  const sandbox={...backend,exports:{},process:{env:{}},onCall:(_options,fn)=>fn,ENGAGEMENT_SWIMMER_CORRECTION_OPTIONS:{},ENGAGEMENT_SWIMMER_CORRECTION_MAIL_OPTIONS:{},defineSecret:x=>x,TypeError,RangeError,
+  const sandbox={...backend,exports:{},process:{env:{}},onCall:(_options,fn)=>fn,ENGAGEMENT_SWIMMER_CORRECTION_OPTIONS:{},ENGAGEMENT_SWIMMER_CORRECTION_MAIL_OPTIONS:{secrets:[]},defineSecret:x=>x,TypeError,RangeError,
     requestDecisionMailServices:()=>({projectId:"livepalmes-test",readTemplates:async()=>({schema:1,revision:0,templates:{}})}),
     require:name=>{if(name==="./request-decision-mail")return require("../functions/request-decision-mail");if(name==="./nap-swimmer-ns")return ns;if(name==="./nap-swimmer-ns-callables")return callables;if(name==="./nap-portal-swimmers")return native;throw Error("Forbidden dependency "+name);}};
   vm.runInNewContext(code,sandbox);

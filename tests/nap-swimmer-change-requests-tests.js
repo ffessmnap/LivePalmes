@@ -38,7 +38,7 @@ function fixture(options = {}) {
       recordsMap.set(id, structuredClone(config?.merge ? { ...recordsMap.get(id), ...value } : value));
     }
   });
-  const sandbox = { exports: {}, onCall: (settings, callback) => Object.assign(callback, { settings }), ENGAGEMENT_SWIMMER_CORRECTION_OPTIONS: {}, ENGAGEMENT_SWIMMER_CORRECTION_MAIL_OPTIONS: { secrets: [] },
+  const sandbox = { exports: {}, onCall: (settings, callback) => Object.assign(callback, { settings }), ENGAGEMENT_SWIMMER_CORRECTION_OPTIONS: {}, ENGAGEMENT_SWIMMER_CORRECTION_MAIL_OPTIONS: { secrets: ["fixture-smtp"] },
     ENVIRONMENT: {sportingDataSource:"nap", projectId: options.project || "livepalmes-test" }, defineSecret: value => value, process: { env: {} }, TypeError, RangeError, HttpsError: CallableError,
     cleanText: value => String(value || ""), cleanFirestoreValue: value => value, stableHash,
     ENGAGEMENT_SWIMMER_CHANGE_REQUESTS_COLLECTION: "requests",
@@ -69,8 +69,8 @@ function fixture(options = {}) {
 }
 (async () => {
   const settingsTest=fixture(),settingsProd=fixture({project:"livepalmes"});
-  assert.deepEqual([...settingsTest.sandbox.exports.resolveEngagementSwimmerChangeRequest.settings.secrets],["LIVEPALMES_NAP_PASSWORD"]);
-  assert.deepEqual([...settingsProd.sandbox.exports.resolveEngagementSwimmerChangeRequest.settings.secrets],["LIVEPALMES_NAP_PASSWORD"],"production uses NAP identity correction");
+  assert.deepEqual([...settingsTest.sandbox.exports.resolveEngagementSwimmerChangeRequest.settings.secrets],["fixture-smtp","LIVEPALMES_NAP_PASSWORD"]);
+  assert.deepEqual([...settingsProd.sandbox.exports.resolveEngagementSwimmerChangeRequest.settings.secrets],["fixture-smtp","LIVEPALMES_NAP_PASSWORD"],"production uses NAP identity correction");
   let reads = 0;
   const connection = { execute: async (query, params) => { reads++; assert.equal(query.sql, "SELECT id,nom,prenom,date,sexe,number,club FROM nageurs WHERE id=? LIMIT 1"); assert.deepEqual(params, [42]); return [[before]]; } };
   const prepared = await prepareRequest(connection, input, context);

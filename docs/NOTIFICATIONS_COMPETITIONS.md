@@ -2,6 +2,12 @@
 
 <!-- description: Regroupement CCI, temporisation documentaire et tâches persistantes des notifications NAP ; budgets de lecture et limites de recette TEST. -->
 
+## Rappels et récapitulatifs clubs — évolution du 7 décembre 2026
+
+Pour le rappel 24 heures avant la clôture des engagements et le récapitulatif définitif de chaque club, les contacts organisateur et informatique figurent uniquement en adresses de réponse. Seuls les comptes clubs éligibles entrent dans l’enveloppe de livraison. Une adresse également inscrite comme compte club peut recevoir son propre récapitulatif. Les groupes déjà préparés appliquent la même règle au moment de l’envoi, en conservant uniquement les contacts initialement prévus et toujours présents. Le TXT WinPalme est adressé aux contacts informatiques dédiés.
+
+Le calcul utilise les contacts de la compétition déjà chargée et les destinataires du groupe. Le nombre de lectures NAP et Firestore est identique. Un rappel ou un récapitulatif peut regrouper jusqu’à 50 destinataires du club ou, pour un rappel sans dossier, 50 destinataires éligibles.
+
 ## Rappel J−1 — préparation du 8 novembre 2026
 
 Périmètre confirmé : audience exacte de l’ouverture (région organisatrice et régions invitées en régional/départemental, clubs éligibles en national/international), préférences et réglage national conservés. Un club sans déclaration reçoit le mail seul ; un dossier avec nageurs/relais ou seulement des officiels reçoit son propre récapitulatif provisoire, même incomplet. Aucune validation métier implicite. Organisateur/informatique en CC/Reply-To, clubs en CCI. Le PDF définitif reste inchangé.

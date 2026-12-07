@@ -557,10 +557,11 @@ class MailSources(unittest.TestCase):
             if row['name'].split('/')[-1] in p.ALLOWED:
                 row.update(commit=SHA, revision='retained-new', updateTime='retained-after')
         ordinary = {'getEngagementAutomaticMailControl', 'updateEngagementAutomaticMailControl', 'notifyEngagementCompetitionDocuments',
-                    'sendEngagementPreparedEmails', 'prepareEngagementLicenseControlBatch', 'resolveEngagementSwimmerChangeRequest',
+                    'sendEngagementPreparedEmails', 'prepareEngagementLicenseControlBatch',
                     'updateEngagementCompetition', 'processEngagementQualificationJob', 'grantEngagementQualificationException'}
         self.assertTrue(ordinary <= set(safe))
-        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {'CANDIDATE_SHA': SHA, 'GITHUB_RUN_ID': '123', 'APPLICATION_CHECKS': 'success'}), contextlib.redirect_stdout(io.StringIO()):
+        self.assertNotIn('resolveEngagementSwimmerChangeRequest', safe)
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {'CANDIDATE_SHA': SHA, 'GITHUB_RUN_ID': '123', 'APPLICATION_CHECKS': 'success'}), contextlib.redirect_stdout(io.StringIO()), patch.object(p.cycle, 'gh', return_value={'workflow_runs': []}):
             directory = Path(directory)
             p.cycle.write(directory / 'previous-test/test-proof.json', {'state': previous})
             with patch.object(p.cycle, 'snapshot', return_value=current), patch.object(p.cycle, 'latest_run', return_value=1), \
