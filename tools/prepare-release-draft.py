@@ -116,7 +116,8 @@ def controls_from_artifact(root, run):
 def standard_request(request, authorization, state, baseline, paths, test, root, controls_run=None):
     required = {'candidate','functions','approval'}
     markers = ('directPublicDisplayRelease', 'historyPublicRelease', 'historyIdentityYearRelease',
-               'dijonWinPalmeRelease', 'importTimingRelease', 'directWinPalmeGroupRelease', 'winpalmeMastersRelaysRelease')
+               'dijonWinPalmeRelease', 'importTimingRelease', 'directWinPalmeGroupRelease', 'winpalmeMastersRelaysRelease',
+               'decisionRecapRelease')
     cycle.require(isinstance(authorization, dict)
                   and set(authorization) in [required, *(required | {marker} for marker in markers)]
                   and authorization['candidate'] == request['candidate'], 'Accord sources/labels ferme au candidat requis')

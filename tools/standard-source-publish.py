@@ -115,6 +115,14 @@ def publish(candidate, plan, backup, state, archive, deadline):
     current = {f['name']: f for f in observed}
     require(len(current) == len(observed), 'Inventaire frais duplique')
     policy.assert_retained(before, current, selected, state)
+    planned = before
+    binding_release = 'decisionRecapRelease' in request.get('standardSources', {})
+    if binding_release:
+        policy.initial(observed, value)
+        planned = policy.expected_after(before)
+        fresh_plan = policy.expected_after(current)
+        require(all(policy.configuration(fresh_plan[name]) == policy.configuration(planned[name]) for name in selected),
+                'Configuration ou liaisons dérivées depuis la sauvegarde')
     previous = json.loads((plan/'previous/production-after.json').read_text(encoding='utf8')) if (plan/'previous/production-after.json').exists() else {}
     require(not previous or (previous.get('candidate') == value['candidate']
             and {f['name'] for f in previous.get('functions', [])} == set(before)), 'Reprise hors candidat/inventaire')
@@ -126,7 +134,7 @@ def publish(candidate, plan, backup, state, archive, deadline):
             pending.append(full)
         else:
             require(attested.get(full) == state.identity(current[full]), 'Revision partielle non authentifiee')
-            policy.assert_selected(before[full], current[full], value['candidate'])
+            policy.assert_selected(planned[full], current[full], value['candidate'])
     policy.guard(plan)
     require(time.time() < deadline, 'Budget atteint avant toute source')
     if not selected:
@@ -162,8 +170,10 @@ def publish(candidate, plan, backup, state, archive, deadline):
                 mask = 'build_config.source,labels'
                 if 'publicAccessRelease' in request:
                     body, mask = policy.publication_patch(before[full], source, value['candidate'])
+                if binding_release:
+                    mask = policy.add_bindings_to_patch(body, mask, planned[full])
                 state.wait_operation(state.request(state.API+full+'?updateMask='+mask, 'PATCH', body))
-                policy.assert_selected(before[full], state.request(state.API+full), value['candidate'])
+                policy.assert_selected(planned[full], state.request(state.API+full), value['candidate'])
             except BaseException:
                 stopped.set()
                 raise
@@ -173,7 +183,7 @@ def publish(candidate, plan, backup, state, archive, deadline):
     policy.assert_retained(before, after, selected, state)
     receipts = {}
     for full in sorted(selected):
-        policy.assert_selected(before[full], after[full], value['candidate'])
+        policy.assert_selected(planned[full], after[full], value['candidate'])
         receipts[full] = attest(after[full], data, state)
         if invocation is not None:
             require(policy.policy_sha(after[full]) == invocation, 'Politique d’invocation modifiée')

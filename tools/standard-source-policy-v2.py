@@ -123,7 +123,7 @@ def manifest(directory, request=None):
     return read_manifest(directory, request, names, KIND)
 
 
-def read_manifest(directory, request, names, kind):
+def read_manifest(directory, request, names, kind, *, binding_changes=False):
     value = json.loads((directory/'standard-source-manifest.json').read_text(encoding='utf8'))
     require(value.get('productionRun') == request[OPTION]['productionRun']
             and value.get('productionCommit') == request['productionCommit']
@@ -141,7 +141,7 @@ def read_manifest(directory, request, names, kind):
             and value.get('selected') == names
             and 'controls' not in value
             and value.get('newFunctions') == value.get('deletedFunctions') == []
-            and value.get('configurationChanges') is False and value.get('bindingChanges') is False,
+            and value.get('configurationChanges') is binding_changes and value.get('bindingChanges') is binding_changes,
             'Manifeste immuable hors candidat/perimetre')
     return value
 
