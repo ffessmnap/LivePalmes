@@ -2,6 +2,7 @@
 const control=require('./engagement-mail-control');
 const automation=require('./nap-notification-automation');
 const legacy=require('./nap-mail-delivery');
+const addresses=require('./competition-mail-addresses');
 const {randomUUID}=require('node:crypto');
 const email=value=>String(value?.address||value||'').trim().toLowerCase();
 
@@ -48,13 +49,16 @@ async function deliver(db,reference,services,now=new Date().toISOString()) {
       return {status:'cancelled'};
     }
     const to=claimed.active.map(item=>email(item.email));
-    const cc=[...new Set((claimed.cc||[]).map(email))].filter(address=>services.copyEligible?.(address)===true);
-    const replyTo=[...new Set((claimed.replyTo||[]).map(email))].filter(address=>cc.includes(address));
+    const onlyReplies=addresses.replyOnly(claimed.type);
+    const eligibleContacts=values=>[...new Set((values||[]).map(email))].filter(address=>services.copyEligible?.(address)===true);
+    const cc=onlyReplies?[]:eligibleContacts(claimed.cc);
+    const replyTo=onlyReplies?eligibleContacts(claimed.replyTo):[...new Set((claimed.replyTo||[]).map(email))].filter(address=>cc.includes(address));
     if(new Set([...to,...cc]).size>50)throw new TypeError('Plus de 50 destinataires dans le groupe : préparation invalide.');
-    const content=services.content({...claimed,deliveredCc:cc});
+    const contactNotice=onlyReplies?(replyTo.length?addresses.REPLY_NOTICE:""):(cc.length?claimed.contactNotice:"");
+    const content=services.content({...claimed,deliveredCc:cc,contactNotice});
     smtpStarted=true;
     const info=await services.send({from:`LivePalmes <${services.fromEmail}>`,to:services.fromEmail,bcc:to.filter(address=>!cc.includes(address)),
-      ...(cc.length?{cc,replyTo}:{}),envelope:{from:services.fromEmail,to:[...new Set([...to,...cc])]},subject:claimed.subject,...content,attachments});
+      ...(cc.length?{cc}:{}),...(replyTo.length?{replyTo}:{}),envelope:{from:services.fromEmail,to:[...new Set([...to,...cc])]},subject:claimed.subject,...content,attachments});
     smtpAccepted=true;
     const accepted=new Set((info.accepted||[]).map(email)),rejected=new Set((info.rejected||[]).map(email));
     const recipients=claimed.recipients.map(item=>({...item,status:item.status==='cancelled'?'cancelled':

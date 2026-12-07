@@ -24,7 +24,7 @@ function fixture(){
   assert.deepEqual(state.row,backup.before);state.row={...backup.after};state.writes++;return [{affectedRows:1}];
  },release:()=>{},destroy:()=>{}};
  const pool={execute:connection.execute,getConnection:async()=>connection};
- const sandbox={exports:{},onCall:(_,callback)=>callback,ENGAGEMENT_SWIMMER_CORRECTION_OPTIONS:{},ENGAGEMENT_SWIMMER_CORRECTION_MAIL_OPTIONS:{},ENVIRONMENT:{sportingDataSource:"nap"},defineSecret:v=>v,process:{env:{}},TypeError,RangeError,HttpsError:CallableError,
+ const sandbox={exports:{},onCall:(_,callback)=>callback,ENGAGEMENT_SWIMMER_CORRECTION_OPTIONS:{},ENGAGEMENT_SWIMMER_CORRECTION_MAIL_OPTIONS:{secrets:[]},ENVIRONMENT:{sportingDataSource:"nap"},defineSecret:v=>v,process:{env:{}},TypeError,RangeError,HttpsError:CallableError,
   ENGAGEMENT_SWIMMER_CHANGE_REQUESTS_COLLECTION:"requests",cleanText:v=>String(v||""),cleanFirestoreValue:v=>v,stableHash:v=>createHash("sha256").update(v).digest("hex"),
   engagementClubAccessContext:async()=>({uid:"club",clubId:"106",email:"club@example.test"}),engagementAccessContext:async()=>({uid:"national",national:state.national}),writeAuditLogOnce:async()=>{},engagementSwimmerChangeRequestItem:doc=>({id:doc.id,...doc.data()}),
   requestDecisionMailServices:()=>({projectId:"livepalmes-test",readTemplates:async()=>({schema:1,revision:0,templates:{}})}),

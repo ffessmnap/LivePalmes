@@ -68,7 +68,7 @@ async function pagination(){
  const event={kind:'deadline_reminder',phase:'empty',cursor:'',deliveryMode:'bcc-v1'};
  const empty=await pages.page(event,competition,services);assert.equal(empty.jobs.length,1);assert.equal(empty.jobs[0].recipients[0].clubId,'3');assert.equal(empty.jobs[0].attachments.length,0);assert.match(empty.jobs[0].textBody,/pas de pièce jointe/);assert.equal(pdf,0);
  const filled=await pages.page({...event,phase:'clubs',sourceHash:empty.sourceHash},competition,services);assert.equal(filled.jobs.length,2);assert.equal(pdf,2);assert.equal(reads,1);assert.ok(filled.done);
- for(const job of filled.jobs){assert.ok(job.recipients.every(r=>r.clubId===job.clubId));assert.equal(job.attachments[0].fileName,`PROVISOIRE-${job.clubId}.pdf`);assert.match(job.textBody,/VERSION PROVISOIRE/);assert.deepEqual(job.cc,['org@example.org','it@example.org']);}
+ for(const job of filled.jobs){assert.ok(job.recipients.every(r=>r.clubId===job.clubId));assert.equal(job.attachments[0].fileName,`PROVISOIRE-${job.clubId}.pdf`);assert.match(job.textBody,/VERSION PROVISOIRE/);assert.deepEqual(job.cc,[]);assert.deepEqual(job.replyTo,['org@example.org','it@example.org']);}
  entries[0].swimmers=[];entries[1].officials=[];
  const retry=await pages.page({...event,phase:'clubs',sourceHash:empty.sourceHash},competition,services);
  assert.deepEqual(retry,filled,'a persisted snapshot is isolated from new NAP values');

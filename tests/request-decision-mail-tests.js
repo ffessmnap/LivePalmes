@@ -63,6 +63,25 @@ function fixture(type = "swimmer_correction", decision = "approved", notifyReque
   const test = fixture(); test.services.projectId = "livepalmes-test";
   test.services.smtpConfig = () => { throw Error("TEST must never read SMTP"); };
   assert.equal((await test.run()).status, "blocked_test"); assert.equal(test.sends.length, 0);
+  const testAddress = require("../functions/engagement-mail-control").TEST_ADDRESS;
+  for (const kind of ["swimmer_correction", "official_correction", "swimmer_ns", "duplicate_closure", "account_deletion", "access"]) {
+    const checked = fixture(kind);
+    checked.services.projectId = "livepalmes-test";
+    checked.data.requestedByEmail = checked.data.email = testAddress;
+    const allowed = ["swimmer_correction", "official_correction"].includes(kind);
+    assert.equal((await checked.run()).status, allowed ? "sent" : "blocked_test");
+    await checked.run();
+    assert.equal(checked.sends.length, allowed ? 1 : 0);
+    if (allowed) {
+      assert.equal(checked.sends[0].to, testAddress);
+      assert.match(checked.sends[0].subject, /^\[TEST LivePalmes\]/);
+    }
+    const unchecked = fixture(kind, "approved", false);
+    unchecked.services.projectId = "livepalmes-test";
+    unchecked.data.requestedByEmail = unchecked.data.email = testAddress;
+    assert.equal((await unchecked.run()).status, "opted_out");
+    assert.equal(unchecked.sends.length, 0);
+  }
   const concurrent = fixture(); await Promise.all([concurrent.run(), concurrent.run()]); assert.equal(concurrent.sends.length, 1);
   const failing = fixture(); failing.services.send = async () => { throw Object.assign(Error("fixture SMTP rejection"), { responseCode: 550 }); };
   assert.equal((await failing.run()).status, "failed"); const prepared = structuredClone(failing.data.resolutionNotification.prepared);

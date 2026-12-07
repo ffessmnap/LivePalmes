@@ -9977,7 +9977,7 @@ exports.getPortalPendingRequestOverview = onCall(CALLABLE_OPTIONS, /* extracted-
 });
 
 exports.resolveEngagementSwimmerChangeRequest = onCall(ENVIRONMENT.sportingDataSource === "nap"
-  ? { ...ENGAGEMENT_SWIMMER_CORRECTION_OPTIONS, secrets: [defineSecret("LIVEPALMES_NAP_PASSWORD")] }
+  ? { ...ENGAGEMENT_SWIMMER_CORRECTION_MAIL_OPTIONS, secrets: [...ENGAGEMENT_SWIMMER_CORRECTION_MAIL_OPTIONS.secrets, defineSecret("LIVEPALMES_NAP_PASSWORD")] }
   : ENGAGEMENT_SWIMMER_CORRECTION_MAIL_OPTIONS, async (request) => {
   await portalSessionService().assertSession(request);
   const context = await engagementAccessContext(request);
