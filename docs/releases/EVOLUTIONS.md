@@ -2,9 +2,13 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Portail · confirmations des corrections et destinataires des récapitulatifs · préparation TEST du 7 décembre 2026
+## Portail · confirmations des corrections et destinataires des récapitulatifs · TEST du 7 décembre 2026
 
-Antoine demande la confirmation au demandeur quand la case est cochée, et les contacts organisateur et informatique uniquement en adresses de réponse pour le rappel J−1 et les récapitulatifs clubs de clôture. L’envoi WinPalme à l’informatique est conservé. Un essai réel de confirmation est autorisé vers la boîte de recette LivePalmes. Publication TEST et constat d’envoi à consigner séparément.
+La case de notification commande l’envoi de la décision au demandeur d’une correction de fiche nageur ou officiel. Sur TEST, seule la boîte de recette LivePalmes peut recevoir cet envoi. Le 7 décembre à 17 h 51 (Paris), la reprise d’une notification sur une décision fictive déjà validée a produit une confirmation reçue dans cette boîte, avec le commentaire de la décision. Les cas case cochée et décochée ont été vérifiés avec des données fictives.
+
+Pour le rappel 24 h avant la clôture des engagements et le récapitulatif de clôture de chaque club, les contacts de l’organisateur et de l’informatique figurent uniquement en adresses de réponse. Les tests vérifient les destinataires effectifs, y compris pour un envoi déjà préparé. Le fichier WinPalme conserve son envoi dédié à l’informatique.
+
+La [PR #1255](https://github.com/ffessmnap/LivePalmes/pull/1255) est intégrée en `d5c2465d`. La [CI du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/47868811729), le [déploiement des fonctions sur TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/47869214780) et la [publication TEST commune](https://github.com/ffessmnap/LivePalmes/actions/runs/47871466709) ont réussi. La [vérification finale](https://github.com/ffessmnap/LivePalmes/actions/runs/47872534903) et le [diagnostic de préparation](https://github.com/ffessmnap/LivePalmes/actions/runs/47872541562) portent sur ce même candidat. La validation utilisateur reste ouverte.
 
 ## Aperçus TEST · nettoyage des PR clôturées
 
