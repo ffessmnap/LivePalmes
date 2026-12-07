@@ -75,7 +75,7 @@ async function page(event,competition,services,attachment,readCursor){
   });
   const sourceHash=automation.hash(source);
   if(event.sourceHash&&event.sourceHash!==sourceHash)throw new TypeError('Snapshot de rappel modifié.');
-  const comp=source.competition,headers=require('./competition-mail-addresses').headers(comp,'deadline_reminder'),size=50-headers.cc.length;
+  const comp=source.competition,headers=require('./nap-club-mail-headers').headers(comp,'deadline_reminder'),size=50-headers.cc.length;
   function groups(recipients,details){
     const jobs=[];
     for(let offset=0;offset<recipients.length;offset+=size){

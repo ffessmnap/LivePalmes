@@ -1,10 +1,6 @@
 "use strict";
 const CLUB_TYPES = new Set(["opening", "documents", "club_recap", "opening_notification", "competition_documents", "club_recap_pdf", "deadline_reminder"]);
 const NOTICE = "Pour toute question concernant cette compétition, contactez l’organisateur ou le responsable informatique en copie de ce message. Le bouton Répondre leur adressera votre message.";
-const REPLY_NOTICE = "Pour contacter les responsables de la compétition, répondez à ce message.";
-function replyOnly(kind) {
-  return ["deadline_reminder", "club_recap", "club_recap_pdf"].includes(kind);
-}
 function list(raw, label = "Adresses e-mail") {
   if (raw === undefined || raw === null || raw === "") return [];
   if (typeof raw !== "string" || raw.length > 255 || /[\r\n\x00-\x1f\x7f]/.test(raw)) throw new TypeError(`${label} : liste de 255 caractères maximum, sur une ligne.`);
@@ -27,10 +23,8 @@ function copies(competition) {
 }
 function headers(competition, kind) {
   if (!CLUB_TYPES.has(kind)) return {};
-  const contacts = copies(competition);
-  const onlyReplies = replyOnly(kind);
-  return { cc: onlyReplies ? [] : contacts, replyTo: contacts,
-    contactNotice: contacts.length ? (onlyReplies ? REPLY_NOTICE : NOTICE) : "" };
+  const cc = copies(competition);
+  return { cc, replyTo: cc, contactNotice: cc.length ? NOTICE : "" };
 }
 function payload(raw, HttpsError) {
   try {
@@ -39,4 +33,4 @@ function payload(raw, HttpsError) {
     copies(result);return result;
   } catch(error) { throw new HttpsError("invalid-argument",error.message); }
 }
-module.exports = { list, canonical, copies, headers, payload, CLUB_TYPES, NOTICE, REPLY_NOTICE, replyOnly };
+module.exports = { list, canonical, copies, headers, payload, CLUB_TYPES, NOTICE };

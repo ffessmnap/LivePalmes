@@ -2,7 +2,7 @@
 const control=require('./engagement-mail-control');
 const automation=require('./nap-notification-automation');
 const legacy=require('./nap-mail-delivery');
-const addresses=require('./competition-mail-addresses');
+const addresses=require('./nap-club-mail-headers');
 const {randomUUID}=require('node:crypto');
 const email=value=>String(value?.address||value||'').trim().toLowerCase();
 
