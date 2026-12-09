@@ -2,9 +2,15 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct · équipes engagées avant les résultats · 9 décembre 2026
+## Direct · équipes engagées avant les résultats · publié sur TEST le 9 décembre 2026
 
-Antoine demande le bouton « Classements » dès confirmation des compositions. Les équipes apparaissent par ordre alphabétique avec leurs titulaires et leur remplaçant éventuel. Le bureau garde la main sur la visibilité et sur la première édition chiffrée. Développement et TEST autorisés.
+La [PR #1279](https://github.com/ffessmnap/LivePalmes/pull/1279) rend le bouton « Classements » disponible dès confirmation des compositions pour un format activé. Les équipes sont triées par club puis par libellé et se déplient sur leurs titulaires et leur remplaçant éventuel. Le bureau conserve le masquage et publie le premier classement chiffré selon le parcours habituel.
+
+La [CI MySQL et navigateur](https://github.com/ffessmnap/LivePalmes/actions/runs/48412792405) couvre notamment une compétition sans aucune épreuve publiée, la réponse publique limitée aux compositions, le tri et le masquage. Le [reçu des deux sources](https://github.com/ffessmnap/LivePalmes/actions/runs/48413916840) et le [déploiement commun](https://github.com/ffessmnap/LivePalmes/actions/runs/48414693948) couvrent le candidat `7c3f5206`, version Hosting `a61b3a1cb4a808dc`. [Contrôle final en lecture seule](https://github.com/ffessmnap/LivePalmes/actions/runs/48415461459).
+
+La recette sur compositions fictives a été rejouée avec les modules servis sur TEST, sur mobile et ordinateur. Le [Direct TEST de Dijon](https://livepalmes-test.web.app/direct.html?id=5148) ne renvoyait aucune composition publique lors de la lecture de contrôle. Aucune modification de ses équipes, classements ou réglages. Validation utilisateur de cette évolution en attente.
+
+Accord à 22 h 40, première CI à 22 h 45, Hosting confirmé à 22 h 59 (Paris), soit environ 19 minutes depuis l’accord, dont 12 minutes d’exécution des contrôles et publications GitHub.
 
 ## Direct · forfaits sur les listes de départ · TEST validé le 9 décembre 2026
 
