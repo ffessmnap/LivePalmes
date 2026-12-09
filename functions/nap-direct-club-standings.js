@@ -95,7 +95,7 @@ async function calculate(store,id,competition,mode,config,connection){
   const eventById=new Map(events.map(event=>[event.id,event]));
   const rows=entries.map(row=>{
     const event=eventById.get(row.event_id);
-    return {...model.publicEntry(row,event?.publication.series,event?.publication.results,model.participationFor(publications.get(row.event_id),row.participant_key)),
+    return {...model.publicEntry(row,event?.publication.series,event?.publication.results,publications.get(row.event_id)),
       eventId:row.event_id,hasSeries:Boolean(row.has_series),hasResult:Boolean(row.has_result)};
   });
   const date=String(competition.date),seasonYear=Number(competition.seasonYear)||(Number(date.slice(0,4))+(Number(date.slice(5,7))>=9?1:0));
