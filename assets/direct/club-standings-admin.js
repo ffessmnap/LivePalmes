@@ -116,12 +116,13 @@
     const issues=calculation?.issues||[],pending=Boolean(draft);
     const allowed=Boolean(value?.enabled),blocked=busy||Boolean(editor),disabled=blocked?' disabled':'',stamp=ui.publicationTime(value?.publication?.updatedAt);
     const canPublish=allowed&&count&&calculation?.teams?.length&&!issues.length&&!pending;
-    const publication=value?.visible?'Visible sur le Direct':value?.publication?'Édition masquée':allowed?'La première publication rend le classement visible sur le Direct.':'Aucune édition publique';
+    const publication=value?.publication?(value.visible?'Classement visible sur le Direct':'Classement masqué'):
+      value?.roster?(value.visible?'Équipes engagées visibles sur le Direct':'Équipes engagées masquées'):'Les compositions confirmées apparaîtront sur le Direct.';
     dialog.innerHTML='<header class="direct-dialog-head"><div><h2 id="directClubStandingsTitle">Classements des clubs</h2><p class="direct-note">Compétition nationale</p></div><button type="button" class="secondary" data-standings-close>Fermer</button></header>'+
       '<nav class="bureau-tabs" aria-label="Format du classement">'+Object.entries(labels).map(([id,label])=>'<button type="button" data-standings-mode="'+id+'" aria-pressed="'+(mode===id)+'"'+disabled+'>'+label+'</button>').join('')+'</nav>'+
       '<div class="direct-standings-admin"><section class="direct-card"><h3>Activation et visibilité</h3>'+
       '<label class="direct-standings-check"><input type="checkbox" data-standings-enable '+(allowed?'checked':'')+(blocked||!value?' disabled':'')+'>Activer le classement '+labels[mode]+'</label>'+
-      '<label class="direct-standings-check"><input type="checkbox" data-standings-visible '+(value?.visible?'checked':'')+(blocked||!allowed||!value?.publication?' disabled':'')+'>Afficher le classement sur la page publique</label>'+
+      '<label class="direct-standings-check"><input type="checkbox" data-standings-visible '+(value?.visible?'checked':'')+(blocked||!allowed||!value?.publication&&!value?.roster?' disabled':'')+'>'+(value?.publication?'Afficher le classement':'Afficher les équipes engagées')+' sur la page publique</label>'+
       '<p class="direct-note">'+publication+(stamp?' · Mis à jour à '+esc(stamp.time):'')+'</p>'+
       '<a href="direct.html?id='+encodeURIComponent(context.id)+'" target="_blank" rel="noopener">Ouvrir la page publique</a></section>'+
       '<section class="direct-card"><h3>Calcul et publication</h3><p class="direct-note">'+(calculation?count+' / '+calculation.totalEvents+' épreuves comptabilisées.':'Activer le classement et confirmer les compositions pour lancer les contrôles.')+'</p>'+

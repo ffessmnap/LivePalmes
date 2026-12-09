@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct · équipes engagées avant les résultats · 9 décembre 2026
+
+Antoine demande le bouton « Classements » dès confirmation des compositions. Les équipes apparaissent par ordre alphabétique avec leurs titulaires et leur remplaçant éventuel. Le bureau garde la main sur la visibilité et sur la première édition chiffrée. Développement et TEST autorisés.
+
 ## Direct · forfaits sur les listes de départ · TEST validé le 9 décembre 2026
 
 La [PR #1276](https://github.com/ffessmnap/LivePalmes/pull/1276) corrige les forfaits après le temps d’engagement pour les équipes numérotées. Le [reçu des deux sources Direct](https://github.com/ffessmnap/LivePalmes/actions/runs/48408705170) et le [déploiement TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/48409689577) couvrent le candidat `7272adb5`, version Hosting `48af3510fd0e290b`. [Contrôle final en lecture seule](https://github.com/ffessmnap/LivePalmes/actions/runs/48410694773).

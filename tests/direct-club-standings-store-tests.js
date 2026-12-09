@@ -21,9 +21,12 @@ const store={
     if(sql.includes('direct_entries'))return rows;
     assert.equal(values[2],marker);
     if(sql.includes('JSON_UNQUOTE')){
-      assert.match(sql,/publication/);assert.doesNotMatch(sql,/roster/);
-      return [Object.fromEntries(['clubs','masters'].map(mode=>[mode,saved[mode]?.enabled&&saved[mode].visible?
-        (sql.includes('.publication.updatedAt')?saved[mode].publication.updatedAt:saved[mode].publication):null]))];
+      const full=!sql.includes('THEN 1 END');
+      return [Object.fromEntries(['clubs','masters'].map(mode=>{
+        const state=saved[mode];
+        const content=state?.enabled&&(state.publication?(state.visible&&state.publication):(state.rosterVisible!==false&&state.roster?.teams));
+        return [mode,content?(full?content:1):null];
+      }))];
     }
     return [{after_json:saved}];
   },
@@ -48,14 +51,23 @@ const call=(command,fields={})=>api.command(store,5148,event,actor,{mode:'clubs'
   await assert.rejects(api.command(store,1,{level:'regional'},actor,{mode:'clubs',command:'read'}),/nationales/);
   assert.equal((await call('read')).visible,false);
   await call('configure',{enabled:true});
-  await call('roster',{roster:input});
   assert.deepEqual(await api.publicView(store,5148),[]);
+  await call('roster',{roster:input});
+  assert.deepEqual(await api.publicView(store,5148),['clubs']);
+  const engaged=(await api.publicView(store,5148,true)).clubs;
+  assert.equal(engaged.kind,'roster');
+  assert.deepEqual(engaged.teams[0],{club:'PAN',label:'Hommes A',sex:'M',members:input.teams[0].members,reserve:input.teams[0].reserve});
+  await call('visibility',{visible:false});
+  assert.deepEqual(await api.publicView(store,5148),[]);
+  await call('roster',{roster:input});
+  assert.deepEqual(await api.publicView(store,5148,true),{},'Une correction respecte un masquage explicite');
   rows=[{...row,has_result:0}];await assert.rejects(call('publish'),/première épreuve/);
   rows=[row];
   const calculation=(await call('read')).calculation;
   assert.equal(calculation.completeEvents,1);
   assert.equal(calculation.teams[0].points,50);
-  await call('publish');assert.deepEqual(await api.publicView(store,5148),['clubs']);
+  await call('publish');assert.deepEqual(await api.publicView(store,5148),[],'Le premier classement respecte aussi le masquage');
+  await call('visibility',{visible:true});assert.deepEqual(await api.publicView(store,5148),['clubs']);
   const published=(await api.publicView(store,5148,true)).clubs;
   assert.equal(published.updatedAt,'2026-12-12T10:14:00.000Z');
   assert.equal(published.teams[0].reserve.name,'MARTIN Paul');

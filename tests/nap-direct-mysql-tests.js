@@ -39,6 +39,21 @@ async function main(){
     await pool.execute('CREATE TABLE competitions (id INT PRIMARY KEY,date DATE,enddate DATE)');
     await pool.execute('INSERT INTO competitions (id,date,enddate) VALUES (?,?,?)',[id,native.date,native.enddate]);
     await store.settings(id,actor,{consoles:['computer'],operationKey:randomUUID()});
+    const standings=require('../functions/nap-direct-club-standings');
+    const standingsCommand=async(command,fields)=>standings.command(store,id,await store.native(id),actor,{
+      mode:'clubs',command,version:(await store.config(id)).version,operationKey:randomUUID(),...fields});
+    await standingsCommand('configure',{enabled:true});
+    const teams=['ZED','ABC'].map(club=>({club,label:'Femmes A',members:['Anne','Béa','Cloé','Diane'],relays:[],individuals:[]}));
+    await standingsCommand('roster',{roster:{name:'source-privée.xlsx',teams}});
+    const preRace=await readPublic(wrapped,'test',{id});
+    assert.equal(preRace.events.length,0);
+    assert.deepEqual(preRace.standingsAvailable,['clubs']);
+    const rosterOnly=(await readPublic(wrapped,'test',{id,view:'standings'})).standings.clubs;
+    assert.deepEqual(rosterOnly.teams.map(team=>team.club),['ABC','ZED']);
+    assert.deepEqual(rosterOnly.teams[0].members,teams[1].members.map(name=>({name})));
+    assert.doesNotMatch(JSON.stringify(rosterOnly),/xlsx|individuals|relays|points|rank/);
+    await standingsCommand('visibility',{visible:false});
+    assert.deepEqual((await readPublic(wrapped,'test',{id,view:'standings'})).standings,{});
     await publish(request('series',[person('Alice',1),person('Béatrice',2)]));
     for(const [name,series,time]of [['Béatrice',2,'01:12.34'],['Alice',1,'01:10.12']])await publish(request('results',[{...person(name,series),resultTime:time}],series));
     assert.equal((await store.detail(id)).events[0].order,7,'Les résultats sans ordre ne déplacent pas la course dans le programme');

@@ -2,7 +2,7 @@
 (function(global){
   'use strict';
   const esc=global.LivePalmesDirectPresentation.esc,ui=global.LivePalmesDirectPresentation;
-  const tabs={general:'Général clubs',men:'Hommes',women:'Femmes',masters:'Masters'};
+  const tabs={clubs:'Clubs',general:'Général clubs',men:'Hommes',women:'Femmes',masters:'Masters'};
   let dialog=null,button=null,editions={},selected='general',request=0,revision=null,previewing=false;
   let highlightedClub='';
   const table=(results,relay=false)=>{
@@ -15,9 +15,10 @@
         <td class="contribution-points"><span class="contribution-label">${row.points>0?'+':''}</span>${esc(row.points??0)}<span class="contribution-label"> pts</span></td>
       </tr>`).join('')+'</tbody></table></div>';
   };
-  function teamHeading(row,label){
+  function teamHeading(row,label,composition=false){
     const mine=!previewing&&highlightedClub&&global.LivePalmesDirectEventView.baseClub(row.club).toUpperCase()===highlightedClub;
-    return `<details class="direct-standings-team${mine?' direct-standings-mine':''}"><summary${mine?' aria-description="Mon club"':''}><span>${esc(row.rank)}</span><strong>${esc(label)}</strong><b>${esc(row.points)} pts</b></summary>`;
+    const heading=composition?`<strong>${esc(label)}</strong>`:`<span>${esc(row.rank)}</span><strong>${esc(label)}</strong><b>${esc(row.points)} pts</b>`;
+    return `<details class="direct-standings-team${composition?' direct-roster-team':''}${mine?' direct-standings-mine':''}"><summary${mine?' aria-description="Mon club"':''}>${heading}</summary>`;
   }
   const person=person=>'<details class="direct-standings-person"><summary><strong>'+esc(person.name)+'</strong><span>'+esc(person.points??0)+' pts</span></summary>'+table(person.results||[])+'</details>';
   function teamView(row){
@@ -31,15 +32,21 @@
     '<div><p>Hommes · '+esc(row.men?.label||'Équipe absente')+' · '+esc(row.men?.points||0)+' pts</p>'+
     '<p>Femmes · '+esc(row.women?.label||'Équipe absente')+' · '+esc(row.women?.points||0)+' pts</p></div></details>';
   }
+  function rosterView(teams){
+    return '<p class="direct-note">Équipes engagées</p><div class="direct-standings-list">'+teams.map(team=>
+      teamHeading(team,team.club+' · '+team.label,true)+'<div><h4>Titulaires</h4><ul>'+
+      team.members.map(member=>'<li>'+esc(member.name)+'</li>').join('')+'</ul>'+
+      (team.reserve?'<h4>Remplaçant</h4><p>'+esc(team.reserve.name)+'</p>':'')+'</div></details>').join('')+'</div>';
+  }
   function render(status=''){
-    const available=Object.keys(editions).flatMap(mode=>mode==='clubs'?['general','men','women']:['masters']);
+    const available=Object.keys(editions).flatMap(mode=>mode==='clubs'&&editions.clubs.kind!=='roster'?['general','men','women']:[mode]);
     if(!available.includes(selected))selected=available[0];
     const edition=editions[selected==='masters'?'masters':'clubs'];
     const rows=selected==='general'?edition?.general||[]:(edition?.teams||[]).filter(team=>team.sex===({masters:'X',men:'M',women:'F'})[selected]);
     const published=ui.publicationTime(edition?.updatedAt);
     dialog.innerHTML='<header class="direct-dialog-head"><h2 id="directClubStandingsPublicTitle">'+(previewing?'Aperçu du calcul':'Classements équipes')+'</h2><button type="button" class="secondary" data-standings-close>Fermer</button></header>'+
       (available.length?'<nav class="direct-nav" aria-label="Classement affiché">'+available.map(tab=>'<button type="button" data-standings-category="'+tab+'" aria-pressed="'+(selected===tab)+'">'+tabs[tab]+'</button>').join('')+'</nav>':'')+
-      (edition?'<p class="direct-note">'+(published?'Mis à jour à <time datetime="'+esc(published.iso)+'">'+esc(published.time)+'</time> · ':'')+
+      (edition?.kind==='roster'?rosterView(edition.teams):edition?'<p class="direct-note">'+(published?'Mis à jour à <time datetime="'+esc(published.iso)+'">'+esc(published.time)+'</time> · ':'')+
       esc(edition.completeEvents)+' / '+esc(edition.totalEvents)+' épreuves · '+(edition.completeEvents===edition.totalEvents?'Programme complet':'Classement provisoire')+'</p>'+
       '<div class="direct-standings-list">'+rows.map(selected==='general'?generalView:teamView).join('')+'</div>':'<p class="direct-note" role="status">'+esc(status||'Aucun classement publié.')+'</p>');
   }
