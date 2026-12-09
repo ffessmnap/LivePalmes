@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct · forfaits sur les listes de départ · 9 décembre 2026
+
+Correction de la lecture des forfaits après le temps d’engagement pour les équipes numérotées. Recette sur le PDF des Clubs, publication groupée en isolation et relecture publique : 39 épreuves, 448 participations, deux forfaits au 100 m immersion (série 2, ligne 8) et au 200 m immersion (série 1, ligne 6). Mise sur TEST demandée. Validation utilisateur en attente.
+
 ## Portail, accueil et Direct · lot commun en PROD le 7 décembre 2026
 
 Antoine a validé le lot commun sur TEST et demandé sa publication dans Infra. Le candidat figé `8192fca6` couvre les confirmations de correction, les destinataires des rappels et récapitulatifs, les six boutons de l’accueil et la détection de la première ligne du bassin. Le Direct public réunit les équipes dans « Mon club », affiche les HC sans rang, simplifie le bandeau et les sigles et présente les classements avec onglets colorés, points lisibles sur mobile et liseré du club sélectionné. [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/47926509698) · [Dossier figé](https://github.com/ffessmnap/LivePalmes/actions/runs/47932548950).

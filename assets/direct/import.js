@@ -18,7 +18,7 @@
         const entry=parsed.entrants.find(e=>e.swimmerId===r.swimmerId&&e.eventId===r.eventId&&e.sex===r.sex&&String(e.session||'')===String(r.session||''));
         if(!entry)return null;
         const relay=isRelay(r.eventId,entry);
-        return {lastName:entry.lastName,firstName:entry.firstName,birthYear:entry.birthDate,club:entry.clubCode||entry.club,category:entry.categoryInferred?'':entry.categoryCode||entry.category,series:r.series,lane:r.line,entryTime:entry.seedTime,relay,...(relay?{sourceEntryId:`relay-slot|${r.eventId}|${r.sex}|${r.session||''}|${r.series}|${r.line}`} : {}),resultStatus:'',participationStatus:r.participationStatus||entry.participationStatus||''};
+        return {lastName:entry.lastName,firstName:entry.firstName,birthYear:entry.birthDate,club:entry.clubCode||entry.club,category:entry.categoryInferred?'':entry.categoryCode||entry.category,series:r.series,lane:r.line,entryTime:entry.seedTime,relay,...(relay?{sourceEntryId:`relay-slot|${r.eventId}|${r.sex}|${r.session||''}|${r.series}|${r.line}`} : {}),seriesWithdrawal:r.importedStatus==='forfait',resultStatus:'',participationStatus:r.participationStatus||entry.participationStatus||''};
       }).filter(Boolean);
       (parsed.unparsedRows||[]).filter(r=>r.eventId===program.eventId&&r.sex===program.sex&&String(r.session||'')===String(program.session||'')&&(r.stage||'series')===(program.stage||'series')).forEach(r=>rows.push({lastName:'',firstName:'',birthYear:'',club:'',category:'',series:r.series,lane:r.lane,entryTime:'',relay:isRelay(r.eventId),rawSource:r.rawSource,reviewRequired:true}));
       rows.sort((a,b)=>a.series-b.series||a.lane-b.lane);

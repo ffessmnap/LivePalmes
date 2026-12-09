@@ -12,7 +12,7 @@ function createConsoleStore(pool,store){
     if(!model.parseJson(config.enabled_consoles_json,[]).includes(role))throw fail('Cette console n’est pas activée pour cette compétition.','permission-denied');
     if(role==='video'&&permissions.competition.level!=='national')throw fail('La vidéo est réservée aux compétitions nationales.','permission-denied');
   };
-  const rows=(raw,list)=>{const publications=new Map(list.map(event=>[event.id,model.parseJson(event.publication_state_json)]));return raw.map(row=>({...model.publicEntry(row,true,true,model.participationFor(publications.get(row.event_id),row.participant_key)),eventId:row.event_id,sourceEventId:row.event_id,hasSeries:Boolean(row.has_series),hasResult:Boolean(row.has_result)}));};
+  const rows=(raw,list)=>{const publications=new Map(list.map(event=>[event.id,model.parseJson(event.publication_state_json)]));return raw.map(row=>({...model.publicEntry(row,true,true,publications.get(row.event_id)),eventId:row.event_id,sourceEventId:row.event_id,hasSeries:Boolean(row.has_series),hasResult:Boolean(row.has_result)}));};
   function groups(list,state){
     const grouped=new Map();for(const e of list.filter(e=>e.phase==='series')){const key=e.event_code+'|'+e.sex;if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(e);}
     return [...grouped.values()].map(events=>({events,event:events.find(e=>state.races[e.id]?.format&&state.races[e.id].format!=='none')||events[0]}));

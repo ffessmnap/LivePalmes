@@ -45,7 +45,7 @@ function createStore(pool,environment,{clock=Date.now}={}) {
     const visible=publicOnly?list.filter(e=>{const p=read(e.publication_state_json);return p.series||p.results;}):list;
     const selected=eventId?visible.find(e=>e.id===eventId):visible[0];
     const rows=selected?await entries(id,selected.id):[],p=read(selected?.publication_state_json);
-    return {competition,config:configView(current),events:visible.map(eventView),selectedEventId:selected?.id||null,entries:publicOnly?rows.map(row=>model.publicEntry(row,Boolean(p.series),Boolean(p.results),model.participationFor(p,row.participant_key))):rows.map(row=>({...model.publicEntry(row,true,true,model.participationFor(p,row.participant_key)),sourceEntryId:row.source_entry_id,swimmerId:row.swimmer_id,clubId:row.club_id}))};
+    return {competition,config:configView(current),events:visible.map(eventView),selectedEventId:selected?.id||null,entries:publicOnly?rows.map(row=>model.publicEntry(row,Boolean(p.series),Boolean(p.results),p)):rows.map(row=>({...model.publicEntry(row,true,true,p),sourceEntryId:row.source_entry_id,swimmerId:row.swimmer_id,clubId:row.club_id}))};
   }
   async function watchContext(id,input={}){
     const competition=await native(id),current=await config(id);
@@ -56,7 +56,7 @@ function createStore(pool,environment,{clock=Date.now}={}) {
     const publications=new Map(list.map(event=>[event.id,read(event.publication_state_json)]));
     const visible=new Set(list.filter(row=>read(row.publication_state_json).series).map(row=>row.id)),rows=all.filter(row=>visible.has(row.event_id)&&row.has_series&&row.series_number!=null),heats=new Map();
     for(const row of rows){const key=row.event_id+':'+Number(row.series_number);if(!heats.has(key))heats.set(key,[]);heats.get(key).push(row);}
-    return {competition,config:configView(current),events:list.filter(row=>visible.has(row.id)).map(eventView),entries:rows.map(row=>({...model.publicEntry(row,true,true,model.participationFor(publications.get(row.event_id),row.participant_key)),eventId:row.event_id,sourceEntryId:row.source_entry_id})),seriesFingerprints:Object.fromEntries([...heats].map(([key,values])=>[key,model.seriesFingerprint(values)]))};
+    return {competition,config:configView(current),events:list.filter(row=>visible.has(row.id)).map(eventView),entries:rows.map(row=>({...model.publicEntry(row,true,true,publications.get(row.event_id)),eventId:row.event_id,sourceEntryId:row.source_entry_id})),seriesFingerprints:Object.fromEntries([...heats].map(([key,values])=>[key,model.seriesFingerprint(values)]))};
   }
   async function transaction(id,actor,expected,callback,{allowClosed=false,allowMissing=false,allowReset=false,archiveCorrection=false}={}) {
     const c=await pool.getConnection();let started=false;
@@ -142,6 +142,19 @@ function createStore(pool,environment,{clock=Date.now}={}) {
       // Reuse its bounded JSON metadata; TXT result updates cannot clear or replace them.
       const surviving=new Set(allBefore.filter(row=>row.has_result||row.has_series&&(prepared.kind!=='series'||prepared.seriesNumber!=null&&Number(row.series_number)!==prepared.seriesNumber)).map(row=>row.participant_key));
       resolved.forEach(row=>surviving.add(row.key));
+      if(prepared.kind==='series'){
+        const withdrawals={...publication.seriesWithdrawals};
+        const incoming=new Set(resolved.map(row=>row.key));
+        for(const row of before){
+          if(!incoming.has(row.participant_key) && (prepared.seriesNumber==null || Number(row.series_number)===prepared.seriesNumber))delete withdrawals[row.participant_key];
+        }
+        for(const row of resolved){
+          if(row.seriesWithdrawal)withdrawals[row.key]=true;
+          else if(row.seriesWithdrawal===false)delete withdrawals[row.key];
+        }
+        if(Object.keys(withdrawals).length)publication.seriesWithdrawals=withdrawals;
+        else delete publication.seriesWithdrawals;
+      }
       const annotations=Object.fromEntries(Object.entries(publication.participationStatuses||{}).filter(([key])=>surviving.has(key)));
       if(prepared.kind==='series')for(const row of resolved){if(row.participationStatus===undefined)continue;if(row.participationStatus)annotations[row.key]=row.participationStatus;else delete annotations[row.key];}
       if(Object.keys(annotations).length)publication.participationStatuses=annotations;else delete publication.participationStatuses;

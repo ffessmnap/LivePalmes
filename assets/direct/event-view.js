@@ -7,7 +7,10 @@
     const n = Number(value), minutes = Math.floor(n / 6000);
     return `${minutes ? minutes + ':' : ''}${String(Math.floor(n % 6000 / 100)).padStart(minutes ? 2 : 1, '0')}.${String(n % 100).padStart(2, '0')}`;
   }
-  const seed = row => row.seed?.status === 'no_reference' ? '—' : format(row.seed?.cs);
+  const seed = row => {
+    const time = row.seed?.status === 'no_reference' ? '—' : format(row.seed?.cs);
+    return row.seriesWithdrawal ? (time === '—' ? 'Forfait' : time + ' · Forfait') : time;
+  };
   const hasResult = row => row.result?.cs != null || Boolean(row.result?.status);
   const seedValue = row => row.seed?.status === 'no_reference' ? Infinity : row.seed?.cs ?? Infinity;
   const heats = entries => [...new Set(entries.map(row => row.series).filter(n => n != null))].sort((a, b) => a - b);

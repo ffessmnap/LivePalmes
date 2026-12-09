@@ -82,6 +82,22 @@ async function main(){
   const legacyRows=partialRows.map(row=>{const value={...row};delete value.participationStatus;return value;});await publish({kind:'series',event:partialEvent,rows:legacyRows});assert.deepEqual((await store.detail(id,partialId)).entries.map(row=>row.participationStatus),['IN','HC'],'Ancien client sans champ : information conservée');
   const relayEvent={...event,eventCode:'4x100sf',sex:'X'},team={relay:true,lastName:'ÉQUIPE CLUB',club:'CLUB',series:1,lane:1,entryTime:'04:00.00',participationStatus:'NS'};await publish({kind:'series',event:relayEvent,rows:[team]});const relayId=model.event(relayEvent,await store.native(id)).id,oldKey=(await store.detail(id,relayId)).entries[0].key;
   await publish({kind:'series',event:relayEvent,rows:[{...team,sourceEntryId:'relay-slot-1'},{...team,lane:2,sourceEntryId:'relay-slot-2',participationStatus:'HC'}]});const teams=(await store.detail(id,relayId)).entries;assert.equal(teams[0].key,oldKey);assert.deepEqual(teams.map(row=>row.participationStatus),['NS','HC'],'Mentions associées aux identités de relais réellement remappées');
-  console.log('Participations Direct : PDF NS/IN/HC individuels/relais, conservation SQL/TXT/corrections, cache borné, rangs/ex æquo, filtres engagements et éligibilité HC/NS vérifiés hors réseau.');
+  const starts=adapter.parseSeries(['100 m Immersion - Femmes','série: 1 / 2 Horaire indicatif : 09:00',
+    '8 EXEMPLE Alice 14 FMI CLUB_2 1:05.99 FORFAIT','série: 2 / 2 Horaire indicatif : 09:03',
+    '6 EXEMPLE Béa 14 FMI CLUB_2 59:59.99 FORFAIT'],'series.pdf',event)[0];
+  const startsId=model.event(starts.event,await store.native(id)).id;
+  await publish(starts);
+  const readStarts=async()=>(await readPublic(pool,'test',{id,eventId:startsId})).entries.sort((a,b)=>a.series-b.series);
+  let publishedStarts=await readStarts();
+  assert.deepEqual(publishedStarts.map(row=>[row.lane,view.seed(row),row.seed.status,view.hasResult(row)]),
+    [[8,'1:05.99 · Forfait','known',false],[6,'Forfait','no_reference',false]]);
+  const firstHeat={...starts,event:{...starts.event,heatSchedule:starts.event.heatSchedule.slice(0,1)},seriesNumber:1};
+  await publish({...firstHeat,kind:'results',rows:[{...starts.rows[0],seriesWithdrawal:false,resultTime:'01:04.30'}]});
+  assert.equal((await readStarts())[0].seriesWithdrawal,true,'Le résultat ne réécrit pas le programme');
+  await publish({...firstHeat,rows:[{...starts.rows[0],seriesWithdrawal:false}]});
+  publishedStarts=await readStarts();
+  assert.deepEqual(publishedStarts.map(row=>Boolean(row.seriesWithdrawal)),[false,true]);
+  assert.equal(publishedStarts[0].result.cs,6430,'La correction du forfait conserve le résultat');
+  console.log('Participations Direct : forfaits des séries, PDF NS/IN/HC individuels/relais, conservation SQL/TXT/corrections, cache borné, rangs/ex æquo, filtres engagements et éligibilité HC/NS vérifiés hors réseau.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

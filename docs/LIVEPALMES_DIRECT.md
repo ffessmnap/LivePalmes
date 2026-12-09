@@ -69,6 +69,12 @@ Le bureau détermine la première ligne en comparant toutes les lignes d’un r�
 
 Si les premières séries stables donnent des valeurs contradictoires, la publication attend la saisie de la première ligne puis la reprise. Une série dont la répartition ne correspond pas reste signalée même après une saisie. Choisir à nouveau le dossier lance une nouvelle détection.
 
+## Forfaits sur les listes de départ WinPalme
+
+Le bureau lit la mention FORFAIT avant ou après le temps d’engagement d’une nageuse ou d’un nageur, y compris pour un code équipe comme CLUB_2. L’aperçu et les séries publiées affichent le forfait avec le temps disponible. Le marqueur appartient à la participation dans cette épreuve. Un PDF de séries corrigé le met à jour dans la seule série remplacée ou dans l’épreuve remplacée. Les résultats suivent leur publication WinPalme habituelle.
+
+La publication conserve les marqueurs dans les métadonnées existantes de l’épreuve. L’ouverture, le rafraîchissement et la publication réutilisent les lectures groupées du Direct, sans requête NAP ni lecture Firestore supplémentaire, y compris pour une épreuve complète.
+
 ## Import des séries du 25 m apnée
 
 Le bureau reconnaît les en-têtes WinPalme « 25m Apnée - Femmes » et « 25m Apnée - Hommes » sous le code `25ap`. L’aperçu conserve les séries, horaires et couloirs de chaque épreuve.
