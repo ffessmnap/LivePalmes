@@ -1,0 +1,38 @@
+{
+  "schema": 2,
+  "id": "direct-team-rosters-test-v2",
+  "project": "livepalmes-test",
+  "applicationCommit": "f40268a5abee75364409a809f1ecedd912b51d2d",
+  "baselineRun": 48409689577,
+  "baselineCandidate": "7272adb5782a36e4e738385ab0ffdb5199869d47",
+  "baselineHosting": "sites/livepalmes-test/versions/48af3510fd0e290b",
+  "approval": {
+    "threadId": "01a25ca2-7af6-7683-bb81-99b7b4b368e5",
+    "messageId": "01a25cc0-6e1a-7651-846f-f9978efc8226",
+    "text": "Pour les équipes, tu avais demandé de regarder sans rien modifier. Veux-tu maintenant que je développe et mette sur TEST le bouton « Classements » dès confirmation des compositions, avec les équipes par ordre alphabétique et leurs nageurs ? — Développer et mettre sur TEST"
+  },
+  "allowedFunctions": [
+    "manageLivePalmesDirect",
+    "readNapPublicSwimmer"
+  ],
+  "fingerprints": {
+    "manageLivePalmesDirect": "f31157ec1653e3b4dcf17ccda842b0d9ea1e861bb5ed605c123e31301412eb58",
+    "readNapPublicSwimmer": "81c30656dfd49a1a097cdd54d9c5ef113bbb5c939e02d6724404e0bf5d74da6a"
+  },
+  "retained": {
+    "name": "exportNapPublicPage",
+    "commit": "c952834f2500f292cae3ee0772c54b217c6f9396",
+    "revision": "exportnappublicpage-00108-voq",
+    "updateTime": "2026-11-29T09:43:42.702572725Z",
+    "deployedFingerprint": "6e7ba9fc566421a86980da76d09b00d1549a5e15424cdcb7105df52dceb93f87",
+    "candidateFingerprint": "b335eaac02fb20bc1ee3d33afabe4778c4df768f5d62789d9d251c727590611a"
+  },
+  "toolingPaths": [
+    ".github/releases/evidence/20261209-direct-team-rosters-test-contract.json",
+    "docs/releases/PROCEDURE.md",
+    "tests/direct-team-rosters-test-policy-tests.py",
+    "tools/direct-team-rosters-test-policy.py",
+    "tools/publish-test-standard-sources.py",
+    "tools/verification-tests.json"
+  ]
+}
