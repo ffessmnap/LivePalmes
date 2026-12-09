@@ -2,11 +2,11 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct · forfaits sur les listes de départ · livré sur TEST le 9 décembre 2026
+## Direct · forfaits sur les listes de départ · TEST validé le 9 décembre 2026
 
 La [PR #1276](https://github.com/ffessmnap/LivePalmes/pull/1276) corrige les forfaits après le temps d’engagement pour les équipes numérotées. Le [reçu des deux sources Direct](https://github.com/ffessmnap/LivePalmes/actions/runs/48408705170) et le [déploiement TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/48409689577) couvrent le candidat `7272adb5`, version Hosting `48af3510fd0e290b`. [Contrôle final en lecture seule](https://github.com/ffessmnap/LivePalmes/actions/runs/48410694773).
 
-Le navigateur a relu le PDF des Clubs avec les fichiers servis sur TEST, comparés aux octets du candidat. La publication groupée en isolation et la relecture publique à 390 et 1 280 px confirment 39 épreuves, 448 participations prêtes et zéro correction. Le 100 m immersion affiche « 1:05.99 · Forfait » en série 2, ligne 8. Le 200 m immersion affiche « Forfait » en série 1, ligne 6 et conserve l’engagement sans référence. Aucune compétition réelle modifiée. Validation utilisateur en attente.
+Le navigateur a relu le PDF des Clubs avec les fichiers servis sur TEST, comparés aux octets du candidat. La publication groupée en isolation et la relecture publique à 390 et 1 280 px confirment 39 épreuves, 448 participations prêtes et zéro correction. Le 100 m immersion affiche « 1:05.99 · Forfait » en série 2, ligne 8. Le 200 m immersion affiche « Forfait » en série 1, ligne 6 et conserve l’engagement sans référence. La recette technique a utilisé une compétition isolée. Après son propre essai sur TEST, Antoine a validé la lecture du PDF avec forfait le 9 décembre.
 
 Demande à 22 h 10, première CI à 22 h 17, CI de main terminée à 22 h 23 et Hosting TEST confirmé à 22 h 33 (Paris). Le délai jusqu’à cette publication est de 23 min 17 s, dont environ 15 minutes d’exécution des contrôles GitHub et des publications.
 
