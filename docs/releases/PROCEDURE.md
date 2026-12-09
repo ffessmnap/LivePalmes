@@ -36,6 +36,8 @@ Les contrats lisant la vue logique historique du serveur et du portail partagent
 
 ## 2. Publier TEST commun si nécessaire
 
+Le [contrat des équipes engagées](../../.github/releases/evidence/20261209-direct-team-rosters-test-contract.json) fixe les deux sources Direct TEST et leurs empreintes depuis la version des forfaits. Le marqueur `directTeamRosters` reprend le transport standard des sources et labels, puis le Hosting commun et son contrôle en lecture seule. La recette utilise des compositions fictives.
+
 Le [contrat des forfaits dans les séries](../../.github/releases/evidence/20261209-direct-series-withdrawals-test-contract.json) borne le transport standard TEST aux sources et labels des deux fonctions Direct calculées. Le marqueur `directSeriesWithdrawals` fixe le candidat applicatif, les empreintes et le reçu commun de référence. Après le reçu des sources, publier le Hosting commun du même candidat et le vérifier en lecture seule. La recette de publication des séries utilise une compétition isolée.
 
 Pour les confirmations et récapitulatifs du 7 décembre, le [contrat TEST](../../.github/releases/evidence/20261207-decision-recap-test-contract.json) borne la sélection complète des sources et la liaison des six références SMTP déjà utilisées par le même compte de service TEST au seul résolveur de corrections. Le manifeste `decisionRecap` vérifie les archives, les configurations et le périmètre au moyen du transport groupé. Publier ensuite le Hosting commun et vérifier le candidat. Une recette mail exige une autorisation distincte avec destinataire identifié.

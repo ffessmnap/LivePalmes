@@ -105,7 +105,8 @@ async function command(store,id,competition,actor,input){
   const {mode,command='read'}=input;
   if(competition.level!=='national')throw fail('Classements des clubs réservés aux compétitions nationales.','permission-denied');
   if(!kinds.includes(mode))throw new TypeError('Classement inconnu.');
-  const status=(state,current,calculation)=>({version:Number(current.version),enabled:state.enabled,visible:state.visible,roster:state.roster,
+  const status=(state,current,calculation)=>({version:Number(current.version),enabled:state.enabled,
+    visible:state.publication?state.visible:Boolean(state.enabled&&state.roster&&state.rosterVisible!==false),roster:state.roster,
     publication:state.publication&&{updatedAt:state.publication.updatedAt,completeEvents:state.publication.completeEvents},calculation});
   if(command==='read'){
     const [current,all]=await Promise.all([store.config(id),load(store,id)]);
@@ -120,7 +121,10 @@ async function command(store,id,competition,actor,input){
     if(command==='configure'){
       if(typeof input.enabled!=='boolean')throw new TypeError('Réglage d’activation invalide.');
       state.enabled=input.enabled;
-      if(!state.enabled)state.visible=false;
+      if(!state.enabled){
+        state.visible=false;
+        if(state.roster&&!state.publication)state.rosterVisible=false;
+      }
     }
     if(command==='roster'){
       if(!state.enabled)throw fail('Activer ce classement avant de confirmer les compositions.');
@@ -128,8 +132,9 @@ async function command(store,id,competition,actor,input){
     }
     if(command==='visibility'){
       if(typeof input.visible!=='boolean')throw new TypeError('Réglage de visibilité invalide.');
-      if(input.visible&&(!state.enabled||!state.publication))throw fail('Publier une édition avant de la rendre visible.');
-      state.visible=input.visible;
+      if(input.visible&&(!state.enabled||!state.roster&&!state.publication))throw fail('Confirmer les compositions avant de les rendre visibles.');
+      if(state.publication)state.visible=input.visible;
+      else state.rosterVisible=input.visible;
     }
     const calculation=await calculate(store,id,competition,mode,state,connection);
     if(command==='publish'){
@@ -137,7 +142,7 @@ async function command(store,id,competition,actor,input){
       if(calculation.issues.length)throw fail('Résoudre les écarts de composition avant publication.');
       const already=Boolean(state.publication);
       state.publication=edition(calculation,new Date(store.clock()).toISOString());
-      if(!already)state.visible=true;
+      if(!already)state.visible=state.rosterVisible!==false;
     }
     all[mode]=state;
     await execute(connection,"INSERT INTO livepalmes_direct_publications (environment,competition_id,id,batch_id,event_id,operation_key,action,source_type,source_name,source_hash,before_json,after_json,created_at,created_by) VALUES (?,?,?,'',NULL,?,'club-standings','standings','','','null',?,UTC_TIMESTAMP(6),?) ON DUPLICATE KEY UPDATE after_json=VALUES(after_json)",[...store.scope(id),marker,marker,JSON.stringify(all),actor.uid]);
@@ -146,10 +151,25 @@ async function command(store,id,competition,actor,input){
   });
 }
 async function publicView(store,id,full=false){
-  const select=kinds.map(mode=>full?
-    "CASE WHEN JSON_UNQUOTE(JSON_EXTRACT(after_json,'$."+mode+".enabled'))='true' AND JSON_UNQUOTE(JSON_EXTRACT(after_json,'$."+mode+".visible'))='true' THEN JSON_EXTRACT(after_json,'$."+mode+".publication') END AS "+mode:
-    "CASE WHEN JSON_UNQUOTE(JSON_EXTRACT(after_json,'$."+mode+".enabled'))='true' AND JSON_UNQUOTE(JSON_EXTRACT(after_json,'$."+mode+".visible'))='true' THEN JSON_UNQUOTE(JSON_EXTRACT(after_json,'$."+mode+".publication.updatedAt')) END AS "+mode).join(',');
+  const select=kinds.map(mode=>{
+    const field=key=>`JSON_EXTRACT(after_json,'$.${mode}.${key}')`;
+    const edition=field('publication'),teams=field('roster.teams');
+    return `CASE WHEN JSON_UNQUOTE(${field('enabled')})='true' THEN CASE
+      WHEN JSON_TYPE(${edition})='OBJECT' THEN CASE WHEN JSON_UNQUOTE(${field('visible')})='true'
+        THEN ${full?edition:'1'} END
+      WHEN JSON_LENGTH(${teams})>0 AND COALESCE(JSON_UNQUOTE(${field('rosterVisible')}),'true')='true'
+        THEN ${full?teams:'1'} END END AS ${mode}`;
+  }).join(',');
   const row=(await store.q('SELECT '+select+' FROM livepalmes_direct_publications WHERE environment=? AND competition_id=? AND id=? LIMIT 1',[...store.scope(id),marker]))[0];
-  return full?Object.fromEntries(kinds.filter(mode=>row?.[mode]).map(mode=>[mode,read(row[mode])])):kinds.filter(mode=>row?.[mode]);
+  const available=kinds.filter(mode=>row?.[mode]);
+  if(!full)return available;
+  return Object.fromEntries(available.map(mode=>{
+    const data=read(row[mode]);
+    if(!Array.isArray(data))return [mode,data];
+    const teams=data.map(({club,label,sex,members,reserve})=>({club,label,sex,
+      members:members.map(person=>({name:person.name})),reserve:reserve?{name:reserve.name}:null}));
+    teams.sort((a,b)=>a.club.localeCompare(b.club,'fr',{numeric:true})||a.label.localeCompare(b.label,'fr',{numeric:true}));
+    return [mode,{kind:'roster',teams}];
+  }));
 }
 module.exports={command,publicView,roster};

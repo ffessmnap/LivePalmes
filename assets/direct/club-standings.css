@@ -38,6 +38,7 @@
 }
 
 .direct-standings-team>summary{grid-template-columns:28px minmax(0,1fr) auto 12px}
+.direct-roster-team>summary{grid-template-columns:minmax(0,1fr) 12px}
 .direct-standings-person>summary{grid-template-columns:minmax(0,1fr) auto 12px}
 .direct-standings-team>summary>b{color:var(--direct-blue)}
 .direct-standings-team>summary::after,.direct-standings-person>summary::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);justify-self:center}

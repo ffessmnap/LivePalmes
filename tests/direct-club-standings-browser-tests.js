@@ -47,6 +47,7 @@ function install({validWorkbook,mastersWorkbook,invalidWorkbook}){
       if(!division.enabled)division.visible=false;
     }
     else if(command==='roster'){
+      if(!division.roster&&!division.publication)division.visible=true;
       division.roster=request.roster;
       const masters=mode==='masters',id=masters?'masters':'dijon',name=masters?'Palmes Masters Exemple':'Dijon Palmes Exemple',points=masters?501:198;
       const team={id,club:name,label:masters?'Mixte A':'Femmes A',sex:masters?'X':'F',rank:1,points,incomplete:false,
@@ -73,8 +74,8 @@ function install({validWorkbook,mastersWorkbook,invalidWorkbook}){
     if(params.get('action')!=='direct')throw Error('Lecture publique de test imprévue');
     const view=params.get('view')||'default';
     __fixture.reads.push(view);
-    const available=Object.keys(divisions).filter(mode=>divisions[mode].enabled&&divisions[mode].visible&&divisions[mode].publication);
-    const visibleStandings=Object.fromEntries(available.map(mode=>[mode,divisions[mode].publication]));
+    const available=Object.keys(divisions).filter(mode=>divisions[mode].enabled&&divisions[mode].visible&&(divisions[mode].publication||divisions[mode].roster));
+    const visibleStandings=Object.fromEntries(available.map(mode=>[mode,divisions[mode].publication||{kind:'roster',teams:divisions[mode].roster.teams}]));
     const out=view==='standings'?{source:'nap',standings:visibleStandings}:{source:'nap',...data,standingsAvailable:available};
     return {ok:true,json:async()=>structuredClone(out)};
   };
@@ -188,6 +189,22 @@ async function main(){
     assert.deepEqual(updated.teams[0].relays,saved.roster.teams[0].relays);
     assert.deepEqual(updated.teams[0].individuals,saved.roster.teams[0].individuals);
     assert.equal(await evaluate(client,'return __fixture.divisions.clubs.publication'),null,'La saisie ne publie pas une édition');
+    await client.send('Page.navigate',{url:publicUrl});
+    assert.ok(await waitFor(client,"!document.querySelector('#directClubStandingsButton').hidden",5000));
+    assert.equal(await evaluate(client,"return __fixture.reads.includes('standings')"),false);
+    await click(client,'#directClubStandingsButton');
+    assert.ok(await waitFor(client,"document.querySelector('.direct-roster-team')",5000));
+    await click(client,'.direct-roster-team > summary');
+    for(const width of [390,1280]){
+      await client.send('Emulation.setDeviceMetricsOverride',{width,height:950,deviceScaleFactor:1,mobile:false});
+      const text=await evaluate(client,"return document.querySelector('#directClubStandingsPublic').innerText");
+      assert.match(text,/Équipes engagées/);assert.match(text,/EXEMPLE Emma/);assert.match(text,/Remplaçant\s+EXEMPLE Gabrielle/);
+      assert.doesNotMatch(text,/\bpts\b|Classement provisoire|clubs\.xlsx/);
+    }
+    await client.send('Page.navigate',{url:adminUrl});
+    assert.ok(await waitFor(client,"document.querySelector('[data-club-standings-open]')",5000));
+    await click(client,'[data-club-standings-open]');
+    assert.ok(await waitFor(client,"document.querySelector('[data-standings-publish]:not(:disabled)')",5000));
     await click(client,'[data-standings-publish]');
     assert.ok(await waitFor(client,"__fixture.divisions.clubs.publication&&document.querySelector('[data-standings-visible]').checked&&!document.querySelector('[data-standings-visible]').disabled",5000),'La première édition confirme l’ouverture du classement public');
     await click(client,'[data-standings-visible]');
