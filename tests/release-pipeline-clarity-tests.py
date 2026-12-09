@@ -303,6 +303,35 @@ class ClarityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             adapter.policy.restore_witness(None, None)
 
+    def test_direct_forfaits_equipes_release_is_closed_to_the_two_existing_sources(self):
+        adapter = load('direct_forfaits_equipes_prod', 'direct-forfaits-equipes-production-policy.py')
+        policy = adapter.policy
+        contract = policy.contract
+        request = {
+            'schema': 1, 'candidate': contract['candidate'], 'productionCommit': contract['productionCommit'],
+            'productionHosting': contract['productionHosting'], 'testRun': contract['testRun'],
+            'freezeTestCandidate': True,
+            'standardSources': {'schema': 2, adapter.MARKER: adapter.CONTRACT_SHA,
+                                'functions': contract['allowedFunctions'], 'productionRun': contract['productionRun'],
+                                'approval': contract['approval']},
+        }
+        router = load('direct_forfaits_equipes_router', 'production-source-policy.py')
+        self.assertEqual(router.for_request(request).approved(request), ['manageLivePalmesDirect', 'readNapPublicSwimmer'])
+        self.assertEqual(contract['inventoryCount'], 120)
+        self.assertEqual(contract['updateMask'], ['build_config.source', 'labels'])
+        self.assertFalse(policy.binding_changes)
+        self.assertNotIn('manageLivePalmesDirect', adapter.shared.v2.eligible())
+        for altered in (
+            {**request, 'candidate': '0' * 40},
+            {**request, 'testRun': contract['testRun'] + 1},
+            {**request, 'standardSources': {**request['standardSources'], 'functions': ['readNapPublicSwimmer']}},
+            {**request, 'standardSources': {**request['standardSources'], 'configurationChanges': True}},
+        ):
+            with self.assertRaises(ValueError):
+                router.for_request(altered)
+        with self.assertRaises(ValueError):
+            policy.restore_witness(None, None)
+
     def test_decision_recap_release_limits_the_binding_delta_and_its_inverse(self):
         adapter = load('decision_recap_prod', 'decision-recap-production-policy.py')
         policy, prefix = adapter.policy, adapter.shared.PREFIX

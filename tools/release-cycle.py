@@ -2085,6 +2085,8 @@ def fetch_plan(preparation, resume, directory):
             'Reprise generique interdite pour la correction des relais Masters')
     require(not (resume != '0' and 'decisionRecapRelease' in value.get('standardSources', {})),
             'Reprise generique des confirmations et recapitulatifs interdite')
+    require(not (resume != '0' and 'directForfaitsEquipesRelease' in value.get('standardSources', {})),
+            'Reprise generique des forfaits PDF et equipes engagees interdite')
     require(not (resume != '0' and 'importTimingRelease' in value.get('standardSources', {})),
             'Reprise generique interdite pour le chronometrage ZIP')
     require(not (resume != '0' and 'dijonWinPalmeRelease' in value.get('standardSources', {})),

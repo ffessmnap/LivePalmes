@@ -26,6 +26,8 @@ def for_request(value):
             policy = load('winpalme-masters-relays-production-policy.py').policy
         elif 'decisionRecapRelease' in source:
             policy = load('decision-recap-production-policy.py').policy
+        elif 'directForfaitsEquipesRelease' in source:
+            policy = load('direct-forfaits-equipes-production-policy.py').policy
         elif 'historyIdentityYearRelease' in source:
             policy = load('history-identity-year-production-policy.py')
         elif 'historyPublicRelease' in source:

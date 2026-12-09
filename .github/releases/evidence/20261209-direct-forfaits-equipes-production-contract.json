@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "direct-forfaits-equipes-existing-sources-v1",
+  "candidate": "7c3f5206a2076c79de92da11221403efc99c7109",
+  "productionRun": 47933565916,
+  "productionCommit": "8192fca6c30b515cb5fc81560c021355cb6d0a6d",
+  "productionHosting": "sites/livepalmes/versions/a252efb9b7b344f0",
+  "inventoryCount": 120,
+  "originsSha256": "7e149460b4821591a6bacb997f3d97ce83306c2b8169f63404e62b6730dc525f",
+  "testRun": 48414693948,
+  "testHosting": "sites/livepalmes-test/versions/a61b3a1cb4a808dc",
+  "testInventoryCount": 123,
+  "testOriginsSha256": "b40fecbcb6efdd1126d55908b26dfb5451d00e54a95639b950f8ecb347291697",
+  "allowedFunctions": [
+    "manageLivePalmesDirect",
+    "readNapPublicSwimmer"
+  ],
+  "applicationPaths": [
+    "assets/direct/club-standings-admin.js",
+    "assets/direct/club-standings-public.js",
+    "assets/direct/club-standings.css",
+    "assets/direct/event-view.js",
+    "assets/direct/import-review.js",
+    "assets/direct/import.js",
+    "assets/livepalmes-series-import.js",
+    "functions/nap-direct-club-standings.js",
+    "functions/nap-direct-console-store.js",
+    "functions/nap-direct-model.js",
+    "functions/nap-direct-public.js",
+    "functions/nap-direct-store.js"
+  ],
+  "updateMask": [
+    "build_config.source",
+    "labels"
+  ],
+  "resumeAllowed": false,
+  "approval": {
+    "threadId": "01a131b4-e6a6-73e2-bbea-b53cc3f4cb6d",
+    "messageId": "01a25ce4-5906-7653-a3b0-fbc7f6f3fa4d",
+    "text": "Oui, j’autorise le raccord ciblé et la mise en PROD du lot forfaits PDF et équipes engagées dès que les contrôles sont réussis."
+  }
+}
