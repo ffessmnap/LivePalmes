@@ -2,6 +2,14 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct · forfaits PDF et équipes engagées · PROD vérifiée le 9 décembre 2026
+
+Antoine a validé sur TEST les [forfaits PDF #1276](https://github.com/ffessmnap/LivePalmes/pull/1276) et [l’accès aux équipes confirmées avant le premier classement #1279](https://github.com/ffessmnap/LivePalmes/pull/1279). Il a autorisé dans Infra le raccord limité à ce lot et sa publication après réussite des contrôles. Le candidat commun `7c3f5206` a conservé les deux forfaits parmi 448 participations et le bouton « Classements » donnant accès aux compositions confirmées. [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/48414693948) · [Contrôle final TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/48415461459).
+
+La [publication PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/48421370838) a basculé Hosting `dcf25c17355244e3` à 23 h 37 (Paris). Les archives installées de `manageLivePalmesDirect` et `readNapPublicSwimmer` correspondent au candidat. Les 118 autres révisions sont conservées et les 120 fonctions sont actives. Les dix fichiers statiques contrôlés correspondent aux octets attendus. La sauvegarde chiffrée a été rouverte et comparée avant écriture. Les configurations, les liaisons, les droits et les réglages de messagerie sont conservés. Aucun import, calcul de classement ni changement de données sur une compétition. [Contrat](../../.github/releases/evidence/20261209-direct-forfaits-equipes-production-contract.json) · [Préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/48420679984) · [Prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/48421142515).
+
+Le reçu a été vérifié 17 min 37 s après l’accord Infra. La préparation du contrat, les CI et les contrôles préalables ont occupé les 12 min 52 s avant le lancement. Le workflow PROD a duré 4 min 33 s, dont 3 min 24 s pour le job de publication et 1 min 51 s pour les fonctions.
+
 ## Direct · équipes engagées avant les résultats · TEST validé le 9 décembre 2026
 
 La [PR #1279](https://github.com/ffessmnap/LivePalmes/pull/1279) rend le bouton « Classements » disponible dès confirmation des compositions pour un format activé. Les équipes sont triées par club puis par libellé et se déplient sur leurs titulaires et leur remplaçant éventuel. Le bureau conserve le masquage et publie le premier classement chiffré selon le parcours habituel.
