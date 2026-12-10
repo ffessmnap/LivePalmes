@@ -2,6 +2,12 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Espace public · webinaires de la NAP · TEST validé le 10 décembre 2026
+
+La rubrique « Les webinaires de la NAP » est accessible depuis le menu Documents et le bloc Documents utiles de l’accueil public. La première fiche réunit le replay « Gérer et développer son association » et le dossier des supports. [Ajout de la rubrique, PR #1290](https://github.com/ffessmnap/LivePalmes/pull/1290).
+
+Antoine a signalé un débordement sur téléphone. La [correction #1291](https://github.com/ffessmnap/LivePalmes/pull/1291) empile les sections et conserve le format 16:9 du lecteur. Sur la version [TEST commune](https://github.com/ffessmnap/LivePalmes/actions/runs/48652424164), la fiche a été contrôlée à 320 et 390 px ainsi que sur ordinateur, avec lecture du replay intégré. Antoine a validé cette version sur TEST le 10 décembre 2026 (« je valide »). La publication en production reste à autoriser.
+
 ## Direct · noms de clubs et numéros d’équipe dans la console speaker · PROD vérifiée le 10 décembre 2026
 
 Dans la série et la fiche nageur, le speaker peut lire le nom complet et le numéro d’équipe pour les codes WinPalme comme `CNP_1`. L’affichage réutilise l’annuaire déjà chargé. En l’absence d’identifiant de club, un sigle inconnu ou ambigu conserve son libellé d’origine. Après le premier TEST, Antoine a demandé le format « Nom du club · 1 » dans la série et la fiche nageur. Antoine a validé ce format sur TEST le 10 décembre 2026 (« ok je valide »). [Dossier de publication du candidat validé](https://github.com/ffessmnap/LivePalmes/actions/runs/48512065348).
