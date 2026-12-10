@@ -13,13 +13,15 @@
   <link rel="stylesheet" href="/assets/public/livepalmes-public-shell.css?v=20261119-a6-1">
   <script src="/assets/public/livepalmes-public-shell.js?v=webinaires-1" defer></script>
   <style>
-    .webinar-card { max-width: 62rem; margin-inline: auto; }
+    .public-home-card.webinar-card { display: block; min-height: 0; max-width: 62rem; margin-inline: auto; }
+    .webinar-card > section + section { margin-block-start: 1.5rem; }
     .webinar-card > header { margin-block-end: 1.25rem; }
     .webinar-card h3 { margin-block: 1.25rem .4rem; }
     .webinar-card .webinar-date { display: block; margin-block-start: .5rem; }
     .webinar-speakers { margin-block: .4rem 1rem; padding-inline-start: 1.25rem; }
     .webinar-speakers li { margin-block: .5rem; padding-inline-start: .2rem; }
-    .webinar-player { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: .75rem; background: #122a3a; }
+    .webinar-player-frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: .75rem; background: #122a3a; }
+    .webinar-player { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   </style>
 </head>
 <body class="public-results-page public-home-page public-shell-page" data-public-section="webinaires" data-public-label="Webinaires" data-public-parent="/bibliotheque.html" data-public-parent-label="Documents">
@@ -35,9 +37,11 @@
       </header>
       <section aria-labelledby="webinar-replay-title">
         <h3 id="webinar-replay-title">Replay</h3>
-        <iframe class="webinar-player" src="https://www.youtube-nocookie.com/embed/o-mPtX143pA"
-          title="Replay : gérer et développer son association" loading="lazy"
-          referrerpolicy="strict-origin-when-cross-origin" allow="picture-in-picture; fullscreen" allowfullscreen></iframe>
+        <div class="webinar-player-frame">
+          <iframe class="webinar-player" src="https://www.youtube-nocookie.com/embed/o-mPtX143pA"
+            title="Replay : gérer et développer son association" loading="lazy"
+            referrerpolicy="strict-origin-when-cross-origin" allow="picture-in-picture; fullscreen" allowfullscreen></iframe>
+        </div>
         <p><a href="https://youtu.be/o-mPtX143pA">Regarder sur YouTube</a></p>
       </section>
       <section aria-labelledby="webinar-supports-title">
