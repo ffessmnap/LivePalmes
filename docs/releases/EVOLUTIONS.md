@@ -2,11 +2,15 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Espace public · webinaires de la NAP · TEST validé le 10 décembre 2026
+## Espace public · webinaires de la NAP · PROD vérifiée le 10 décembre 2026
 
 La rubrique « Les webinaires de la NAP » est accessible depuis le menu Documents et le bloc Documents utiles de l’accueil public. La première fiche réunit le replay « Gérer et développer son association » et le dossier des supports. [Ajout de la rubrique, PR #1290](https://github.com/ffessmnap/LivePalmes/pull/1290).
 
-Antoine a signalé un débordement sur téléphone. La [correction #1291](https://github.com/ffessmnap/LivePalmes/pull/1291) empile les sections et conserve le format 16:9 du lecteur. Sur la version [TEST commune](https://github.com/ffessmnap/LivePalmes/actions/runs/48652424164), la fiche a été contrôlée à 320 et 390 px ainsi que sur ordinateur, avec lecture du replay intégré. Antoine a validé cette version sur TEST le 10 décembre 2026 (« je valide »). La publication en production reste à autoriser.
+Antoine a signalé un débordement sur téléphone. La [correction #1291](https://github.com/ffessmnap/LivePalmes/pull/1291) empile les sections et conserve le format 16:9 du lecteur. Sur la version [TEST commune](https://github.com/ffessmnap/LivePalmes/actions/runs/48652424164), la fiche a été contrôlée à 320 et 390 px ainsi que sur ordinateur, avec lecture du replay intégré. Antoine a validé cette version sur TEST le 10 décembre 2026 (« je valide ») et donné son feu vert pour la PROD dans Infra.
+
+La [publication PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/48655555007) a basculé Hosting `54327f6fbb78c66b` à 22 h 51 (Paris). La [page Webinaires](https://livepalmes.web.app/webinaires.html) et le script de navigation servis correspondent octet pour octet au candidat `0f0248cb`. Les 120 fonctions ont conservé leur révision et la sauvegarde chiffrée a été rouverte et comparée avant écriture. [Dossier](https://github.com/ffessmnap/LivePalmes/actions/runs/48654805242) · [Préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/48655094061) · [Prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/48655312363).
+
+La vérification s’est achevée 8 min 56 s après l’accord dans Infra. L’assemblage du dossier et les contrôles préalables ont occupé les 5 min 57 s avant le lancement. Le workflow PROD a duré 2 min 25 s, dont 1 min 17 s pour le job de publication.
 
 ## Direct · noms de clubs et numéros d’équipe dans la console speaker · PROD vérifiée le 10 décembre 2026
 
