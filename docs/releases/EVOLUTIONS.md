@@ -2,9 +2,11 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct · noms de clubs et numéros d’équipe dans la console speaker
+## Direct · noms de clubs et numéros d’équipe dans la console speaker · TEST publié le 10 décembre 2026
 
 Dans la série et la fiche nageur, le speaker peut lire le nom complet et le numéro d’équipe pour les codes WinPalme comme `CNP_1`. L’affichage réutilise l’annuaire déjà chargé. En l’absence d’identifiant de club, un sigle inconnu ou ambigu conserve son libellé d’origine. Validation utilisateur sur TEST en attente.
+
+La [correction #1284](https://github.com/ffessmnap/LivePalmes/pull/1284) a passé les contrôles du [candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/48507141874) et de [main](https://github.com/ffessmnap/LivePalmes/actions/runs/48507840692). La série fictive a affiché le nom et le numéro à 390 et 1 024 px, ainsi que dans la fiche nageur à 1 024 px. Après la [publication TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/48508126184), la page servie charge le module speaker v2 dont les octets correspondent au candidat `dd324294`. [Diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/48508859198).
 
 ## Direct · forfaits PDF et équipes engagées · PROD vérifiée le 9 décembre 2026
 
