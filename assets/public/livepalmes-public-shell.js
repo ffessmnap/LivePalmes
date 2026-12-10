@@ -51,6 +51,18 @@
    // Existing library theme routes: no extra catalogue request when opening a menu.
    documents:[["Tous les documents","/bibliotheque.html"],["Comités/clubs","/bibliotheque.html?theme=2"],["Compétitions","/bibliotheque.html?theme=3"],["Entraîneurs","/bibliotheque.html?theme=4"],["Juges","/bibliotheque.html?theme=5"],["Haut Niveau","/bibliotheque.html?theme=6"]]
   };
+  const webinarUrl = "/webinaires.html";
+  const webinarLabel = "Les webinaires de la NAP";
+  if (!isPortal) {
+    shortcuts.documents.push([webinarLabel, webinarUrl]);
+    const homeDocuments = section === "home" && document.querySelector(".public-home-document-rubrics");
+    if (homeDocuments) {
+      const link = document.createElement("a");
+      link.href = webinarUrl;
+      link.textContent = webinarLabel + " →";
+      homeDocuments.append(link);
+    }
+  }
   const hostname=global.location?.hostname||"";
   const local=["localhost","127.0.0.1","[::1]"].includes(hostname);
   const reference=local&&new global.URLSearchParams(global.location.search).get("palmares")==="reference";
@@ -61,8 +73,16 @@
   for(const [key,title,href]of [["home","Accueil","/"],["calendar","Calendrier","/calendrier.html"],["performances","Performances","/performances/records.html"],["documents","Documents","/bibliotheque.html"]]){
    if(shortcuts[key]){
     const details=document.createElement("details"),summary=document.createElement("summary"),links=document.createElement("div");details.className="public-site-"+key;summary.textContent=title;links.className="public-site-dropdown";
-    if(section===key)summary.className="is-current";
-    for(const [text,url]of shortcuts[key]){const a=document.createElement("a");a.textContent=text;a.href=url;links.append(a);}
+    if (section === key || (section === "webinaires" && key === "documents")) {
+      summary.className = "is-current";
+    }
+    for (const [text, url] of shortcuts[key]) {
+      const link = document.createElement("a");
+      link.textContent = text;
+      link.href = url;
+      if (section === "webinaires" && url === webinarUrl) link.setAttribute("aria-current", "page");
+      links.append(link);
+    }
     details.append(summary,links);nav.append(details);
     const menu={details,hoverOpened:false};menus.push(menu);
     details.addEventListener("pointerenter",()=>{if(global.matchMedia?.("(min-width: 851px) and (hover: hover) and (pointer: fine)").matches){closeDropdowns(details);menu.hoverOpened=!details.open;details.open=true;}});
