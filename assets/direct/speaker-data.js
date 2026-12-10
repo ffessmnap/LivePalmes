@@ -146,7 +146,7 @@
     if(team){
       const clubs=directory.codes.get(team[1]);
       const name=fromId||(clubs?.size===1&&[...clubs][0]);
-      return name?name+' · équipe '+team[2]:label;
+      return name?name+' · '+team[2]:label;
     }
     if(fromId)return fromId;
     if(matches?.size===1)return [...matches][0];

@@ -61,9 +61,9 @@ const teams=speaker.clubDirectory({clubs:[
   {clubId:'3',clubCode:'ABC',clubName:'Club B'},
   {clubId:'4',clubCode:'CNP_9',clubName:'Club au code exact'}
 ]});
-assert.equal(speaker.clubName(teams,{club:'CNP_1',kind:'individual'}),'Club des palmes · équipe 1');
-assert.equal(speaker.clubName(teams,{club:'cnp_12',kind:'relay'}),'Club des palmes · équipe 12');
-assert.equal(speaker.clubName(teams,{club:'ABC_2',clubId:'3'}),'Club B · équipe 2');
+assert.equal(speaker.clubName(teams,{club:'CNP_1',kind:'individual'}),'Club des palmes · 1');
+assert.equal(speaker.clubName(teams,{club:'cnp_12',kind:'relay'}),'Club des palmes · 12');
+assert.equal(speaker.clubName(teams,{club:'ABC_2',clubId:'3'}),'Club B · 2');
 assert.equal(speaker.clubName(teams,{club:'ABC_2'}),'ABC_2');
 assert.equal(speaker.clubName(teams,{club:'Inconnu_1'}),'Inconnu_1');
 assert.equal(speaker.clubName(teams,{club:'CNP_9'}),'Club au code exact');
