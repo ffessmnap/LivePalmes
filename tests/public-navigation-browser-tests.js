@@ -106,8 +106,18 @@ async function main() {
       await load("/index.html");
       await follow('.public-home-document-rubrics a[href="/webinaires.html"]', `${width}px : raccourci webinaires de l'accueil`);
       const webinar = await evaluate(client, `
-        const player = document.querySelector(".webinar-player");
+        const card = document.querySelector(".webinar-card");
+        const bounds = card.getBoundingClientRect();
+        const sections = [...card.children].map(node => node.getBoundingClientRect());
+        const player = card.querySelector(".webinar-player");
+        const frame = player.getBoundingClientRect();
+        const replay = sections[1];
         return {
+          sectionsStayInCard: sections.every(box => box.left >= bounds.left && box.right <= bounds.right),
+          sectionsStack: sections.every((box, index) => !index ||
+            (Math.abs(box.left - sections[0].left) < 1 && box.top >= sections[index - 1].bottom - 1)),
+          playerFillsReplay: Math.abs(frame.width - replay.width) < 1 &&
+            frame.height > 100 && Math.abs(frame.height - frame.width * 9 / 16) < 1,
           hasActiveLink: !!document.querySelector('.public-site-documents a[aria-current="page"]'),
           hasReplay: player?.getAttribute("src")?.startsWith("https://www.youtube-nocookie.com/embed/"),
           hasSupports: !!document.querySelector('#webinar-supports-title + p a[href^="https://drive.google.com/drive/folders/"]'),
@@ -115,6 +125,7 @@ async function main() {
         };
       `);
       assert.deepEqual(webinar, {
+        sectionsStayInCard: true, sectionsStack: true, playerFillsReplay: true,
         hasActiveLink: true, hasReplay: true, hasSupports: true, hasHorizontalOverflow: false
       }, `${width}px : fiche webinaire accessible et adaptée à la largeur`);
       for (const group of ["calendar", "performances", "documents"]) {
