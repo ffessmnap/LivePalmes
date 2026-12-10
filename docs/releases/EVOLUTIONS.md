@@ -2,9 +2,9 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct · noms de clubs et numéros d’équipe dans la console speaker · TEST publié le 10 décembre 2026
+## Direct · noms de clubs et numéros d’équipe dans la console speaker · TEST validé le 10 décembre 2026
 
-Dans la série et la fiche nageur, le speaker peut lire le nom complet et le numéro d’équipe pour les codes WinPalme comme `CNP_1`. L’affichage réutilise l’annuaire déjà chargé. En l’absence d’identifiant de club, un sigle inconnu ou ambigu conserve son libellé d’origine. Après le premier TEST, Antoine a demandé le format « Nom du club · 1 » dans la série et la fiche nageur. La validation de ce nouveau libellé reste en attente.
+Dans la série et la fiche nageur, le speaker peut lire le nom complet et le numéro d’équipe pour les codes WinPalme comme `CNP_1`. L’affichage réutilise l’annuaire déjà chargé. En l’absence d’identifiant de club, un sigle inconnu ou ambigu conserve son libellé d’origine. Après le premier TEST, Antoine a demandé le format « Nom du club · 1 » dans la série et la fiche nageur. Antoine a validé ce format sur TEST le 10 décembre 2026 (« ok je valide »). [Dossier de publication du candidat validé](https://github.com/ffessmnap/LivePalmes/actions/runs/48512065348).
 
 Le format court a été [intégré dans la PR #1286](https://github.com/ffessmnap/LivePalmes/pull/1286) puis [publié sur TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/48510955068). Les tests navigateur ont vérifié la série à 390 et 1 024 px et la fiche nageur à 1 024 px. La console TEST charge le module v3, identique au candidat `5100c3be`. [Diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/48511616461).
 
