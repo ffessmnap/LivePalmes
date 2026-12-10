@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct · noms de clubs et numéros d’équipe dans la console speaker
+
+Dans la série et la fiche nageur, le speaker peut lire le nom complet et le numéro d’équipe pour les codes WinPalme comme `CNP_1`. L’affichage réutilise l’annuaire déjà chargé. En l’absence d’identifiant de club, un sigle inconnu ou ambigu conserve son libellé d’origine. Validation utilisateur sur TEST en attente.
+
 ## Direct · forfaits PDF et équipes engagées · PROD vérifiée le 9 décembre 2026
 
 Antoine a validé sur TEST les [forfaits PDF #1276](https://github.com/ffessmnap/LivePalmes/pull/1276) et [l’accès aux équipes confirmées avant le premier classement #1279](https://github.com/ffessmnap/LivePalmes/pull/1279). Il a autorisé dans Infra le raccord limité à ce lot et sa publication après réussite des contrôles. Le candidat commun `7c3f5206` a conservé les deux forfaits parmi 448 participations et le bouton « Classements » donnant accès aux compositions confirmées. [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/48414693948) · [Contrôle final TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/48415461459).

@@ -50,11 +50,18 @@ async function main(){
     assert.ok(await evaluate(client,"return document.querySelector('.secretary-progress-table').getBoundingClientRect().right<=innerWidth"));
     await click('[data-secretary-progress-issues]');
     assert.equal(await evaluate(client,"return document.querySelectorAll('.secretary-progress-table tbody tr').length"),1);
-    await ready('speaker',1024,setup,768);
-    assert.ok(await waitFor(client,"document.querySelector('#entrantsBody .club-name')?.textContent === 'Club de la compétition'"));
+    const speakerTeams=await start({empty:true});
+    fixtures.push(speakerTeams);
+    await speakerTeams.publish('series',speakerTeams.people.map((row,i)=>i===0?{...row,club:'CLUB_1'}:row));
+    for(const [width,height] of [[390,844],[1024,768]]){
+      await ready('speaker',width,speakerTeams,height);
+      assert.ok(await waitFor(client,"document.querySelector('#entrantsBody .club-name')?.textContent === 'Club de la compétition · équipe 1'"));
+      assert.equal(await evaluate(client,"return document.querySelectorAll('#entrantsBody .club-name')[1].textContent"),'Club de la compétition');
+    }
     assert.ok(await evaluate(client,"return document.querySelectorAll('#entrantsBody tr').length===8&&document.querySelector('.series-table th:last-child').textContent==='Observations'"));
     await click('#entrantsBody .swimmer-button');
     assert.ok(await waitFor(client,"!document.querySelector('#swimmerDetails').hidden&&document.querySelector('#swimmerDetails').textContent.includes('Programme')"));
+    assert.ok(await evaluate(client,"return document.querySelector('#swimmerDetails').textContent.includes('Club de la compétition · équipe 1')"));
     const width=await evaluate(client,"const handle=document.querySelector('#speakerSplitter');return {hidden:handle.hidden,value:Number(handle.getAttribute('aria-valuenow'))};");
     assert.ok(!width.hidden&&width.value>=200);
     await evaluate(client,"document.querySelector('#speakerSplitter').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}))");
