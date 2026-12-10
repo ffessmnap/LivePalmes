@@ -2,13 +2,17 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct · noms de clubs et numéros d’équipe dans la console speaker · TEST validé le 10 décembre 2026
+## Direct · noms de clubs et numéros d’équipe dans la console speaker · PROD vérifiée le 10 décembre 2026
 
 Dans la série et la fiche nageur, le speaker peut lire le nom complet et le numéro d’équipe pour les codes WinPalme comme `CNP_1`. L’affichage réutilise l’annuaire déjà chargé. En l’absence d’identifiant de club, un sigle inconnu ou ambigu conserve son libellé d’origine. Après le premier TEST, Antoine a demandé le format « Nom du club · 1 » dans la série et la fiche nageur. Antoine a validé ce format sur TEST le 10 décembre 2026 (« ok je valide »). [Dossier de publication du candidat validé](https://github.com/ffessmnap/LivePalmes/actions/runs/48512065348).
 
 Le format court a été [intégré dans la PR #1286](https://github.com/ffessmnap/LivePalmes/pull/1286) puis [publié sur TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/48510955068). Les tests navigateur ont vérifié la série à 390 et 1 024 px et la fiche nageur à 1 024 px. La console TEST charge le module v3, identique au candidat `5100c3be`. [Diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/48511616461).
 
 La [correction #1284](https://github.com/ffessmnap/LivePalmes/pull/1284) a passé les contrôles du [candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/48507141874) et de [main](https://github.com/ffessmnap/LivePalmes/actions/runs/48507840692). La série fictive a affiché le nom et le numéro à 390 et 1 024 px, ainsi que dans la fiche nageur à 1 024 px. Après la [publication TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/48508126184), la page servie charge le module speaker v2 dont les octets correspondent au candidat `dd324294`. [Diagnostic de préparation PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/48508859198).
+
+Antoine a donné son accord dans Infra après les contrôles du candidat `5100c3be`. La [publication PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/48514442020) a basculé Hosting `71821dfa0e9e3fd0` à 10 h 28 (Paris). La page `direct-consoles.html` et le module `speaker-data.js?v=3` servis correspondent octet pour octet au candidat TEST. Les 120 fonctions ont conservé leur révision. La sauvegarde chiffrée a été rouverte et comparée avant écriture. [Préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/48512853646) · [Prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/48513106479).
+
+La vérification s’est achevée 14 min 21 s après la transmission à Infra, dont 5 min 51 s entre la réussite des prérequis et l’accord dans Infra. La vérification a pris 4 min 08 s après cet accord, dont 2 min 36 s pour le workflow PROD et 1 min 24 s pour son job de publication.
 
 ## Direct · forfaits PDF et équipes engagées · PROD vérifiée le 9 décembre 2026
 
