@@ -78,7 +78,7 @@ async function main() {
       navigations++;
     }
     const links = [[null, ".public-site-nav>a"], ...["calendar", "performances", "documents"].flatMap(group => {
-      const count = { calendar: 3, performances: 5, documents: 6 }[group];
+      const count = { calendar: 3, performances: 5, documents: 7 }[group];
       return Array.from({ length: count }, (_, index) => [group, `.public-site-${group} a:nth-child(${index + 1})`]);
     })];
 
@@ -103,6 +103,20 @@ async function main() {
           }
         }
       }
+      await load("/index.html");
+      await follow('.public-home-document-rubrics a[href="/webinaires.html"]', `${width}px : raccourci webinaires de l'accueil`);
+      const webinar = await evaluate(client, `
+        const player = document.querySelector(".webinar-player");
+        return {
+          hasActiveLink: !!document.querySelector('.public-site-documents a[aria-current="page"]'),
+          hasReplay: player?.getAttribute("src")?.startsWith("https://www.youtube-nocookie.com/embed/"),
+          hasSupports: !!document.querySelector('#webinar-supports-title + p a[href^="https://drive.google.com/drive/folders/"]'),
+          hasHorizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1
+        };
+      `);
+      assert.deepEqual(webinar, {
+        hasActiveLink: true, hasReplay: true, hasSupports: true, hasHorizontalOverflow: false
+      }, `${width}px : fiche webinaire accessible et adaptée à la largeur`);
       for (const group of ["calendar", "performances", "documents"]) {
         await load("/bibliotheque.html"); await open(group);
         await follow(`.public-site-${group} a`, `${width}px keyboard ${group}`, true);

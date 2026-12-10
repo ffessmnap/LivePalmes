@@ -22,6 +22,12 @@ Les routes publiques restent à la racine : `index.html`, `public.html`, `biblio
 
 Budget de navigation avant/après : zéro lecture au démarrage du portail ; à l’ouverture de la bibliothèque, un seul appel de liste déjà borné comme ci-dessus. Retour dans la minute : zéro appel supplémentaire, cache mémoire limité au même compte et actualisation explicite disponible ; au-delà, une liste avec les mêmes bornes. Recherche, pagination et mutation conservent leur coût. La sélection d’accueil charge ses deux appels existants seulement à l’ouverture de sa sous-page (sélection et page du catalogue), sans charger simultanément la gestion générale. Aucune lecture par ligne ni listener ajouté. Une sortie avec formulaire ouvert ou sélection modifiée demande confirmation ; une opération en cours bloque le départ. Le changement de compte efface la saisie et le cache privés.
 
+## Replays des webinaires
+
+La page publique `/webinaires.html` rassemble le replay, les supports et les intervenants de chaque rendez-vous, le plus récent en premier. La navigation publique propose « Les webinaires de la NAP » dans Documents et dans le bloc Documents utiles de l’accueil. Les deux accès sont ajoutés par le composant de navigation publique déjà chargé, y compris lorsque l’accueil est rendu côté serveur.
+
+Les cartes sont maintenues dans le HTML statique. Le lecteur YouTube est chargé sur la fiche et le lien Google Drive ouvre le dossier des supports. Aucun nouvel appel à NAP ou Firebase et aucune modification du catalogue documentaire.
+
 ## Sources et recherches
 
 ### Accueil HTML préparé côté serveur — 15 octobre
