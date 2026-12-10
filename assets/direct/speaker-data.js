@@ -140,9 +140,15 @@
   function clubName(directory,row){
     if(!directory)return row.club;
     const fromId=directory.ids.get(String(row.clubId||''));
-    if(fromId)return fromId;
     const label=String(row.club||'').trim(),code=label.toUpperCase();
     const matches=directory.codes.get(code);
+    const team=!matches&&/^(.+)_(\d+)$/.exec(code);
+    if(team){
+      const clubs=directory.codes.get(team[1]);
+      const name=fromId||(clubs?.size===1&&[...clubs][0]);
+      return name?name+' · équipe '+team[2]:label;
+    }
+    if(fromId)return fromId;
     if(matches?.size===1)return [...matches][0];
     const relay=row.kind==='relay'&&/^(.*?)(?:\s+|-)(\d+)$/.exec(code);
     const base=relay&&directory.codes.get(relay[1]);
