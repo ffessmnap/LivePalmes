@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Direct · console juge-arbitre sur tablette · 11 décembre 2026
+
+Le bandeau de compétition, les sélecteurs de course et de série et le titre du tableau occupent moins de hauteur. Sur une série fictive de huit lignes en 1180 × 720, la huitième est visible dès l’ouverture. Retour sur tablette du juge-arbitre à recueillir.
+
 ## Espace public · webinaires de la NAP · PROD vérifiée le 10 décembre 2026
 
 La rubrique « Les webinaires de la NAP » est accessible depuis le menu Documents et le bloc Documents utiles de l’accueil public. La première fiche réunit le replay « Gérer et développer son association » et le dossier des supports. [Ajout de la rubrique, PR #1290](https://github.com/ffessmnap/LivePalmes/pull/1290).

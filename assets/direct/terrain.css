@@ -49,3 +49,31 @@
 @media(max-width:1366px),(pointer:coarse){.terrain-mode #programBtn,.terrain-mode #terrainConnection,.terrain-mode .record-chip,.terrain-mode #officialAlerts button,.terrain-mode #terrainFinalTasks button{min-height:44px}.terrain-mode #terrainConnection{padding:6px 10px}.terrain-mode #officialAlerts{max-height:210px}}
 
 .terrain-mode .terrain-inbox-button{position:fixed;right:16px;bottom:14px;z-index:20;min-height:44px;border:1px solid #dca537;border-radius:20px;padding:9px 14px;background:#fff4ce;color:#754400;box-shadow:0 3px 12px #122c4933;font:inherit;font-size:.8rem;cursor:pointer}
+
+@media screen and (min-width:721px) {
+  .terrain-mode.role-referee .topbar { gap:8px; padding:2px 10px; }
+  .terrain-mode.role-referee .topbar > div:first-child {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:0 10px;
+    min-width:0;
+  }
+  .terrain-mode.role-referee .topbar :is(.eyebrow, #meetTitle) { margin:0; }
+  .terrain-mode.role-referee .app-shell { gap:4px; padding:4px 8px; }
+  .terrain-mode.role-referee .sidebar { align-items:center; gap:8px; padding:3px 8px; }
+  .terrain-mode.role-referee .sidebar > .field:first-child {
+    grid-template-columns:auto minmax(0,1fr);
+    align-items:center;
+    gap:6px;
+  }
+  .terrain-mode.role-referee .series-field { flex-wrap:wrap; min-width:0; }
+  .terrain-mode.role-referee .series-nav .program-button { margin-top:0; }
+  .terrain-mode.role-referee .entrants-panel { padding:5px 8px; }
+  .terrain-mode.role-referee .entrants-panel .panel-title {
+    gap:6px;
+    padding:0 0 3px;
+    margin-bottom:3px;
+  }
+  .terrain-mode.role-referee .panel-actions { gap:4px; }
+}
