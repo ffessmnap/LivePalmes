@@ -4,7 +4,7 @@
 
 ## Direct · console juge-arbitre sur tablette · 11 décembre 2026
 
-Le bandeau de compétition, les sélecteurs de course et de série et le titre du tableau occupent moins de hauteur. Sur une série fictive de huit lignes en 1180 × 720, la huitième est visible dès l’ouverture. Retour sur tablette du juge-arbitre à recueillir.
+Le bandeau de compétition, les sélecteurs de course et de série et le titre du tableau occupent moins de hauteur. Sur une série fictive de huit lignes en 1180 × 720, la huitième est visible dès l’ouverture. Après la [première publication sur TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/48884582444), Antoine a demandé de réduire aussi les boutons. Les commandes du bandeau, les filtres et les boutons de navigation passent de 44 à 32 px sur tablette. La série remonte de 36 px supplémentaires en 1180 × 720.
 
 ## Espace public · webinaires de la NAP · PROD vérifiée le 10 décembre 2026
 
