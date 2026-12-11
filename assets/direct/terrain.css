@@ -60,6 +60,12 @@
     min-width:0;
   }
   .terrain-mode.role-referee .topbar :is(.eyebrow, #meetTitle) { margin:0; }
+  .terrain-mode.role-referee .topbar :is(#terrainConnection, .top-actions button, .session-select),
+  .terrain-mode.role-referee .sidebar :is(#eventSelect, .series-chip, #programBtn),
+  .terrain-mode.role-referee .panel-actions button {
+    min-height:32px;
+    padding-block:2px;
+  }
   .terrain-mode.role-referee .app-shell { gap:4px; padding:4px 8px; }
   .terrain-mode.role-referee .sidebar { align-items:center; gap:8px; padding:3px 8px; }
   .terrain-mode.role-referee .sidebar > .field:first-child {
