@@ -2,9 +2,15 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Direct · console juge-arbitre sur tablette · 11 décembre 2026
+## Direct · console juge-arbitre sur tablette · PROD vérifiée le 11 décembre 2026
 
 Le bandeau de compétition, les sélecteurs de course et de série et le titre du tableau occupent moins de hauteur. Sur une série fictive de huit lignes en 1180 × 720, la huitième est visible dès l’ouverture. Après la [première publication sur TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/48884582444), Antoine a demandé de réduire aussi les boutons. Les commandes du bandeau, les filtres et les boutons de navigation passent de 44 à 32 px sur tablette. La série remonte de 36 px supplémentaires en 1180 × 720.
+
+Antoine a validé sur TEST les deux retouches des [PR #1294](https://github.com/ffessmnap/LivePalmes/pull/1294) et [#1295](https://github.com/ffessmnap/LivePalmes/pull/1295), puis donné son feu vert dans Infra pour le candidat `9238c145`. Les contrôles navigateur des six consoles ont réussi. [CI intégrée](https://github.com/ffessmnap/LivePalmes/actions/runs/48887112050) · [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/48887872558).
+
+La [publication PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/48891409717) a basculé Hosting `38c7e493c0affcf4` à 23 h 44 (Paris). La page `direct-consoles.html` et la feuille `assets/direct/terrain.css?v=4` servies correspondent octet pour octet au candidat TEST. Les 120 fonctions ont conservé leur révision. La sauvegarde chiffrée a été rouverte et comparée avant écriture. [Préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/48889328204) · [Prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/48889530980).
+
+La vérification s’est achevée 18 min 52 s après la transmission à Infra, dont 10 min 18 s entre la réussite des prérequis et l’accord dans Infra. La vérification a pris 3 min 29 s après cet accord, dont 2 min 10 s pour le workflow PROD et 1 min 13 s pour son job de publication.
 
 ## Espace public · webinaires de la NAP · PROD vérifiée le 10 décembre 2026
 
