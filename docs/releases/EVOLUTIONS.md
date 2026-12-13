@@ -2,9 +2,13 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Dijon · import partagé Clubs et Masters · préparation TEST du 13 décembre 2026
+## Dijon · import partagé Clubs et Masters · TEST vérifié le 13 décembre 2026
 
 Antoine a demandé la livraison TEST sans import. Source `68d83d0d`, [périmètre et contrôles](../gestion-base-performances.md#dijon-clubs-et-clubs-masters-du-12-et-13-décembre-2026). Le ZIP réel a été analysé localement sur services fictifs, sans publication. Contrôles à 390 et 1440 px, 31 lignes ignorées, 66 chronos Clash hors affichage, 56 + 7 premiers relayeurs. Enregistrement de cette archive interdit sur TEST. Validation utilisateur et PROD en attente.
+
+[PR #1297](https://github.com/ffessmnap/LivePalmes/pull/1297) intégrée en `0ccabacbec44496710a63038b05ec8668d16c501`. [CI PR](https://github.com/ffessmnap/LivePalmes/actions/runs/49154922205), [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/49159507585), [six sources et labels](https://github.com/ffessmnap/LivePalmes/actions/runs/49159717325), [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/49160691382) et [vérification finale](https://github.com/ffessmnap/LivePalmes/actions/runs/49161167385) réussis. Hosting `2005dd349807aefa`, sept fichiers servis identiques, autres fonctions et configurations inchangées. Les rapprochements authentifiés restent à vérifier. Aucun import, document publié, mail ou opération PROD.
+
+Demande à 20 h 25, première CI à 20 h 42, contrôle final à 21 h 44 (Paris), soit environ 79 min dont 17 min de préparation, 21 min de traitements GitHub et 39 min entre la CI PR et la reprise après interruption de connexion. Le [diagnostic sans publication](https://github.com/ffessmnap/LivePalmes/actions/runs/49161167241) est bloqué pour une éventuelle PROD. Les six sources sont sélectionnées, dont trois exigent un contrat fermé (`createCompetitionImport`, `deleteCompetitionImport`, `savePerformanceCorrection`). Aucun accord PROD ni accord d’import réel.
 
 ## Direct · console juge-arbitre sur tablette · PROD vérifiée le 11 décembre 2026
 
