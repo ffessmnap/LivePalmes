@@ -1259,7 +1259,8 @@
     if (/\.zip$/i.test(file.name)) {
       if (!global.LivePalmesWinPalmeZip) throw new Error("Lecteur ZIP indisponible. Rechargez le portail.");
       const zipSelection = await global.LivePalmesWinPalmeZip.read(file, elements.encoding?.value || "utf-8");
-      return { sourceType: "winpalme-zip-preview", fileName: zipSelection.manifest.textPath.split('/').pop(), rawText: zipSelection.rawText, textManifest:{fileName:zipSelection.manifest.textPath.split('/').pop(),size:zipSelection.text.size,hash:zipSelection.manifest.textHash,encoding:zipSelection.manifest.textEncoding}, protocolManifest:{fileName:zipSelection.manifest.pdfPath.split('/').pop(),size:zipSelection.pdf.size,hash:zipSelection.manifest.pdfHash}, zipSelection };
+      const dijon = await global.LivePalmesWinPalmeZip.dijon(zipSelection);
+      return { ...dijon, sourceType: "winpalme-zip-preview", fileName: zipSelection.manifest.textPath.split('/').pop(), rawText: zipSelection.rawText, textManifest:{fileName:zipSelection.manifest.textPath.split('/').pop(),size:zipSelection.text.size,hash:zipSelection.manifest.textHash,encoding:zipSelection.manifest.textEncoding}, protocolManifest:{fileName:zipSelection.manifest.pdfPath.split('/').pop(),size:zipSelection.pdf.size,hash:zipSelection.manifest.pdfHash}, zipSelection };
     }
     if (isExcelFile(file)) {
       return {
@@ -1604,7 +1605,8 @@
     const exclusions=zip?(currentPreview.excludedSourceLines||[]).filter(line=>!(currentPreview.automaticExcludedSourceLines||[]).includes(line)).length:0;
     if(exclusions&&(!currentPayload.confirmExclusions||currentPayload.exclusionReviewFingerprint!==currentPreview.previewFingerprint)){setMessage(elements.message,'Confirmez les exclusions de l’aperçu actualisé avant cet import partiel.');return;}
     if (currentPreview.diff?.requiresReplacementConfirmation && !replace) { setMessage(elements.message, 'Confirmez explicitement les retraits avant de continuer.'); return; }
-    if (!global.confirm(zip?`${exclusions?'Import partiel : '+exclusions+' ligne(s) exclue(s). Le PDF et le TXT restent les fichiers originaux complets. ':''}Enregistrer ces résultats dans la vraie base NAP, publier le protocole PDF et archiver le TXT privé ? Les résultats seront visibles immédiatement, y compris depuis TEST.`:'Enregistrer ces résultats dans NAP et archiver le TXT privé ? Les résultats seront visibles immédiatement.')) return;
+    const destination=currentPreview.dijon?currentPreview.competition.libelle+' uniquement. ':'';
+    if (!global.confirm(zip?`${destination}${exclusions?'Import partiel : '+exclusions+' ligne(s) exclue(s). Le PDF et le TXT restent les fichiers originaux complets. ':''}Enregistrer ces résultats dans la vraie base NAP, publier le protocole PDF et archiver le TXT privé ? Les résultats seront visibles immédiatement, y compris depuis TEST.`:'Enregistrer ces résultats dans NAP et archiver le TXT privé ? Les résultats seront visibles immédiatement.')) return;
     const button = elements.warnings.querySelector('[data-nap-save]');
     button.disabled = true;
     const controls=[...elements.warnings.querySelectorAll('button,input,select')];controls.forEach(el=>el.disabled=true);
@@ -1620,6 +1622,7 @@
       global.dispatchEvent(new CustomEvent('livepalmes:competition-results-changed'));
       finishImportProgress('success', 'Résultats enregistrés dans NAP', `Import ${result.importId}. ${zip?'Le protocole PDF est rattaché à la compétition. ':''}Les données sont disponibles directement.`);
       currentPreview.canConfirm = false;
+      if(currentPreview.dijon)elements.warnings.querySelector('[data-change-competition]').disabled=false;
       nativeImportOperation=null;
       await loadImports();
       if(!result.historical&&!result.deleted)await nativeRecordReview?.open(result.importId,'detect');

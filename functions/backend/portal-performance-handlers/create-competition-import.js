@@ -5,6 +5,7 @@ function createPerformanceHandlers_createCompetitionImport(backendContext) {
     if(request.data?.sourceType==="winpalme-zip-preview"&&!(await backendContext.authorizeNativePerformance(request)).national)throw new backendContext.HttpsError("permission-denied","L’enregistrement ZIP est réservé à l’administration nationale.");
     if(request.data?.sourceType==="winpalme-zip-preview"&&backendContext.ENVIRONMENT.sportingDataSource!=="nap")throw new backendContext.HttpsError("failed-precondition","Le dépôt ZIP nécessite la source NAP.");
     if(backendContext.ENVIRONMENT.sportingDataSource === "nap") {
+      if(request.data?.dijonRelays&&backendContext.ENVIRONMENT.projectId==="livepalmes-test")throw new backendContext.HttpsError("failed-precondition","Dijon est limité à l’aperçu sur TEST.");
       if(request.data?.sourceType==="international-xlsx"||request.data?.workbook)throw new backendContext.HttpsError("failed-precondition","Import Excel NAP non disponible pour le moment.");
       try{return await require("../../nap-import-write").createNativeImportWriter({authorize:backendContext.authorizeNativePerformance,getPool:()=>require("../../nap-portal-pool").portalPool(process.env.LIVEPALMES_NAP_PASSWORD),protocolStorage:require("../../nap-import-protocol-storage").createProtocolStorage(backendContext.storage.bucket(backendContext.LIVEPALMES_STORAGE_BUCKET))})(request);}
       catch(error){throw backendContext.nativePerformanceFailure(error);}

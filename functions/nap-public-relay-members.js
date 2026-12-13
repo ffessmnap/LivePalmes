@@ -2,7 +2,8 @@
 const {parseCompactTime,formatTime}=require("./nap-duration");
 const { text } = require("./nap-calendar-values");
 const MAX_MEMBERS=4000;
-const memberIds=row=>[1,2,3,4].map(position=>Number(row[`nageur${position}`]||row.memberIds?.[position-1]||0));
+const positions=row=>row.memberIds?.length===6?[1,2,3,4,5,6]:[1,2,3,4];
+const memberIds=row=>positions(row).map(position=>Number(row[`nageur${position}`]||row.memberIds?.[position-1]||0));
 async function readMembers(pool,relays){
   const ids=[...new Set(relays.flatMap(memberIds).filter(id=>Number.isSafeInteger(id)&&id>0&&id<=2147483647))];
   if(ids.length>MAX_MEMBERS)return {available:false,profiles:new Map()};
@@ -11,8 +12,8 @@ async function readMembers(pool,relays){
   return {available:true,profiles:new Map(rows.map(row=>[Number(row.id),{id:String(row.id),name:[text(row.prenom),text(row.nom)].filter(Boolean).join(" ")}]))};
 }
 function membersFor(row,profiles){
-  const cumulative=[1,2,3,4].map(position=>row.status?null:parseCompactTime(row[`tps${position}`]));
-  const final=cumulative[3];
+  const cumulative=positions(row).map(position=>row.status?null:parseCompactTime(row.cumulative?.[position-1]??row[`tps${position}`])||null);
+  const final=cumulative.at(-1);
   return memberIds(row).map((id,index)=>{
     const person=profiles.get(id),current=cumulative[index],previous=index===0?0:cumulative[index-1];
     const split=current!=null&&previous!=null&&current>previous&&(!final||current<=final)?current-previous:null;

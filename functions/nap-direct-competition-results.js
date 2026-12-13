@@ -25,8 +25,16 @@ async function readCompetitionResults(pool, input) {
   const relays=await execute(pool,"SELECT STRAIGHT_JOIN r.id,r.distance,r.categorie,r.nageur1,r.nageur2,r.nageur3,r.nageur4,r.tps1,r.tps2,r.tps3,r.tps4,cl.abre_club,cl.nom_club FROM perfs_relais r FORCE INDEX (livepalmes_compet_id) LEFT JOIN clubs cl ON cl.num_club=r.club AND CAST(cl.num_club AS CHAR)=r.club WHERE r.compet=? ORDER BY r.id LIMIT 1001",[id]);
   if(relays.length>1000)throw new RangeError("Resultats de relais trop volumineux.");
   const imported=await require("./nap-import-status-results").readImportStatusResults(pool,id,{withFirstRelays:true});
-  const firstRelayIds=new Set(imported.firstRelayIds);
-  rows=rows.filter(row=>!firstRelayIds.has(Number(row.id)));
+  const hidden=new Set([...imported.firstRelayIds,...(imported.clashIds||[])]);
+  rows=rows.filter(row=>!hidden.has(Number(row.id)));
+  const six=new Map((imported.six||[]).map(r=>[r.id,r]));
+  if(id===5148)for(const r of relays.filter(r=>/^6X/.test(r.distance))){
+    const detail=six.get(Number(r.id));
+    if(!detail || [1,2,3,4].some(n=>Number(r['nageur'+n])!==detail.members[n-1]||
+      duration.parseCompactTime(r['tps'+n])!==duration.parseCompactTime(detail.times[n===4?5:n-1])))
+      throw new TypeError("Composition du relais de Dijon à vérifier.");
+    r.memberIds=detail.members;r.cumulative=detail.times;
+  }
   const relayDetails=require("./nap-public-relay-members"),members=await relayDetails.readMembers(pool,[...relays,...imported.statuses.filter(row=>row.isRelay)]);
   const participants = [...new Set(rows.filter(row => !Number(row.relais)).map(row => Number(row.nageur)).filter(value => value > 0))];
   const personal = new Map(), seasonal = new Map();

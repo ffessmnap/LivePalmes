@@ -14,6 +14,18 @@ Le manifeste `performance-base-migration-manifest.json` était déjà ignoré pa
 
 ## Import TXT WinPalme
 
+### Dijon Clubs et Clubs Masters du 12 et 13 décembre 2026
+
+Le ZIP partagé ouvre Clubs (5148). **Voir l’aperçu Clubs Masters** bascule vers 5241 sans recharger le ZIP. Les choix sont conservés par fiche, les accords sont réinitialisés. Chaque fiche conserve sa confirmation, son journal, le TXT privé et le même PDF complet. Sur TEST, le service interdit l’enregistrement de ce ZIP, la base NAP étant partagée. Les actions séparées de création ou modification d’une fiche restent réelles.
+
+Seuls le TXT et le PDF contrôlés le 13 décembre sont acceptés pour ce dossier. Le serveur vérifie aussi l’empreinte des deux derniers relayeurs et du cinquième passage, rapprochés dans le navigateur à partir des pages 17 à 37 du protocole. Aucun nom ni résultat du fichier dans les sources. Un export différent nécessite une nouvelle revue. Le groupe de classement X40+ désigne les individuels Masters, indépendamment de la catégorie personnelle. Les âges cumulés 2027 des relais Masters correspondent à la page 46 (cinq X180 et deux X220).
+
+Le plan écarte les 30 lignes ??? du Clash et l’inscription sans résultat. Les 66 courses FE vérifiées avec les pages 38 à 41 donnent uniquement un chrono final, sans points ni classement. La lecture de la compétition écarte leurs identifiants et ceux des premiers relayeurs. Le TOP et les fiches nageurs conservent les temps. Aucun temps retenu en DSQ, ABD ou FRT. Le journal conserve ces décisions. Les relais terminés 6X50SF, 6X50SBA et 6X100SBI donnent respectivement 50SF, 50BI et 100BI au premier, les 4X100SB donnent 100BI. Le passage absent et les deux fractions dépendantes restent vides.
+
+Aucune migration. La table native conserve les quatre premières identités et le total en tps4. Le journal courant complète les six positions et les six temps cumulés par identifiant de relais, y compris à réimport identique. Un lecteur historique limité à la table native ne dispose pas des positions 5 et 6.
+
+Budget sans Firestore. Ouverture du ZIP en local, puis un aperçu standard borné par fiche sélectionnée ou actualisée, sans lecture du catalogue. Deux aperçus pour vérifier les deux fiches, sans requête par ligne. Lecture publique inchangée (huit SELECT maximum, 4 000 identités groupées), avec au plus 66 identifiants Clash et 56 détails de relais ajoutés à la projection du journal.
+
 ### Vérifier le chronométrage d’un ZIP
 
 L’aperçu national compare le nom, la date, le lieu, le bassin et le chronométrage du TXT avec la fiche NAP sélectionnée. La ligne BAS du TXT donne le bassin et le mode de chronométrage. Une différence de date ou de bassin conserve son propre contrôle.

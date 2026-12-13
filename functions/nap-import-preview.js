@@ -14,6 +14,8 @@ function choices(input,limit) {
 }
 async function previewNativeImport(pool,input) {
   const decoded=reviewWinPalmeResults(input.rawText,input.excludedSourceLines||[],{allowResults:input.sourceType==="winpalme-zip-preview"});
+  const dijon=require("./nap-import-dijon");
+  dijon.apply(decoded,input);
   if(input.competitionId===undefined || input.competitionId==="") {
     const competitions=await q(pool,"SELECT id,libelle,date,lieu,bassin,chrono FROM competitions FORCE INDEX (livepalmes_date_id) WHERE date=? ORDER BY id LIMIT 21",[decoded.metadata.date]);
     return {source:"nap",decoded,competitions,requiresCompetitionChoice:true,canConfirm:false};
@@ -22,7 +24,8 @@ async function previewNativeImport(pool,input) {
   const competitions=await q(pool,"SELECT id,libelle,date,lieu,bassin,chrono FROM competitions WHERE id=? LIMIT 1",[competitionId]);
   if(competitions.length!==1)throw new TypeError("Competition NAP introuvable.");
   const competition=competitions[0];
-  const courseReview=await require("./nap-import-courses").prepareCourses(pool,decoded,input);
+  if(decoded.dijon && (!/^Dijon\b/i.test(String(competition.lieu).trim())||String(competition.libelle).trim()!==("Championnat de France des Clubs"+(competitionId===5241?" Masters":""))||competition.chrono!=="E"))throw new TypeError("La fiche de Dijon diffère du championnat contrôlé.");
+  const courseReview=decoded.dijon?null:await require("./nap-import-courses").prepareCourses(pool,decoded,input);
   const individual=decoded.rows.filter(r=>r.kind==="NAG");
   const excluded=new Set(decoded.excluded.map(r=>r.sourceLine));
   const swimmerBindings=choices(input.swimmerBindings||[],5000).filter(b=>!excluded.has(b.sourceLine)),memberBindings=choices(input.memberBindings||[],2000).filter(b=>!excluded.has(b.sourceLine)),clubBindings=choices(input.clubBindings||[],1000).filter(b=>!decoded.excluded.some(r=>r.clubCode===b.code)||decoded.rows.some(r=>r.clubCode===b.code));
@@ -59,11 +62,11 @@ async function previewNativeImport(pool,input) {
     else unresolvedClubs.push({code,candidateIds:matches.map(c=>String(c.num_club))});
   }
   const memberChoices=new Map();
-  for(const b of memberBindings){const key=`${b.sourceLine}:${b.position}`;if(!decoded.rows.some(r=>r.kind==="REL"&&r.sourceLine===b.sourceLine)||!Number.isInteger(b.position)||b.position<1||b.position>4||memberChoices.has(key)||!candidates.some(c=>c.id===b.swimmerId))throw new TypeError("Choix de relayeur invalide.");memberChoices.set(key,b.swimmerId);}
+  for(const b of memberBindings){const key=`${b.sourceLine}:${b.position}`;if(!decoded.rows.some(r=>r.kind==="REL"&&r.sourceLine===b.sourceLine)||!Number.isInteger(b.position)||b.position<1||b.position>(decoded.dijon?.id===5148?6:4)||memberChoices.has(key)||!candidates.some(c=>c.id===b.swimmerId))throw new TypeError("Choix de relayeur invalide.");memberChoices.set(key,b.swimmerId);}
   const relayMembers=new Map(),unresolvedMembers=[],relayBindingIssues=[];
   for(const row of decoded.rows.filter(r=>r.kind==="REL")) {
     const members=[];
-    for(let position=1;position<=4;position++) {
+    for(let position=1;position<=(decoded.dijon?.id===5148?6:4);position++) {
       const key=`${row.sourceLine}:${position}`,matches=hints.get(row.memberHints[position-1]);
       const autoId=matches?.size===1?[...matches][0]:null,chosen=memberChoices.get(key);
       if(input.sourceType==="winpalme-zip-preview"&&autoId&&chosen&&autoId!==chosen)relayBindingIssues.push({sourceLine:row.sourceLine,code:"relay-binding-conflict",context:{course:row.course,clubCode:row.clubCode,position,relatedSourceLines:individual.filter(r=>r.swimmerHint===row.memberHints[position-1]).map(r=>r.sourceLine)}});
@@ -94,11 +97,16 @@ async function previewNativeImport(pool,input) {
     if(points===null||rank===null)issues.push({sourceLine:row.sourceLine,code:"invalid-points-or-rank"});
     if(row.kind==="REL") {
       const members=relayMembers.get(row.sourceLine);
-      if(members.every(Boolean)&&new Set(members).size!==4)issues.push({sourceLine:row.sourceLine,code:"duplicate-relay-member"});
-      incomingRelays.push({sourceLine:row.sourceLine,row:{club,distance:row.course,nageur1:members[0],nageur2:members[1],nageur3:members[2],nageur4:members[3],tps1:compactTime(row.splits[0])||"000000",tps2:compactTime(row.splits[1])||"000000",tps3:compactTime(row.splits[2])||"000000",tps4:row.time,categorie:row.category,pts:points,compet:competitionId}});
+      if(members.every(Boolean)&&new Set(members).size!==members.length)issues.push({sourceLine:row.sourceLine,code:"duplicate-relay-member"});
+      const detail=members.length===6?{members,times:[...row.splits.map(t=>compactTime(t)||"000000"),row.time]}:null;
+      incomingRelays.push({sourceLine:row.sourceLine,...(detail?{detail}:{}),row:{club,distance:row.course,nageur1:members[0],nageur2:members[1],nageur3:members[2],nageur4:members[3],tps1:compactTime(row.splits[0])||"000000",tps2:compactTime(row.splits[1])||"000000",tps3:compactTime(row.splits[2])||"000000",tps4:row.time,categorie:row.category,pts:points,compet:competitionId}});
       continue;
     }
     const native={nageur:swimmerByLine.get(row.sourceLine),compet:competitionId,course:row.course,cat:row.category,tps:row.time,points,newpoints:0,passage:0,club,relais:0,pid:null,classement:rank};
+    if(row.clash){
+      incoming.push({sourceLine:row.sourceLine,origin:"individual",clash:true,row:{...native,points:0,classement:0}});
+      continue;
+    }
     incoming.push({sourceLine:row.sourceLine,origin:"individual",row:native});
     const course=/^(\d+)(SF|BI|IS|AP)$/.exec(row.course);
     if(!course&&!courseReview)issues.push({sourceLine:row.sourceLine,code:"unsupported-course"});
@@ -108,7 +116,7 @@ async function previewNativeImport(pool,input) {
     });
   }
   if(input.sourceType==="winpalme-zip-preview")for(const row of decoded.rows.filter(r=>r.kind==="REL"&&r.eligible)) {
-    const match=relayCourse(row.course),time=compactTime(row.splits[0]),swimmerId=relayMembers.get(row.sourceLine)?.[0];
+    const match=decoded.dijon&&dijon.firstCourses.has(row.course)?{firstCourse:dijon.firstCourses.get(row.course)}:relayCourse(row.course),time=compactTime(row.splits[0]),swimmerId=relayMembers.get(row.sourceLine)?.[0];
     const own=individual.filter(r=>swimmerByLine.get(r.sourceLine)===swimmerId),categories=[...new Set(own.map(r=>r.category))];
     if(!match||!time||parseCompactTime(time)>=parseCompactTime(row.time)||!swimmerId||categories.length!==1){
       const sourcePeople=individual.filter(r=>row.memberHints[0]&&r.swimmerHint===row.memberHints[0]);
