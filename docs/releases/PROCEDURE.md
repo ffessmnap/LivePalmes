@@ -238,6 +238,8 @@ Les travaux PROD ordinaires utilisent les identités temporaires Hosting et back
 
 Pour l’accueil serveur standard de schéma 2, `index.html` reste dans le manifeste complet : il est ignoré par Hosting et réécrit vers `readNapPublicSwimmer`. Le contrôleur exige la même source HTML dans le modèle empaqueté du candidat et le reçu de l’archive gérée attestée, puis vérifie les deux réponses publiques HEAD (`/` et `/index.html`), leurs en-têtes et leur cache privé sans stockage. Ces requêtes peuvent utiliser les lectures publiques NAP existantes, bornées et mises en cache ; aucune donnée n’est modifiée. Les autres fichiers restent comparés octet par octet. Une route, un modèle, une archive ou une réponse incompatible bloque ; aucun chemin retiré de la sélection.
 
+Le [contrat des résultats Dijon Clubs et Masters](../../.github/releases/evidence/20261213-dijon-results-production-contract.json) fixe le candidat TEST 0ccabacb et les six fonctions existantes calculées. Il réutilise la sauvegarde chiffrée vérifiée, les deux comparateurs, le contrôle de dérive et l’attestation des archives avant Hosting. Le masque se limite aux sources et labels. Les 114 autres révisions, configurations et liaisons sont conservées. La reprise générique est interdite. L’import du ZIP, les rapprochements, la publication des documents et les mails restent hors périmètre. La référence humaine du contrat provient du fil Dijon. Le déclenchement reste soumis à l’accord dans Infra.
+
 Les opérations sur règles/index, données, migrations, Storage, invocations et messages ne sont pas incluses dans le parcours ordinaire. Une sauvegarde de code ne restaure pas les données métier.
 
 ### Installer le service des identités en aperçu
