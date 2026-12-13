@@ -332,6 +332,35 @@ class ClarityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             policy.restore_witness(None, None)
 
+    def test_dijon_results_release_keeps_the_six_sources_and_the_pinned_mask(self):
+        adapter = load('dijon_results_prod', 'dijon-results-production-policy.py')
+        policy, router = adapter.policy, load('dijon_results_router', 'production-source-policy.py')
+        contract = policy.contract
+        selected = ['createCompetitionImport', 'deleteCompetitionImport', 'previewCompetitionImport',
+                    'readNapPublicSwimmer', 'savePerformanceCorrection', 'updateCompetitionImportRecordAlertDecision']
+        source = {'schema': 2, adapter.MARKER: adapter.CONTRACT_SHA, 'functions': selected,
+                  'productionRun': contract['productionRun'], 'approval': contract['approval']}
+        request = {'schema': 1, 'candidate': contract['candidate'], 'productionCommit': contract['productionCommit'],
+                   'productionHosting': contract['productionHosting'], 'testRun': contract['testRun'],
+                   'freezeTestCandidate': True, 'standardSources': source}
+
+        self.assertEqual(router.for_request(request).approved(request), selected)
+        self.assertEqual(contract['inventoryCount'], 120)
+        self.assertEqual(policy.update_mask, ('build_config.source', 'labels'))
+        self.assertFalse(policy.binding_changes)
+        self.assertTrue({'createCompetitionImport', 'deleteCompetitionImport', 'savePerformanceCorrection'}
+                        .isdisjoint(adapter.shared.v2.eligible()))
+        for altered in (
+            {**request, 'candidate': '0' * 40},
+            {**request, 'testRun': contract['testRun'] + 1},
+            {**request, 'standardSources': {**source, 'functions': selected[1:]}},
+            {**request, 'standardSources': {**source, 'bindingChanges': True}},
+        ):
+            with self.assertRaises(ValueError):
+                router.for_request(altered)
+        with self.assertRaises(ValueError):
+            policy.restore_witness(None, None)
+
     def test_decision_recap_release_limits_the_binding_delta_and_its_inverse(self):
         adapter = load('decision_recap_prod', 'decision-recap-production-policy.py')
         policy, prefix = adapter.policy, adapter.shared.PREFIX

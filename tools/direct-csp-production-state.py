@@ -43,6 +43,7 @@ def dispatch(args):
         'winpalme-masters-relays-existing-sources-v1': 'winpalme-masters-relays-production-policy.py',
         'decision-recap-existing-sources-v1': 'decision-recap-production-policy.py',
         'direct-forfaits-equipes-existing-sources-v1': 'direct-forfaits-equipes-production-policy.py',
+        'dijon-results-existing-sources-v1': 'dijon-results-production-policy.py',
     }.get(report.get('sourcePolicyKind'))
     if closed_policy:
         return load(closed_policy).policy.state_dispatch(args)

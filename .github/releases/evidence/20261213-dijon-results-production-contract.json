@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "dijon-results-existing-sources-v1",
+  "candidate": "0ccabacbec44496710a63038b05ec8668d16c501",
+  "productionRun": 48891409717,
+  "productionCommit": "9238c14572a48fa1366d45aaae2c791e7971ee3e",
+  "productionHosting": "sites/livepalmes/versions/38c7e493c0affcf4",
+  "inventoryCount": 120,
+  "originsSha256": "581d6dbeb72503922835367ac1f0c4c922fa776b484f9981ff999fe3ef6d37c2",
+  "testRun": 49160691382,
+  "testHosting": "sites/livepalmes-test/versions/2005dd349807aefa",
+  "testInventoryCount": 123,
+  "testOriginsSha256": "1967e480646054d65784e7f68486aa466929afa7814f866753f2d79b7cbbc725",
+  "allowedFunctions": [
+    "createCompetitionImport",
+    "deleteCompetitionImport",
+    "previewCompetitionImport",
+    "readNapPublicSwimmer",
+    "savePerformanceCorrection",
+    "updateCompetitionImportRecordAlertDecision"
+  ],
+  "applicationPaths": [
+    "assets/portal/modules-and-clubs.js",
+    "functions/backend/portal-performance-handlers/create-competition-import.js",
+    "functions/backend/portal-performance-handlers/preview-competition-import.js",
+    "functions/nap-direct-competition-results.js",
+    "functions/nap-import-dijon.js",
+    "functions/nap-import-first-relays.js",
+    "functions/nap-import-operation-plan.js",
+    "functions/nap-import-preview.js",
+    "functions/nap-import-response.js",
+    "functions/nap-import-review.js",
+    "functions/nap-import-status-results.js",
+    "functions/nap-import-write.js",
+    "functions/nap-public-relay-members.js",
+    "performances/public/import-competitions.js",
+    "performances/public/import-swimmer-review.js",
+    "performances/public/winpalme-zip.js",
+    "portail.html"
+  ],
+  "updateMask": [
+    "build_config.source",
+    "labels"
+  ],
+  "resumeAllowed": false,
+  "approval": {
+    "threadId": "01a270c8-9a23-7ba1-8606-6f439ea941ae",
+    "messageId": "01a2713d-c408-75e3-91c9-58fd2f7f53e5",
+    "text": "ok c'et bon tu peux passer tout ça en prod, donner l'info à infra que je valide et que je donne le feu vert pour la mise ne prod"
+  }
+}
