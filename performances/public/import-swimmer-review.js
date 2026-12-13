@@ -159,6 +159,18 @@
       <button type="button" class="ghost-button" data-apply-timing disabled>Appliquer ce choix</button>
       <p data-timing-effect aria-live="polite"></p></fieldset>`;
   }
+  // A single archive, two independent NAP previews and explicit receipts.
+  const dijonChoices=new WeakMap();
+  function dijonSummary(d,previewOnly){
+    const clubs=d.id===5148;
+    return `<fieldset><legend>Dijon · ${clubs?'Clubs':'Clubs Masters'}</legend>
+      <p>${Number(d.individual)} chronos individuels du championnat · ${Number(d.relays)} relais terminés avec premier relayeur.</p>
+      <p>${clubs?Number(d.clash)+' chronos du Clash en base uniquement. Aucun affichage sur la fiche. Le passage manquant à 150 m du Kremlin-Bicêtre reste vide.':'Catégories des relais vérifiées par âge cumulé et protocole (X180 ou X220).'}</p>
+      <p>Pour tout le ZIP, ${Number(d.ignored)} lignes sans course nagée sont ignorées. Aucun temps retenu en cas de disqualification, de forfait ou d’abandon. PDF complet conservé.</p>
+      <p>${previewOnly?'Aperçu seul sur TEST. L’enregistrement des résultats et du PDF est désactivé.':'Chaque championnat se confirme séparément. Changer d’aperçu n’enregistre rien.'}</p>
+      <button type="button" class="ghost-button" data-change-competition>Voir l’aperçu ${clubs?'Clubs Masters':'Clubs'}</button>
+    </fieldset>`;
+  }
   function render({result,payload,host,summary,onChange,onRefresh,onChangeTiming,onSearch,onPreviewCreation,onCreateSwimmer,onCreateClub,onSave}) {
     const renderAgain=()=>render({result,payload,host,summary,onChange,onRefresh,onChangeTiming,onSearch,onPreviewCreation,onCreateSwimmer,onCreateClub,onSave});
     const remember=()=>host.querySelectorAll('details[data-review-open]').forEach(el=>open.set(el.dataset.reviewOpen,el.open));
@@ -179,14 +191,14 @@
         ${search(g.id,g.candidates)}
         ${g.state!=='matched'?`<button type="button" class="ghost-button" data-review-create="${g.id}">Aucun profil ne convient → Créer une fiche après vérification</button><div data-review-creation="${g.id}"></div>`:''}
         ${g.clubAlerts.map(a=>`<label class="import-club-alert"><input type="checkbox" data-review-ack="${a.key}" ${a.confirmed?'checked':''} ${!a.id?'disabled':''}> Club différent : ${escape(a.code)} dans le fichier, ${escape(g.profile?.clubCode||g.profile?.clubId)} actuellement dans NAP. Je confirme le club représenté pour cette compétition.${!a.id?' Rattacher d’abord le club importé.':''}</label>`).join('')}
-        <details><summary>Performances et passages (${g.performances.length})</summary><ul>${g.performances.map(r=>`<li>${r.sourceCourse?escape(r.sourceCourse)+' → ':''}${escape(r.course)} — ${escape(time(r.time))} — ${escape(r.status)} — club ${escape(r.clubCode)} — ${r.origin==='first-relay'?'Premier relayeur':r.origin==='passage'?'Temps de passage':'Course individuelle'}${r.origin==='passage'?'':excludeControl(r.sourceLine,r.origin==='first-relay'?'Ignorer le relais entier et ce temps initial':'Ignorer cette course et ses passages')}</li>`).join('')}</ul></details>
+        <details><summary>Performances et passages (${g.performances.length})</summary><ul>${g.performances.map(r=>`<li>${r.sourceCourse?escape(r.sourceCourse)+' → ':''}${escape(r.course)} — ${escape(time(r.time))} — ${escape(r.status)} — club ${escape(r.clubCode)} — ${r.origin==='first-relay'?'Premier relayeur':r.origin==='passage'?'Temps de passage':r.origin==='clash'?'Clash · base uniquement':'Course individuelle'}${r.origin==='passage'?'':excludeControl(r.sourceLine,r.origin==='first-relay'?'Ignorer le relais entier et ce temps initial':'Ignorer cette course et ses passages')}</li>`).join('')}</ul></details>
         <label class="import-exclude-choice"><input type="checkbox" data-review-exclude-person="${g.id}" ${g.sourceLines.every(line=>excluded.has(line))?'checked':''}> Ignorer toutes ses courses individuelles et les relais liés (${(review.relays||[]).filter(r=>r.members.some(m=>m.sourceGroupId===g.id)).length}). Les résultats individuels des autres relayeurs sont conservés.</label></details>`;
     };
     host.classList.add('import-grouped-review');
     host.innerHTML=`<p role="status" data-review-status>${pending.size||result.reviewStale?'Choix modifiés : actualiser l’aperçu pour les vérifier.':result.reviewReady?'Rapprochements contrôlés pour cet aperçu. Aucun résultat ni PDF enregistré.':'Contrôle national en cours : résoudre les rapprochements et les alertes.'}</p>
       ${result.requiresCompetitionChoice?`<label>Compétition existante<select data-review-competition><option value="">Choisir la compétition</option>${result.competitions.map(c=>`<option value="${c.id}">${escape(c.libelle)} — ${escape(c.lieu)} (${c.id})</option>`).join('')}</select></label>`:`<p>Compétition NAP : ${escape(result.competition?.libelle)} (${Number(result.competition?.id)})</p>`}
-      ${competitionComparison(result)}${timingControls(result)}
-      ${result.competition?'<button type="button" class="ghost-button" data-change-competition>Changer de compétition</button>':''}
+      ${result.dijon?dijonSummary(result.dijon,result.previewOnly):''}${competitionComparison(result)}${result.dijon?'':timingControls(result)}
+      ${result.competition&&!result.dijon?'<button type="button" class="ghost-button" data-change-competition>Changer de compétition</button>':''}
       ${review?'<button type="button" class="ghost-button" data-prepare-confirmation '+(result.reviewStale?'disabled':'')+'>Préparer un message pour l’informatique</button><div data-confirmation-host></div>':''}
       ${problematic.length?`<details class="import-relay-problems"><summary>${problematic.length} relais à contrôler — identités ou résultat incomplets</summary>${problematic.slice(0,20).map(r=>`<button type="button" class="ghost-button" data-issue-relay="${r.sourceLine}">${escape(r.course)} · ${escape(r.clubCode)} · ${escape(time(r.time))} — voir le problème</button>`).join('')}${problematic.length>20?'<p>La suite est accessible dans le dossier Relais.</p>':''}</details>`:''}
       <details data-review-open="issues" ${open.get('issues')?'open':''}><summary>Alertes de l’analyse (${result.issues?.length||0})</summary>${(result.issues||[]).slice(issuePage*100,(issuePage+1)*100).map(i=>global.LivePalmesImportConfirmation?.visibleIssue(result,i)??(global.LivePalmesImportConfirmation?null:i)).filter(Boolean).map((i,index)=>{
@@ -294,6 +306,21 @@
     host.querySelector('[data-review-competition]')?.addEventListener('change',e=>{payload.competitionId=Number(e.target.value)||undefined;delete payload.timingChoice;invalidate();});
     const changeCompetition=host.querySelector('[data-change-competition]');
     if(changeCompetition)changeCompetition.onclick=async()=>{
+      if(result.dijon){
+        const choices=dijonChoices.get(payload)||new Map(),keys=['swimmerBindings','memberBindings','clubBindings','clubAcknowledgements','excludedSourceLines'];
+        const {id,otherId}=result.dijon;
+        choices.set(id,Object.fromEntries(keys.map(k=>[k,payload[k]||[]])));
+        dijonChoices.set(payload,choices);
+        const select=target=>{
+          for(const k of keys)payload[k]=choices.get(target)?.[k]||[];
+          payload.competitionId=target;reset();invalidate();
+        };
+        select(otherId);
+        host.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
+        try{await onRefresh();}
+        catch(error){select(id);renderAgain();host.querySelector('[data-review-status]').textContent=error.message;}
+        return;
+      }
       delete payload.competitionId;delete payload.timingChoice;invalidate();
       try{await onRefresh();}catch(error){host.querySelector('[data-review-status]').textContent=error.message;}
     };

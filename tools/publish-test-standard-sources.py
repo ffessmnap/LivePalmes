@@ -29,7 +29,7 @@ def validate(value):
     options = {
         1: {'a1PublicPrivacy', 'a5Retirement'},
         2: {'directPublicDisplay', 'directAttachments', 'directClubRankings', 'directSeriesWithdrawals', 'directTeamRosters', 'winpalmeTxtParity', 'winpalmeRoster', 'winpalmeMastersRelays',
-            'importSbResults', 'importTiming', 'decisionRecap', 'foreignClubOfficials', 'topCompetitionCity',
+            'importSbResults', 'importTiming', 'dijonResults', 'decisionRecap', 'foreignClubOfficials', 'topCompetitionCity',
             'swimmerCareer', 'historyArchive', 'historyPublic'}
     }
     require(isinstance(value, dict) and value.get('schema') in (1, 2) and keys <= value.keys()
@@ -41,6 +41,8 @@ def validate(value):
             'Baseline TEST exacte requise')
     direct = load('direct-public-display-test-policy.py').manifest(value) if 'directPublicDisplay' in value else None
     closed = load('import-sb-test-policy.py').manifest(value) if 'importSbResults' in value else direct
+    if 'dijonResults' in value:
+        closed = load('dijon-results-test-policy.py').manifest(value)
     if 'importTiming' in value:
         closed = load('import-timing-test-policy.py').manifest(value)
     if 'decisionRecap' in value:
@@ -128,13 +130,14 @@ def configured(value):
     if 'winpalmeMastersRelays' in value:
         winpalme = load('winpalme-masters-relays-test-policy.py')
     timing = load('import-timing-test-policy.py') if 'importTiming' in value else None
+    dijon = load('dijon-results-test-policy.py') if 'dijonResults' in value else None
     rankings = load('direct-club-rankings-test-policy.py') if 'directClubRankings' in value else None
     withdrawals = load('direct-series-withdrawals-test-policy.py') if 'directSeriesWithdrawals' in value else None
     rosters = load('direct-team-rosters-test-policy.py') if 'directTeamRosters' in value else None
     direct_teams = rosters or withdrawals or rankings
     mail = load('decision-recap-test-policy.py') if 'decisionRecap' in value else None
-    dedicated = load('direct-attachments-test-policy.py') if timing or winpalme or direct_teams or mail or 'directAttachments' in value else None
-    contract_policy = direct_teams or timing or winpalme or mail or dedicated
+    dedicated = load('direct-attachments-test-policy.py') if dijon or timing or winpalme or direct_teams or mail or 'directAttachments' in value else None
+    contract_policy = dijon or direct_teams or timing or winpalme or mail or dedicated
     closed = contract_policy.contract() if contract_policy else {}
     retained = closed.get('retained')
     publisher = load('publish-test-direct-sources.py')
@@ -186,6 +189,8 @@ def configured(value):
             direct_teams.fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if winpalme:
             winpalme.fingerprints(value, publisher.cycle.test_backend_fingerprints)
+        if dijon:
+            dijon.fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if timing:
             timing.fingerprints(value, publisher.cycle.test_backend_fingerprints)
         if 'importSbResults' in value:

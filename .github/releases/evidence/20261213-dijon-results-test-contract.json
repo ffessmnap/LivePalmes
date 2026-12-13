@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "project": "livepalmes-test",
+  "applicationCommit": "68d83d0de8edf2d9a1d0a0a6656451470e214353",
+  "baselineRun": 48887872558,
+  "baselineCandidate": "9238c14572a48fa1366d45aaae2c791e7971ee3e",
+  "baselineHosting": "sites/livepalmes-test/versions/384347b662e3b1b3",
+  "approval": {
+    "threadId": "01a270c8-9a23-7ba1-8606-6f439ea941ae",
+    "messageId": "01a270de-0861-77f3-bf73-ce36d7e35bed",
+    "text": "OK pour l’abandon aussi, on garde le PDF complet. Tu peux adapter l’import pour Dijon Clubs et Masters avec ces règles et mettre ça sur TEST, sans importer les résultats pour l’instant."
+  },
+  "allowedFunctions": [
+    "createCompetitionImport",
+    "deleteCompetitionImport",
+    "previewCompetitionImport",
+    "readNapPublicSwimmer",
+    "savePerformanceCorrection",
+    "updateCompetitionImportRecordAlertDecision"
+  ],
+  "fingerprints": {
+    "createCompetitionImport": "4586e8745d0b77888ab2fc33147abe89e787522db7ba8c8c985bbf9bf5d5de47",
+    "deleteCompetitionImport": "460621f2bf9291bcc154be1d425653a4cf8cd838848cdca6de5e7a5da3f35d76",
+    "previewCompetitionImport": "977c4f402e8a6428ee1f2d54204524d0cfd06d78a5f5d3cb82a0516264f5a40d",
+    "readNapPublicSwimmer": "91bba726fe7da49cd2bd878b627a5fa607ae3f40eac1552bf147bfadba5bb181",
+    "savePerformanceCorrection": "d1df6196814f30c2c8cec8d48cf99c130c6093b4d86798284f07d76a6aa1e66e",
+    "updateCompetitionImportRecordAlertDecision": "bfefecec55459cdc3ce869d27006df59a9db6a052099e188e18c373c8fb241f9"
+  },
+  "retained": {
+    "name": "exportNapPublicPage",
+    "commit": "c952834f2500f292cae3ee0772c54b217c6f9396",
+    "revision": "exportnappublicpage-00108-voq",
+    "updateTime": "2026-11-29T09:43:42.702572725Z",
+    "deployedFingerprint": "6e7ba9fc566421a86980da76d09b00d1549a5e15424cdcb7105df52dceb93f87",
+    "candidateFingerprint": "b335eaac02fb20bc1ee3d33afabe4778c4df768f5d62789d9d251c727590611a"
+  },
+  "toolingPaths": [
+    ".github/releases/evidence/20261213-dijon-results-test-contract.json",
+    "tools/dijon-results-test-policy.py",
+    "tools/publish-test-standard-sources.py",
+    "tests/import-sb-test-policy-tests.py",
+    "docs/releases/PROCEDURE.md",
+    "docs/releases/EVOLUTIONS.md"
+  ]
+}

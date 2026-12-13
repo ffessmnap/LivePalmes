@@ -35,6 +35,7 @@ function createNativeImportWriter({getPool,authorize,preview=previewNativeImport
     const immutable={rawText:input.rawText,competitionId,fileName:input.fileName,expectedFingerprint:input.expectedFingerprint,previewFingerprint:input.previewFingerprint,confirmReplacement:input.confirmReplacement===true,
       excludedSourceLines:input.excludedSourceLines||[],swimmerBindings:input.swimmerBindings||[],memberBindings:input.memberBindings||[],clubBindings:input.clubBindings||[]};
     if(zip&&!resumeReceipt)Object.assign(immutable,{sourceType:input.sourceType,courseBindings:input.courseBindings||[],clubAcknowledgements:input.clubAcknowledgements||[],replacementReviewFingerprint:input.replacementReviewFingerprint||"",protocolManifest:protocol.manifest(input.protocolManifest)});
+    if(zip&&!resumeReceipt&&input.dijonRelays)immutable.dijonRelays=input.dijonRelays;
     if(zip&&!resumeReceipt&&input.timingChoice!=null)immutable.timingChoice=input.timingChoice;
     // Keep the request hash of already journalled clients that predate this consent.
     if(zip&&!resumeReceipt&&(input.confirmExclusions!==undefined||input.exclusionReviewFingerprint!==undefined))Object.assign(immutable,{confirmExclusions:input.confirmExclusions===true,exclusionReviewFingerprint:input.exclusionReviewFingerprint||""});
@@ -80,7 +81,7 @@ function createNativeImportWriter({getPool,authorize,preview=previewNativeImport
         if(allocation.length!==(zip?4:2)||allocation.some(r=>r.ENGINE!==(r.TABLE_NAME==="livepalmes_document_options"?"InnoDB":"MyISAM")))throw new TypeError("Allocation native a verifier.");
         const next=Object.fromEntries(allocation.filter(r=>r.TABLE_NAME!=="livepalmes_document_options").map(r=>[r.TABLE_NAME,positiveId(Number(r.AUTO_INCREMENT))]));
         const plan=prepareImportOperation(pack,{perfs:next.perfs,relays:next.perfs_relais},immutable);
-        const personIds=[...new Set([...pack.resolution.resolved.map(r=>r.swimmerId),...pack.incomingRelays.flatMap(i=>[i.row.nageur1,i.row.nageur2,i.row.nageur3,i.row.nageur4]),...pack.statusRows.flatMap(r=>r.members||[])].filter(Boolean))];
+        const personIds=[...new Set([...pack.resolution.resolved.map(r=>r.swimmerId),...pack.incomingRelays.flatMap(i=>i.detail?.members||[i.row.nageur1,i.row.nageur2,i.row.nageur3,i.row.nageur4]),...pack.statusRows.flatMap(r=>r.members||[])].filter(Boolean))];
         const clubIds=[...new Set([...pack.incoming.map(i=>i.row.club),...pack.incomingRelays.map(i=>i.row.club),...pack.statusRows.map(r=>r.clubId)].filter(Boolean).map(String))];
         saved={requestHash,operationId:input.operationId,fileName:input.fileName,plan,competition,fileHash:pack.decoded.fileHash,people:pack.candidates.filter(r=>personIds.includes(r.id)),clubs:pack.clubs.filter(r=>clubIds.includes(String(r.num_club))),
           display:{metadata:{competitionName:competition.libelle,date:competition.date,location:competition.lieu,poolSize:String(competition.bassin),timingType:competition.chrono},summary:plan.summary},visibilityBefore:[]};

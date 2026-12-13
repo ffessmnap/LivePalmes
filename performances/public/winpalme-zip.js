@@ -121,7 +121,68 @@
       counts: { ...counts, swimmers: identities.size }
     } };
   }
-  const api = { read, inventory, select, crc32 };
+  // Only the reviewed protocol has this layout. No other PDF is parsed here.
+  async function dijon(selection) {
+    if(selection.manifest.textHash!=="7dea1a04dfddcbef470b05f471f549284a457b36718fe822910ca2084b2eb380")return {};
+    if(selection.manifest.pdfHash!=="e75e3cacb9b5af622e98f6b5ed3981afe90c9781d7e9c42b7b1746b86f76318d")
+      fail("Protocole différent de celui contrôlé pour Dijon.");
+    const pdfjs=await import("../../assets/vendor/pdfjs-6.5.438/pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc="/assets/vendor/pdfjs-6.5.438/pdf.worker.min.mjs";
+    const task=pdfjs.getDocument({data:await selection.pdf.arrayBuffer(),isEvalSupported:false});
+    const lines=[];
+    try {
+      const doc=await task.promise;
+      for(let i=17;i<=37;i++){
+        const page=await doc.getPage(i),{items}=await page.getTextContent({disableNormalization:true});
+        const rows=new Map();
+        for(const item of items){
+          if(!item.str?.trim())continue;
+          const y=[...rows.keys()].find(v=>Math.abs(v-item.transform[5])<3)??item.transform[5];
+          if(!rows.has(y))rows.set(y,new Map());
+          rows.get(y).set(item.transform[4],item.str);
+        }
+        for(const [,row] of [...rows].sort(([a],[b])=>b-a))
+          lines.push([...row].sort(([a],[b])=>a-b).map(([,s])=>s).join(" ").replace(/\s+/g," ").trim());
+      }
+    } finally {await task.destroy();}
+    return {competitionId:5148,dijonRelays:dijonMembers(selection.rawText,lines)};
+  }
+  function dijonMembers(rawText,lines){
+    const norm=s=>s.normalize("NFKD").toUpperCase().replace(/[^A-Z0-9]/g,"");
+    const rows=rawText.split(/\r?\n/).map(s=>s.split(";").map(v=>v.trim()));
+    // WinPalme also embeds Windows-1252 in a MacRoman font (e.g. ë).
+    const bytes=Uint8Array.from({length:128},(_,i)=>128+i);
+    const windows=new TextDecoder("windows-1252").decode(bytes);
+    const letters=new Map(Array.from(new TextDecoder("macintosh").decode(bytes),(c,i)=>[c,windows[i]]));
+    const people=new Map(rows.filter(r=>r[0]==="NAG"&&r[22]).map(r=>[r[22],{club:r[5],name:norm(r[1]+r[2]+r[3].slice(-2))}]));
+    let course;
+    const events=lines.map(s=>{
+      const header=/^(\d+(?:x\d+)?)m (\w+)/i.exec(s);
+      if(header)course=(header[1]+header[2]).toUpperCase();
+      return course;
+    });
+    const result=[];
+    rows.forEach((r,k)=>{
+      if(r[0]!=="REL"||!r[3].startsWith("6X"))return;
+      const check=ok=>{if(!ok)fail("Composition ou passage à vérifier dans le protocole de Dijon, ligne "+(k+1)+".");};
+      const end=({FRT:"Forfait",DSQ:"Disqualification",ABD:"Abandon"})[r[6]]||r[11];
+      const hits=lines.flatMap((s,i)=>events[i]===r[3]&&s.includes(" "+r[2]+" * "+r[1]+" ")&&s.split(" ").includes(end)?[i]:[]);
+      check(hits.length===1);
+      const block=lines.slice(hits[0]+1,hits[0]+7);
+      const members=block.map((s,j)=>{
+        const name=norm(s),corrected=norm(Array.from(s,c=>letters.get(c)??c).join(""));
+        const ids=[...people].filter(([,p])=>p.club===r[1]&&(name.startsWith(p.name)||corrected.startsWith(p.name))).map(([id])=>id);
+        check(ids.length===1&&(j>=4||ids[0]===r[12+j]));
+        return ids[0];
+      });
+      check(new Set(members).size===6);
+      const fifth=r[6]==="NAG"?block[4].match(/(?:\d+:)?\d+\.\d\d$/)?.[0]:"";
+      check(fifth!==undefined);
+      result.push([k+1,members[4],members[5],fifth]);
+    });
+    return result;
+  }
+  const api = { read, inventory, select, crc32, dijon, dijonMembers };
   if (typeof module === "object" && module.exports) module.exports = api;
   else global.LivePalmesWinPalmeZip = api;
 })(typeof window === "object" ? window : globalThis);

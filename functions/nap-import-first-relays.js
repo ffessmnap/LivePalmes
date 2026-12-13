@@ -31,10 +31,18 @@ function legacyIds(perfs,relays,competitionId){
   }
   return ids;
 }
-async function readFirstRelayIds(pool,competitionId,importId){
-  const [rows]=await pool.execute({sql:"SELECT JSON_UNQUOTE(JSON_EXTRACT(metadata,'$.sourceType')) AS source_type,JSON_EXTRACT(metadata,'$.plan.perfs.firstRelayIds') AS first_ids,CASE WHEN JSON_UNQUOTE(JSON_EXTRACT(metadata,'$.sourceType'))='winpalme-zip-preview' AND JSON_EXTRACT(metadata,'$.plan.perfs.firstRelayIds') IS NULL THEN JSON_EXTRACT(metadata,'$.plan.perfs.after') ELSE NULL END AS legacy_perfs,CASE WHEN JSON_UNQUOTE(JSON_EXTRACT(metadata,'$.sourceType'))='winpalme-zip-preview' AND JSON_EXTRACT(metadata,'$.plan.perfs.firstRelayIds') IS NULL THEN JSON_EXTRACT(metadata,'$.plan.relays.after') ELSE NULL END AS legacy_relays FROM livepalmes_performance_imports WHERE id=? AND competition_id=? AND status='completed' LIMIT 1",timeout:10000},[importId,competitionId]);
+async function readFirstRelayIds(pool,competitionId,importId,detail={}){
+  const [rows]=await pool.execute({sql:"SELECT JSON_UNQUOTE(JSON_EXTRACT(metadata,'$.sourceType')) AS source_type,JSON_EXTRACT(metadata,'$.plan.perfs.firstRelayIds') AS first_ids,JSON_EXTRACT(metadata,'$.plan.perfs.clashIds') AS clash_ids,JSON_EXTRACT(metadata,'$.plan.relays.six') AS six,CASE WHEN JSON_UNQUOTE(JSON_EXTRACT(metadata,'$.sourceType'))='winpalme-zip-preview' AND JSON_EXTRACT(metadata,'$.plan.perfs.firstRelayIds') IS NULL THEN JSON_EXTRACT(metadata,'$.plan.perfs.after') ELSE NULL END AS legacy_perfs,CASE WHEN JSON_UNQUOTE(JSON_EXTRACT(metadata,'$.sourceType'))='winpalme-zip-preview' AND JSON_EXTRACT(metadata,'$.plan.perfs.firstRelayIds') IS NULL THEN JSON_EXTRACT(metadata,'$.plan.relays.after') ELSE NULL END AS legacy_relays FROM livepalmes_performance_imports WHERE id=? AND competition_id=? AND status='completed' LIMIT 1",timeout:10000},[importId,competitionId]);
   if(rows.length!==1)throw new TypeError("Import courant modifié : actualisez les résultats.");
   const row=rows[0],explicit=parse(row.first_ids);
+  if(row.clash_ids!=null||row.six!=null){
+    const clash=parse(row.clash_ids),six=parse(row.six);
+    if(competitionId!==5148||!Array.isArray(clash)||clash.length>66||!clash.every(validId)||new Set(clash).size!==clash.length||
+      !Array.isArray(six)||six.length>56||new Set(six.map(r=>r.id)).size!==six.length||
+      six.some(r=>!validId(r.id)||!Array.isArray(r.members)||r.members.length!==6||!r.members.every(validId)||new Set(r.members).size!==6||!Array.isArray(r.times)||r.times.length!==6))
+      throw new TypeError("Provenance des résultats de Dijon à vérifier.");
+    detail.clashIds=clash;detail.six=six;
+  }
   const ids=explicit!=null?explicit:row.source_type==="winpalme-zip-preview"?legacyIds(parse(row.legacy_perfs),parse(row.legacy_relays),competitionId):[];
   if(!Array.isArray(ids)||ids.length>1000||ids.some(id=>!validId(id))||new Set(ids).size!==ids.length)throw new TypeError("Origine des premiers relayeurs invalide.");
   return ids;

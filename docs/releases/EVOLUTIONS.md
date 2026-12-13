@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Dijon · import partagé Clubs et Masters · préparation TEST du 13 décembre 2026
+
+Antoine a demandé la livraison TEST sans import. Source `68d83d0d`, [périmètre et contrôles](../gestion-base-performances.md#dijon-clubs-et-clubs-masters-du-12-et-13-décembre-2026). Le ZIP réel a été analysé localement sur services fictifs, sans publication. Contrôles à 390 et 1440 px, 31 lignes ignorées, 66 chronos Clash hors affichage, 56 + 7 premiers relayeurs. Enregistrement de cette archive interdit sur TEST. Validation utilisateur et PROD en attente.
+
 ## Direct · console juge-arbitre sur tablette · PROD vérifiée le 11 décembre 2026
 
 Le bandeau de compétition, les sélecteurs de course et de série et le titre du tableau occupent moins de hauteur. Sur une série fictive de huit lignes en 1180 × 720, la huitième est visible dès l’ouverture. Après la [première publication sur TEST](https://github.com/ffessmnap/LivePalmes/actions/runs/48884582444), Antoine a demandé de réduire aussi les boutons. Les commandes du bandeau, les filtres et les boutons de navigation passent de 44 à 32 px sur tablette. La série remonte de 36 px supplémentaires en 1180 × 720.

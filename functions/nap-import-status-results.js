@@ -17,6 +17,9 @@ async function readImportStatusResults(pool,competitionId,{withFirstRelays=false
     if(stored?.table!=="status"||!row||!["ABD","DSQ","FRT"].includes(row.status))throw new TypeError("Statut de résultat incohérent.");
     return {id:`status:${data.currentImportId}:${record.row_number}`,course:row.course,sex:row.sex||(/^F/.test(row.category)?"F":/^H/.test(row.category)?"M":"X"),swimmer:[row.firstName,row.lastName].filter(Boolean).join(" ")||row.clubCode,swimmerId:row.kind==="REL"?"":String(row.swimmerId||""),isRelay:row.kind==="REL",club:row.clubCode,category:row.category,categoryLabel:row.category,time:({ABD:"Abandon",DSQ:"Disqualification",FRT:"Forfait"})[row.status],status:row.status,personalBest:false,seasonBest:false,...(withFirstRelays&&row.kind==="REL"?{memberIds:row.members||[]}: {})};
   });
-  return withFirstRelays?{statuses,firstRelayIds:await require("./nap-import-first-relays").readFirstRelayIds(pool,competitionId,data.currentImportId)}:statuses;
+  if(!withFirstRelays)return statuses;
+  const detail={statuses};
+  detail.firstRelayIds=await require("./nap-import-first-relays").readFirstRelayIds(pool,competitionId,data.currentImportId,detail);
+  return detail;
 }
 module.exports={readImportStatusResults};

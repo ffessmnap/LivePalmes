@@ -16,6 +16,19 @@ publisher=load('publish-test-standard-sources.py')
 production=load('standard-source-policy-v2.py')
 
 class Tests(unittest.TestCase):
+    def test_dijon_test_only(self):
+        scope = load('dijon-results-test-policy.py')
+        c = scope.contract()
+        request = dict(schema=2, candidate=c['applicationCommit'], dijonResults=scope.CONTRACT_SHA256,
+                       functions=c['allowedFunctions'], **{k:c[k] for k in ('baselineRun','baselineCandidate','baselineHosting','approval')})
+        with patch.object(scope, 'git', return_value=''):
+            self.assertEqual(scope.manifest(request), c)
+            for change in (dict(functions=[]), dict(approval={}), dict(baselineRun=1), dict(dijonResults='')):
+                with self.assertRaises(ValueError):
+                    scope.manifest({**request, **change})
+        with patch.object(scope, 'git', return_value='functions/index.js'), self.assertRaises(ValueError):
+            scope.manifest(request)
+
     def test_decision_mail_bindings_are_limited_to_one_test_function(self):
         mail = load('decision-recap-test-policy.py')
         def binding(key):
