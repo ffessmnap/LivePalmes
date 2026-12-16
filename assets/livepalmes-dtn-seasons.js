@@ -3,6 +3,7 @@
   const LABELS = { france: "Championnats de France", edf: "Équipes de France", listing: "Mise en liste", settings: "Paramètres DTN" };
   const HASHES = { "#espace-dtn-france": "france", "#espace-dtn-edf": "edf", "#espace-dtn-listes": "listing", "#espace-dtn-parametres": "settings" };
   const state = { ready: false, id: "", device: "france", profile: "", sex: "F", club: "", course: "", page: 0, near: false, percent: 2, selectedCourse: null, performance: "", search: "", preferences: {}, editorDevice: "france", editorProfile: "C", dirty: false, views: new Map(), sources: new Map(), token: 0 };
+  let renderedFranceView;
   let el, model, booting, service, uid = "", recalculating = false;
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -115,11 +116,11 @@
   function shortTime(value) { return value ? model.display(value).replace(/^00:/, "").replace(/^0(?=\d:)/, "") : "—"; }
   function criteria(cell) { return cell ? [cell.time ? shortTime(cell.time) : "", cell.top ? `Top ${cell.top}` : ""].filter(Boolean).join(" ou ") || "—" : "—"; }
   function profileGrid(profile) { return profile.sourceId ? season().edf.find((p) => p.id === profile.sourceId)?.grid || {} : profile.grid || {}; }
+  function athleteIdentity(a) { return a.swimmerIdentityKey || (a.firstName && a.lastName && a.birthDate ? `${a.lastName}|${a.firstName}|${a.birthDate}` : a.swimmerId || a.swimmer); }
   function athleteRows(profiles) {
     const rows = new Map();
     for (const p of profiles) for (const a of p.athletes || []) {
-      const identity = a.swimmerIdentityKey || (a.firstName && a.lastName && a.birthDate ? `${a.lastName}|${a.firstName}|${a.birthDate}` : a.swimmerId || a.swimmer);
-      const key = `${a.sex}|${identity}`;
+      const key = `${a.sex}|${athleteIdentity(a)}`;
       if (!rows.has(key)) rows.set(key, { ...a, qualifications: [], profileLabels: [] });
       const row = rows.get(key), config = season()[state.device].find((item) => item.id === p.id);
       const label = config?.sourceId || p.id;
@@ -129,7 +130,7 @@
     return [...rows.values()].map((r) => ({ ...r, profileLabel: r.profileLabels.join(" · ") }));
   }
   function sexButtons(rows, listing = false) {
-    return `<div class="admin-dtn-segment ${listing ? "admin-dtn-listing-sex" : "admin-dtn-sex-segment"}" role="group" aria-label="Sexe">${(listing || state.profile === "summary" ? [["", "Tous"], ["F", "Femmes"], ["M", "Hommes"]] : [["F", "Femmes"], ["M", "Hommes"]]).map(([sex, label]) => `<button type="button" data-action="result-sex" data-value="${sex}" aria-pressed="${state.sex === sex}">${label}${listing ? ` · ${rows.filter((r) => !sex || r.sex === sex).length}` : ""}</button>`).join("")}</div>`;
+    return `<div class="admin-dtn-segment ${listing ? "admin-dtn-listing-sex" : "admin-dtn-sex-segment"}" role="group" aria-label="Sexe">${(listing || state.device === "france" || state.profile === "summary" ? [["", "Tous"], ["F", "Femmes"], ["M", "Hommes"]] : [["F", "Femmes"], ["M", "Hommes"]]).map(([sex, label]) => `<button type="button" data-action="result-sex" data-value="${sex}" aria-pressed="${state.sex === sex}">${label}${listing ? ` · ${rows.filter((r) => !sex || r.sex === sex).length}` : ""}</button>`).join("")}</div>`;
   }
   function resultTabs(options, view) {
     const listing = state.device === "listing";
@@ -167,10 +168,28 @@
   }
   function franceResults(view) {
     const profiles = season().france.filter((p) => p.enabled).sort((a, b) => ["S", "J", "C"].indexOf(a.id) - ["S", "J", "C"].indexOf(b.id));
-    return `<div class="admin-dtn-table-wrap" tabindex="0" role="region" aria-label="Tableau DTN — défilement horizontal"><table class="admin-dtn-standards-table admin-dtn-france-table"><thead><tr><th>Catégorie</th>${model.COURSES.map((c) => `<th>${courseLabel(c)}</th>`).join("")}</tr></thead><tbody>${profiles.flatMap((p) => ["F", "M"].map((sex) => `<tr class="sex-${sex.toLowerCase()}"><th title="${sex === "F" ? "Femmes" : "Hommes"} ${esc(p.label)}"><span class="admin-dtn-category-code">${esc(p.label)} · ${sex === "F" ? "F" : "H"}</span></th>${model.COURSES.map((course) => {
-      const cell = profileGrid(p)[`${sex}|${course}`], selected = state.selectedCourse;
-      return `<td>${cell && (cell.time || cell.top) ? `<button type="button" class="admin-dtn-time" data-action="show-course" data-profile="${esc(p.id)}" data-sex="${sex}" data-course="${course}" aria-label="${sex === "F" ? "Femmes" : "Hommes"} ${esc(p.label)} ${courseLabel(course)} : ${criteria(cell)}" aria-pressed="${selected?.profile === p.id && selected?.sex === sex && selected?.course === course}" ${view.hit ? "" : "disabled"}>${esc(criteria(cell))}</button>` : '<span class="admin-dtn-no-time">—</span>'}</td>`;
-    }).join("")}</tr>`)).join("") || '<tr><td colspan="15" class="admin-dtn-empty">Aucune catégorie activée pour cette saison.</td></tr>'}</tbody></table></div>${courseDetail(view)}`;
+    const rows = profiles.flatMap(profile => {
+      const result = view.hit && view.profiles?.find(p => p.id === profile.id);
+      const grid = profileGrid(profile);
+      return ["F", "M"].filter(sex => !state.sex || sex === state.sex).map(sex => {
+        const cells = new Map();
+        for (const course of model.COURSES) {
+          const cell = grid[`${sex}|${course}`];
+          if (!cell) continue;
+          const selected = state.selectedCourse;
+          cells.set(course, {
+            time: cell.time ? shortTime(cell.time) : "", top: cell.top,
+            attributes: `data-action="show-course" data-profile="${esc(profile.id)}" data-sex="${sex}" data-course="${esc(course)}"${view.hit ? "" : " disabled"}`,
+            selected: selected?.profile === profile.id && selected.sex === sex && selected.course === course
+          });
+        }
+        const count = Array.isArray(result?.athletes)
+          ? new Set(result.athletes.filter(a => a.sex === sex).map(athleteIdentity)).size : null;
+        return { id: profile.id, label: profile.label, sex, cells, count };
+      });
+    });
+    return global.LivePalmesFranceGrid.render({ rows, courses: model.COURSES, courseLabel, counts: true,
+      empty: "Aucune catégorie activée pour cette saison." }) + courseDetail(view);
   }
   function edfResults(view, profiles) {
     const p = season().edf.find((item) => item.id === state.profile);
@@ -198,6 +217,7 @@
     return "Aucun résultat calculé disponible pour cette saison. La grille présente les critères, pas les nageurs qualifiés. Aucun recalcul automatique n’est lancé.";
   }
   function results(view) {
+    renderedFranceView = state.device === "france" ? view : null;
     const options = resultOptions();
     if (!options.some((p) => p.id === state.profile)) state.profile = options[0]?.id || "";
     if (state.device === "edf" && state.profile !== "summary" && !state.sex) state.sex = "F";
@@ -212,7 +232,7 @@
     const freshness = freshnessLabel(view, season().label);
     el.grid.dataset.dtnResults = "true";
     el.grid.innerHTML = `<div class="admin-dtn-grid-head"><div><span>${LABELS[state.device]}</span><strong>${state.device === "france" ? "Épreuves individuelles" : isSummary ? "Synthèse des sportifs" : isList ? "Sportifs éligibles" : "Temps piscine"}</strong></div><div class="admin-dtn-grid-actions">
-      ${state.device === "edf" && !isSummary ? sexButtons([]) : ""}
+      ${(state.device === "france" || state.device === "edf") && !isSummary ? sexButtons([]) : ""}
       ${state.id !== state.catalog.previous ? button("rebuild", "Recalculer", 'title="Recalculer les trois dispositifs de cette saison"') : ""}${button("reload", "Actualiser l’affichage")}
     </div></div>
     ${state.device === "france" ? "" : resultTabs(options, view)}
@@ -436,7 +456,13 @@
     b.disabled = true;
     try {
       if (name === "result-profile") { state.profile = b.dataset.value; state.search = ""; state.performance = ""; state.club = ""; state.course = ""; state.selectedCourse = null; state.page = 0; await render(); el.grid.querySelector(`[data-action="result-profile"][data-value="${b.dataset.value}"]`)?.focus(); }
-      if (name === "result-sex") { state.sex = b.dataset.value; state.selectedCourse = null; state.page = 0; await render(); }
+      if (name === "result-sex") {
+        state.sex = b.dataset.value; state.selectedCourse = null; state.page = 0;
+        if (state.device === "france" && renderedFranceView) {
+          el.grid.querySelector("[data-results]").innerHTML = franceResults(renderedFranceView);
+          el.grid.querySelectorAll('[data-action="result-sex"]').forEach(item => item.setAttribute("aria-pressed", String(item.dataset.value === state.sex)));
+        } else await render();
+      }
       if (name === "show-course") { state.selectedCourse = { profile: b.dataset.profile, sex: b.dataset.sex, course: b.dataset.course }; state.page = 0; state.near = false; await render(); el.grid.querySelector(".admin-dtn-season-detail")?.scrollIntoView({ block: "nearest" }); }
       if (name === "close-course") { state.selectedCourse = null; state.page = 0; await render(); }
       if (name === "qualification-meta") b.setAttribute("aria-expanded", String(b.getAttribute("aria-expanded") !== "true"));
@@ -473,7 +499,7 @@
         refreshCatalog({ initialDevice: HASHES[global.location.hash] || "france" })
       ]); model = global.LivePalmesDtnImport;
       // Keep the shared status visible even when the former refresh box is hidden.
-      el.toolbar.append(el.status); state.device = HASHES[global.location.hash] || "france"; if (state.device === "listing") state.sex = ""; state.ready = true;
+      el.toolbar.append(el.status); state.device = HASHES[global.location.hash] || "france"; if (state.device === "listing" || state.device === "france") state.sex = ""; state.ready = true;
       el.grid.addEventListener("click", action); el.grid.addEventListener("change", change);
       el.grid.addEventListener("input", (event) => {
         const target = event.target;
@@ -491,7 +517,7 @@
       el.grid.addEventListener("toggle", (event) => { if (event.target.matches(".admin-dtn-listing-details[open]")) el.grid.querySelectorAll(".admin-dtn-listing-details[open]").forEach((detail) => { if (detail !== event.target) detail.open = false; }); }, true);
       el.grid.addEventListener("submit", (event) => event.preventDefault());
       el.season.onchange = () => { if (!discard()) { el.season.value = state.id; return; } state.id = el.season.value; state.search = ""; state.selectedCourse = null; state.performance = ""; state.course = ""; state.profile = ""; state.club = ""; state.page = 0; resetEditor(); message(""); render(); };
-      global.addEventListener("hashchange", () => { const next = HASHES[global.location.hash]; if (!next) return; state.preferences[state.device] = { profile: state.profile, sex: state.sex }; state.device = next; state.search = ""; Object.assign(state, state.preferences[next] || { profile: "", sex: next === "listing" ? "" : "F" }); state.selectedCourse = null; state.performance = ""; state.course = ""; state.club = ""; state.page = 0; render(); });
+      global.addEventListener("hashchange", () => { const next = HASHES[global.location.hash]; if (!next) return; state.preferences[state.device] = { profile: state.profile, sex: state.sex }; state.device = next; state.search = ""; Object.assign(state, state.preferences[next] || { profile: "", sex: next === "listing" || next === "france" ? "" : "F" }); state.selectedCourse = null; state.performance = ""; state.course = ""; state.club = ""; state.page = 0; render(); });
       global.addEventListener("beforeunload", (event) => { if (state.dirty) { event.preventDefault(); event.returnValue = ""; } });
       await render();
     })().catch((error) => { booting = null; if (el?.grid) { el.grid.textContent = error.message; const retry = document.createElement("button"); retry.textContent = "Réessayer"; retry.onclick = init; el.grid.append(retry); } });

@@ -56,14 +56,17 @@
       swimmers.get(row.swimmerId).push(row);
     }
     const groups = [...swimmers.values()].sort((a, b) => a[0].name.localeCompare(b[0].name, "fr"));
-    const list = groups.slice(0, limit).map(entries => {
+    const visible = groups.slice(0, limit);
+    const list = visible.map(entries => {
       const first = entries[0];
       const byStatus = new Map(entries.map(row => [row.status, row]));
       const courses = entries.map(row => course(row.course) + (byStatus.size > 1 ? " · " + statusLabel(row) : "")).join(" / ");
       const details = entries.map(row => '<section><strong>' + html(course(row.course)) + ' · ' + time(row.timeValue) + '</strong>' + criteria(row) + '</section>').join("");
       return '<details class="cf-athlete"><summary><span><b>' + html(first.name) + '</b> <small>' + html(category(first.category)) + ' · ' + html(sex(first.sex)) + (first.guest ? ' · Invité' : '') + '</small></span><span class="cf-events">' + html(courses) + '</span><span>' + [...byStatus.values()].map(badge).join(" ") + '</span></summary><div class="cf-proofs">' + details + '</div></details>';
     }).join("");
-    return (list || '<p class="cf-note">Aucun nageur pour ces filtres.</p>') + showMore("club", groups.length, limit);
+    const total = groups.length + (groups.length > 1 ? " nageurs" : " nageur");
+    const count = visible.length < groups.length ? visible.length + " sur " + total : total;
+    return {count, list: (list || '<p class="cf-note">Aucun nageur pour ces filtres.</p>') + showMore("club", groups.length, limit)};
   }
   function options(values, selected) {
     return Object.entries(values).map(([key, label]) => '<option value="' + html(key) + '"' + (selected === key ? " selected" : "") + '>' + html(label) + '</option>').join("");
@@ -73,36 +76,22 @@
     const tabs = [[seasonRoute, "Mon club"], [courseRoute, "Par épreuve"]].map(([href, label]) => '<a href="' + href + '"' + (state.route === href ? ' aria-current="page"' : '') + '>' + label + '</a>').join("");
     const sexes = [["", "Tous", "Tous"], ["F", "Femmes", "F"], ["M", "Hommes", "H"]].map(([value, label, short]) => '<button type="button" data-cf-sex="' + value + '" aria-label="' + label + '" aria-pressed="' + (f.sex === value) + '"><span>' + label + '</span><i aria-hidden="true">' + short + '</i></button>').join("");
     const availableStatuses = Object.fromEntries(Object.entries(statuses).filter(([id]) => state.club.rows.some(row => row.status === id)));
-    return '<div class="cf-toolbar"><nav aria-label="Consultation des qualifications">' + tabs + '</nav><div class="cf-filters' + (isCourse ? ' cf-grid-filters' : '') + '"><div class="cf-sex" role="group" aria-label="Sexe">' + sexes + '</div><select data-cf-filter="category" aria-label="Catégorie">' + options({"": "Catégorie", ...categories}, f.category) + '</select>' + (isCourse ? "" : '<select data-cf-filter="status" aria-label="Statut">' + options({"": "Statut", ...availableStatuses}, f.status) + '</select><input data-cf-filter="name" type="search" aria-label="Rechercher un nageur" placeholder="Nom" value="' + html(f.name) + '">') + '</div></div>';
+    const count = isCourse ? "" : ' <output data-cf-count class="cf-note" aria-label="Nageurs affichés"></output>';
+    return '<div class="cf-toolbar"><nav aria-label="Consultation des qualifications">' + tabs + '</nav>' + count + '<div class="cf-filters' + (isCourse ? ' cf-grid-filters' : '') + '"><div class="cf-sex" role="group" aria-label="Sexe">' + sexes + '</div><select data-cf-filter="category" aria-label="Catégorie">' + options({"": "Catégorie", ...categories}, f.category) + '</select>' + (isCourse ? "" : '<select data-cf-filter="status" aria-label="Statut">' + options({"": "Statut", ...availableStatuses}, f.status) + '</select><input data-cf-filter="name" type="search" aria-label="Rechercher un nageur" placeholder="Nom" value="' + html(f.name) + '">') + '</div></div>';
   }
   function matrix(state) {
-    const grid = state.club.grid;
     const groups = new Map();
-    const courses = [...new Set(grid.map(cell => cell.course))];
-    grid.forEach((cell, index) => {
+    const courses = [...new Set(state.club.grid.map(cell => cell.course))];
+    state.club.grid.forEach((cell, index) => {
       if (!matchesGroup(cell, state.filters)) return;
       const key = cell.category + "/" + cell.sex;
-      if (!groups.has(key)) groups.set(key, new Map());
-      groups.get(key).set(cell.course, index);
+      if (!groups.has(key)) groups.set(key, { id: cell.category, label: category(cell.category), sex: cell.sex, cells: new Map() });
+      groups.get(key).cells.set(cell.course, {
+        time: cell.threshold ? time(cell.threshold) : "", top: cell.topLimit,
+        attributes: 'data-cf-cell="' + index + '"', selected: index === state.selected
+      });
     });
-    const body = [...groups.values()].map(group => {
-      const first = grid[group.values().next().value];
-      const cells = courses.map(code => {
-        const index = group.get(code);
-        if (index == null) return "<td>—</td>";
-        const cell = grid[index];
-        const top = cell.topLimit ? "Top " + cell.topLimit : "";
-        if (!cell.threshold && !top) return "<td>—</td>";
-        const label = cell.threshold ? time(cell.threshold) + (top ? " ou " + top : "") : top;
-        const value = cell.threshold ? time(cell.threshold) + (top ? "<sup>*</sup>" : "") : html(top);
-        return '<td><button type="button" data-cf-cell="' + index + '" aria-pressed="' + (index === state.selected) + '" aria-label="' + html([category(cell.category), sex(cell.sex), course(code), label].join(", ")) + '">' + value + '</button></td>';
-      }).join("");
-      return '<tr data-sex="' + html(first.sex) + '"><th scope="row">' + html(category(first.category)) + ' · ' + html(sex(first.sex)) + '</th>' + cells + '</tr>';
-    }).join("");
-    if (!body) return '<p class="cf-note">Aucune épreuve pour ces filtres.</p>';
-    const limits = [...new Set(grid.filter(cell => cell.topLimit && cell.threshold && matchesGroup(cell, state.filters)).map(cell => cell.topLimit))];
-    const legend = limits.length ? '<p class="cf-note">* Minimum ou ' + (limits.length === 1 ? 'Top ' + html(limits[0]) : 'rang national prévu pour cette épreuve') + ' dans la catégorie et le sexe concernés. Le Top des cadets reste provisoire.</p>' : '';
-    return '<div class="cf-scroll" tabindex="0" role="region" aria-label="Grille des qualifications"><table class="cf-grid"><thead><tr><th>Catégorie</th>' + courses.map(code => '<th scope="col">' + html(course(code)) + '</th>').join("") + '</tr></thead><tbody>' + body + '</tbody></table></div>' + legend;
+    return global.LivePalmesFranceGrid.render({ rows: [...groups.values()], courses, courseLabel: course, empty: "Aucune épreuve pour ces filtres." });
   }
   function courseDetail(state) {
     const cell = state.club.grid[state.selected];
@@ -136,6 +125,11 @@
       if (homeError) homeError.hidden = true;
       showLinks(false);
     }
+    function renderAthletes(state) {
+      const {count, list} = athletes(state.club.rows, state.filters, state.clubLimit);
+      panel.querySelector("[data-cf-count]").textContent = count;
+      panel.querySelector("[data-cf-list]").innerHTML = list;
+    }
     function render() {
       const state = active;
       if (!state || !state.route) return;
@@ -150,10 +144,11 @@
       let content;
       if (isCourse) content = matrix(state) + '<div data-cf-detail aria-live="polite">' + courseDetail(state) + '</div>';
       else {
-        content = '<div data-cf-list>' + athletes(data.rows, state.filters, state.clubLimit) + '</div>';
+        content = '<div data-cf-list></div>';
         if (data.rows.some(row => row.status === "minimum")) content += '<p class="cf-note">Minimum atteint · Participation au meeting national en attente.</p>';
       }
       panel.innerHTML = toolbar(state, isCourse) + content;
+      if (!isCourse) renderAthletes(state);
     }
     async function read(state, mode, cell) {
       const payload = {qualificationView: mode, activeClubId: state.clubId};
@@ -256,7 +251,7 @@
       const selectedCell = active.club.grid?.[active.selected];
       if (selectedCell && !matchesGroup(selectedCell, active.filters)) clearCourse(active);
       if (key === "name" || key === "status") {
-        panel.querySelector("[data-cf-list]").innerHTML = athletes(active.club.rows, active.filters, active.clubLimit);
+        renderAthletes(active);
       } else {
         render();
         panel.querySelector(key === "sex" ? '[data-cf-sex="' + value + '"]' : '[data-cf-filter="category"]')?.focus();
@@ -276,7 +271,7 @@
       if (!active || !button) return;
       if (button.dataset.cfMore === "club") {
         active.clubLimit += pageSize;
-        panel.querySelector("[data-cf-list]").innerHTML = athletes(active.club.rows, active.filters, active.clubLimit);
+        renderAthletes(active);
       }
       if (button.dataset.cfMore === "course") {
         active.courseLimit += pageSize;
