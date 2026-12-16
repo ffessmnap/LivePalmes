@@ -3,6 +3,7 @@
   // Creating this module performs no reads, writes, listener registration or rendering.
   function create(portalContext) {
     const { state: portalState, actions: portalActions, config: portalConfig } = portalContext;
+    const clubFrance = global.LivePalmesClubFrance?.create({callFunction, onVisibility: updateOverviewSpaceTools});
     const pendingReads = new Map();
     const sharedReads = new Set(["listEngagementCompetitions","getEngagementCompetition","getEngagementClubEntry","listEngagementClubSwimmers","listEngagementClubPeople","getPortalPendingRequestOverview","listAccessUsers","getPortalAccessDirectorySnapshot"]);
     function engagementCompetitionType(competition = {}) {
@@ -539,6 +540,7 @@
       }
 
     function resetEngagementClubData() {
+        clubFrance?.reset();
         if (portalContext.elements.engagementsClubNewSwimmerDialog?.open) portalContext.elements.engagementsClubNewSwimmerDialog.close();
         if (portalContext.elements.engagementsClubTimesDialog?.open) portalContext.elements.engagementsClubTimesDialog.close();
         if (portalContext.elements.engagementsClubRelayDialog?.open) portalContext.elements.engagementsClubRelayDialog.close();
@@ -1647,6 +1649,7 @@
 
     function requestedNavigationView() {
         if (!global.location.hash || global.location.hash === "#accueil") return "dashboard";
+        if (["#club-qualifications","#club-qualifications-epreuves"].includes(global.location.hash)) return "clubFrance";
         if (global.location.hash === "#espace-club") return "clubHome";
         if (global.location.hash === "#gestion-performances") return "performanceHome";
         if (global.location.hash === "#gestion-acces") return "accessHome";
@@ -1681,7 +1684,7 @@
         const importDenied = requestedView === "import" && !canUse("competitions.import");
         const correctionDenied = requestedView === "correction" && !canUse("competitions.import");
         const performanceHomeDenied = requestedView === "performanceHome" && !canManagePerformances();
-        const clubHomeDenied = requestedView === "clubHome" && !canUse("engagements.club.manage");
+        const clubHomeDenied = ["clubHome","clubFrance"].includes(requestedView) && !canUse("engagements.club.manage");
         const dtnDenied = (requestedView === "dtn" || requestedView === "dtnHome") && !canUse("dtn.view");
         const engagementsAdminHomeDenied = requestedView === "engagementsAdminHome" && !canCreateEngagementCompetition();
         const nationalHomeDenied = requestedView === "nationalHome" && !canDeleteEngagementCompetitionDirectly() && !canViewActivityLog();
@@ -1695,6 +1698,8 @@
           ? "dashboard"
           : requestedView;
         if (document.body.dataset.adminAuth === "unlocked" && global.LivePalmesPortalDeferred?.prepareView?.(portalContext, activeView, updateNavigationView) === false) return;
+        const franceClubId = document.body.dataset.adminAuth === "unlocked" && canUse("engagements.club.manage") && portalState.currentAccessProfile ? engagementClubScope() : "";
+        clubFrance?.sync(portalState.activeAuthUid, franceClubId, activeView === "clubFrance" ? global.location.hash : "");
         document.querySelectorAll("[data-admin-view]").forEach((section) => {
           section.hidden = section.dataset.adminView !== activeView;
         });
@@ -1717,7 +1722,7 @@
         });
         const performanceSpaceActive = ["performanceHome", "records", "import", "correction"].includes(activeView);
         const dtnSpaceActive = ["dtnHome", "dtn"].includes(activeView);
-        const clubSpaceActive = activeView === "clubHome" || (activeView === "engagements" && ["club", "clubSwimmers", "clubPeople"].includes(portalState.activeEngagementsNavEntry));
+        const clubSpaceActive = ["clubHome","clubFrance"].includes(activeView) || (activeView === "engagements" && ["club", "clubSwimmers", "clubPeople"].includes(portalState.activeEngagementsNavEntry));
         const nationalSpaceActive = ["nationalHome", "nationalDirectories", "nationalDocuments", "nationalNotifications", "historyIdentities"].includes(activeView) || (activeView === "engagements" && ["adminDeletionRequests", "adminAudit"].includes(portalState.activeEngagementsNavEntry));
         const accessSpaceActive = activeView === "accessHome" || activeView === "access" || (activeView === "engagements" && portalState.activeEngagementsNavEntry === "adminAccessRequests");
         const engagementsAdminSpaceActive = activeView === "engagementsAdminHome" || (activeView === "engagements" && portalState.activeEngagementsNavEntry.startsWith("admin") && !["adminAccessRequests", "adminDeletionRequests", "adminAudit"].includes(portalState.activeEngagementsNavEntry));
