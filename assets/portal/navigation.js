@@ -1531,6 +1531,7 @@
         if (removedAccessRequestRoute || (clubOnly && (!global.location.hash || global.location.hash === "#accueil"))) {
           global.location.hash = clubOnly ? "#espace-club" : "#accueil";
         }
+        syncClubFrance();
       }
 
     function updateCapabilityView() {
@@ -1671,6 +1672,11 @@
         return "dashboard";
       }
 
+    function syncClubFrance(view = requestedNavigationView()) {
+        const clubId = document.body.dataset.adminAuth === "unlocked" && portalState.currentAccessProfile && canUse("engagements.club.manage") ? engagementClubScope() : "";
+        clubFrance?.sync(portalState.activeAuthUid, clubId, view === "clubFrance" ? global.location.hash : "", ["dashboard", "clubHome"].includes(view));
+      }
+
     function updateNavigationView() {
         if (global.LivePalmesPortalNews?.beforeNavigate() === false) return;
         if (global.LivePalmesNationalDocuments?.beforeNavigate() === false) return;
@@ -1698,8 +1704,7 @@
           ? "dashboard"
           : requestedView;
         if (document.body.dataset.adminAuth === "unlocked" && global.LivePalmesPortalDeferred?.prepareView?.(portalContext, activeView, updateNavigationView) === false) return;
-        const franceClubId = document.body.dataset.adminAuth === "unlocked" && canUse("engagements.club.manage") && portalState.currentAccessProfile ? engagementClubScope() : "";
-        clubFrance?.sync(portalState.activeAuthUid, franceClubId, activeView === "clubFrance" ? global.location.hash : "");
+        syncClubFrance(activeView);
         document.querySelectorAll("[data-admin-view]").forEach((section) => {
           section.hidden = section.dataset.adminView !== activeView;
         });

@@ -129,6 +129,7 @@
       onVisibility();
     }
     function reset() {
+      if (active) global.clearTimeout(active.menuTimer);
       active = null;
       panel.replaceChildren();
       season.textContent = "";
@@ -216,17 +217,36 @@
         }
       });
     }
-    function sync(uid, clubId, route) {
+    function scheduleMenuRead(state, onHome) {
+      if (!onHome || state.route || state.pending.size || Date.now() - state.checked <= cacheMs) {
+        global.clearTimeout(state.menuTimer);
+        state.menuTimer = null;
+        return;
+      }
+      if (state.menuTimer != null) return;
+      // Yield to the authenticated home. Leaving it or switching club cancels
+      // this optional menu check; opening Qualifications directly reads the view.
+      state.menuTimer = global.setTimeout(() => {
+        state.menuTimer = null;
+        global.requestAnimationFrame(() => global.requestAnimationFrame(() => {
+          const homeVisible = ["", "#accueil", "#espace-club"].includes(global.location.hash) && !document.hidden;
+          if (active === state && state.onHome && homeVisible && !state.pending.size &&
+              document.body.dataset.portalSession !== "locked" && Date.now() - state.checked > cacheMs) refresh(state, "summary");
+        }));
+      }, 500);
+    }
+    function sync(uid, clubId, route, onHome) {
       if (!uid || !clubId) { if (active) reset(); return; }
       if (!active || active.uid !== uid || active.clubId !== clubId) {
         reset();
         active = {uid, clubId, route: "", filters: {sex: "", category: "", name: "", status: ""}, clubLimit: pageSize, pending: new Set(), version: 0, courseVersion: 0, checked: 0};
       }
       const state = active;
+      state.onHome = onHome;
       const moved = state.route !== route;
       if (moved) { clearCourse(state); state.route = route; }
       if (route && (!state.club || Date.now() - state.checked > cacheMs) && (!state.error || moved)) refresh(state, "club");
-      else if (!route && !state.pending.size && Date.now() - state.checked > cacheMs) refresh(state, "summary");
+      scheduleMenuRead(state, onHome);
       if (moved || (route && !panel.firstChild)) render();
     }
     function setFilter(key, value) {
@@ -243,6 +263,7 @@
       }
     }
     homeError?.querySelector("button")?.addEventListener("click", () => { if (active) refresh(active, "summary"); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && active) scheduleMenuRead(active, active.onHome); });
     panel.addEventListener("input", event => {
       if (event.target.dataset.cfFilter === "name") setFilter("name", event.target.value);
     });
