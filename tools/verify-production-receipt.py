@@ -142,7 +142,8 @@ def verify_pages(cycle, manifest, checks, run_id, read_blob=read_git):
 
 
 def verify(cycle, directory, run, job, read_blob=read_git):
-    cycle.require(run['conclusion'] == job['conclusion'] == 'success', 'Publication officielle non reussie')
+    if run['conclusion'] != 'success' or job['conclusion'] != 'success':
+        cycle.forbach.verify_failed_conclusion(run, job, cycle.require)
     result = verify_deployment(cycle, directory, run, job)
     request = cycle.read(directory/'plan/request.json')
     manifest = cycle.source_policy(request).manifest(directory/'plan', request)
@@ -161,6 +162,7 @@ def verify(cycle, directory, run, job, read_blob=read_git):
                       and re.fullmatch('[a-f0-9]{64}', entry.get('archiveSha256', '')),
                       'Archive installée Forbach non attestée')
         return {**result, 'hostingPublished': False, 'sourceArchivesVerified': 1}
+    cycle.require(run['conclusion'] == job['conclusion'] == 'success', 'Publication officielle non reussie')
     checks = cycle.read(directory/'hosting/production-standard-hosting-check.json')
     return {**result, **verify_pages(cycle, manifest, checks, run['id'], read_blob)}
 

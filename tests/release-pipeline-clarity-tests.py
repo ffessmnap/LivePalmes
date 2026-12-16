@@ -398,6 +398,20 @@ class ClarityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             forbach.assert_hosting_preserved(identity, {**identity, 'name': 'sites/livepalmes/releases/2'})
 
+    def test_forbach_closure_only_accepts_the_known_summary_failure(self):
+        forbach = load('forbach_qualification_closure', 'forbach-qualification-production.py')
+        run = {'id': forbach.ORIGIN, 'head_sha': forbach.ORIGIN_HEAD, 'head_branch': 'main',
+               'path': forbach.RELEASE_WORKFLOW, 'run_attempt': 1, 'status': 'completed', 'conclusion': 'failure'}
+        job = {'id': forbach.ORIGIN_JOB, 'conclusion': 'failure',
+               'steps': [{'name': 'Conclure', 'conclusion': 'failure'}]}
+        forbach.verify_failed_conclusion(run, job, auto.cycle.require)
+        with self.assertRaises(ValueError):
+            forbach.verify_failed_conclusion({**run, 'run_attempt': 2}, job, auto.cycle.require)
+        with self.assertRaises(ValueError):
+            forbach.verify_failed_conclusion(run, {**job, 'steps': job['steps'] + [
+                {'name': 'Confirmer la conservation de la version Hosting pour Forbach', 'conclusion': 'failure'}]},
+                auto.cycle.require)
+
     def test_decision_recap_release_limits_the_binding_delta_and_its_inverse(self):
         adapter = load('decision_recap_prod', 'decision-recap-production-policy.py')
         policy, prefix = adapter.policy, adapter.shared.PREFIX
