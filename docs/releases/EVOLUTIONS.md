@@ -2,13 +2,15 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Espace club · Qualifications France · essai CNHC sur TEST
+## Espace club · Qualifications France · publié sur TEST le 16 décembre 2026
 
 Antoine a validé la maquette et demandé un essai du championnat de Forbach sur TEST. L’espace club réutilise la vue France de la saison DTN active et les identifiants NAP de l’effectif. Le menu apparaît dès qu’un nageur du club possède un minimum ou un rang retenu. Le détail par épreuve conserve le classement national. La lecture du module ne déclenche aucun recalcul.
 
-Les contrôles sur données fictives couvrent la lecture limitée au club autorisé, une course unique par nageur, les conditions de participation, le classement, le changement de club et l’affichage à 320, 390 et 1440 pixels. Recette CNHC et validation utilisateur à suivre sur TEST.
+Les contrôles sur données fictives couvrent la lecture limitée au club autorisé, une course unique par nageur, les conditions de participation, le classement, le changement de club et l’affichage à 320, 390 et 1440 pixels. Le portail vérifie la visibilité après la réception du profil et l’affichage de l’accueil.
 
 Le 16 décembre, Antoine a autorisé dans le portail national la mise en attente des trois listes, les calculs des deux saisons et la bascule. Après rechargement, 2026–2027 figure en cours (paramètres version 7), 2025–2026 en précédente, et Relève ainsi que les deux référentiels Espoir sont désactivés. Le résultat France de 22 h 22 contient douze couples nageur-épreuve pour six membres de l’effectif CNHC, tous rattachés à une compétition du calendrier NAP. Ce relevé constitue la référence pour l’essai sur TEST de la [PR #1306](https://github.com/ffessmnap/LivePalmes/pull/1306).
+
+La [CI de la PR](https://github.com/ffessmnap/LivePalmes/actions/runs/49912113498) puis la [CI de main](https://github.com/ffessmnap/LivePalmes/actions/runs/49914087576) ont validé la version intégrée `b18a00f7`. Le [déploiement TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/49914901087) a publié le portail et la seule fonction `listEngagementClubSwimmers`. La [vérification finale](https://github.com/ffessmnap/LivePalmes/actions/runs/49916061021) a réussi. Le HTML servi contient le lien du module et les trois ressources client contrôlées sont identiques aux sources intégrées. L’essai par Antoine avec le CNHC et son retour restent attendus. [Qualifications France sur TEST](https://livepalmes-test.web.app/portail.html#club-qualifications).
 
 Hors contrôle d’accès, le menu lit dans NAP le catalogue, une saison, une vue France et au maximum 801 identifiants d’effectif. Si l’effectif comporte un candidat, il vérifie les épreuves du calendrier sur la période de qualification (500 maximum) et leur portée (64 types maximum). Le détail lit les participations par lots, avec un plafond de 800 nageurs et 12 000 lignes par requête de résultats ou de relais. Les deux meetings peuvent nécessiter chacun deux lectures supplémentaires de leur journal de résultats. Les filtres et la pagination de l’écran utilisent les données déjà reçues. Le portail conserve la réponse du club deux minutes au maximum et l’écarte au changement de périmètre.
 
