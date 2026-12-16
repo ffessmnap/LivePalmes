@@ -6,6 +6,10 @@
 
 La grille des épreuves utilise la même présentation dans les deux espaces. En DTN, les effectifs par catégorie et sexe proviennent des sportifs retenus par le calcul consulté. Le filtre Tous, Femmes ou Hommes agit sur la grille. Dans Mon club, le compteur suit les filtres et distingue les nageurs indépendamment de leur nombre de courses. Les deux écrans réutilisent les résultats déjà chargés.
 
+La [PR #1308](https://github.com/ffessmnap/LivePalmes/pull/1308) a été intégrée en `22bd3796` après validation des essais navigateur ordinateur et mobile. Le [portail TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/49920226084) a été publié le 16 décembre. [Contrôle final du candidat](https://github.com/ffessmnap/LivePalmes/actions/runs/49921071231).
+
+La vérification dans Chrome sur TEST a confirmé six nageurs affichés au CNHC, deux avec le statut Qualifié, trois avec le filtre Femmes et une avec Femmes + Cadets. Le calcul DTN consulté affiche en femmes/hommes 23/31 seniors, 14/10 juniors et 22/24 cadets. Les filtres isolent bien les trois lignes correspondantes. Le minimum cadettes du 50 SF s’affiche `24.11*` avec la légende Top 8 provisoire. Retour d’Antoine sur cette version en attente.
+
 ## Espace club · Qualifications France · publié sur TEST le 16 décembre 2026
 
 Antoine a validé la maquette et demandé un essai du championnat de Forbach sur TEST. L’espace club réutilise la vue France de la saison DTN active et les identifiants NAP de l’effectif. Le menu apparaît dès qu’un nageur du club possède un minimum ou un rang retenu. Le détail par épreuve conserve le classement national. La lecture du module ne déclenche aucun recalcul.
