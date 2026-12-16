@@ -15,6 +15,11 @@ async function applyGrid(connection,input,pack,services){
   if(positiveId(pack.event.id)!==id||![0,29].includes(Number(pack.nativeParameters.qualif||0)))throw new TypeError('Grille native non raccordee.');
   await services.authorize(pack.event);
   const rules=engine.validateRules(input.rules,input.events,true);
+  // The NAP reader returns each group's selected competitions in numeric ID order.
+  // validateRules builds fresh groups, so this also works with older saved jobs.
+  for(const group of rules.groups){
+    group.competitionIds=group.competitionIds.map(positiveId).sort((a,b)=>a-b).map(String);
+  }
   if(isDeepStrictEqual(fromPack(pack,input.events),rules))return {verified:true,unchanged:true};
   const prepared=require('./nap-qualification-plan').plan(pack,{...input,expectedFingerprint:require("./nap-competition-fingerprint").fingerprint(pack)});
   if(!isDeepStrictEqual(canonical(prepared.before),canonical(input.before)))throw new TypeError('Ancienne grille modifiee avant application.');

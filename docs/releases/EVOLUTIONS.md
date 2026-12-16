@@ -2,6 +2,12 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Portail · reprise de la grille de qualification de Forbach · préparation TEST
+
+Le 16 décembre, la lecture ciblée de NAP a retrouvé les 224 temps du contrôle de Forbach, identiques cellule par cellule au plan sauvegardé. Les deux pages sont terminées, avec zéro individuel et zéro relais. La table de la grille active contient zéro minimum. Cinq compétitions qualificatives ont été sélectionnées dans un ordre différent de celui de la relecture MySQL. La vérification finale rejetait cette différence et annulait la transaction.
+
+La correction compare les identifiants sélectionnés dans l’ordre numérique de NAP, y compris à la reprise d’un contrôle déjà confirmé. Elle conserve la vérification de chaque minimum et du périmètre de la compétition. Le nombre de lectures et d’écritures par tentative reste identique. La recette utilise une grille fictive de 224 temps. La compétition réelle reste en attente de reprise après validation TEST et accord PROD.
+
 ## Dijon · import partagé Clubs et Masters · PROD vérifiée le 13 décembre 2026
 
 Antoine a demandé la livraison TEST sans import. Source `68d83d0d`, [périmètre et contrôles](../gestion-base-performances.md#dijon-clubs-et-clubs-masters-du-12-et-13-décembre-2026). Le ZIP réel a été analysé localement sur services fictifs, sans publication. Contrôles à 390 et 1440 px, 31 lignes ignorées, 66 chronos Clash hors affichage, 56 + 7 premiers relayeurs. Enregistrement de cette archive interdit sur TEST. Antoine a validé sur TEST cette version après lecture des deux aperçus.
