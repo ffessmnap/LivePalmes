@@ -240,6 +240,8 @@ Pour l’accueil serveur standard de schéma 2, `index.html` reste dans le manif
 
 Le [contrat des résultats Dijon Clubs et Masters](../../.github/releases/evidence/20261213-dijon-results-production-contract.json) fixe le candidat TEST 0ccabacb et les six fonctions existantes calculées. Il réutilise la sauvegarde chiffrée vérifiée, les deux comparateurs, le contrôle de dérive et l’attestation des archives avant Hosting. Le masque se limite aux sources et labels. Les 114 autres révisions, configurations et liaisons sont conservées. La reprise générique est interdite. L’import du ZIP, les rapprochements, la publication des documents et les mails restent hors périmètre. La référence humaine du contrat provient du fil Dijon. Le déclenchement reste soumis à l’accord dans Infra.
 
+Pour le candidat Forbach a8da1f00, le workflow réutilise le plan 49878127038 et les prérequis 49878633355. La sélection porte sur la seule fonction processEngagementQualificationJob, avec sauvegarde vérifiée et archive installée attestée. Il conserve la release Hosting et relève son identité après publication de la fonction pour les livraisons suivantes. L’accord Infra du 16 décembre couvre ce parcours. La reprise du contrôle Forbach relève d’une opération séparée.
+
 Les opérations sur règles/index, données, migrations, Storage, invocations et messages ne sont pas incluses dans le parcours ordinaire. Une sauvegarde de code ne restaure pas les données métier.
 
 ### Installer le service des identités en aperçu

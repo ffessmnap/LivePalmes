@@ -229,6 +229,7 @@ jobs:
       env:
         PREPARATION: ${{ inputs.preparation_run }}
         RESUME: ${{ inputs.resume_run }}
+        READINESS_RUN: ${{ inputs.readiness_run }}
       run: python tooling/tools/release-cycle.py fetch-plan "$PREPARATION" "$RESUME" "$PLAN"
     - name: Fixer la selection d ecriture vide pour la cloture SB
       if: steps.plan.outputs.sb_hosting_only == 'true'
@@ -638,6 +639,8 @@ jobs:
       run: |
         if jq -e '(.standardSources // {}) | .historyIdentityYearRelease == true or has("dijonWinPalmeRelease") or has("importTimingRelease") or has("directWinPalmeGroupRelease") or has("winpalmeMastersRelaysRelease") or has("decisionRecapRelease") or has("directForfaitsEquipesRelease") or has("dijonResultsRelease")' "$PLAN/request.json" >/dev/null; then
           cp "$PLAN/standard-source-receipts.json" "$RUNNER_TEMP/standard-source-receipts.json"
+        elif [ '${{ steps.plan.outputs.forbach_function_only }}' = true ]; then
+          cp "$PLAN/standard-source-receipts.json" "$RUNNER_TEMP/standard-source-receipts.json"
         elif [ -f "$PLAN/standard-hosting-completion-policy.json" ] && [ -f "$PLAN/standard-source-receipts.json" ]; then
           cp "$PLAN/standard-source-receipts.json" "$RUNNER_TEMP/standard-source-receipts.json"
         fi
@@ -741,7 +744,7 @@ jobs:
       run: python tooling/tools/release-cycle.py standard-hosting-before "$PLAN"
     - name: Publier Hosting apres les controles
       id: hosting
-      if: steps.state.outcome == 'success' && steps.functions.outcome != 'failure'
+      if: steps.state.outcome == 'success' && steps.functions.outcome != 'failure' && steps.plan.outputs.forbach_function_only != 'true'
       run: 'node tooling/tools/check-hosting-payload.js candidate
 
         cd candidate
@@ -800,6 +803,12 @@ jobs:
           ${{ runner.temp }}/release-plan/a5-*.json
         if-no-files-found: error
         retention-days: 14
+    - name: Confirmer la conservation de la version Hosting pour Forbach
+      id: forbach_hosting
+      if: steps.plan.outputs.forbach_function_only == 'true' && steps.state.outcome == 'success' && steps.functions.outcome == 'success'
+      run: |
+        python tooling/tools/direct-csp-production-state.py hosting-state "$RUNNER_TEMP/prod-backup" "$RUNNER_TEMP/production-hosting-after.json"
+        python tooling/tools/forbach-qualification-production.py "$PLAN/prod-before.json" "$RUNNER_TEMP/production-hosting-after.json"
     - name: Relever Hosting apres la tentative
       if: always() && (steps.hosting.outcome == 'success' || steps.hosting.outcome == 'failure')
       run: python tooling/tools/direct-csp-production-state.py hosting-state "$RUNNER_TEMP/prod-backup" "$RUNNER_TEMP/production-hosting-after.json"
@@ -823,7 +832,7 @@ jobs:
           ${{ runner.temp }}/production-session-enforcement-rules-after.json
         if-no-files-found: error
         retention-days: 14
-      if: always() && (steps.hosting.outcome == 'success' || steps.hosting.outcome == 'failure')
+      if: always() && (steps.hosting.outcome == 'success' || steps.hosting.outcome == 'failure' || steps.forbach_hosting.outcome == 'success')
     - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
       if: always() && steps.plan.outputs.idf_preservation == 'true' && (steps.state.outcome == 'success' || steps.state.outcome == 'failure') && needs.select_candidate.outputs.historical_reader == 'true'
       with:
