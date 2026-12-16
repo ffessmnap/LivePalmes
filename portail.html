@@ -34,6 +34,7 @@
     <script src="assets/livepalmes-portal-appearance.js?v=20260920-appearance-1"></script>
     <link rel="stylesheet" href="assets/livepalmes-portal-session.css?v=20261102-session-2">
     <link rel="stylesheet" href="assets/livepalmes-portal-shell.css?v=20261021-common-header">
+    <link rel="stylesheet" data-portal-style-src="assets/livepalmes-club-france.css?v=club-france-1" data-portal-style-view="clubFrance">
     <link rel="stylesheet" href="assets/livepalmes-portal-workspaces.css?v=20260921-button-weight-1">
     <link rel="stylesheet" data-portal-style-src="assets/livepalmes-featured-documents.css?v=20261023-documents-page-1" data-portal-style-view="nationalDocuments">
     <link rel="stylesheet" data-portal-style-src="assets/livepalmes-national-documents.css?v=20261023-documents-page-1" data-portal-style-view="nationalDocuments">
@@ -220,6 +221,7 @@
                     <a href="#club-competitions" data-admin-view-link="engagements" data-engagements-nav data-engagements-club-nav data-engagements-nav-entry="club" data-engagements-nav-tab="calendar">Engagements en compétition</a>
                     <a href="#club-nageurs" data-admin-view-link="engagements" data-engagements-nav data-engagements-club-nav data-engagements-nav-entry="clubSwimmers" data-engagements-nav-tab="clubSwimmers">Mes nageurs</a>
                     <a href="#club-officiels" data-admin-view-link="engagements" data-engagements-nav data-engagements-club-nav data-engagements-nav-entry="clubPeople" data-engagements-nav-tab="clubPeople">Mes officiels</a>
+                    <a href="#club-qualifications" data-admin-view-link="clubFrance" data-club-france-link hidden>Qualifications France</a>
                   </div>
                 </div>
                 <a href="#competitions-calendrier" data-admin-view-link="engagements" data-engagements-admin-nav data-engagements-nav-entry="adminCalendar" data-engagements-nav-tab="calendar" hidden>
@@ -410,6 +412,7 @@
                     <a href="#club-competitions" data-overview-tool data-engagements-home-entry="club" data-engagements-home-tab="calendar">Engagements en compétition <span aria-hidden="true">→</span></a>
                     <a href="#club-nageurs" data-overview-tool data-engagements-home-entry="clubSwimmers" data-engagements-home-tab="clubSwimmers">Mes nageurs <span aria-hidden="true">→</span></a>
                     <a href="#club-officiels" data-overview-tool data-engagements-home-entry="clubPeople" data-engagements-home-tab="clubPeople">Mes officiels <span aria-hidden="true">→</span></a>
+                    <a href="#club-qualifications" data-overview-tool data-club-france-link hidden>Qualifications France <span aria-hidden="true">→</span></a>
                   </div>
                 </article>
 
@@ -528,7 +531,20 @@
                   <p>Gérer les officiels et accompagnants mobilisables par le club.</p>
                   <span class="admin-overview-card-arrow" aria-hidden="true">→</span>
                 </a>
+                <a class="admin-overview-card" href="#club-qualifications" data-club-france-link hidden>
+                  <span class="admin-overview-card-icon tone-dtn" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"></circle><path d="m8 12-2 9 6-3 6 3-2-9"></path></svg></span>
+                  <span class="admin-overview-card-label">Données sportives</span>
+                  <strong>Qualifications France</strong>
+                  <p>Consulter les qualifications individuelles des nageurs du club.</p>
+                  <span class="admin-overview-card-arrow" aria-hidden="true">→</span>
+                </a>
               </div>
+              <p data-club-france-error hidden>Les qualifications France sont momentanément indisponibles. <button class="ghost-button" data-club-france-retry type="button">Réessayer</button></p>
+            </section>
+
+            <section id="clubFranceView" data-admin-view="clubFrance" aria-labelledby="clubFranceTitle" hidden>
+              <div class="admin-portal-workspace-head"><h2 id="clubFranceTitle">Qualifications France</h2><span data-france-season></span></div>
+              <div data-france-content></div>
             </section>
 
             <section id="adminPerformanceHomeView" class="admin-portal-space-home" data-admin-view="performanceHome" aria-labelledby="adminPerformanceHomeTitle" hidden>
@@ -2497,7 +2513,8 @@
     <script src="assets/livepalmes-portal-deferred.js?v=20261130-clubs-masters"></script>
     <script src="assets/livepalmes-portal-preload.js?v=20261102-prefetch-1"></script>
     <script src="assets/portal/history-identities.js?v=palmares-4"></script>
-    <script src="assets/portal/navigation.js?v=palmares-3"></script>
+    <script src="assets/livepalmes-club-france.js?v=club-france-2"></script>
+    <script src="assets/portal/navigation.js?v=club-france-2"></script>
     <script src="assets/portal/modules-and-clubs.js?v=20261213-dijon-1"></script>
     <script src="assets/portal/competition-settings.js?v=20261118-totp-admin-1"></script>
     <script src="assets/portal/club-people.js?v=20261102-startup-1"></script>

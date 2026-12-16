@@ -411,6 +411,8 @@
     "tests/livepalmes-portal-optimization-tests.js",
     "tests/dtn-near-minima-tests.js",
     "tests/dtn-season-engine-tests.js",
+    "tests/nap-club-qualification-workspace-tests.js",
+    "tests/nap-club-qualifications-tests.js",
     "tests/nap-dtn-source-tests.js",
     "tests/nap-dtn-calculation-tests.js",
     "tests/nap-approved-dtn-schema-tests.js",
@@ -593,6 +595,7 @@
     "tests/a5-legacy-direct-completion-tests.py"
   ],
   "browser": [
+    "tests/portal-club-france-tests.js",
     "tests/portal-swimmers-mobile-browser-tests.js",
     "tests/a6-reliability-browser-tests.js",
     "tests/nap-public-privacy-browser-tests.js",

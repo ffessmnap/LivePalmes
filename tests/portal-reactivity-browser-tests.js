@@ -14,6 +14,8 @@ const OriginalDate = Date;let clockOffset = 0;
 window.Date = class extends OriginalDate { constructor(...args){super(...(args.length?args:[OriginalDate.now()+clockOffset]));}static now(){return OriginalDate.now()+clockOffset;} };
 window.fixtureAdvance = ms => { clockOffset += ms; };
 window.fixtureCalls = [];
+window.fixtureCatalogCalls = () => fixtureCalls.filter(c=>['listEngagementCompetitions','listEngagementClubSwimmers','listEngagementClubPeople'].includes(c.name) && c.input.qualificationView === undefined);
+window.fixtureMenuCalls = () => fixtureCalls.filter(c=>c.name === 'listEngagementClubSwimmers' && c.input.qualificationView === 'summary');
 window.fixtureFailProfile = new URL(location.href).searchParams.has('profileFailure');
 new MutationObserver(()=>{if(!window.fixtureHomeAt&&document.body?.dataset.adminAuth==='unlocked'&&!document.querySelector('#adminClubHomeView')?.hidden)requestAnimationFrame(()=>{window.fixtureHomeAt ||= performance.now();});}).observe(document,{subtree:true,attributes:true,attributeFilter:['data-admin-auth']});
 window.fixtureProfile = {uid:'reactivity-user',email:'fixture@example.test',status:'active',firstName:'Compte',lastName:'TEST',clubId:'106',clubName:'Club fictif',capabilities:['engagements.club.manage'],accessScopes:{'engagements.club.manage':{scopeId:'106'}}};
@@ -45,6 +47,7 @@ const auth = {currentUser:user,setPersistence:async()=>{},onAuthStateChanged:fn=
 const authFactory = ()=>auth;authFactory.Auth={Persistence:{LOCAL:'local'}};authFactory.EmailAuthProvider={credential:(email,password)=>({email,password})};
 const service = {httpsCallable:name=>async input=>{
   window.fixtureCalls.push({name,input,at:performance.now()});
+  if(name==='listEngagementClubSwimmers' && input.qualificationView==='summary')return {data:{ok:true,source:'nap',clubId:input.activeClubId,seasonId:'2026-2027',available:false}};
   if(window.fixtureFailProfile&&name==='getCurrentAccessUser')throw Object.assign(new Error('Unavailable'),{code:'functions/unavailable'});
   if(name==='getCurrentAccessUser'&&input._portalSessionAction==='open') {await new Promise(r=>setTimeout(r,100));return {data:{ok:true,profile:window.fixtureProfile,expiresAt:Date.now()+86400000,serverTime:Date.now()}};}
   if(name==='getCurrentAccessUser'&&input._portalSessionAction==='touch') return {data:{ok:true,expiresAt:Date.now()+86400000,serverTime:Date.now()}};
@@ -169,20 +172,23 @@ async function main() {
         console.log(`${width}px ${warm ? "warm" : "cold"}: home ${Math.round(startup.homeAt)}ms, local JS ${startup.resources.reduce((n,r)=>n+r.bytes,0)} bytes, RPC ${startup.calls.length}`);
       }
       if (baseline) continue;
-      const preparedNames = ["listEngagementCompetitions","listEngagementClubSwimmers","listEngagementClubPeople"];
-      assert.ok(await waitFor(client,`['listEngagementCompetitions','listEngagementClubSwimmers','listEngagementClubPeople'].every(name=>fixtureCalls.some(c=>c.name===name))`));
-      const prepared = await evaluate(client,`return {home:!document.querySelector('#adminClubHomeView').hidden,homeAt:fixtureHomeAt,calls:fixtureCalls.filter(c=>['listEngagementCompetitions','listEngagementClubSwimmers','listEngagementClubPeople'].includes(c.name)),overlay:document.body.hasAttribute('data-portal-module-loading')};`);
+      assert.ok(await waitFor(client,'fixtureMenuCalls().length > 0'));
+      const menu = await evaluate(client,'return fixtureMenuCalls();');
+      assert.equal(menu.length,1,"One bounded availability check, independent of the three catalog reads");
+      assert.ok(await waitFor(client,`['listEngagementCompetitions','listEngagementClubSwimmers','listEngagementClubPeople'].every(name=>fixtureCatalogCalls().some(c=>c.name===name))`));
+      const prepared = await evaluate(client,`return {home:!document.querySelector('#adminClubHomeView').hidden,homeAt:fixtureHomeAt,calls:fixtureCatalogCalls(),overlay:document.body.hasAttribute('data-portal-module-loading')};`);
+      assert.ok(menu[0].at > prepared.homeAt,"Qualification visibility starts after home paints");
       assert.equal(prepared.home,true);assert.equal(prepared.overlay,false);assert.equal(prepared.calls.length,3);
       assert.ok(prepared.calls.every(c=>c.at>prepared.homeAt),"Speculative reads must start after the authorised home paints");
       await evaluate(client,`fixtureAdvance(6*60*1000);document.querySelector('a[href="#club-officiels"][data-engagements-nav]').click();`);
       assert.ok(await waitFor(client,"!document.querySelector('#adminEngagementsView').hidden && document.querySelector('#adminEngagementsClubPeopleStatus').dataset.tone!=='error'"));
-      const reused = await evaluate(client,`return fixtureCalls.filter(c=>['listEngagementClubSwimmers','listEngagementClubPeople'].includes(c.name)).map(c=>c.name);`);
+      const reused = await evaluate(client,`return fixtureCatalogCalls().filter(c=>['listEngagementClubSwimmers','listEngagementClubPeople'].includes(c.name)).map(c=>c.name);`);
       assert.equal(reused.length,2,"The first officials visit reuses prepared people/swimmer data");
       for(const hash of ['#club-nageurs','#club-competitions','#club-officiels','#club-nageurs','#club-competitions']){
         await evaluate(client,`document.querySelector('a[href="${hash}"][data-engagements-nav]').click();`);
         assert.ok(await waitFor(client,`location.hash==='${hash}' && !document.querySelector('#adminEngagementsView').hidden`));
       }
-      assert.equal(await evaluate(client,`return fixtureCalls.filter(c=>['listEngagementCompetitions','listEngagementClubSwimmers','listEngagementClubPeople'].includes(c.name)).length;`),3,"Real sidebar clicks do not reload any prepared catalog, even after five minutes");
+      assert.equal(await evaluate(client,`return fixtureCatalogCalls().length;`),3,"Real sidebar clicks do not reload any prepared catalog, even after five minutes");
       assert.equal(await evaluate(client,`return !!document.querySelector('.admin-portal-module-status:not([hidden])');`),false,"Fast catalog navigation must not show an abandoned restore as a module error");
       for(const hash of ['#club-competitions','#club-nageurs','#club-officiels']){
         await evaluate(client,`document.querySelector('a[href="${hash}"][data-engagements-nav]').click();`);
@@ -191,13 +197,14 @@ async function main() {
         assert.equal(header.refresh,false,"Catalogs rely on browser reload instead of a redundant refresh button");
         for(const control of header.controls){assert.equal(control.fits,true);assert.equal(control.overlap,false);if(width<=700)assert.ok(control.height>=44,"Remaining actions keep a 44px touch target");}
       }
-      assert.equal(await evaluate(client,`return fixtureCalls.filter(c=>['listEngagementCompetitions','listEngagementClubSwimmers','listEngagementClubPeople'].includes(c.name)).length;`),3,"Header checks and further navigation do not reload catalog data");
+      assert.equal(await evaluate(client,`return fixtureCatalogCalls().length;`),3,"Header checks and further navigation do not reload catalog data");
+      assert.equal(await evaluate(client,'return fixtureMenuCalls().length;'),1,"Sidebar navigation does not reload menu visibility");
       const headerShot=await client.send("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(output,`catalog-header-${width}.png`),Buffer.from(headerShot.data,"base64"));
       console.log(`${width}px: home paints before three quiet reads; first officials visit reuses the prepared data.`);
       assert.equal(await evaluate(client,`return Object.values(sessionStorage).some(value=>{try{const c=JSON.parse(value);return c?.version===3&&Array.isArray(c.competitions)&&!c.loadedInPage;}catch{return false;}});`),true,"The stored calendar exists and contains no trusted page marker");
       await client.send("Page.navigate",{url:baseUrl+`/portail.html?keepCache=${width}#espace-club`});
-      assert.ok(await waitFor(client,`['listEngagementCompetitions','listEngagementClubSwimmers','listEngagementClubPeople'].every(name=>fixtureCalls.some(c=>c.name===name))`));
-      assert.equal(await evaluate(client,`return fixtureCalls.filter(c=>['listEngagementCompetitions','listEngagementClubSwimmers','listEngagementClubPeople'].includes(c.name)).length;`),3,"A full page reload reads all three catalogs, even with persistent caches retained");
+      assert.ok(await waitFor(client,`['listEngagementCompetitions','listEngagementClubSwimmers','listEngagementClubPeople'].every(name=>fixtureCatalogCalls().some(c=>c.name===name))`));
+      assert.equal(await evaluate(client,`return fixtureCatalogCalls().length;`),3,"A full page reload reads all three catalogs, even with persistent caches retained");
       console.log(`${width}px: sidebar navigation stays local without a refresh button; full reload reads fresh data.`);
       const start = client.events.length;
       await evaluate(client, `location.hash='#mon-compte';`);

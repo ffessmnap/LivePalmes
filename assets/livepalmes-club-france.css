@@ -1,0 +1,65 @@
+#clubFranceView {
+  --cf-line: var(--portal-color-border, #d7e3e7);
+  --cf-ink: var(--portal-color-text, #123849);
+  --cf-accent: var(--portal-color-accent-strong, #006a83);
+  min-width: 0;
+  color: var(--cf-ink);
+}
+#clubFranceView .admin-portal-workspace-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+#clubFranceView h2 { margin: 0; }
+#clubFranceView [data-france-season], #clubFranceView small, .cf-note { color: var(--portal-color-muted, #486474); font-size: .82rem; }
+#clubFranceView [data-france-content] { min-width: 0; }
+.cf-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem 1rem; margin: .4rem 0 .6rem; }
+.cf-toolbar nav, .cf-sex { display: inline-flex; align-items: stretch; min-width: 0; }
+.cf-toolbar nav a, .cf-sex button, .cf-grid button {
+  color: var(--cf-accent); font: inherit; background: transparent; cursor: pointer;
+}
+.cf-toolbar nav a { padding: .35rem .65rem; font-weight: 650; text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
+.cf-toolbar nav [aria-current="page"] { color: var(--cf-ink); border-color: var(--cf-accent); }
+.cf-filters { display: grid; grid-template-columns: max-content minmax(0, 7rem) minmax(0, 10rem) minmax(0, 10rem); gap: .35rem; max-width: 100%; }
+.cf-grid-filters { grid-template-columns: max-content minmax(0, 7rem); }
+.cf-sex { overflow: hidden; border: 1px solid var(--cf-line); border-radius: .4rem; }
+.cf-sex button { border: 0; padding: .25rem .55rem; line-height: 1; }
+.cf-sex button[aria-pressed="true"] { background: var(--cf-accent); color: #fff; }
+.cf-sex i { display: none; font-style: normal; }
+#clubFranceView .cf-filters :is(select,input) {
+  width: 100%; min-width: 0; min-height: 2.15rem; height: auto; margin: 0; padding: .22rem .35rem;
+  box-sizing: border-box; border: 1px solid var(--cf-line); border-radius: .4rem; font: inherit; color: var(--cf-ink); background-color: white;
+}
+.cf-athlete { border-bottom: 1px solid var(--cf-line); }
+.cf-athlete summary { display: grid; align-items: baseline; grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr) minmax(9rem, auto); gap: .3rem .8rem; cursor: pointer; padding: .5rem .3rem; }
+.cf-athlete summary::-webkit-details-marker { display: none; }
+.cf-athlete summary > :first-child::before { content: "▸ "; color: var(--cf-accent); }
+.cf-athlete[open] summary > :first-child::before { content: "▾ "; }
+.cf-athlete summary > :last-child { text-align: right; }
+.cf-badge { display: inline-block; font-size: .79rem; white-space: nowrap; border-radius: .3rem; padding: .12rem .45rem; color: #774100; background: #fff0d6; }
+.cf-badge[data-status="qualified"] { background: #daf2e4; color: #155935; }
+.cf-proofs { padding: .25rem .8rem .7rem; display: flex; gap: .6rem 1.4rem; flex-wrap: wrap; }
+.cf-criteria { margin: .25rem 0 0; font-size: .86rem; }
+.cf-criteria div { display: flex; gap: .5rem; justify-content: space-between; }
+.cf-criteria dd { margin: 0; }
+.cf-criteria dt { color: var(--portal-color-muted, #486474); }
+.cf-scroll { max-width: 100%; overflow-x: auto; }
+.cf-scroll table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.cf-scroll th, .cf-scroll td { border: 1px solid var(--cf-line); text-align: left; padding: .33rem .45rem; }
+.cf-scroll thead { background: #edf4f6; }
+.cf-grid th, .cf-grid td { white-space: nowrap; text-align: center; }
+.cf-grid tbody th { position: sticky; left: 0; text-align: left; background: #f0f5f7; }
+.cf-grid tr[data-sex="F"] { background: #fcf5f4; }
+.cf-grid tr[data-sex="M"] { background: #f2f7fc; }
+.cf-grid button { border: 0; padding: .2rem; text-decoration: underline; text-underline-offset: .2rem; }
+.cf-grid button[aria-pressed="true"] { outline: 2px solid var(--cf-accent); border-radius: .2rem; }
+.cf-grid button sup { text-decoration: none; }
+.cf-note { margin: .45rem 0; }
+.cf-course-head { display: flex; justify-content: space-between; align-items: center; margin: .7rem 0 .35rem; }
+@media (max-width: 700px) {
+  .cf-toolbar { display: block; }
+  .cf-filters { margin-top: .35rem; width: 100%; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: .2rem; }
+  .cf-grid-filters { grid-template-columns: auto minmax(0, 7rem); width: fit-content; }
+  .cf-sex span { display: none; }
+  .cf-sex i { display: inline; }
+  .cf-sex button { padding: .3rem .4rem; }
+  #clubFranceView .cf-filters :is(select,input) { font-size: .82rem; }
+  .cf-athlete summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .cf-events { grid-column: 1 / -1; grid-row: 2; font-size: .88rem; }
+}
