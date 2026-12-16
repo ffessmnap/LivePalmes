@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Championnats de France · grille et effectifs DTN et club
+
+La grille des épreuves utilise la même présentation dans les deux espaces. En DTN, les effectifs par catégorie et sexe proviennent des sportifs retenus par le calcul consulté. Le filtre Tous, Femmes ou Hommes agit sur la grille. Dans Mon club, le compteur suit les filtres et distingue les nageurs indépendamment de leur nombre de courses. Les deux écrans réutilisent les résultats déjà chargés.
+
 ## Espace club · Qualifications France · publié sur TEST le 16 décembre 2026
 
 Antoine a validé la maquette et demandé un essai du championnat de Forbach sur TEST. L’espace club réutilise la vue France de la saison DTN active et les identifiants NAP de l’effectif. Le menu apparaît dès qu’un nageur du club possède un minimum ou un rang retenu. Le détail par épreuve conserve le classement national. La lecture du module ne déclenche aucun recalcul.

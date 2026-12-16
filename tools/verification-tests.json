@@ -596,6 +596,7 @@
   ],
   "browser": [
     "tests/portal-club-france-tests.js",
+    "tests/portal-dtn-france-grid-tests.js",
     "tests/portal-swimmers-mobile-browser-tests.js",
     "tests/a6-reliability-browser-tests.js",
     "tests/nap-public-privacy-browser-tests.js",

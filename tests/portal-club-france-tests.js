@@ -13,7 +13,9 @@ function setup() {
   window.restrict = false;
   const row = {swimmerId:"1",name:"Zoé Démo",sex:"F",category:"J",course:"100SF",club:"Test",rank:1,timeValue:4801,threshold:5000,competition:"Meeting de test",minimum:true,meeting:"met",local:"met",status:"qualified"};
   const grid = [{sex:"F",category:"J",course:"100SF",threshold:5000,topLimit:8},{sex:"M",category:"S",course:"100SF",threshold:4500,topLimit:null}];
-  const rows = [row,{...row,swimmerId:"2",name:"Jean Exemple",category:"S",sex:"M",meeting:"missing",status:"minimum"}];
+  const rows = [row, {...row,course:"50SF"},
+    {...row,swimmerId:"2",name:"Jean Exemple",category:"S",sex:"M",meeting:"missing",status:"minimum"},
+    ...Array.from({length:39}, (_, i) => ({...row,swimmerId:String(i+3),name:"Nageur Test " + i,sex:"M"}))];
   const service = {httpsCallable: name => async input => {
     if (name !== "listEngagementClubSwimmers") throw Error("Unexpected callable " + name);
     calls.push(input);
@@ -39,7 +41,7 @@ function setup() {
 async function main() {
   const html = fs.readFileSync("portail.html","utf8").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"")
     .replace("data-portal-style-src=\"assets/livepalmes-club-france.css", "href=\"assets/livepalmes-club-france.css")
-    .replace("</body>", '<script src="/assets/livepalmes-club-france.js"></script><script src="/assets/portal/navigation.js"></script></body>');
+    .replace("</body>", '<script src="/assets/livepalmes-france-grid.js"></script><script src="/assets/livepalmes-club-france.js"></script><script src="/assets/portal/navigation.js"></script></body>');
   const {baseUrl,server} = await startStaticServer(new Map([["/portail.html",html]]));
   let browser;
   try {
@@ -55,15 +57,35 @@ async function main() {
       await until("!document.querySelector('[data-club-france-link]').hidden");
       assert.deepEqual(await js("return calls.map(c=>c.qualificationView)"),["summary"]);
       await js("document.querySelector('[data-club-france-link]').click()");
-      await until("!document.querySelector('#clubFranceView').hidden && document.querySelectorAll('.cf-athlete').length === 2");
+      await until("!document.querySelector('#clubFranceView').hidden && document.querySelectorAll('.cf-athlete').length === 40");
       assert.equal(await js("return document.querySelector('[data-admin-view-link=clubFrance]').getAttribute('aria-current')"),"page");
+      const count = () => js("return document.querySelector('[data-cf-count]').textContent");
+      const select = (filter, value) => js("const el=document.querySelector('[data-cf-filter=" + filter + "]');el.value=" + JSON.stringify(value) + ";el.dispatchEvent(new Event('change',{bubbles:true}))");
+      assert.equal(await count(), "40 sur 41 nageurs", "Two courses for one swimmer count once");
+      await js("document.querySelector('[data-cf-more=club]').click()");
+      assert.equal(await count(), "41 nageurs");
+      assert.equal(await js("return document.querySelectorAll('.cf-athlete').length"), 41);
+      await select("category", "J");
+      assert.equal(await count(), "40 nageurs");
+      await select("status", "minimum");
+      assert.equal(await count(), "0 nageur");
+      await select("category", "");
+      assert.equal(await count(), "1 nageur");
+      await select("status", "");
+      assert.equal(await count(), "40 sur 41 nageurs");
       const bounds = await js("return [...document.querySelector('.cf-filters').children].map(el=>{const b=el.getBoundingClientRect();return [b.top,b.left,b.right]})");
       assert.ok(bounds.every(([top,left,right])=>top===bounds[0][0] && left>=0 && right<=width+1),"Filters stay on one row within the viewport at "+width+" "+JSON.stringify(bounds));
-      await js("document.querySelector('[data-cf-sex=F]').click();const field=document.querySelector('[data-cf-filter=name]');field.value='zoe';field.dispatchEvent(new Event('input',{bubbles:true}))");
+      await js("const field=document.querySelector('[data-cf-filter=name]');field.value='zoe';field.dispatchEvent(new Event('input',{bubbles:true}))");
+      assert.equal(await count(), "1 nageur");
+      await js("document.querySelector('[data-cf-sex=M]').click()");
+      assert.equal(await count(), "0 nageur");
+      await js("document.querySelector('[data-cf-sex=F]').click()");
+      assert.equal(await count(), "1 nageur");
       assert.equal(await js("return document.querySelectorAll('.cf-athlete').length"),1);
       assert.deepEqual(await js("return calls.map(c=>c.qualificationView)"),["summary","club"]);
       await js("document.querySelector('[href=\"#club-qualifications-epreuves\"]').click()");
       await until("document.querySelector('.cf-grid')");
+      assert.equal(await js("return document.querySelector('[data-cf-count]')"), null);
       assert.equal(await js("return document.querySelectorAll('.cf-grid tbody tr').length"),1);
       assert.match(await js("return document.querySelector('[data-cf-cell]').getAttribute('aria-label')"),/50\.00 ou Top 8/);
       await js("document.querySelector('[data-cf-cell]').click()");

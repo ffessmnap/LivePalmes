@@ -11,7 +11,7 @@
 #clubFranceView [data-france-content] { min-width: 0; }
 .cf-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem 1rem; margin: .4rem 0 .6rem; }
 .cf-toolbar nav, .cf-sex { display: inline-flex; align-items: stretch; min-width: 0; }
-.cf-toolbar nav a, .cf-sex button, .cf-grid button {
+.cf-toolbar nav a, .cf-sex button {
   color: var(--cf-accent); font: inherit; background: transparent; cursor: pointer;
 }
 .cf-toolbar nav a { padding: .35rem .65rem; font-weight: 650; text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
@@ -43,13 +43,6 @@
 .cf-scroll table { width: 100%; border-collapse: collapse; font-size: .86rem; }
 .cf-scroll th, .cf-scroll td { border: 1px solid var(--cf-line); text-align: left; padding: .33rem .45rem; }
 .cf-scroll thead { background: #edf4f6; }
-.cf-grid th, .cf-grid td { white-space: nowrap; text-align: center; }
-.cf-grid tbody th { position: sticky; left: 0; text-align: left; background: #f0f5f7; }
-.cf-grid tr[data-sex="F"] { background: #fcf5f4; }
-.cf-grid tr[data-sex="M"] { background: #f2f7fc; }
-.cf-grid button { border: 0; padding: .2rem; text-decoration: underline; text-underline-offset: .2rem; }
-.cf-grid button[aria-pressed="true"] { outline: 2px solid var(--cf-accent); border-radius: .2rem; }
-.cf-grid button sup { text-decoration: none; }
 .cf-note { margin: .45rem 0; }
 .cf-course-head { display: flex; justify-content: space-between; align-items: center; margin: .7rem 0 .35rem; }
 @media (max-width: 700px) {

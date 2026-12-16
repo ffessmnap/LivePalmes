@@ -57,7 +57,7 @@
     function loadDtnModule() {
         if (portalState.dtnModuleLoadPromise) return portalState.dtnModuleLoadPromise;
         portalState.dtnModuleLoadPromise = loadScriptOnce(
-          "assets/livepalmes-dtn-seasons.js?v=20261119-a4-excel-1",
+          "assets/livepalmes-dtn-seasons.js?v=20261216-france",
           "livepalmes-dtn-qualifications-script"
         ).then(() => global.LivePalmesDtnQualifications?.init?.()).catch((error) => {
           portalState.dtnModuleLoadPromise = null;
