@@ -1604,16 +1604,19 @@ def reviewed_blocked_production_run(root, verify_failed_reference=None):
 
 def production_evidence(directory):
     root = Path(directory)
-    recovered = False
+    recovered_source = None
 
-    def try_history_closure(current):
-        nonlocal recovered
-        closure = standard_sources.load('history-production-closure.py')
-        recovered = closure.accept(SimpleNamespace(**globals()), root, current)
-        return recovered
+    def try_read_only_closure(current):
+        nonlocal recovered_source
+        context = SimpleNamespace(**globals())
+        if forbach.accept(context, root, current):
+            recovered_source = 'verified-publication-artifacts'
+        elif standard_sources.load('history-production-closure.py').accept(context, root, current):
+            recovered_source = 'verified-history-closure'
+        return recovered_source is not None
 
-    run_id = reviewed_blocked_production_run(root, try_history_closure)
-    if not recovered:
+    run_id = reviewed_blocked_production_run(root, try_read_only_closure)
+    if not recovered_source:
         path = '.github/workflows/livepalmes-production-release.yml'
         artifact(run_id, 'release-plan', root / 'production-plan', path)
         artifact(run_id, 'production-after', root / 'production-state', path)
@@ -1643,7 +1646,7 @@ def production_evidence(directory):
     state = {'hosting': {**hosting, 'message': message},
              'functions': sorted(functions, key=lambda f: f['name'])}
     state = apply_cleanup_evidence(root, state, run_id)
-    write(root / 'baseline.json', {'productionRun': run_id, 'productionCommit': plan['candidate'], 'source': 'verified-history-closure' if recovered else 'verified-publication-artifacts'})
+    write(root / 'baseline.json', {'productionRun': run_id, 'productionCommit': plan['candidate'], 'source': recovered_source or 'verified-publication-artifacts'})
     return state
 
 

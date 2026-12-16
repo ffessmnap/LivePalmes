@@ -936,24 +936,29 @@ jobs:
         B_RULES_FINAL: ${{ steps.session_enforcement_rules_final.outcome }}
         STATE: ${{ steps.state.outcome }}
         HOSTING: ${{ steps.hosting.outcome }}
+        FORBACH_FUNCTION_ONLY: ${{ steps.plan.outputs.forbach_function_only }}
+        FORBACH_HOSTING: ${{ steps.forbach_hosting.outcome }}
+        FUNCTIONS: ${{ steps.functions.outcome }}
         IDF_PRESERVATION: ${{ steps.plan.outputs.idf_preservation }}
         IDF_AFTER: ${{ steps.idf_after.outcome }}
         BCC_PRESERVATION: ${{ steps.plan.outputs.bcc_preservation }}
         BCC_AFTER: ${{ steps.bcc_after.outcome }}
       if: always()
-      run: 'test "$STATE" = success
-
-        test "$HOSTING" = success
-
+      run: |
+        set -euo pipefail
+        test "$STATE" = success
+        if [ "$FORBACH_FUNCTION_ONLY" = true ]; then
+          test "$FUNCTIONS" = success
+          test "$HOSTING" = skipped
+          test "$FORBACH_HOSTING" = success
+        else
+          test "$HOSTING" = success
+        fi
         if [ "$B_RULES" = true ]; then test "$B_RULES_FINAL" = success; fi
-
         if [ "$OPTIONAL_ACCESS" = true ]; then test "$OPTIONAL_ACCESS_AFTER" = success; test "$OPTIONAL_ACCESS_RULES_FINAL" = success; fi
-
         if [ "$IDF_PRESERVATION" = true ]; then test "$IDF_AFTER" = success; fi
-
-         if [ "$BCC_PRESERVATION" = true ]; then test "$BCC_AFTER" = success; fi
-
-        echo "Publication du commit $CANDIDATE_SHA terminee, code uniquement." >> "$GITHUB_STEP_SUMMARY"'
+        if [ "$BCC_PRESERVATION" = true ]; then test "$BCC_AFTER" = success; fi
+        echo "Publication du commit $CANDIDATE_SHA terminee, code uniquement." >> "$GITHUB_STEP_SUMMARY"
     - name: Distinguer installations et tests
       if: always()
       timeout-minutes: 1

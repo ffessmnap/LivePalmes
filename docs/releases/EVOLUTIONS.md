@@ -2,7 +2,7 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Portail · reprise de la grille de qualification de Forbach · TEST vérifié le 16 décembre 2026
+## Portail · reprise de la grille de qualification de Forbach · PROD vérifiée le 16 décembre 2026
 
 Le 16 décembre, la lecture ciblée de NAP a retrouvé les 224 temps du contrôle de Forbach, identiques cellule par cellule au plan sauvegardé. Les deux pages sont terminées, avec zéro individuel et zéro relais. La table de la grille active contient zéro minimum. Cinq compétitions qualificatives ont été sélectionnées dans un ordre différent de celui de la relecture MySQL. La vérification finale rejetait cette différence et annulait la transaction.
 
@@ -10,7 +10,13 @@ La correction compare les identifiants sélectionnés dans l’ordre numérique 
 
 Les archives de la révision PROD et de l’ancienne révision TEST contenaient le même module défectueux. Sur MySQL 5.7.44 isolé, l’ancienne version annule l’enregistrement des 224 temps fictifs. L’archive de la nouvelle révision TEST reprend le même contrôle. Une connexion indépendante retrouve les 224 valeurs identiques après commit, les cinq compétitions sélectionnées et le contrôle terminé. La recette combinée couvre aussi le bassin, le chronométrage, la description, les deux dates de qualification et le type de championnat. Elle vérifie la conservation du programme fictif et des engagements fermés. Une sélection incomplète ou un minimum altéré annule toujours la transaction.
 
-Demande à 10 h 30 et vérification finale à 19 h 25 (Paris), dont environ 8 h 28 d’attente entre les deux demandes d’authentification Google et les reprises. Le [diagnostic de publication](https://github.com/ffessmnap/LivePalmes/actions/runs/49870809110) sélectionne la seule fonction de contrôle et relève zéro exclusion et zéro blocage technique. La validation utilisateur et l’accord PROD dans Infra restent à recueillir. Le contrôle réel de Forbach demeure sauvegardé en attente de reprise.
+Demande à 10 h 30 et vérification finale à 19 h 25 (Paris), dont environ 8 h 28 d’attente entre les deux demandes d’authentification Google et les reprises. Le [diagnostic de publication](https://github.com/ffessmnap/LivePalmes/actions/runs/49870809110) sélectionne la seule fonction de contrôle et relève zéro exclusion et zéro blocage technique. Antoine a validé TEST et autorisé dans Infra la publication de la seule fonction `processEngagementQualificationJob`, avec adaptation du workflow pour conserver Hosting. Au moment du déploiement, le contrôle réel de Forbach était sauvegardé en attente de reprise.
+
+La [publication PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/49883629440) du candidat `a8da1f00` a confirmé la révision `processengagementqualificationjob-00036-yes` à 20 h 26 (Paris). L’archive correspond au candidat TEST. Les 119 autres révisions et la version Hosting `a16f4a29102504d6` sont conservées. La sauvegarde chiffrée a été rouverte et comparée avant écriture. La reprise du contrôle réel et la relecture des 224 valeurs restent à faire après cette confirmation. [Workflow intégré](https://github.com/ffessmnap/LivePalmes/pull/1303) · [Préflight](https://github.com/ffessmnap/LivePalmes/actions/runs/49878127038) · [Prérequis](https://github.com/ffessmnap/LivePalmes/actions/runs/49878633355).
+
+Le run PROD a été marqué en échec par sa dernière étape, qui exigeait encore une publication du site. La fonction et l’archive avaient passé leurs contrôles, et la release du site a été confirmée en lecture seule. [Observation indépendante](https://github.com/ffessmnap/LivePalmes/actions/runs/49884611351).
+
+La vérification s’est achevée 37 min 49 s après l’accord PROD initial et 21 min 46 s après l’accord d’adaptation. Le workflow PROD a duré 3 min 41 s, dont 2 min 41 s pour le job de publication.
 
 ## Dijon · import partagé Clubs et Masters · PROD vérifiée le 13 décembre 2026
 
