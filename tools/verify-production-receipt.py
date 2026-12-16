@@ -58,9 +58,13 @@ def verify_deployment(cycle, directory, run, job):
         before[name]['revision'] != row['revision'] and before[name]['updateTime'] != row['updateTime']
         if name in changed else before[name] == row for name, row in actual.items()),
         'Revisions PROD differentes du perimetre')
-    require(re.fullmatch(r'sites/livepalmes/releases/[A-Za-z0-9_-]+', hosting['name'])
-            and re.fullmatch(r'sites/livepalmes/versions/[A-Za-z0-9_-]+', hosting['version'])
-            and hosting['version'] != request['productionHosting'], 'Version Hosting finale non confirmee')
+    forbach_function_only = candidate == cycle.forbach.CANDIDATE
+    if forbach_function_only:
+        cycle.forbach.assert_hosting_preserved(read('plan/prod-before.json')['hosting'], hosting)
+    else:
+        require(re.fullmatch(r'sites/livepalmes/releases/[A-Za-z0-9_-]+', hosting['name'])
+                and re.fullmatch(r'sites/livepalmes/versions/[A-Za-z0-9_-]+', hosting['version'])
+                and hosting['version'] != request['productionHosting'], 'Version Hosting finale non confirmee')
 
     backup_path = directory/'backup/code-backup-context.json'
     backup = read('backup/code-backup-context.json')
@@ -77,8 +81,13 @@ def verify_deployment(cycle, directory, run, job):
     backup_step = steps['Chiffrer puis tester la sauvegarde']
     sources_step = steps['Publier les Functions par petits lots']
     hosting_step = steps['Publier Hosting apres les controles']
-    require(job['run_id'] == run['id']
-            and backup_step['conclusion'] == hosting_step['conclusion'] == 'success'
+    if forbach_function_only:
+        require(hosting_step['conclusion'] == 'skipped'
+                and steps['Confirmer la conservation de la version Hosting pour Forbach']['conclusion'] == 'success',
+                'Conservation Hosting Forbach non vérifiée')
+    else:
+        require(hosting_step['conclusion'] == 'success', 'Publication Hosting non vérifiée')
+    require(job['run_id'] == run['id'] and backup_step['conclusion'] == 'success'
             and (sources_step['conclusion'] == 'success' if selected else sources_step['conclusion'] == 'skipped')
             and backup_step['completed_at'] <= (sources_step if selected else hosting_step)['started_at'],
             'Controle de sauvegarde avant publication non prouve')
@@ -137,6 +146,21 @@ def verify(cycle, directory, run, job, read_blob=read_git):
     result = verify_deployment(cycle, directory, run, job)
     request = cycle.read(directory/'plan/request.json')
     manifest = cycle.source_policy(request).manifest(directory/'plan', request)
+    if request['candidate'] == cycle.forbach.CANDIDATE:
+        archives = cycle.read(directory/'after/standard-source-receipts.json')
+        name = PREFIX + cycle.forbach.FUNCTION
+        after = cycle.read(directory/'after/production-after.json')
+        entry = archives['functions'].get(name, {})
+        cycle.require(manifest['selected'] == [cycle.forbach.FUNCTION]
+                      and archives['candidate'] == manifest['candidate']
+                      and archives['manifestSha256'] == cycle.forbach.MANIFEST_SHA256
+                      and list(archives['functions']) == [name]
+                      and entry.get('identity') == next(row for row in after['functions'] if row['name'] == name)
+                      and entry.get('allPathsAndFileBytesIdentical') is True
+                      and entry.get('generationReadAndReferencesRechecked') is True
+                      and re.fullmatch('[a-f0-9]{64}', entry.get('archiveSha256', '')),
+                      'Archive installée Forbach non attestée')
+        return {**result, 'hostingPublished': False, 'sourceArchivesVerified': 1}
     checks = cycle.read(directory/'hosting/production-standard-hosting-check.json')
     return {**result, **verify_pages(cycle, manifest, checks, run['id'], read_blob)}
 

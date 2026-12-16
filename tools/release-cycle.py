@@ -76,6 +76,7 @@ _standard_spec.loader.exec_module(standard_sources)
 _source_router = standard_sources.load('production-source-policy.py')
 http_headers = standard_sources.load('http-headers-production-policy.py')
 direct_csp = standard_sources.load('direct-csp-production-policy.py')
+forbach = standard_sources.load('forbach-qualification-production.py')
 
 
 def source_policy(value):
@@ -1635,7 +1636,11 @@ def production_evidence(directory):
         name = f['name'].split('/')[-1]
         commit = plan['candidate'] if name in selected else previous.get(f['name'], {}).get('commit')
         functions.append({**f, 'commit': commit})
-    state = {'hosting': {**hosting, 'message': f'LivePalmes {plan["candidate"]} run {run_id}'},
+    message = f'LivePalmes {plan["candidate"]} run {run_id}'
+    if plan['candidate'] == forbach.CANDIDATE:
+        forbach.assert_hosting_preserved(old['hosting'], hosting)
+        message = old['hosting']['message']
+    state = {'hosting': {**hosting, 'message': message},
              'functions': sorted(functions, key=lambda f: f['name'])}
     state = apply_cleanup_evidence(root, state, run_id)
     write(root / 'baseline.json', {'productionRun': run_id, 'productionCommit': plan['candidate'], 'source': 'verified-history-closure' if recovered else 'verified-publication-artifacts'})
@@ -1690,7 +1695,11 @@ def freeze_plan(directory, evidence=False):
     require(state['hosting']['version'] == request['productionHosting'], 'PROD differente du bilan')
     # Initial release recorded before reusable cycle. Subsequent Hosting releases carry the SHA.
     initial = request['productionCommit'] == '995ec7025e31cd147444e38a99afba69808a1406' and request['productionHosting'] == 'sites/livepalmes/versions/61bbdb3230029827'
-    require(initial or state['hosting']['message'].startswith('LivePalmes ' + request['productionCommit'] + ' run '), 'Commit PROD non prouve par la release')
+    if evidence and request['productionCommit'] == forbach.CANDIDATE:
+        require(read(root / 'baseline.json')['productionCommit'] == forbach.CANDIDATE,
+                'Commit backend Forbach non prouve par les artefacts PROD')
+    else:
+        require(initial or state['hosting']['message'].startswith('LivePalmes ' + request['productionCommit'] + ' run '), 'Commit PROD non prouve par la release')
     write(root / 'prod-before.json', state)
     names = {f['name'].split('/')[-1]: f for f in state['functions']}
     selected = read(root / 'selection.json')
@@ -2067,6 +2076,9 @@ def fetch_plan(preparation, resume, directory):
     else:
         artifact(preparation, 'release-plan', root, '.github/workflows/livepalmes-production-preflight.yml')
     value = read(root / 'request.json')
+    forbach_function_only = value['candidate'] == forbach.CANDIDATE
+    if forbach_function_only:
+        forbach.validate_plan(root, value, preparation, resume, os.environ.get('READINESS_RUN'), SimpleNamespace(**globals()))
     require(not (resume != '0' and http_headers.approved(value)), 'Reprise HTTP automatique non autorisee : arret sans ecriture')
     require(not (resume != '0' and direct_csp.approved(value)), 'Reprise CSP automatique interdite')
     require(not (resume != '0' and direct_realtime.approved(value)), 'Reprise signal prive non autorisee : arret sans ecriture')
@@ -2131,6 +2143,7 @@ def fetch_plan(preparation, resume, directory):
     evidence_path = root / 'test-proof.json'
     verified = reusable_verification(read(evidence_path), value['candidate']) if evidence_path.exists() else False
     output(candidate=value['candidate'], backend=str(backend).lower(), verified=str(verified).lower(),
+           forbach_function_only=str(forbach_function_only).lower(),
            sb_hosting_only=str(sb_hosting_only).lower(),
            standard_hosting_only=str(standard_hosting_only).lower(),
            a5_retirement_rules=str('a5RetirementRelease' in value and bool(source_policy(value).approved(value))).lower(),

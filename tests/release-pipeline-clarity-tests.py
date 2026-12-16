@@ -361,6 +361,43 @@ class ClarityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             policy.restore_witness(None, None)
 
+    def test_forbach_reuses_only_the_official_plan_and_retains_hosting(self):
+        forbach = load('forbach_qualification', 'forbach-qualification-production.py')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = {'selected': [forbach.FUNCTION]}
+            reports = {
+                kind: {'schema': 1, 'kind': kind, 'planRun': int(forbach.PREPARATION),
+                       'candidate': forbach.CANDIDATE, 'ready': True, 'readOnly': True, 'missingPermissions': []}
+                for kind in ('backend', 'hosting')
+            }
+            reports['backend']['standardSources'] = {
+                'manifestSha256': forbach.MANIFEST_SHA256, 'existingSources': [forbach.FUNCTION],
+                'retainedFunctions': 119, 'configurationChanges': False, 'bindingChanges': False,
+            }
+            for kind, report in reports.items():
+                dest = root / ('forbach-readiness-' + kind)
+                dest.mkdir()
+                auto.cycle.write(dest / f'prerequisites-{kind}.json', report)
+            auto.cycle.write(root / 'selection.json', [forbach.FUNCTION])
+            policy = SimpleNamespace(manifest=lambda *args: manifest, digest=lambda _: forbach.MANIFEST_SHA256)
+            with patch.object(auto.cycle, 'artifact') as get_artifact, patch.object(auto.cycle, 'source_policy', return_value=policy):
+                forbach.validate_plan(root, {}, forbach.PREPARATION, '0', forbach.READINESS, auto.cycle)
+                self.assertEqual(get_artifact.call_count, 2)
+                for preparation, resume, readiness in (('0', '0', forbach.READINESS),
+                                                       (forbach.PREPARATION, '1', forbach.READINESS),
+                                                       (forbach.PREPARATION, '0', '0')):
+                    with self.assertRaises(ValueError):
+                        forbach.validate_plan(root, {}, preparation, resume, readiness, auto.cycle)
+                auto.cycle.write(root / 'selection.json', [forbach.FUNCTION, 'readNapPublicSwimmer'])
+                with self.assertRaises(ValueError):
+                    forbach.validate_plan(root, {}, forbach.PREPARATION, '0', forbach.READINESS, auto.cycle)
+
+        identity = {'name': 'sites/livepalmes/releases/1', 'version': 'sites/livepalmes/versions/site'}
+        forbach.assert_hosting_preserved({**identity, 'message': 'Publication du site précédente'}, identity)
+        with self.assertRaises(ValueError):
+            forbach.assert_hosting_preserved(identity, {**identity, 'name': 'sites/livepalmes/releases/2'})
+
     def test_decision_recap_release_limits_the_binding_delta_and_its_inverse(self):
         adapter = load('decision_recap_prod', 'decision-recap-production-policy.py')
         policy, prefix = adapter.policy, adapter.shared.PREFIX
