@@ -4,9 +4,15 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"), http = require("node:http"), path = require("node:path");
 const { launchBrowser, evaluate, waitFor } = require("../tools/capture-portal-design");
 const root = path.resolve(__dirname, "..");
+const recordsDataFixture = {
+  records: [],
+  franceRecords: [{recordType: "RF", sex: "M", style: "SF", course: "50SF", courseShortLabel: "50 SF", time: "15.41", swimmer: "Alex FICTIF", club: "Club fictif", location: "Ville fictive", date: "2026-01-01"}],
+  filters: {franceCourses: ["50SF"]},
+  updatedAt: "2026-01-02"
+};
 
 // Real page markup/styles and shell scripts; business scripts are omitted and
-// CSP blocks connections. No Firebase, NAP, login or sporting fixture is used.
+// CSP blocks connections. The records route can opt into a fictional fixture; no Firebase, NAP or login is used.
 function start() {
   let generation = 0;
   const server = http.createServer((request, response) => {
@@ -21,9 +27,15 @@ function start() {
     try {
       let bytes = fs.readFileSync(file);
       const ext = path.extname(file);
-      if (ext === ".html") bytes = bytes.toString().replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,
-        script => /src=["'][^"']*assets\/public\/livepalmes-public-shell\.js/.test(script) ? script : "")
-        .replace("</head>", `<meta name="navigation-test-generation" content="${++generation}"></head>`);
+      if (ext === ".html") {
+        const recordsFixture = name === "performances/records.html" && url.searchParams.has("recordsFixture");
+        const fixtureScript = recordsFixture ? `<script>window.LivePalmesPerformanceStore = {loadData: async () => (${JSON.stringify(recordsDataFixture)})};</script>` : "";
+        bytes = bytes.toString().replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, script => {
+          const sharedShell = /src=["'][^"']*assets\/public\/livepalmes-public-shell\.js/.test(script);
+          const recordsScript = recordsFixture && /src=["'][^"']*public\/(records|record-placeholders)\.js/.test(script);
+          return sharedShell || recordsScript ? script : "";
+        }).replace("</head>", `${fixtureScript}<meta name="navigation-test-generation" content="${++generation}"></head>`);
+      }
       response.setHeader("Content-Type", { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" }[ext] || "image/jpeg");
       response.end(bytes);
     } catch { response.writeHead(404); response.end(); }
@@ -165,7 +177,30 @@ async function main() {
       };`);
       assert.deepEqual(labels.tabs, performancesOrder);
       assert.deepEqual(labels.menu, performancesOrder);
+      const hint = await evaluate(client, `const nav=document.querySelector('.performance-page-nav');
+        return {overflow:nav.scrollWidth>nav.clientWidth+1,visible:!document.querySelector('.performance-nav-hint').hidden,height:nav.querySelector('a').offsetHeight};`);
+      assert.equal(hint.visible, hint.overflow, "Indication de défilement uniquement si les rubriques débordent");
+      if (width <= 390) assert.ok(hint.height >= 44, "Cibles tactiles du palmarès");
     }
+    await client.send("Emulation.setDeviceMetricsOverride", {width:390,height:844,deviceScaleFactor:1,mobile:true});
+    await client.send("Emulation.setTouchEmulationEnabled", {enabled:true});
+    touch = true;
+    await load("/performances/records.html?recordsFixture=1");
+    assert.ok(await waitFor(client,"document.querySelector('#recordsLoadStatus').hidden"), "Records fictifs chargés");
+    await activate('#rfTypeFilter button[data-type="RF"][data-sex="M"]');
+    assert.ok(await waitFor(client,"document.querySelector('.record-details-toggle')"));
+    const recordState = () => evaluate(client, `const row=document.querySelector('#recordsBody tr.sex-m');
+      const toggle=row.querySelector('.record-details-toggle');
+      return {row:row.getAttribute('role'),expanded:toggle.getAttribute('aria-expanded'),detail:row.querySelector('.record-mobile-meta').getClientRects().length>0};`);
+    assert.deepEqual(await recordState(),{row:"row",expanded:"false",detail:false});
+    await evaluate(client,"document.querySelector('.record-details-toggle').focus()");
+    await client.send("Input.dispatchKeyEvent", {type:"keyDown",key:"Enter",code:"Enter",windowsVirtualKeyCode:13,text:"\r",unmodifiedText:"\r"});
+    await client.send("Input.dispatchKeyEvent", {type:"keyUp",key:"Enter",code:"Enter",windowsVirtualKeyCode:13});
+    assert.deepEqual(await recordState(),{row:"row",expanded:"true",detail:true});
+    await activate('.record-details-toggle');
+    assert.deepEqual(await recordState(),{row:"row",expanded:"false",detail:false});
+    await activate('#recordsBody tr.sex-m td[data-label="Course"]');
+    assert.deepEqual(await recordState(),{row:"row",expanded:"true",detail:true});
     await load("/index.html?palmares=reference");
     const homePerformanceLinks = await evaluate(client, `return [...document.querySelectorAll('.performance-card .public-home-card-actions a')].map(link=>link.textContent);`);
     assert.deepEqual(homePerformanceLinks, performancesOrder.filter(label=>label!=="Records régionaux"));
@@ -188,6 +223,8 @@ async function main() {
       assert.ok(buttons.every(button => button.fits && button.height === buttons[0].height), "Libellés et hauteurs à " + width + " px");
     }
     // Modifier/new-tab activation must retain the browser's native behaviour.
+    touch = false;
+    await client.send("Emulation.setTouchEmulationEnabled", {enabled:false});
     await load("/index.html"); await open("performances");
     const expected = baseUrl + "/performances/nageur.html";
     await activate(".public-site-performances a", 2); // Control on Windows.

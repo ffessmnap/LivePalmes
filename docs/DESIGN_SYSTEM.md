@@ -2,6 +2,10 @@
 
 <!-- description: Référence du langage visuel, des composants d’interface et des règles responsive déjà présents dans LivePalmes. -->
 
+## Espace public — accessibilité et confort tactile · préparation du 18 décembre 2026
+
+Les accents piscine, eau libre et autres événements gardent leurs liserés. La légende et les badges utilisent des teintes de texte partagées plus foncées, avec contraste minimal de 4,5:1 pour les textes courants. Le pied de page public utilise le jeton `--public-secondary-text`. Sur téléphone, filtres du calendrier, recherche et thèmes documentaires, filtres des records et liens du palmarès visent 44 px de haut. Les mois et statuts restent compacts et plus lisibles. Un indice de défilement apparaît uniquement lorsque les rubriques du palmarès débordent. Les lignes de records conservent leur sémantique de tableau ; le bouton mobile de détail porte un nom accessible et son état, tandis que le toucher sur la ligne conserve l’ouverture.
+
 ## Direct public — heure et années discrètes · préparation du 22 novembre 2026
 
 L’heure de publication est un petit texte gris, sans pastille, sous le logo et « Mon club ». Son placement ne modifie pas la hauteur du bandeau, sur téléphone comme sur ordinateur. Le bouton Actualiser conserve sa propre heure de rafraîchissement. Les noms des nageurs restent inchangés et sont suivis d’un point médian et d’une année atténuée. Dans les tableaux à 600 px et moins, deux chiffres sont visibles ; quatre chiffres restent accessibles et dans les fiches. Les relais sans année ne reçoivent pas de point vide.
