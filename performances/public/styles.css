@@ -77,6 +77,10 @@ body {
   text-decoration: underline;
 }
 
+.record-details-toggle {
+  display: none;
+}
+
 .record-mobile-meta {
   display: none;
 }
@@ -3404,6 +3408,11 @@ td.time-placeholder,
     font-size: 0.8rem;
   }
 
+  .records-page .rf-segments .segment,
+  .records-page #courseFilter {
+    min-height: 44px;
+  }
+
   .tops-page .top-toolbar select,
   .tops-page .top-toolbar .segmented,
   .tops-page .top-toolbar .segment {
@@ -3640,24 +3649,49 @@ td.time-placeholder,
     border-left-color: #8b5cf6;
   }
 
-  .records-page tbody tr.sex-f::after,
-  .records-page tbody tr.sex-m::after,
-  .records-page tbody tr.relay-mixed::after {
-    content: "";
+  .records-page thead {
+    display: block;
     position: absolute;
-    right: 8px;
-    top: 8px;
-    width: 7px;
-    height: 7px;
-    border-right: 2px solid var(--muted);
-    border-bottom: 2px solid var(--muted);
-    transform: rotate(-45deg);
-    transform-origin: center;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
-  .records-page tbody tr.expanded::after {
-    top: 7px;
+  .records-page .record-details-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 36px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .records-page .record-details-toggle::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+  }
+
+  .records-page .record-details-toggle[aria-expanded="true"]::after {
     transform: rotate(45deg);
+  }
+
+  .records-page .record-details-toggle:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: -3px;
   }
 
   .records-page tbody tr:not(.expanded):not(.section-row):not(.pending-row) td {
@@ -3683,7 +3717,7 @@ td.time-placeholder,
   .records-page tbody tr:not(.expanded):not(.section-row):not(.pending-row) td[data-label="Nageur"],
   .records-page tbody tr:not(.expanded):not(.section-row):not(.pending-row) td[data-label="Nageuse"],
   .records-page tbody tr:not(.expanded):not(.section-row):not(.pending-row) td[data-label="Relayeurs"] {
-    padding-right: 22px;
+    padding-right: 34px;
   }
 
   .records-page tbody tr:not(.expanded):not(.section-row):not(.pending-row) td[data-label="Temps"] {
@@ -3769,7 +3803,7 @@ td.time-placeholder,
   .records-page tbody tr.expanded td[data-label="Nageur"],
   .records-page tbody tr.expanded td[data-label="Nageuse"],
   .records-page tbody tr.expanded td[data-label="Relayeurs"] {
-    padding-right: 24px;
+    padding-right: 34px;
   }
 
   .records-page tbody tr.expanded .record-mobile-meta {

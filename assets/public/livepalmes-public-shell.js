@@ -28,6 +28,17 @@
    }
    return link;
   }));
+  const hint = document.createElement("p");
+  hint.className = "performance-nav-hint";
+  hint.textContent = "Faire défiler les rubriques horizontalement";
+  hint.setAttribute("aria-hidden", "true");
+  tabs.after(hint);
+  function updateHint() {
+    hint.hidden = tabs.scrollWidth <= tabs.clientWidth + 1;
+  }
+  updateHint();
+  if (global.ResizeObserver) new global.ResizeObserver(updateHint).observe(tabs);
+  global.addEventListener("resize", updateHint);
   const active=tabs.querySelector("[aria-current=page]");
   if(active&&active.getBoundingClientRect().right>tabs.getBoundingClientRect().right){
    tabs.scrollLeft+=active.getBoundingClientRect().right-tabs.getBoundingClientRect().right+12;

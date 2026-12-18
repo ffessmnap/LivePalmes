@@ -1,5 +1,5 @@
 /* Public layout plus shared public/portal header; consoles remain excluded. */
-body.public-shell-page{margin:0;background:#f3f9fa;color:#153c4a;font-family:Inter,"Segoe UI",Arial,sans-serif}
+body.public-shell-page{--public-secondary-text:#526e79;margin:0;background:#f3f9fa;color:#153c4a;font-family:Inter,"Segoe UI",Arial,sans-serif}
 .public-shell-page .public-sr-title{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .public-shell-page *{box-sizing:border-box}
 .public-site-header{background:#fff;border-bottom:1px solid #d5e4e8}
@@ -57,6 +57,7 @@ body.public-shell-page{margin:0;background:#f3f9fa;color:#153c4a;font-family:Int
 }
 .public-shell-page .performance-public-topbar .main-nav.performance-page-nav {
   position: static;
+  order: 1;
   display: flex;
   flex-wrap: nowrap;
   justify-content: flex-start;
@@ -86,6 +87,10 @@ body.public-shell-page{margin:0;background:#f3f9fa;color:#153c4a;font-family:Int
 .public-shell-page .performance-public-topbar .performance-page-nav a:hover { background: #dfe9ec; }
 .public-shell-page .performance-public-topbar .performance-page-nav a.active { background: #086f7e; color: #fff; }
 .public-shell-page .performance-page-nav a:focus-visible{outline:2px solid #086f7e;outline-offset:-3px}
+.public-shell-page .performance-nav-hint{order:2;margin:0;width:100%;text-align:right;color:var(--public-secondary-text);font-size:.75rem;line-height:1.35}
+@media (max-width: 800px) {
+  .public-shell-page .performance-public-topbar .performance-page-nav a{min-height:44px}
+}
 .public-shell-page .public-header-actions{position:static;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .public-shell-page .public-page-switch{background:#e4f3f5;color:#086f7e;border-color:#d5e4e8}
 .public-shell-page .firebase-header-status{color:#56717d;background:#e4f3f5}
@@ -99,7 +104,8 @@ body.public-shell-page{margin:0;background:#f3f9fa;color:#153c4a;font-family:Int
 .public-shell-page.pdf-viewer-page .public-results-header h1{white-space:normal;overflow:visible;text-overflow:clip}
 .public-shell-page.pdf-viewer-page .pdf-viewer-shell{min-height:0;height:auto;padding-top:12px}
 .public-shell-page.pdf-viewer-page .pdf-frame{height:70vh;min-height:320px}
-.public-shell-page .public-footer,.public-shell-page .performance-public-footer{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:18px 0 24px;color:#56717d}
+.public-shell-page .public-footer,.public-shell-page .performance-public-footer{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:18px 0 24px;color:var(--public-secondary-text)}
+.public-shell-page :is(.public-footer,.performance-public-footer) span{color:var(--public-secondary-text)}
 @media(max-width:850px){
  .public-site-header-inner{flex-wrap:wrap;gap:8px 12px;padding:10px 0}
  .public-site-brand{order:1}.public-site-portal{order:3;margin-left:auto}

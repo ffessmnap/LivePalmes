@@ -292,7 +292,7 @@ for (const file of ["calendrier.html", "competition.html"]) {
 }
 const competitionHtml = fs.readFileSync(path.join(root, "competition.html"), "utf8");
 assert.ok(competitionHtml.includes("competition.js?v=20261121-direct-1"));
-assert.ok(competitionHtml.includes("livepalmes-public-calendar.css?v=20261121-direct-1"));
+assert.ok(competitionHtml.includes("livepalmes-public-calendar.css?v=20261218-audit-public-1"));
 assert.ok(competitionHtml.includes("livepalmes-whatsapp-qr.css?v=20260831-whatsapp-qr-1"));
 assert.ok(competitionHtml.includes("livepalmes-whatsapp-qr.js?v=20260831-whatsapp-qr-1"));
 assert.ok(competitionHtml.includes("LivePalmes – Calendrier fédéral"));

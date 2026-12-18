@@ -510,6 +510,8 @@ function renderSwimmerCell(record) {
 
 function renderRecordRow(record) {
   const rowClasses = [`sex-${record.sex.toLowerCase()}`];
+  const participant = isRelayRecord(record) ? displayRelayTeam(record) : record.swimmer;
+  const detailLabel = [displayCourseShortLabel(record), record.time, participant].filter(Boolean).join(", ");
   if (isRelayRecord(record)) {
     rowClasses.push("relay-record");
   }
@@ -518,13 +520,14 @@ function renderRecordRow(record) {
   }
 
   return `
-      <tr class="${rowClasses.join(" ")}" tabindex="0" role="button" aria-expanded="false">
+      <tr class="${rowClasses.join(" ")}" role="row">
         <td data-label="Course">
           <strong>${displayCourseShortLabel(record)}</strong>
         </td>
         <td class="${timeCellClass(record.time)}" data-label="Temps">${record.time}</td>
         <td data-label="${participantLabel(record)}">
           ${renderSwimmerCell(record)}
+          <button type="button" class="record-details-toggle" aria-expanded="false" aria-label="Détails du record ${escapeHtml(detailLabel)}"></button>
         </td>
         <td data-label="Club">${displayClub(record)}</td>
         <td data-label="Lieu">
@@ -571,21 +574,14 @@ function initPage() {
       if (!window.confirm(`Ouvrir la fiche de ${swimmerName} ?`)) event.preventDefault();
       return;
     }
-    if (event.target.closest("a, button, input, select, textarea")) return;
+    const clickedControl = event.target.closest("a, button, input, select, textarea");
+    if (clickedControl && !clickedControl.classList.contains("record-details-toggle")) return;
     const row = event.target.closest("tr");
-    if (!row || row.classList.contains("section-row") || row.classList.contains("pending-row")) return;
+    const toggle = row?.querySelector(".record-details-toggle");
+    if (!toggle || !toggle.getClientRects().length) return;
     const expanded = !row.classList.contains("expanded");
     row.classList.toggle("expanded", expanded);
-    row.setAttribute("aria-expanded", expanded ? "true" : "false");
-  });
-
-  elements.recordsBody.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    if (event.target.closest("a, button, input, select, textarea")) return;
-    const row = event.target.closest("tr");
-    if (!row || row.classList.contains("section-row") || row.classList.contains("pending-row")) return;
-    event.preventDefault();
-    row.click();
+    toggle.setAttribute("aria-expanded", String(expanded));
   });
 
   window.addEventListener("livepalmes:performance-data-updated", (event) => {

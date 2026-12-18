@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Espace public · audit Impeccable, accessibilité et mobile · préparation TEST du 18 décembre 2026
+
+Antoine a demandé la correction des constats du premier audit sur l’accueil, le calendrier, la bibliothèque et les Records de France, avec comparaison avant/après avant validation. Les contrastes des types d’événements et des contacts, les cibles tactiles des filtres, les petits libellés, la navigation du palmarès et la commande de détail des records sont ajustés. Identité fédérale, données, résultats et règles sportives conservés. Les contrôles portent sur l’affichage et les parcours de consultation. Validation d’Antoine et accord PROD en attente.
+
 ## Championnats de France · grille et effectifs DTN et club · PROD vérifiée le 16 décembre 2026
 
 La grille des épreuves utilise la même présentation dans les deux espaces. En DTN, les effectifs par catégorie et sexe proviennent des sportifs retenus par le calcul consulté. Le filtre Tous, Femmes ou Hommes agit sur la grille. Dans Mon club, le compteur suit les filtres et distingue les nageurs indépendamment de leur nombre de courses. Les deux écrans réutilisent les résultats déjà chargés.
