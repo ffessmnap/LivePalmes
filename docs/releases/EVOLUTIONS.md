@@ -2,9 +2,13 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Espace public · audit Impeccable, accessibilité et mobile · préparation TEST du 18 décembre 2026
+## Espace public · audit Impeccable, accessibilité et mobile · publié sur TEST le 18 décembre 2026
 
-Antoine a demandé la correction des constats du premier audit sur l’accueil, le calendrier, la bibliothèque et les Records de France, avec comparaison avant/après avant validation. Les contrastes des types d’événements et des contacts, les cibles tactiles des filtres, les petits libellés, la navigation du palmarès et la commande de détail des records sont ajustés. Identité fédérale, données, résultats et règles sportives conservés. Les contrôles portent sur l’affichage et les parcours de consultation. Validation d’Antoine et accord PROD en attente.
+Antoine a demandé la correction des constats du premier audit sur l’accueil, le calendrier, la bibliothèque et les Records de France, avec comparaison avant/après avant validation. Les contrastes des types d’événements et des contacts, les cibles tactiles des filtres, les petits libellés, la navigation du palmarès et la commande de détail des records sont ajustés. Identité fédérale, données, résultats et règles sportives conservés. Les contrôles portent sur l’affichage et les parcours de consultation.
+
+La [PR #1311](https://github.com/ffessmnap/LivePalmes/pull/1311) a été intégrée en `660029fd`, avec [CI PR](https://github.com/ffessmnap/LivePalmes/actions/runs/50366342095) et [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/50367193711) réussies. Le [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/50367637504) a publié le Hosting seul et vérifié le backend conservé. Dix fichiers publics servis correspondent octet pour octet au candidat Git.
+
+Les captures des quatre écrans avant et après proviennent de TEST. À 320, 390 et 1280 px, aucun débordement horizontal global. Le contraste piscine passe de 3,78 à 5,46 et celui de formation de 4,12 à 5,99. Les filtres du calendrier, la recherche documentaire et les rubriques de records atteignent 44 px sur téléphone. Le scan Impeccable mobile ne relève plus de contraste insuffisant sur les quatre écrans. La rubrique Records de France Hommes montre 30 lignes et l’ouverture/fermeture du détail fonctionne au clavier et au toucher ; lecteur d’écran physique à vérifier. Aucun recalcul, modification de donnée ni publication PROD. Validation d’Antoine en attente.
 
 ## Championnats de France · grille et effectifs DTN et club · PROD vérifiée le 16 décembre 2026
 
