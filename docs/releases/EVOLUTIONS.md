@@ -2,6 +2,12 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Accueil public · cache CDN · préparation TEST du 24 décembre 2026
+
+Les mesures du 24 novembre au 23 décembre inclus sur le projet PROD montrent 2 273 881 requêtes pour `readNapPublicSwimmer`, soit 98,45 % des requêtes Cloud Run, et 84,77 % des secondes CPU allouées. Le journal des trente derniers jours recense 2 154 464 entrées de requête à la racine du lecteur, et la vérification HTTP de l’accueil confirme `private, no-store` et `X-Cache: MISS`. Le nombre de requêtes ne mesure pas les visiteurs uniques ni le coût marginal facturé. Le cache partagé de la réponse HTML complète est limité à 60 secondes, au temps restant de la mémoire et au jour de Paris ; les erreurs HTTP 503 et les autres actions gardent leur cache actuel. Aucun scheduler ni configuration de ressources modifiés.
+
+Antoine a donné son accord explicite pour mettre en place et vérifier le cache sur TEST le 24 décembre. Le [contrat TEST](../../.github/releases/evidence/20261224-home-cdn-cache-test-contract.json) identifie le message d’accord et l'unique source calculée ; le contrôle de l’inventaire complet conserve les 122 autres fonctions. Les tests hors ligne vérifient la durée restante, le passage de minuit, les erreurs, les lectures JSON et les liens Direct en données fictives. Publication TEST et recette HTTP du cache à effectuer. Aucun accord PROD.
+
 ## Espace public · audit Impeccable, accessibilité et mobile · PROD vérifiée le 18 décembre 2026
 
 Antoine a demandé la correction des constats du premier audit sur l’accueil, le calendrier, la bibliothèque et les Records de France, avec comparaison avant/après avant validation. Les contrastes des types d’événements et des contacts, les cibles tactiles des filtres, les petits libellés, la navigation du palmarès et la commande de détail des records sont ajustés. Identité fédérale, données, résultats et règles sportives conservés. Les contrôles portent sur l’affichage et les parcours de consultation.

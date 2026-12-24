@@ -14,13 +14,14 @@ const assert=require("node:assert/strict"),fs=require("./helpers/source-files"),
  assert.ok(missingCity.includes('Piscine · National</span>'));assert.doesNotMatch(missingCity,/Lieu distinct de la ville/);
  assert.equal((page.render({events,documents},now).match(/public-home-event-results/g)||[]).length,0);
  const cached=page.createReader(async()=>{calls++;if(fail)throw Error("private failure details");return {events,documents};},()=>now);
- await Promise.all([cached(),cached(),cached()]);assert.equal(calls,1);
- now+=page.CACHE_MS-1;await cached();assert.equal(calls,1);
- now++;fail=true;const failed=await cached();assert.equal(calls,2);assert.equal(failed.documents,null);assert.match(failed.html,/momentanément indisponibles/);assert.doesNotMatch(failed.html,/private failure|Document public/);
+ const ready=await Promise.all([cached(),cached(),cached()]);assert.equal(calls,1);assert(ready.every(value=>value.sharedCacheSeconds===60));
+ now+=page.CACHE_MS-30000;assert.equal((await cached()).sharedCacheSeconds,30);
+ now+=29999;assert.equal((await cached()).sharedCacheSeconds,0);assert.equal(calls,1);
+ now++;fail=true;const failed=await cached();assert.equal(calls,2);assert.equal(failed.documents,null);assert.equal(failed.sharedCacheSeconds,0);assert.match(failed.html,/momentanément indisponibles/);assert.doesNotMatch(failed.html,/private failure|Document public/);
  await cached();assert.equal(calls,2);now+=page.FAILURE_MS;fail=false;await cached();assert.equal(calls,3);
  now=Date.parse("2026-10-15T21:59:00Z");let midnightCalls=0;
  const midnight=page.createReader(async()=>{midnightCalls++;return {events:[],documents:[]};},()=>now);
- await midnight();now+=60000;await midnight();assert.equal(midnightCalls,2,"Paris day rollover invalidates cached data");
+ assert.equal((await midnight()).sharedCacheSeconds,0,"CDN does not cross Paris midnight");now+=60000;assert.equal((await midnight()).sharedCacheSeconds,60);assert.equal(midnightCalls,2,"Paris day rollover invalidates cached data");
  const live={...events[0],id:'legacy-nap-42',date:'2026-10-16',endDate:'2026-10-16',direct:{state:'active',url:'direct.html?id=42'}};
  assert.match(page.render({events:[live],documents:[]},now),/Direct activé/);assert.match(page.render({events:[live],documents:[]},now),/public-home-event-live/);
  const alias={...live,id:'legacy-nap-43',direct:{state:'active',linkedCompetitionId:42,url:'direct.html?id=42'}};
@@ -36,9 +37,12 @@ const assert=require("node:assert/strict"),fs=require("./helpers/source-files"),
  assert(config.ignore.includes("index.html"));for(const route of ["/","/index.html"])assert.equal(config.rewrites.find(r=>r.source===route).function.functionId,"readNapPublicSwimmer");
  const client=fs.readFileSync("assets/public/livepalmes-public-home.js","utf8");assert(client.indexOf('document.body.dataset.homePrepared===')<client.indexOf('read("home-events")'));
  const source=fs.readFileSync("functions/index.js","utf8"),start=source.indexOf("exports.readNapPublicSwimmer = onRequest"),end=source.indexOf("exports.getNapSwimmerPerformances",start);
- const context={napPool:undefined,exports:{},REGION:"europe-west1",ENVIRONMENT:{name:"test"},napPassword:{value:()=>"offline"},createNapPool:()=>({}),onRequest:(_options,handler)=>handler,require:name=>{if(name==="./nap-public-privacy")return require("../functions/nap-public-privacy");if(name==="./nap-public-swimmer-redirect")return {readSwimmer:async(_pool,id)=>({source:"nap",swimmer:{id}})};assert.equal(name,"./nap-home-page");return {...page,readPage:page.createReader(async()=>({events,documents}))};}};
+ let readHome=page.createReader(async()=>({events,documents}));
+ const context={napPool:undefined,exports:{},REGION:"europe-west1",ENVIRONMENT:{name:"test"},napPassword:{value:()=>"offline"},createNapPool:()=>({}),onRequest:(_options,handler)=>handler,require:name=>{if(name==="./nap-public-privacy")return require("../functions/nap-public-privacy");if(name==="./nap-public-swimmer-redirect")return {readSwimmer:async(_pool,id)=>({source:"nap",swimmer:{id}})};assert.equal(name,"./nap-home-page");return {...page,readPage:readHome};}};
  vm.runInNewContext(source.slice(start,end),context);
- for(const path of ["/","/index.html"]){const response={headers:{},set(name,value){this.headers[name]=value;return this;},status(value){this.code=value;return this;},type(value){this.contentType=value;return this;},send(value){this.body=value;return this;},json(){throw Error("Home must be HTML, not JSON");}};await context.exports.readNapPublicSwimmer({method:"GET",path,query:{}},response);assert.equal(response.code,200);assert.equal(response.contentType,"html");assert.equal(response.headers["X-LivePalmes-Home-Source"],"nap-server-html");assert.match(response.body,/data-home-prepared/);}
- let swimmerResponse;await context.exports.readNapPublicSwimmer({method:"GET",path:"/",query:{id:"912"}},{set(){},json(value){swimmerResponse=value;},status(){throw Error("Unexpected error");},send(){throw Error("Swimmer must remain JSON");}});assert.equal(swimmerResponse.swimmer.id,"912");
+ const homeResponse=async(method,path)=>{const response={headers:{},set(name,value){this.headers[name]=value;return this;},status(value){this.code=value;return this;},type(value){this.contentType=value;return this;},send(value){this.body=value;return this;},json(){throw Error("Home must be HTML, not JSON");}};await context.exports.readNapPublicSwimmer({method,path,query:{}},response);return response;};
+ for(const path of ["/","/index.html"])for(const method of ["GET","HEAD"]){const response=await homeResponse(method,path);assert.equal(response.code,200);assert.equal(response.contentType,"html");assert.equal(response.headers["X-LivePalmes-Home-Source"],"nap-server-html");assert.match(response.headers["Cache-Control"],/^public, max-age=0, s-maxage=(?:[0-5]?\d|60), must-revalidate$/);assert.match(response.body,/data-home-prepared/);}
+ readHome=page.createReader(async()=>({events,documents:null}));const unavailable=await homeResponse("GET","/");assert.equal(unavailable.code,503);assert.equal(unavailable.headers["Cache-Control"],"private, no-store");
+ let swimmerResponse,swimmerCache;await context.exports.readNapPublicSwimmer({method:"GET",path:"/",query:{id:"912"}},{set(name,value){if(name==='Cache-Control')swimmerCache=value;},json(value){swimmerResponse=value;},status(){throw Error("Unexpected error");},send(){throw Error("Swimmer must remain JSON");}});assert.equal(swimmerResponse.swimmer.id,"912");assert.equal(swimmerCache,"no-store");
  console.log("Server home: prefilled HTML, safe public data, local disclosure, three bounded queries, shared cache/coalescing, failure recovery and Paris rollover, exact Hosting routes passed.");
 })().catch(error=>{console.error(error);process.exitCode=1;});
