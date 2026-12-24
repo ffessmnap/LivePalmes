@@ -30,7 +30,7 @@ def validate(value):
         1: {'a1PublicPrivacy', 'a5Retirement'},
         2: {'directPublicDisplay', 'directAttachments', 'directClubRankings', 'directSeriesWithdrawals', 'directTeamRosters', 'winpalmeTxtParity', 'winpalmeRoster', 'winpalmeMastersRelays',
             'importSbResults', 'importTiming', 'dijonResults', 'decisionRecap', 'foreignClubOfficials', 'topCompetitionCity',
-            'swimmerCareer', 'historyArchive', 'historyPublic'}
+            'swimmerCareer', 'historyArchive', 'historyPublic', 'homeCdnCache'}
     }
     require(isinstance(value, dict) and value.get('schema') in (1, 2) and keys <= value.keys()
             and (not (set(value) - keys) or any(set(value) == keys | {option} for option in options[value['schema']])),
@@ -71,6 +71,8 @@ def validate(value):
         closed = load('history-test-policy.py').manifest(value)
     if 'historyPublic' in value:
         closed = load('history-publication-policy.py').test_manifest(value)
+    if 'homeCdnCache' in value:
+        closed = load('home-cdn-cache-test-policy.py').manifest(value)
     names = value['functions']
     require(isinstance(names, list) and names and all(isinstance(n, str) for n in names)
             and names == sorted(set(names)) and (names == closed['allowedFunctions'] if closed else set(names) <= policy.eligible() if 'a5Retirement' not in value else names == load('a5-legacy-direct-policy.py').scope()['functions']),
@@ -136,8 +138,9 @@ def configured(value):
     rosters = load('direct-team-rosters-test-policy.py') if 'directTeamRosters' in value else None
     direct_teams = rosters or withdrawals or rankings
     mail = load('decision-recap-test-policy.py') if 'decisionRecap' in value else None
-    dedicated = load('direct-attachments-test-policy.py') if dijon or timing or winpalme or direct_teams or mail or 'directAttachments' in value else None
-    contract_policy = dijon or direct_teams or timing or winpalme or mail or dedicated
+    home_cache = load('home-cdn-cache-test-policy.py') if 'homeCdnCache' in value else None
+    dedicated = load('direct-attachments-test-policy.py') if dijon or timing or winpalme or direct_teams or mail or home_cache or 'directAttachments' in value else None
+    contract_policy = dijon or direct_teams or timing or winpalme or mail or home_cache or dedicated
     closed = contract_policy.contract() if contract_policy else {}
     retained = closed.get('retained')
     publisher = load('publish-test-direct-sources.py')
@@ -177,6 +180,8 @@ def configured(value):
         elif 'historyPublic' in value:
             load('history-publication-policy.py').check_test_sources(value, publisher.cycle.git,
                                                                    publisher.cycle.test_backend_fingerprints)
+        elif home_cache:
+            home_cache.check_sources(value, paths, policy, publisher.cycle.git, publisher.cycle.test_backend_fingerprints)
         elif mail:
             mail.check_sources(value, paths, policy, publisher.cycle)
         else:

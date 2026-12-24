@@ -1,0 +1,37 @@
+{
+  "schema": 2,
+  "id": "home-cdn-cache-test-v1",
+  "project": "livepalmes-test",
+  "applicationCommit": "2d6d89c84cb5a4bd9333a787b797f3c7629f1b8a",
+  "baselineRun": 50367637504,
+  "baselineCandidate": "660029fd5d3de6ca786493563a99f8099d92f3e0",
+  "baselineHosting": "sites/livepalmes-test/versions/41ca8c3191658fd3",
+  "allowedFunctions": ["readNapPublicSwimmer"],
+  "fingerprints": {
+    "readNapPublicSwimmer": "0e314337550634b3e9ac0ac624c943e7485ce3a8bfe278c3e5ad368a4041cee8"
+  },
+  "indexBefore": "591ef9e26207e20de1e49db3da927cd88eac23d1",
+  "indexAfter": "c9a2bce0b70675135e3d032c7de1cdc93734602e",
+  "retained": {
+    "name": "exportNapPublicPage",
+    "commit": "c952834f2500f292cae3ee0772c54b217c6f9396",
+    "revision": "exportnappublicpage-00108-voq",
+    "updateTime": "2026-11-29T09:43:42.702572725Z",
+    "deployedFingerprint": "6e7ba9fc566421a86980da76d09b00d1549a5e15424cdcb7105df52dceb93f87",
+    "candidateFingerprint": "b335eaac02fb20bc1ee3d33afabe4778c4df768f5d62789d9d251c727590611a"
+  },
+  "approval": {
+    "threadId": "01a2a757-9afa-7621-b6e3-82f634f0124e",
+    "messageId": "01a2a766-aeb0-7f40-a64d-9b403936c3da",
+    "text": "Oui je te donne mon accord pour mettre en place le cache sur TEST et vérifier que ça fonctionne correctement."
+  },
+  "toolingPaths": [
+    ".github/releases/evidence/20261224-home-cdn-cache-test-contract.json",
+    "tools/home-cdn-cache-test-policy.py",
+    "tools/publish-test-standard-sources.py",
+    "tests/home-cdn-cache-test-policy-tests.py",
+    "tools/verification-tests.json",
+    "docs/releases/PROCEDURE.md",
+    "docs/releases/EVOLUTIONS.md"
+  ]
+}
