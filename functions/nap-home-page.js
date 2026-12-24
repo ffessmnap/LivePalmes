@@ -2,7 +2,7 @@
 const template=require("./assets/public-home-template.json").html;
 const model=require("./assets/public-home-model");
 const calendar=require("./nap-home-direct"),documents=require("./nap-public-documents");
-const CACHE_MS=5*60*1000,FAILURE_MS=15000;
+const CACHE_MS=5*60*1000,FAILURE_MS=15000,SHARED_CACHE_SECONDS=60;
 const escape=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 function publicUrl(value){if(typeof value!=="string"||!value.trim())return "";try{const url=new URL(value,"https://livepalmes.invalid/");return url.protocol==="https:"&&!url.username&&!url.password?(url.origin==="https://livepalmes.invalid"?url.pathname+url.search+url.hash:url.href):"";}catch{return "";}}
 const types={pool:"Piscine",openWater:"Eau libre",training:"Formation",stage:"Stage",meeting:"Réunion",other:"Autre"};
@@ -53,12 +53,19 @@ async function read(pool,environment){
 }
 function createReader(load,clock=()=>Date.now()){
  let saved=null,expires=0,day="",pending=null;
+ function response(){
+  const html=render(saved,clock()),now=clock();
+  const remaining=Math.max(0,Math.min(SHARED_CACHE_SECONDS,Math.floor((expires-now)/1000)));
+  // The CDN must never extend the existing memory cache or cross Paris midnight.
+  const sharedCacheSeconds=saved.events&&saved.documents&&model.parisToday(now+remaining*1000)===day?remaining:0;
+  return {...saved,html,sharedCacheSeconds};
+ }
  return async()=>{
   const today=model.parisToday(clock());
-  if(saved&&clock()<expires&&today===day)return {...saved,html:render(saved,clock())};
+  if(saved&&clock()<expires&&today===day)return response();
   if(!pending)pending=Promise.resolve().then(load).catch(()=>({events:null,documents:null})).then(value=>{saved=value;day=model.parisToday(clock());expires=clock()+(value.events&&value.documents?CACHE_MS:FAILURE_MS);}).finally(()=>{pending=null;});
   await pending;
-  return {...saved,html:render(saved,clock())};
+  return response();
  };
 }
 const readers=new WeakMap();

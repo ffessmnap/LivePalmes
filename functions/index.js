@@ -5755,8 +5755,9 @@ if (ENVIRONMENT.sportingDataSource === "nap") {
         const homePage=require("./nap-home-page");
         const page=await homePage.readPage(napPool);
         response.set("X-LivePalmes-Home-Source","nap-server-html");
-        response.set("Cache-Control","private, no-store");
-        response.status(page.events&&page.documents?200:503).type("html").send(page.html);return;
+        const complete=Boolean(page.events&&page.documents);
+        response.set("Cache-Control",complete?`public, max-age=0, s-maxage=${page.sharedCacheSeconds}, must-revalidate`:"private, no-store");
+        response.status(complete?200:503).type("html").send(page.html);return;
       }
       if (action === "direct") {
         try { response.json(await require("./nap-direct-public").readPublic(napPool,ENVIRONMENT.name,request.query)); }
