@@ -542,7 +542,7 @@ class CurrentPublicationTests(unittest.TestCase):
 
 
 class ServerHomeHostingTests(unittest.TestCase):
-    def fixture(self, root, fault=None):
+    def fixture(self, root, fault=None, shared=False):
         plan,backup,before,manifest=current_model(root)
         candidate=root/'candidate';candidate.mkdir()
         def git(*args):return subprocess.check_output(['git',*args],cwd=candidate,text=True,stderr=subprocess.DEVNULL).strip()
@@ -555,6 +555,8 @@ class ServerHomeHostingTests(unittest.TestCase):
                 'region':'europe-west1'}} for r in ['/','/index.html']],
             'headers':[{'source':r,'headers':[{'key':k,'value':v} for k,v in expected.items()]} for r in ['/','/index.html']]}}
         (candidate/'functions/assets').mkdir(parents=True)
+        (candidate/'functions/index.js').write_bytes(publisher.HOME_CDN_HEADER if shared else b'response.set("Cache-Control","private, no-store");')
+        (candidate/'functions/nap-home-page.js').write_bytes(publisher.HOME_CDN_LIMIT)
         cycle.write(candidate/'firebase.json',config)
         (candidate/'index.html').write_bytes(html.encode('utf8'))
         cycle.write(candidate/'functions/assets/public-home-template.json',{'html':'changed' if fault=='template' else html})
@@ -648,6 +650,29 @@ class ServerHomeHostingTests(unittest.TestCase):
             rows=cycle.read(target);self.assertEqual(len(rows),5)
             self.assertTrue(all(r['publicHeadersValid'] for r in rows[:2]))
             self.assertTrue(all(r['actualSha256']!=r['expectedSha256'] for r in rows[2:]))
+
+    def test_public_home_cache_receipt_attests_both_routes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            candidate,plan,_,_,_,headers=self.fixture(Path(temp),shared=True)
+            headers['Cache-Control']='public, max-age=0, s-maxage=60, must-revalidate'
+            target=Path(temp)/'hosting.json'
+            with patch.object(publisher.os,'environ',{**os.environ,'GITHUB_RUN_ID':'123'}):
+                publisher.hosting(candidate,plan,target,head=lambda *args:(200,b'',headers),
+                                  fetch=lambda *args:(200,b'fixture static',{}))
+            rows=cycle.read(target)
+            self.assertEqual([row['path'] for row in rows[:2]],['/','/index.html'])
+            self.assertTrue(all(row['publicHeadersValid'] and row['setCookieAbsent'] and
+                                row['cacheControl']==headers['Cache-Control'] for row in rows[:2]))
+
+    def test_public_home_cache_is_bounded_and_never_personalised(self):
+        for seconds in (0,1,59,60):
+            self.assertTrue(publisher.home_cache_valid(f'public, max-age=0, s-maxage={seconds}, must-revalidate',True,True))
+        for header in ('private, no-store','public, max-age=0, s-maxage=61, must-revalidate',
+                       'public, max-age=60, s-maxage=60, must-revalidate','public, max-age=0, s-maxage=60',
+                       'public, max-age=0, s-maxage=60, s-maxage=99','public, max-age=0, s-maxage=60, private'):
+            self.assertFalse(publisher.home_cache_valid(header,True,True),header)
+        self.assertFalse(publisher.home_cache_valid('public, max-age=0, s-maxage=60, must-revalidate',False,True))
+        self.assertFalse(publisher.home_cache_valid('public, max-age=0, s-maxage=60, must-revalidate',True,False))
 
 
 class StandardReaderPreparationTests(unittest.TestCase):

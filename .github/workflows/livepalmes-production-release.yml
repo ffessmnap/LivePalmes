@@ -279,6 +279,10 @@ jobs:
       env:
         READINESS_RUN: ${{ inputs.readiness_run }}
       run: python tooling/tools/dijon-results-production-policy.py readiness "$PLAN" "$PREPARATION_RUN" "$READINESS_RUN"
+    - name: Authentifier les prérequis officiels du cache CDN de l’accueil
+      env:
+        READINESS_RUN: ${{ inputs.readiness_run }}
+      run: python tooling/tools/home-cdn-cache-production-policy.py readiness "$PLAN" "$PREPARATION_RUN" "$READINESS_RUN"
     - name: Fixer le commit et la cible
       run: 'echo "CANDIDATE_SHA=${{ steps.plan.outputs.candidate }}" >> "$GITHUB_ENV"
 
@@ -637,7 +641,7 @@ jobs:
     - name: Conserver l attestation des archives avant Hosting
       if: steps.state.outcome == 'success' && (steps.functions.outcome == 'success' || steps.plan.outputs.standard_hosting_only == 'true')
       run: |
-        if jq -e '(.standardSources // {}) | .historyIdentityYearRelease == true or has("dijonWinPalmeRelease") or has("importTimingRelease") or has("directWinPalmeGroupRelease") or has("winpalmeMastersRelaysRelease") or has("decisionRecapRelease") or has("directForfaitsEquipesRelease") or has("dijonResultsRelease")' "$PLAN/request.json" >/dev/null; then
+        if jq -e '(.standardSources // {}) | .historyIdentityYearRelease == true or has("dijonWinPalmeRelease") or has("importTimingRelease") or has("directWinPalmeGroupRelease") or has("winpalmeMastersRelaysRelease") or has("decisionRecapRelease") or has("directForfaitsEquipesRelease") or has("dijonResultsRelease") or has("homeCdnCacheRelease")' "$PLAN/request.json" >/dev/null; then
           cp "$PLAN/standard-source-receipts.json" "$RUNNER_TEMP/standard-source-receipts.json"
         elif [ '${{ steps.plan.outputs.forbach_function_only }}' = true ]; then
           cp "$PLAN/standard-source-receipts.json" "$RUNNER_TEMP/standard-source-receipts.json"

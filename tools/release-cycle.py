@@ -2104,6 +2104,8 @@ def fetch_plan(preparation, resume, directory):
             'Reprise generique des forfaits PDF et equipes engagees interdite')
     require(not (resume != '0' and 'dijonResultsRelease' in value.get('standardSources', {})),
             'Reprise generique des resultats Dijon interdite')
+    require(not (resume != '0' and 'homeCdnCacheRelease' in value.get('standardSources', {})),
+            'Reprise generique du cache CDN accueil interdite')
     require(not (resume != '0' and 'importTimingRelease' in value.get('standardSources', {})),
             'Reprise generique interdite pour le chronometrage ZIP')
     require(not (resume != '0' and 'dijonWinPalmeRelease' in value.get('standardSources', {})),

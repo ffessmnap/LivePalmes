@@ -30,6 +30,8 @@ def for_request(value):
             policy = load('direct-forfaits-equipes-production-policy.py').policy
         elif 'dijonResultsRelease' in source:
             policy = load('dijon-results-production-policy.py').policy
+        elif 'homeCdnCacheRelease' in source:
+            policy = load('home-cdn-cache-production-policy.py').policy
         elif 'historyIdentityYearRelease' in source:
             policy = load('history-identity-year-production-policy.py')
         elif 'historyPublicRelease' in source:

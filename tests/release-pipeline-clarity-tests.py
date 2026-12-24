@@ -361,6 +361,32 @@ class ClarityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             policy.restore_witness(None, None)
 
+    def test_home_cdn_cache_release_is_closed_to_one_reader_and_exact_routing(self):
+        adapter = load('home_cdn_cache_prod', 'home-cdn-cache-production-policy.py')
+        policy, router = adapter.policy, load('home_cdn_cache_router', 'production-source-policy.py')
+        contract = policy.contract
+        source = {'schema': 2, adapter.MARKER: adapter.CONTRACT_SHA,
+                  'functions': ['readNapPublicSwimmer'],'productionRun': contract['productionRun'],
+                  'approval': contract['approval']}
+        request = {'schema': 1, 'candidate': contract['candidate'], 'productionCommit': contract['productionCommit'],
+                   'productionHosting': contract['productionHosting'], 'testRun': contract['testRun'],
+                   'freezeTestCandidate': True, 'standardSources': source}
+        self.assertEqual(router.for_request(request).approved(request), ['readNapPublicSwimmer'])
+        self.assertEqual(contract['inventoryCount'], 120)
+        self.assertEqual(contract['sharedCacheMaximumSeconds'], 60)
+        self.assertIn('index.html', contract['staticPaths'])
+        self.assertFalse(policy.binding_changes)
+        for altered in (
+            {**request, 'candidate': '0' * 40},
+            {**request, 'testRun': contract['testRun'] + 1},
+            {**request, 'standardSources': {**source, 'functions': []}},
+            {**request, 'standardSources': {**source, 'configurationChanges': True}},
+        ):
+            with self.assertRaises(ValueError):
+                router.for_request(altered)
+        with self.assertRaises(ValueError):
+            policy.restore_witness(None, None)
+
     def test_forbach_reuses_only_the_official_plan_and_retains_hosting(self):
         forbach = load('forbach_qualification', 'forbach-qualification-production.py')
         with tempfile.TemporaryDirectory() as directory:
