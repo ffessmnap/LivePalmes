@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "home-cdn-cache-existing-source-v1",
+  "candidate": "bedef6b9c275b7a384704e7be3b7385abb12ebc1",
+  "productionRun": 50374291896,
+  "productionCommit": "660029fd5d3de6ca786493563a99f8099d92f3e0",
+  "productionHosting": "sites/livepalmes/versions/8680c3ddfa911156",
+  "inventoryCount": 120,
+  "originsSha256": "297725e8d7157e9282876271928cee95199b486a8b3f9197a79c75917e46ba75",
+  "testRun": 51559702190,
+  "testHosting": "sites/livepalmes-test/versions/56667cf14b24ab7b",
+  "testInventoryCount": 123,
+  "testOriginsSha256": "61e031bd7417597a7bd3039645be89b61a87f89e4741491f81a5327158b1f4e8",
+  "allowedFunctions": [
+    "readNapPublicSwimmer"
+  ],
+  "applicationPaths": [
+    "functions/index.js",
+    "functions/nap-home-page.js"
+  ],
+  "indexBefore": "591ef9e26207e20de1e49db3da927cd88eac23d1",
+  "indexAfter": "c9a2bce0b70675135e3d032c7de1cdc93734602e",
+  "sharedCacheMaximumSeconds": 60,
+  "updateMask": [
+    "build_config.source",
+    "labels"
+  ],
+  "resumeAllowed": false,
+  "approval": {
+    "threadId": "01a131b4-e6a6-73e2-bbea-b53cc3f4cb6d",
+    "messageId": "01a2a7d5-0548-7f83-9def-9b61f1b68add",
+    "text": "Oui, j’autorise cette adaptation ciblée. Fais le nécessaire et mets en prod dès que tous les contrôles sont bons."
+  },
+  "staticPaths": [
+    "assets/direct/guide.pdf",
+    "direct-guide.html",
+    "index.html",
+    "performances/public/import-competitions.js"
+  ]
+}

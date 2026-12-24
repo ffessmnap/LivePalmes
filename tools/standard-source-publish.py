@@ -195,6 +195,20 @@ def publish(candidate, plan, backup, state, archive, deadline):
         policy.verify_reader(plan)
 
 
+HOME_CDN_HEADER = b'response.set("Cache-Control",complete?`public, max-age=0, s-maxage=${page.sharedCacheSeconds}, must-revalidate`:"private, no-store");'
+HOME_CDN_LIMIT = b'SHARED_CACHE_SECONDS=60;'
+
+
+def home_cache_valid(cache_control, set_cookie_absent, shared):
+    directives = [part.strip().lower() for part in cache_control.split(',')]
+    if not shared:
+        return {'private', 'no-store'} <= set(directives)
+    ttl = [part for part in directives if re.fullmatch(r's-maxage=(0|[1-9][0-9]?)', part)]
+    return (set_cookie_absent is True and len(directives) == 4 and len(ttl) == 1
+            and int(ttl[0].split('=')[1]) <= 60
+            and set(directives) == {'public', 'max-age=0', 'must-revalidate', ttl[0]})
+
+
 def home_sources(candidate, value):
     """Attest the ignored home source without executing the candidate or reading NAP."""
     def source(name):
@@ -220,7 +234,15 @@ def home_sources(candidate, value):
     template = json.loads(packed)
     require(isinstance(template, dict) and set(template) == {'html'} and template['html'] == html,
             'Modele accueil empaquete different de la source candidate')
-    return {'headers': headers, 'sourceHtmlSha256': hashlib.sha256(html.encode('utf8')).hexdigest(),
+    # Derive the success policy from the attested source, so subsequent standard
+    # releases of the same route also check the public cache. Historical sources
+    # and receipts continue to use the private/no-store policy.
+    shared = HOME_CDN_HEADER in source('functions/index.js')
+    if shared:
+        require(HOME_CDN_LIMIT in source('functions/nap-home-page.js'), 'Limite cache accueil inconnue')
+    require(value.get('kind') != 'home-cdn-cache-existing-source-v1' or shared,
+            'En-tête cache CDN attendu absent du candidat')
+    return {'headers': headers, 'sharedCache': shared, 'sourceHtmlSha256': hashlib.sha256(html.encode('utf8')).hexdigest(),
             'packagedTemplateSha256': hashlib.sha256(packed).hexdigest()}
 
 
@@ -335,16 +357,20 @@ def hosting(candidate, plan, receipt, fetch=None, head=None, read_redirect=None,
                         if delay:
                             time.sleep(delay)
                         status, raw, headers = head('https://livepalmes.web.app'+route+'?release='+os.environ['GITHUB_RUN_ID'])
+                        cache_control = headers.get('Cache-Control', '')
+                        set_cookie_absent = headers.get('Set-Cookie') is None
                         valid = (status == 200 and raw == b''
                                  and headers.get('X-LivePalmes-Home-Source') == 'nap-server-html'
                                  and headers.get('Content-Type', '').split(';')[0].strip().lower() == 'text/html'
-                                 and {'private', 'no-store'} <= {v.strip().lower() for v in headers.get('Cache-Control', '').split(',')}
+                                 and home_cache_valid(cache_control, set_cookie_absent, presentation['sharedCache'])
                                  and all(headers.get(k) == v for k, v in presentation['headers'][route].items()))
                         results.append({'path': route, 'mode': 'server-home', 'status': status,
                             'candidate': value['candidate'], 'sourceHtmlSha256': presentation['sourceHtmlSha256'],
                             'packagedTemplateSha256': presentation['packagedTemplateSha256'],
                             'managedArchiveSha256': managed_sha, 'allSourcePathsAndBytesAttested': True,
                             'publicHeadersValid': valid})
+                        if presentation['sharedCache']:
+                            results[-1].update(cacheControl=cache_control, setCookieAbsent=set_cookie_absent)
                         if valid:
                             break
                     else:

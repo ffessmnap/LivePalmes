@@ -136,6 +136,9 @@ def verify_pages(cycle, manifest, checks, run_id, read_blob=read_git):
                     and re.fullmatch('[a-f0-9]{64}', row.get('managedArchiveSha256', ''))
                     and all(row[k] == presentation[k] for k in ('sourceHtmlSha256', 'packagedTemplateSha256')),
                     'Recu accueil non conforme : '+path)
+            if presentation['sharedCache']:
+                require(source.home_cache_valid(row.get('cacheControl', ''), row.get('setCookieAbsent'), True),
+                        'Recu cache public accueil non conforme : '+path)
 
     return {'staticFilesVerified': len(static)-redirect_count, 'redirectsVerified': redirect_count,
             'serverHomeHeadVerified': len(home)}
