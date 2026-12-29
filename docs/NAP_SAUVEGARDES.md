@@ -103,6 +103,8 @@ Limites : sauvegarde et surveillance restent hébergées sur GitHub. Une panne g
 
 Budget de surveillance : zéro lecture métier NAP/Firestore et zéro requête Drive ; une liste de 100 runs maximum sur l'échéance, jusqu'à trois listes de 20 artefacts pour les copies réussies, puis une liste de 20 reçus d'alerte et au plus 20 contrôles de provenance. Pour un incident à signaler, au plus une liste de 20 jobs, un journal de 4 Mio maximum, une liste de 20 artefacts de l'échec, une page de 30 runs réussis antérieurs et une liste de 20 artefacts pour la dernière réussite. Aucun téléchargement de la base, listener ou requête par ligne métier. Les limites du contrôle principal sont signalées ; l'indisponibilité des détails n'empêche pas l'envoi de l'alerte. Tests hors réseau : `node tests/nap-backup-alert-tests.js` et `node tests/nap-backup-tests.js`, intégrés à la CI obligatoire.
 
+Le 29 décembre 2026, [PR #1322](https://github.com/ffessmnap/LivePalmes/pull/1322) intégrée en `3d8a22e4` après réussite de la [CI PR](https://github.com/ffessmnap/LivePalmes/actions/runs/52624320353), puis [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/52625167868) réussie. Le [contrôle manuel sans envoi](https://github.com/ffessmnap/LivePalmes/actions/runs/52625208268) reconnaît les deux sauvegardes de la semaine du 29 décembre et retourne `healthy`, `sent: false` pour NAP et Firebase. Les deux planifications et les alertes sont actives ; les empreintes des outils de copie restent compatibles avec les preuves de restauration protégées. Aucun nouveau lancement réel NAP dans ce lot ; la première exécution au nouveau créneau reste à observer le mardi 5 janvier 2027.
+
 ## Extension aux copies Firebase A2
 
 ### Maintenir la compatibilité des sauvegardes Firebase
