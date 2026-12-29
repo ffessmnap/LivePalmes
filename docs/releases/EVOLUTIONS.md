@@ -2,6 +2,12 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Infrastructure · créneau NAP et diagnostic des alertes · 29 décembre 2026
+
+- Besoin autorisé après l'audit des sept déclenchements NAP hebdomadaires retardés. Rendez-vous NAP prévu à 2 h 13 Paris à partir du mardi 5 janvier, contrôle jusqu'à 4 h 30 avant tout accès SQL pour les lancements automatiques. Horaire Firebase inchangé.
+- Alertes NAP/Firebase : code de diagnostic connu, motif détaillé, heure de lancement, étape, état des artefacts et dernière réussite retrouvée. Une alerte préalable de retard ne masque plus un échec effectif. Aucun contenu brut des journaux ni envoi de test réel.
+- Contrôles locaux hors réseau des gardes et du contenu des mails, puis lecture historique sans envoi du [1er décembre NAP](https://github.com/ffessmnap/LivePalmes/actions/runs/46695123392) et du [29 décembre Firebase](https://github.com/ffessmnap/LivePalmes/actions/runs/52476678859), codes exacts retrouvés. Les empreintes canoniques des mécanismes de sauvegarde restent compatibles avec les deux preuves protégées. CI et intégration à confirmer ; prochain déclenchement périodique à observer.
+
 ## Infrastructure · sauvegardes Firebase · qualification rétablie le 29 décembre 2026
 
 - Besoin validé par Antoine après audit des six échecs périodiques dus à une empreinte de restauration devenue incompatible le 19 novembre. Renouvellement de la qualification réelle PROD et TEST et contrôle de compatibilité des versions en CI avant les mises à jour suivantes.
