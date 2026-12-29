@@ -2,10 +2,13 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
-## Infrastructure · sauvegardes Firebase · maintenance du 29 décembre 2026
+## Infrastructure · sauvegardes Firebase · qualification rétablie le 29 décembre 2026
 
 - Besoin validé par Antoine après audit des six échecs périodiques dus à une empreinte de restauration devenue incompatible le 19 novembre. Renouvellement de la qualification réelle PROD et TEST et contrôle de compatibilité des versions en CI avant les mises à jour suivantes.
-- [Premier essai du 29 décembre](https://github.com/ffessmnap/LivePalmes/actions/runs/52574732647) : copie PROD chiffrée déposée et confirmée sur Drive, échec HTTP 500 dans la récupération isolée, aucun reçu et aucune copie TEST de cet essai. Adaptation de la restauration et de l'ordre des copies en préparation.
+- [Premier essai du 29 décembre](https://github.com/ffessmnap/LivePalmes/actions/runs/52574732647) : copie PROD chiffrée déposée et confirmée sur Drive, échec HTTP 500 dans la récupération isolée, aucun reçu et aucune copie TEST de cet essai.
+- [PR #1320](https://github.com/ffessmnap/LivePalmes/pull/1320), fusion `7629bedd` ; [CI PR](https://github.com/ffessmnap/LivePalmes/actions/runs/52577857488) et [essai fictif](https://github.com/ffessmnap/LivePalmes/actions/runs/52576155323) du mécanisme A2 réussis. Les deux dépôts chiffrés précèdent désormais la restauration ; diagnostics bornés et ressources adaptées aux volumes.
+- [Essai réel](https://github.com/ffessmnap/LivePalmes/actions/runs/52578750971) réussi, 48 027 059 octets PROD et 5 066 826 octets TEST présents sur Drive, relecture des archives, restauration isolée et comparaisons complètes validées. Reçu authentifié et preuve protégée renouvelée puis relue avec garde compatible.
+- [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/52578712837) réussie à la seconde tentative après le renouvellement de la preuve. Le nouveau contrôle a ainsi prouvé qu'il refuse une preuve obsolète et accepte la qualification réelle. Planification active ; prochaine exécution périodique à observer.
 - Périmètre : outillage de sauvegarde et CI uniquement. La procédure de qualification reste dans [Sauvegardes NAP et Firebase](../NAP_SAUVEGARDES.md#maintenir-la-compatibilité-des-sauvegardes-firebase).
 
 ## Accueil public · cache CDN · PROD vérifiée le 24 décembre 2026

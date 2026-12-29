@@ -114,6 +114,17 @@ Pour une modification intentionnelle des outils ou du runtime A2, prévoir un cr
 
 La procédure conserve l'arrêt préventif des sauvegardes en cas de preuve incompatible. Le contrôle précoce en PR et le contrôle de la preuve sur `main` empêchent qu'un changement de dépendance soit intégré et considéré comme livré sans traitement de la qualification A2.
 
+**Qualification rétablie le 29 décembre 2026 à 18 h 55 (Paris).** La [PR #1320](https://github.com/ffessmnap/LivePalmes/pull/1320) intégrée en `7629bedd` a passé la [CI PR](https://github.com/ffessmnap/LivePalmes/actions/runs/52577857488) et l'[essai fictif](https://github.com/ffessmnap/LivePalmes/actions/runs/52576155323) sur le même contenu A2. Le [nouvel essai réel 52578750971](https://github.com/ffessmnap/LivePalmes/actions/runs/52578750971) a produit puis récupéré les deux archives sur Drive dans les émulateurs isolés :
+
+| Projet | Documents | Comptes | Fichiers | Archive chiffrée (octets) |
+| --- | ---: | ---: | ---: | ---: |
+| livepalmes | 24 568 | 1 031 | 314 | 48 027 059 |
+| livepalmes-test | 1 527 | 2 | 30 | 5 066 826 |
+
+Les métadonnées des deux fichiers sur Drive et les empreintes des copies chiffrées correspondent au reçu et à l'artefact GitHub. Les deux ZIP authentifiés par SHA-256 sont `18169233993` (reçu) et `18169184176` (copies chiffrées). La restauration des données exportées est comparée intégralement, avec réassociation TOTP requise pour le facteur concerné sur TEST. L'erreur HTTP 500 du premier essai n'a pas été reproduite après l'adaptation du conteneur et le drainage de ses sorties ; la cause précise du 500 initial n'est pas isolée par les anciens journaux.
+
+Le reçu schema 2 correspond à l'empreinte canonique `d477c1d8b4345e8a28f893f6be4d4d0f9cd7cae5605b9747954e03c5e7c9cd20`. La variable protégée `A2_BACKUP_RESTORE_PROOF` a été renouvelée, relue et contrôlée par la garde réelle. La nouvelle vérification protégée sur `main` a d'abord refusé la preuve obsolète, puis réussi après renouvellement, avec la synthèse de la [CI main 52578712837](https://github.com/ffessmnap/LivePalmes/actions/runs/52578712837) à la seconde tentative. La planification du mardi et les alertes restent actives. L'exécution hebdomadaire suivante reste à observer ; aucune publication applicative ni restauration sur les sources n'a été effectuée.
+
 La surveillance distingue désormais la copie SQL NAP et les copies Firebase PROD/TEST du workflow `a2-firebase-backup.yml`. Chaque famille dispose de ses propres reçus et incidents ; la réussite de NAP ne masque pas un échec Firebase. Le contrôle Firebase reste fermé tant que `A2_BACKUP_SCHEDULE_ENABLED` n’est pas à true. Les essais fictifs et simples précontrôles sont exclus des alertes. Un test mail manuel reste un seul mail NAP : le second job ne répète pas ce test.
 
 Même adresse autorisée, même coffre SMTP et même horaire quotidien 3 h 17 Paris. Budget GitHub ci-dessus appliqué séparément à chaque famille activée, toujours sans lecture métier ou accès Drive/Google. Le contrôle exige pour Firebase le reçu de récupération et l’artefact chiffré du même run. Aucun nouvel accès d’envoi, serveur de mail ou message de test réel ajouté. Les limites de panne générale GitHub/SMTP restent identiques. Les originaux NAP hébergés ailleurs ne sont pas annoncés couverts avant leur archivage effectivement prouvé.
