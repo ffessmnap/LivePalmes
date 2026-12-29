@@ -1,6 +1,7 @@
 "use strict";
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path");
 const a = require("../tools/nap-backup-alert");
+const schedule = require("../tools/nap-backup-schedule"), diagnostics = require("../tools/nap-backup-alert-diagnostics");
 const run = (changes = {}) => ({ id: 123, head_branch: "main", head_repository: { full_name: "ffessmnap/LivePalmes" }, path: ".github/workflows/nap-backup-drive.yml", event: "schedule", display_title: "NAP backup", created_at: "2026-11-17T01:01:00Z", status: "completed", conclusion: "success", ...changes });
 const now = new Date("2026-11-17T02:17:00Z");
 function api(runs, artifacts = [{ name: "nap-backup-report", size_in_bytes: 700 }, { name: "nap-backup-encrypted-123", size_in_bytes: 16000000 }]) {
@@ -10,7 +11,11 @@ function api(runs, artifacts = [{ name: "nap-backup-report", size_in_bytes: 700 
   };
 }
 async function main() {
-  for (const [date, expected] of [["2026-11-17T00:59:59Z", "2026-11-10T01:00:00.000Z"], ["2026-11-17T01:00:00Z", "2026-11-17T01:00:00.000Z"], ["2027-07-06T01:17:00Z", "2027-07-06T00:00:00.000Z"], ["2027-03-30T02:00:00Z", "2027-03-30T00:00:00.000Z"], ["2027-10-26T03:00:00Z", "2027-10-26T00:00:00.000Z"], ["2027-11-02T03:00:00Z", "2027-11-02T01:00:00.000Z"]]) assert.equal(new Date(a.slot(new Date(date)).at).toISOString(), expected);
+  for (const [date, expected] of [["2026-11-17T00:59:59Z", "2026-11-10T01:00:00.000Z"], ["2026-11-17T01:00:00Z", "2026-11-17T01:00:00.000Z"], ["2027-01-05T01:12:59Z", "2026-12-29T01:00:00.000Z"], ["2027-01-05T01:13:00Z", "2027-01-05T01:13:00.000Z"], ["2027-07-06T01:17:00Z", "2027-07-06T00:13:00.000Z"], ["2027-03-30T02:00:00Z", "2027-03-30T00:13:00.000Z"], ["2027-10-26T03:00:00Z", "2027-10-26T00:13:00.000Z"], ["2027-11-02T03:00:00Z", "2027-11-02T01:13:00.000Z"]]) assert.equal(new Date(a.slot(new Date(date)).at).toISOString(), expected);
+  assert.equal(new Date(a.slot(new Date("2027-07-06T01:17:00Z"),a.SOURCES.firebase).at).toISOString(),"2027-07-06T00:00:00.000Z");
+  for (const date of ["2027-01-05T01:13:00Z","2027-01-05T03:29:59Z","2027-07-06T00:13:00Z","2027-07-06T02:29:59Z"]) schedule.checkScheduledWindow(new Date(date),"schedule");
+  for (const date of ["2027-01-05T01:12:59Z","2027-01-05T03:30:00Z","2027-01-05T12:00:00Z","2027-01-06T01:30:00Z","2027-07-06T02:30:00Z"]) assert.throws(()=>schedule.checkScheduledWindow(new Date(date),"schedule"),/NAP_BACKUP_OUTSIDE_NIGHT_WINDOW/);
+  schedule.checkScheduledWindow(new Date("2027-01-05T12:00:00Z"),"workflow_dispatch");
   assert.equal((await a.inspect(() => { throw Error("not called"); }, new Date("2026-11-16T12:00:00Z"))).kind, "not-due");
   assert.equal((await a.inspect(api([]), new Date("2026-11-17T01:40:00Z"))).kind, "grace");
   const missing = await a.inspect(api([]), now); assert.equal(missing.kind, "missing"); assert.equal(missing.key, "nap-backup-alert-2026-11-17");
@@ -18,7 +23,8 @@ async function main() {
   assert.equal((await a.inspect(api([run()], []), now)).kind, "receipt-missing");
   assert.equal((await a.inspect(api([run()], [{ name: "nap-backup-report", size_in_bytes: 1 }, { name: "nap-backup-encrypted-123", size_in_bytes: 1, expired: true }]), now)).kind, "receipt-missing");
   assert.equal((await a.inspect(api([run({ status: "queued", conclusion: null })]), now)).kind, "late");
-  assert.equal((await a.inspect(api([run({ conclusion: "failure" })]), new Date("2026-11-17T01:05:00Z"), "123")).kind, "failed");
+  const failed = await a.inspect(api([run({ conclusion: "failure", run_attempt: 2 })]), new Date("2026-11-17T01:05:00Z"), "123");
+  assert.equal(failed.kind, "failed"); assert.equal(failed.key,"nap-backup-alert-2026-11-17-failed-123-2"); assert.notEqual(failed.key,missing.key);
   assert.equal((await a.inspect(api([run({ id: 124, conclusion: "failure" }), run()]), now)).kind, "healthy");
   for (const changed of [{ head_branch: "untrusted" }, { head_repository: { full_name: "fork/LivePalmes" } }, { path: ".github/workflows/other.yml" }, { event: "workflow_dispatch", display_title: "NAP check" }, { created_at: "2026-11-16T23:00:00Z" }]) assert.equal((await a.inspect(api([run(changed)]), now)).kind, "missing");
   await assert.rejects(a.inspect(async () => ({ total_count: 101, workflow_runs: [] }), now), /MONITOR_RUN_BUDGET/);
@@ -34,6 +40,30 @@ async function main() {
   assert.equal((await a.inspect(api([firebaseRun({conclusion:"failure"})]),new Date("2026-11-17T01:05:00Z"),"123",firebase)).kind,"failed");
   for(const title of ["A2 Firebase check","A2 Firebase fixture","NAP backup"])assert.equal(a.sourceRun(firebaseRun({event:"workflow_dispatch",display_title:title}),firebase),false);
   const firebaseMail=a.message({...missingFirebase,source:"firebase"});assert(firebaseMail.subject.includes("Firebase"));assert(firebaseMail.text.includes("a2-firebase-backup.yml"));assert.equal(firebaseMail.to,a.RECIPIENT);
+  const lockLog="2026-12-01T16:56:27.6166450Z Sauvegarde NAP arretee : LOCK_TIME_BUDGET_EXCEEDED. Aucune relance automatique ; examiner le resultat avant reprise.\nprivate diagnostic";
+  assert.equal(diagnostics.diagnosticFromLogs(lockLog,"nap"),"LOCK_TIME_BUDGET_EXCEEDED");
+  assert.equal(diagnostics.diagnosticFromLogs("2026-12-29T07:54:15Z Sauvegarde A2 arretee : A2_RESTORE_PROOF_REQUIRED. Pas de relance automatique.","firebase"),"A2_RESTORE_PROOF_REQUIRED");
+  assert.equal(diagnostics.diagnosticFromLogs("2026-12-29T07:54:15Z Error: RESTORE_PROOF_REQUIRED\nstack","nap"),"RESTORE_PROOF_REQUIRED");
+  assert.equal(diagnostics.diagnosticFromLogs("Sauvegarde NAP arretee : PRIVATE_TOKEN_ABCD. secret","nap"),undefined);
+  assert.equal(diagnostics.diagnosticFromLogs("Sauvegarde A2 arretee : RESTORE_FIRESTORE_COMMIT_HTTP_500.","firebase"),"RESTORE_FIRESTORE_COMMIT_HTTP_500");
+  assert.match(diagnostics.reasonFor("RESTORE_FIRESTORE_COMMIT_HTTP_500"),/Firestore.*HTTP 500/);
+  const logApi=a.apiClient("fixture",async(url)=>{assert(url.endsWith("/actions/jobs/99/logs"));return new Response(lockLog);});
+  assert.equal(await logApi("/actions/jobs/99/logs","nap"),"LOCK_TIME_BUDGET_EXCEEDED");
+  await assert.rejects(logApi("/actions/runs/99","nap"),/GITHUB_READ_SCOPE_REQUIRED/);
+  const oversizedLog=a.apiClient("fixture",async()=>new Response(new Uint8Array(4*1024*1024+1)));
+  await assert.rejects(oversizedLog("/actions/jobs/99/logs","nap"),/MONITOR_READ_FAILED/);
+  const historicalRun=run({id:222,created_at:"2026-11-10T01:02:00Z",updated_at:"2026-11-10T01:05:00Z"});
+  const details=await a.enrichIncident(async(endpoint,logSource)=>{
+    if(endpoint==="/actions/runs/123/jobs?per_page=20")return {total_count:1,jobs:[{id:99,name:"prepare",steps:[{name:"Verifier sauvegarder ou essayer la recuperation isolee",conclusion:"failure"}]}]};
+    if(endpoint==="/actions/jobs/99/logs"){assert.equal(logSource,"nap");return diagnostics.diagnosticFromLogs(lockLog,logSource);}
+    if(endpoint==="/actions/runs/123/artifacts?per_page=20")return {total_count:0,artifacts:[]};
+    if(endpoint.includes("/runs?")&&endpoint.includes("per_page=30"))return {workflow_runs:[historicalRun]};
+    if(endpoint==="/actions/runs/222/artifacts?per_page=20")return {total_count:2,artifacts:[{name:"nap-backup-report",size_in_bytes:100},{name:"nap-backup-encrypted-222",size_in_bytes:1000}]};
+    assert.fail(endpoint);
+  },{...failed,source:"nap"},a.SOURCES.nap);
+  const detailedMail=a.message(details);assert.match(detailedMail.subject,/LOCK_TIME_BUDGET_EXCEEDED/);assert.match(detailedMail.text,/LOCK_TIME_BUDGET_EXCEEDED/);assert.match(detailedMail.text,/10 minutes/);assert.match(detailedMail.text,/Export NAP/);assert.match(detailedMail.text,/Dernière sauvegarde réussie.*10\/11\/2026/);assert.match(detailedMail.text,/copie chiffrée absente/);assert(!detailedMail.text.includes("private diagnostic"));
+  const windowMail=a.message({...failed,expected:a.slot(new Date("2027-01-05T09:00:00Z")),code:"NAP_BACKUP_OUTSIDE_NIGHT_WINDOW"});assert.match(windowMail.text,/à 2 h 13/);assert.match(windowMail.text,/4 h 30/);
+  const unavailable=await a.enrichIncident(async()=>{throw Error("private raw log");},{...failed},a.SOURCES.nap);assert.equal(unavailable.diagnosticUnavailable,true);assert.equal(unavailable.historyUnavailable,true);assert(!a.message(unavailable).text.includes("private raw log"));
   await a.main({GITHUB_REF:"refs/heads/main",GITHUB_REPOSITORY:"ffessmnap/LivePalmes",ALERT_SOURCE:"firebase",ALERT_MODE:"monitor",A2_BACKUP_SCHEDULE_ENABLED:"false"});
   await a.main({GITHUB_REF:"refs/heads/main",GITHUB_REPOSITORY:"ffessmnap/LivePalmes",ALERT_SOURCE:"firebase",ALERT_MODE:"test",A2_BACKUP_SCHEDULE_ENABLED:"true"});
   await assert.rejects(a.main({GITHUB_REF:"refs/heads/main",GITHUB_REPOSITORY:"ffessmnap/LivePalmes",ALERT_SOURCE:"unknown"}),/ALERT_SOURCE_INVALID/);

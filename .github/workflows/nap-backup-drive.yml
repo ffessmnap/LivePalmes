@@ -13,7 +13,7 @@ on:
         type: string
         required: false
   schedule:
-    - cron: '0 2 * * 2'
+    - cron: '13 2 * * 2'
       timezone: Europe/Paris
 permissions:
   contents: read
@@ -39,6 +39,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
+      - name: Verifier le creneau nocturne avant les secrets et les acces reseau
+        run: node tools/nap-backup-schedule.js
       - name: Verifier les garde-fous avant les secrets et les acces reseau
         run: |
           node -e 'const b=require("./tools/nap-backup"); if(["backup","trial"].includes(process.env.BACKUP_MODE)) b.backupGate(require("./tools/nap-backup-config.json"),process.env,process.env.BACKUP_MODE); else if(process.env.BACKUP_MODE!=="check") process.exit(1);'
@@ -51,7 +53,9 @@ jobs:
       - name: Verifier sauvegarder ou essayer la recuperation isolee
         env:
           NAP_BACKUP_ENCRYPTION_KEY: ${{ secrets.NAP_BACKUP_ENCRYPTION_KEY }}
-        run: node tools/nap-backup.js "--$BACKUP_MODE"
+        run: |
+          node tools/nap-backup-schedule.js
+          node tools/nap-backup.js "--$BACKUP_MODE"
       - name: Conserver la copie chiffree meme si Drive ou la restauration echoue
         if: always() && (env.BACKUP_MODE == 'backup' || env.BACKUP_MODE == 'trial')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -73,6 +77,6 @@ jobs:
         env:
           RUN_STATUS: ${{ job.status }}
         run: |
-          echo "Mode : $BACKUP_MODE. Etat : $RUN_STATUS. Horaire prevu : mardi 02 h Europe/Paris." >> "$GITHUB_STEP_SUMMARY"
+          echo "Mode : $BACKUP_MODE. Etat : $RUN_STATUS. Horaire prevu : mardi 02 h 13 Europe/Paris ; aucun lancement automatique a partir de 04 h 30." >> "$GITHUB_STEP_SUMMARY"
           echo "Essai : recuperation du fichier Drive et restauration dans un MySQL jetable sans reseau. Aucune restauration vers NAP." >> "$GITHUB_STEP_SUMMARY"
           echo "Activation automatique conditionnee a la preuve de restauration. Aucune suppression Drive automatique." >> "$GITHUB_STEP_SUMMARY"
