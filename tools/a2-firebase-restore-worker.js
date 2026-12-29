@@ -8,7 +8,11 @@ function remap(value,from,to){if(Array.isArray(value))return value.map(item=>rem
 async function request(port,route,body,raw=false,headers={}){
  if(![8080,9099,9199].includes(port)||!route.startsWith("/")||route.startsWith("//"))fail("RESTORE_LOCAL_ENDPOINT_REQUIRED");const url=new URL(route,"http://127.0.0.1:"+port);if(url.hostname!=="127.0.0.1"||url.port!==String(port))fail("RESTORE_LOCAL_ENDPOINT_REQUIRED");
  const response=await fetch(url,{method:body===undefined?"GET":"POST",headers:{Authorization:"Bearer owner",...(body===undefined?{}:{"Content-Type":"application/json"}),...headers},...(body===undefined?{}:{body:Buffer.isBuffer(body)?body:JSON.stringify(body)}),signal:AbortSignal.timeout(60000)});
- if(!response.ok)fail("RESTORE_LOCAL_HTTP_"+response.status);return raw?Buffer.from(await response.arrayBuffer()):response.json();
+ if(!response.ok){
+  const operation=port===8080?(route.endsWith(":commit")?"FIRESTORE_COMMIT":"FIRESTORE_READ"):port===9099?(route.includes(":batchCreate")?"AUTH_IMPORT":"AUTH_READ"):raw?"STORAGE_READ":"STORAGE_WRITE";
+  fail("RESTORE_"+operation+"_HTTP_"+response.status);
+ }
+ return raw?Buffer.from(await response.arrayBuffer()):response.json();
 }
 async function main(){
  if(process.env.A2_OFFLINE_RESTORE!=="true"||process.env.GOOGLE_APPLICATION_CREDENTIALS||process.env.GITHUB_TOKEN)fail("RESTORE_ISOLATION_REQUIRED");
@@ -18,8 +22,17 @@ async function main(){
  fs.writeFileSync("/scratch/project/firestore.rules","rules_version = '2'; service cloud.firestore { match /databases/{db}/documents { match /{doc=**} { allow read, write: if false; } } }");
  fs.writeFileSync("/scratch/project/storage.rules","rules_version = '2'; service firebase.storage { match /b/{bucket}/o { match /{path=**} { allow read, write: if false; } } }");
  fs.writeFileSync("/scratch/project/firebase.json",JSON.stringify({firestore:{rules:"firestore.rules"},storage:{rules:"storage.rules"},emulators:{ui:{enabled:false},singleProjectMode:true,firestore:{host:"127.0.0.1",port:8080},auth:{host:"127.0.0.1",port:9099},storage:{host:"127.0.0.1",port:9199},hub:{host:"127.0.0.1",port:4400},logging:{host:"127.0.0.1",port:4500}}}));
- let startupLog="",starting=true;
- const emulator=cp.spawn(process.execPath,["/deps/node_modules/firebase-tools/lib/bin/firebase.js","emulators:start","--only","firestore,auth,storage","--project",local,"--config","/scratch/project/firebase.json","--non-interactive"],{cwd:"/scratch/project",stdio:["ignore","pipe","pipe"],env:{PATH:process.env.PATH,HOME:"/scratch/home",JAVA_HOME:process.env.JAVA_HOME,FIREBASE_EMULATORS_PATH:"/emulators",CI:"true",JAVA_TOOL_OPTIONS:"-Xmx768m"}});
+ let startupLog="",starting=true,heapExhausted=false;
+ const emulator=cp.spawn(process.execPath,["/deps/node_modules/firebase-tools/lib/bin/firebase.js","emulators:start","--only","firestore,auth,storage","--project",local,"--config","/scratch/project/firebase.json","--non-interactive"],{cwd:"/scratch/project",stdio:["ignore","pipe","pipe"],env:{PATH:process.env.PATH,HOME:"/scratch/home",JAVA_HOME:process.env.JAVA_HOME,FIREBASE_EMULATORS_PATH:"/emulators",CI:"true",JAVA_TOOL_OPTIONS:"-Xmx1536m"}});
+ // Drain both streams. Retain only a bounded startup buffer and a fixed diagnostic flag;
+ // emulator messages may include restored data and must never enter the runner logs.
+ function inspectEmulatorOutput(chunk){
+  const output=String(chunk);
+  if(starting)startupLog=(startupLog+output).slice(-16000);
+  if(/OutOfMemoryError|Java heap space|GC overhead limit exceeded/.test(output))heapExhausted=true;
+ }
+ emulator.stdout.on("data",inspectEmulatorOutput);
+ emulator.stderr.on("data",inspectEmulatorOutput);
  try{
   let ready=false;for(let attempt=0;attempt<120;attempt++){if(emulator.exitCode!==null)fail(/Cannot find module/.test(startupLog)?"RESTORE_MODULE_RESOLUTION_FAILED":"RESTORE_EMULATOR_EXITED");try{await Promise.all([8080,9099,9199].map(port=>fetch("http://127.0.0.1:"+port+"/",{signal:AbortSignal.timeout(1000)})));ready=true;break;}catch{await pause(500);}}if(!ready)fail("RESTORE_EMULATOR_NOT_READY");starting=false;startupLog="";
   const originalPrefix=data.database(bundle.project)+"/documents/";
@@ -41,6 +54,6 @@ async function main(){
     const bytes=await request(9199,"/storage/v1/b/"+target+"/o/"+encodeURIComponent(meta.name)+"?alt=media",undefined,true);if(hash(bytes)!==object.sha256)fail("RESTORED_FILE_BYTES_DIFFER");fileCount++;fileBytes+=bytes.length;
   }}
   console.log(JSON.stringify({schema:2,project:bundle.project,documents:documents.length,users:users.length,files:fileCount,fileBytes,firestoreSha256:data.firestoreSignature(bundle.project,documents),authSha256:data.authSignature(users),exportedDataRestoredAndCompared:true,restoredAndCompared:authPlan.totpFactors===0,network:"none",externalSignInTested:false,authRecovery:{scope:data.AUTH_RECOVERY_SCOPE,sourceAuthSha256:data.authSignature(bundle.auth.users),totpMetadataSha256,totpAccounts:authPlan.totpAccounts,totpFactors:authPlan.totpFactors,smsFactors:authPlan.smsFactors,totpMetadataRecoveredAsSidecar:true,totpCredentialsRecovered:false,operatorReenrollmentRequired:authPlan.totpFactors>0}}));
- }finally{emulator.kill("SIGTERM");}
+ }catch(error){if(heapExhausted)fail("RESTORE_EMULATOR_HEAP_EXHAUSTED");throw error;}finally{emulator.kill("SIGTERM");}
 }
 main().then(()=>process.exit(0)).catch(error=>{console.log(JSON.stringify({error:error.safeCode||"ISOLATED_RESTORE_FAILED"}));process.exit(1);});

@@ -218,9 +218,22 @@ class SimplificationTests(unittest.TestCase):
         jobs = workflow['jobs']
         self.assertNotIn('needs', jobs['application'])
         self.assertNotIn('needs', jobs['publication'])
-        self.assertEqual(set(jobs['verification']['needs']), {'application', 'publication', 'browser'})
+        self.assertEqual(set(jobs['verification']['needs']), {'application', 'publication', 'browser', 'a2_backup_proof'})
         gate = next(step for step in jobs['verification']['steps'] if step.get('name') == 'Exiger toutes les verifications')
-        self.assertEqual(gate['run'], 'test "$APPLICATION" = success && test "$PUBLICATION" = success && test "$BROWSER" = success')
+        self.assertEqual(gate['run'].splitlines(), [
+            'test "$APPLICATION" = success', 'test "$PUBLICATION" = success', 'test "$BROWSER" = success',
+            'if [ "$A2_BACKUP_REQUIRED" = true ]; then', '  test "$A2_BACKUP_PROOF" = success',
+            'else', '  test "$A2_BACKUP_PROOF" = skipped', 'fi'
+        ])
+        proof = jobs['a2_backup_proof']
+        self.assertEqual(proof['environment'], 'a2-firebase-backup')
+        self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/main'", proof['if'])
+        self.assertNotIn('secrets.', json.dumps(proof))
+        self.assertEqual(proof['steps'][-1]['run'], 'node tools/check-a2-backup-qualification.js --protected')
+        steps = jobs['application']['steps']
+        candidate = next(i for i, step in enumerate(steps) if step.get('run') == 'node tools/check-a2-backup-qualification.js --candidate')
+        reused = next(i for i, step in enumerate(steps) if step.get('id') == 'reused')
+        self.assertLess(candidate, reused)
         self.assertEqual(jobs['verification']['if'], 'always()')
         self.assertEqual(jobs['apercu']['needs'], 'verification')
         inventory = json.loads((ROOT/'tools/verification-tests.json').read_text(encoding='utf-8'))

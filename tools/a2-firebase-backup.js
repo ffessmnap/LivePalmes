@@ -36,15 +36,21 @@ async function main(env=process.env){
  if(mode==="check"){
   const summaries=[];for(const project of settings.projects){const count=await data.countDocuments(api,project,settings.maxDocuments),auth=await data.authSnapshot(api,project,settings),storage=await data.storageInventory(api,project,settings);summaries.push({project,documents:count.count,snapshotReadTime:count.readTime,users:auth.users.length,files:storage.buckets.reduce((n,b)=>n+b.objects.length,0),storageBytes:storage.bytes,authRecoveryConfigurationReadable:true});}console.log(JSON.stringify({schema:1,mode,folderAccessible:true,projects:summaries,backupStarted:false}));return;
  }
- const projects=[];
+ const copies=[],projects=[];
  for(const project of settings.projects){
   const startedAt=new Date().toISOString();console.log(JSON.stringify({stage:"source-start",project}));
   const firestore=await data.exportDocuments(api,project,settings);console.log(JSON.stringify({stage:"firestore-read",project,documents:firestore.documents.length,bytes:firestore.bytes}));
   const auth=await data.authSnapshot(api,project,settings);console.log(JSON.stringify({stage:"auth-read",project,users:auth.users.length}));
   const storage=await data.storageSnapshot(api,project,settings);const bundle={schema:1,project,startedAt,sourceCompletedAt:new Date().toISOString(),firestore,auth,storage};
   const packed=core.pack(bundle,key,settings.maxPlainBytes),filename="firebase-"+project+"-"+new Date().toISOString().replace(/[:.]/g,"-")+".json.gz.enc";fs.writeFileSync(path.join(directory,filename),packed.encrypted,{flag:"wx",mode:0o600});
-  const uploaded=await drive.upload(env.NAP_BACKUP_FOLDER_ID,filename,packed.encrypted),stored={...uploaded,file:filename,sha256:core.hash(packed.encrypted)};const downloaded=await drive.download(env.NAP_BACKUP_FOLDER_ID,stored),recovered=core.unpack(downloaded,key,settings.maxPlainBytes);
-  const recovery=require("./a2-firebase-restore").restoreBundle(recovered,env);projects.push({project,stored,plainBytes:packed.plainBytes,sourceSha256:packed.sha256,recovery});console.log(JSON.stringify({stage:"exported-data-recovered-and-compared",project,documents:recovery.documents,users:recovery.users,files:recovery.files,totpReenrollmentRequired:recovery.authRecovery.operatorReenrollmentRequired}));
+  const uploaded=await drive.upload(env.NAP_BACKUP_FOLDER_ID,filename,packed.encrypted),stored={...uploaded,file:filename,sha256:core.hash(packed.encrypted)};
+  copies.push({project,stored,plainBytes:packed.plainBytes,sourceSha256:packed.sha256});console.log(JSON.stringify({stage:"encrypted-copy-stored",project,bytes:stored.bytes}));
+ }
+ // Preserve both encrypted copies before recovery: an emulator failure must not prevent the second export.
+ for(const copy of copies){
+  const {project,stored}=copy;console.log(JSON.stringify({stage:"restore-start",project}));
+  const downloaded=await drive.download(env.NAP_BACKUP_FOLDER_ID,stored),recovered=core.unpack(downloaded,key,settings.maxPlainBytes);
+  const recovery=require("./a2-firebase-restore").restoreBundle(recovered,env);projects.push({...copy,recovery});console.log(JSON.stringify({stage:"exported-data-recovered-and-compared",project,documents:recovery.documents,users:recovery.users,files:recovery.files,totpReenrollmentRequired:recovery.authRecovery.operatorReenrollmentRequired}));
  }
  const report={schema:2,mode,recoveryScope:data.AUTH_RECOVERY_SCOPE,folder:env.NAP_BACKUP_FOLDER_ID,completedAt:new Date().toISOString(),projects,restoreProof:{schema:2,authRecoveryPolicy:data.MFA_RECOVERY_POLICY,exportedDataRestoredAndCompared:projects.every(p=>p.recovery.exportedDataRestoredAndCompared),totpReenrollmentRequired:projects.some(p=>p.recovery.authRecovery.operatorReenrollmentRequired),totpCredentialsRecovered:false,toolSha256:fingerprint(),folder:env.NAP_BACKUP_FOLDER_ID,projects:projects.map(p=>p.project),archiveSha256:projects.map(p=>p.stored.sha256),restoredAndCompared:projects.every(p=>p.recovery.restoredAndCompared),downloadedFromDrive:true,verifiedAt:new Date().toISOString()}};
  fs.writeFileSync(path.join(directory,"report.json"),JSON.stringify(report,null,2)+"\n",{flag:"wx",mode:0o600});console.log("Copies Firebase telechargees depuis Drive et restaurees dans des emulateurs sans reseau.");
