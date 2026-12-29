@@ -163,7 +163,7 @@ console.log(JSON.stringify(y.load(fs.readFileSync('.github/workflows/livepalmes-
         self.assertIn('-p 127.0.0.1:33317:3306 mysql:5.7.30@sha256:', mysql['run'])
         for test in ('nap-team-entry', 'nap-club-account-emails', 'nap-direct'):
             self.assertIn('python tools/ci-pinned-runtime.py exec node tests/'+test+'-mysql-tests.js', mysql['run'])
-        self.assertEqual(set(workflow['jobs']['verification']['needs']), {'application', 'publication', 'browser'})
+        self.assertEqual(set(workflow['jobs']['verification']['needs']), {'application', 'publication', 'browser', 'a2_backup_proof'})
         self.assertEqual(workflow['permissions'], {'contents': 'read', 'actions': 'read'})
 
 
