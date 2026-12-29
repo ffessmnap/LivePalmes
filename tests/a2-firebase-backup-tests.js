@@ -2,7 +2,12 @@
 require("./helpers/offline-network");
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
 const core=require("../tools/a2-backup-core"),data=require("../tools/a2-firebase-data"),backup=require("../tools/a2-firebase-backup"),restore=require("../tools/a2-firebase-restore"),settings=require("../tools/a2-backup-config.json");
+const {checkExpectedFingerprint}=require("../tools/check-a2-backup-qualification");
 async function main(){
+ const planned="a".repeat(64),changed="b".repeat(64);
+ checkExpectedFingerprint(planned,planned);
+ assert.throws(()=>checkExpectedFingerprint(changed,planned),/Preparer la requalification/);
+ assert.throws(()=>checkExpectedFingerprint(planned,"invalid"),/Preparer la requalification/);
  const env={GITHUB_REPOSITORY:"ffessmnap/LivePalmes",GITHUB_REF:"refs/heads/main",GITHUB_EVENT_NAME:"workflow_dispatch",A2_BACKUP_CONFIRMATION:backup.CONFIRMATION,A2_AUTH_RECOVERY_POLICY:data.MFA_RECOVERY_POLICY};
  backup.gate("fixture",env);backup.gate("fixture",{...env,GITHUB_REF:"refs/heads/codex/fixture"});assert.throws(()=>backup.gate("fixture",{...env,GITHUB_EVENT_NAME:"schedule"}),/FIXTURE_MANUAL_REQUIRED/);backup.gate("check",env);backup.gate("trial",env,{enabled:false});
  assert.throws(()=>backup.gate("backup",env,{enabled:false}),/DISABLED/);assert.throws(()=>backup.gate("trial",{...env,GITHUB_REF:"refs/heads/untrusted"}),/MAIN_REQUIRED/);assert.throws(()=>backup.gate("trial",{...env,GITHUB_EVENT_NAME:"schedule"}),/MANUAL_REQUIRED/);assert.throws(()=>backup.gate("trial",{...env,A2_BACKUP_CONFIRMATION:""}),/NOT_AUTHORIZED/);

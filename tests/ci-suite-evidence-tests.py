@@ -318,10 +318,11 @@ class SuiteEvidenceTests(unittest.TestCase):
 console.log(JSON.stringify(y.load(f.readFileSync('.github/workflows/livepalmes-verification-preview.yml','utf8'))));"""
         import subprocess
         w = json.loads(subprocess.check_output(['node', '-e', script], cwd=ROOT))
-        self.assertEqual(set(w['jobs']['verification']['needs']), {'application', 'publication', 'browser'})
+        self.assertEqual(set(w['jobs']['verification']['needs']), {'application', 'publication', 'browser', 'a2_backup_proof'})
         self.assertEqual(w['jobs']['verification']['if'], 'always()')
         gate = next(s for s in w['jobs']['verification']['steps'] if s.get('name') == 'Exiger toutes les verifications')
         self.assertIn('test "$BROWSER" = success', gate['run'])
+        self.assertIn('test "$A2_BACKUP_PROOF" = success', gate['run'])
         app = w['jobs']['application']['steps']
         for name in ['Tester les regles Firestore', 'Verifier LivePalmes',
                      'Verifier les ecritures par equipes dans MySQL isole']:

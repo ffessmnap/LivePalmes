@@ -2,6 +2,12 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Infrastructure · sauvegardes Firebase · maintenance du 29 décembre 2026
+
+- Besoin validé par Antoine après audit des six échecs périodiques dus à une empreinte de restauration devenue incompatible le 19 novembre. Renouvellement de la qualification réelle PROD et TEST et contrôle de compatibilité des versions en CI avant les mises à jour suivantes.
+- [Premier essai du 29 décembre](https://github.com/ffessmnap/LivePalmes/actions/runs/52574732647) : copie PROD chiffrée déposée et confirmée sur Drive, échec HTTP 500 dans la récupération isolée, aucun reçu et aucune copie TEST de cet essai. Adaptation de la restauration et de l'ordre des copies en préparation.
+- Périmètre : outillage de sauvegarde et CI uniquement. La procédure de qualification reste dans [Sauvegardes NAP et Firebase](../NAP_SAUVEGARDES.md#maintenir-la-compatibilité-des-sauvegardes-firebase).
+
 ## Accueil public · cache CDN · PROD vérifiée le 24 décembre 2026
 
 Les mesures du 24 novembre au 23 décembre inclus sur le projet PROD montrent 2 273 881 requêtes pour `readNapPublicSwimmer`, soit 98,45 % des requêtes Cloud Run, et 84,77 % des secondes CPU allouées. Le journal des trente derniers jours recense 2 154 464 entrées de requête à la racine du lecteur, et la vérification HTTP de l’accueil confirme `private, no-store` et `X-Cache: MISS`. Le nombre de requêtes ne mesure pas les visiteurs uniques ni le coût marginal facturé. Le cache partagé de la réponse HTML complète est limité à 60 secondes, au temps restant de la mémoire et au jour de Paris ; les erreurs HTTP 503 et les autres actions gardent leur cache actuel. Aucun scheduler ni configuration de ressources modifiés.
