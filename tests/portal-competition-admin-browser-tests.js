@@ -8,7 +8,10 @@ const portal = fs.readFileSync("portail.html", "utf8");
 const formStart = portal.indexOf('<form id="adminEngagementsEventsForm"');
 const form = portal.slice(formStart, portal.indexOf("</form>", formStart) + 7);
 const panels = portal.slice(portal.indexOf('<div id="adminEngagementsDetailStatisticsPanel"'), portal.indexOf('<p id="adminEngagementsDetailStatus"'));
-const fixture = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="style-src 'self'"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/assets/livepalmes-admin-portal.css"><link rel="stylesheet" href="/assets/livepalmes-portal-appearance.css"></head><body class="admin-portal-page"><main id="adminEngagementsView" data-engagements-mode="admin"><section id="adminEngagementsDetail"><div id="program">${form}</div>${panels}</section></main></body></html>`;
+const detailHead = portal.slice(portal.indexOf('<div class="admin-engagements-detail-head">'), portal.indexOf('<p id="adminEngagementsCancellationAlert"'));
+const stepStart = portal.indexOf('<div class="admin-engagements-detail-step-bar"');
+const steps = portal.slice(stepStart, portal.indexOf("</div>", stepStart) + 6);
+const fixture = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="style-src 'self'; img-src 'self' data:"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/assets/livepalmes-admin-portal.css"><link rel="stylesheet" href="/assets/livepalmes-portal-appearance.css"></head><body class="admin-portal-page"><main id="adminEngagementsView" data-engagements-mode="admin" data-engagements-tab="calendar"><section id="adminEngagementsDetail" class="admin-engagements-detail"><header>${detailHead}${steps}</header><div id="program">${form}</div>${panels}</section></main></body></html>`;
 
 async function main() {
   const { server, baseUrl } = await startStaticServer(new Map([["/competition-fixture.html", fixture]]));
@@ -21,9 +24,17 @@ async function main() {
       await page.route("**/*", route => route.request().url().startsWith(baseUrl + "/") ? route.continue() : route.abort());
       await page.goto(baseUrl + "/competition-fixture.html");
       await page.evaluate(() => {
+        document.querySelector("#adminEngagementsDetailTitle").textContent = "Meeting national fictif";
+        document.querySelector("#adminEngagementsDetailSubtitle").textContent = "23/01/2027 au 24/01/2027 · Piscine fictive";
+        for (const [id, label] of [["adminEngagementsDetailLevel", "National"], ["adminEngagementsDetailEntryStatus", "Engagements ouverts"], ["adminEngagementsDetailDeadline", "Limite 15/01/2027 23:59"]]) {
+          const element = document.getElementById(id);
+          element.textContent = label;
+          element.hidden = false;
+        }
         window.LivePalmesPortalDeferred = { register: (_name, factory) => { window.createCompetitionDocuments = factory; } };
       });
       await page.addScriptTag({ path: "assets/portal/deferred/documents-and-program.js" });
+      await page.addScriptTag({ path: "assets/livepalmes-import-source.js" });
       await page.evaluate(() => {
         const elements = {};
         for (const element of document.querySelectorAll("[id^=adminEngagements]")) {
@@ -36,7 +47,9 @@ async function main() {
           { code: "4X50SF", type: "relay", shortLabel: "4 x 50 SF", label: "4 x 50 m Surface" }
         ];
         const categoryDefinitions = [["P", "Poussins"], ["B", "Benjamins"], ["M", "Minimes"], ["C", "Cadets"], ["J", "Juniors"], ["S", "Seniors"], ["M30+", "Masters"]];
-        const competition = { id: "fixture", napSource: true, competitionType: "pool", events: [{ code: "50AP", type: "individual" }] };
+        const competition = { id: "fixture", napSource: true, competitionType: "pool", events: [{ code: "50AP", type: "individual" }], clubDocuments: [{
+          id: "pdf", fileName: "circulaire.pdf", title: "Circulaire du meeting fictif", category: "circular", size: 1782579, url: "#", updatedAt: "29/12/2026 15:25", uploadedBy: { name: "Admin fictif" }
+        }, { id: "zip", fileName: "documents.zip", title: "Dossier fictif", category: "information", size: 2048, url: "#" }] };
         const state = {
           selectedEngagementCompetition: competition, selectedEngagementCompetitionId: "fixture", engagementDetailEditing: true,
           engagementCompetitionStatistics: {
@@ -62,6 +75,8 @@ async function main() {
         };
         const actions = {
           isEngagementAdminMode: () => true,
+          isRegionalPastEngagementReadOnly: () => false,
+          callFunction: () => { throw Error("Accès réseau inattendu depuis la présentation des documents"); },
           canEditEngagementCompetition: () => true,
           engagementCompetitionType: () => "pool",
           engagementEventDefinition: code => eventDefinitions.find(event => event.code === code),
@@ -73,6 +88,7 @@ async function main() {
         };
         const config = {
           ENGAGEMENT_INDIVIDUAL_CATEGORY_DEFINITIONS: categoryDefinitions,
+          ENGAGEMENT_COMPETITION_DOCUMENT_MAX_COUNT: 20,
           ENGAGEMENT_RELAY_CATEGORY_DEFINITIONS: [["J", "Juniors"]],
           ENGAGEMENT_EVENT_FORBIDDEN_CATEGORIES: { "50AP": new Set(["P", "B", "M"]) }
         };
@@ -92,9 +108,26 @@ async function main() {
           if (event.target.matches("[data-engagement-selected-only]")) moduleActions.updateEngagementEventsSummaryFromForm(event);
         });
         moduleActions.renderEngagementCompetitionStatistics();
+        moduleActions.renderEngagementSharedDocuments(competition);
+        document.querySelector("#adminOrganizerFeesCard").hidden = false;
+        document.querySelector("#adminEngagementsGenerateClubRecapsButton").hidden = false;
+        elements.engagementsClubPdfSelect.append(new Option("CLUB — Club fictif", "club"));
+        elements.engagementsClubRecapFiles.textContent = "2 nageurs · 3 courses · 0 relais";
         moduleActions.renderEngagementMailJobs();
       });
       await page.evaluate(() => window.showPanel("program"));
+      const stepButtons = page.locator(".admin-engagements-detail-step-bar > button:visible");
+      assert.equal(await stepButtons.count(), 4);
+      const stepIcons = await stepButtons.evaluateAll(buttons => buttons.map(button => {
+        const icon = getComputedStyle(button, "::before");
+        return icon.display !== "none" && icon.maskImage !== "none";
+      }));
+      assert.ok(stepIcons.every(visible => visible === (width > 700)), "Pictogrammes des quatre onglets, avec libellés lisibles sur mobile");
+      const headerPositions = await page.evaluate(() => ({
+        subtitleBottom: document.querySelector("#adminEngagementsDetailSubtitle").getBoundingClientRect().bottom,
+        badgesTop: document.querySelector(".admin-engagements-detail-state-row").getBoundingClientRect().top
+      }));
+      assert.ok(headerPositions.badgesTop >= headerPositions.subtitleBottom - 1, "Les statuts suivent les informations du meeting");
       const apnea = page.locator('[data-engagement-event-item]').filter({ has: page.locator('input[data-engagement-event-code="50AP"]') });
       assert.equal(await apnea.locator(".admin-engagements-category-blocked").count(), 3);
       assert.equal(await apnea.locator('input[data-engagement-category-code="C"]').isChecked(), true);
@@ -132,9 +165,23 @@ async function main() {
       } else {
         assert.equal(await clubTable.evaluate(table => table.scrollWidth > table.clientWidth + 1), false, "Liste des clubs adaptée au mobile");
       }
+      await page.evaluate(() => window.showPanel("adminEngagementsDetailDocumentsPanel"));
+      const fileBadges = page.locator("#adminEngagementsDetailDocumentsPanel .admin-engagements-file-badge");
+      assert.deepEqual(await fileBadges.allTextContents(), ["PDF", "ZIP", "PDF", "PDF", "TXT", "TXT"]);
+      const visibleBadges = await fileBadges.evaluateAll(badges => badges.map(badge => {
+        const rect = badge.getBoundingClientRect();
+        const icon = getComputedStyle(badge, "::before");
+        return rect.width >= 38 && rect.height >= 44 && icon.maskImage !== "none" && icon.width === "19px";
+      }));
+      assert.ok(visibleBadges.every(Boolean), "Les pictogrammes de fichiers sont présents et lisibles à chaque largeur");
+      assert.equal(await page.locator("#adminEngagementsImportSource .admin-engagements-file-badge").getAttribute("data-engagement-icon"), "file-lock");
+      assert.equal(await page.locator("#adminEngagementsImportSource .admin-engagements-document-private").innerText(), "Privé");
+      assert.equal(await page.getByText("Mis en ligne par Admin fictif", { exact: true }).count(), 1);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, "Documents sans débordement horizontal");
       await page.evaluate(() => window.showPanel("adminEngagementsDetailDeliveryPanel"));
       const groups = page.locator(".admin-engagements-mail-group");
       assert.equal(await groups.count(), 2);
+      assert.equal(await page.locator(".admin-engagements-mail-symbol").count(), 2);
       const documents = groups.filter({ hasText: "Documents fictifs" });
       await documents.locator("summary").click();
       assert.equal(await documents.locator(".admin-engagements-mail-jobs-row:not(.admin-engagements-mail-jobs-row-head)").count(), 2);

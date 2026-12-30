@@ -2,12 +2,19 @@
   "use strict";
   function mount({host,competitionId,onRead}){
     host.className="admin-engagements-ged-card admin-engagements-import-source";
+    const description=document.createElement("div"),badge=document.createElement("span");
     const content=document.createElement("div"),title=document.createElement("strong"),note=document.createElement("p"),status=document.createElement("p"),button=document.createElement("button");
+    description.className="admin-engagements-file-description";
+    badge.className="admin-engagements-file-badge";badge.dataset.fileKind="txt";badge.dataset.engagementIcon="file-lock";badge.textContent="TXT";badge.setAttribute("aria-hidden","true");
     content.className="admin-engagements-shared-document-main";
-    title.textContent="TXT source des résultats du dernier import — privé";
+    title.textContent="TXT source des résultats du dernier import";
+    const privateLabel=document.createElement("span");
+    privateLabel.className="admin-engagements-document-access admin-engagements-document-private";
+    privateLabel.dataset.engagementIcon="lock";privateLabel.textContent="Privé";
+    title.append(" ",privateLabel);
     note.textContent="Fichier de résultats original importé dans LivePalmes. Réservé aux administrations nationale et régionale habilitées. Remplacé au nouvel import, sans suppression manuelle.";
-    status.setAttribute("role","status");button.type="button";button.className="ghost-button compact";button.textContent="Télécharger le TXT des résultats";
-    content.append(title,note,status);host.replaceChildren(content,button);
+    status.setAttribute("role","status");button.type="button";button.className="ghost-button compact";button.dataset.engagementIcon="download";button.textContent="Télécharger le TXT des résultats";
+    content.append(title,note,status);description.append(badge,content);host.replaceChildren(description,button);
     button.onclick=async()=>{
       button.disabled=true;status.textContent="Vérification de l’accès et du dernier import…";
       try{

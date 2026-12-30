@@ -558,7 +558,7 @@
           statistics.truncated ? "Liste détaillée limitée aux 10 000 premiers engagements" : ""
         ].filter(Boolean);
         alerts.innerHTML = warningParts.length
-          ? `<div class="admin-engagements-statistics-warning"><strong>Points de contrôle</strong><span>${portalActions.escapeHtml(warningParts.join(" · "))}</span></div>`
+          ? `<div class="admin-engagements-statistics-warning" data-engagement-icon="info"><strong>Points de contrôle</strong><span>${portalActions.escapeHtml(warningParts.join(" · "))}</span></div>`
           : '<div class="admin-engagements-statistics-ok">Aucun point de contrôle détecté.</div>';
 
         const events = Array.isArray(statistics.events) ? statistics.events : [];
@@ -684,7 +684,7 @@
           return;
         }
         if (!portalState.engagementMailJobs.length) {
-          mount.innerHTML = '<p class="admin-engagements-empty">Aucun courriel préparé pour le moment.</p><button class="ghost-button" type="button" data-engagement-mail-jobs-refresh>Actualiser le suivi</button>';
+          mount.innerHTML = '<p class="admin-engagements-empty">Aucun courriel préparé pour le moment.</p><div class="admin-engagements-mail-jobs-head"><button class="ghost-button" type="button" data-engagement-icon="refresh" data-engagement-mail-jobs-refresh>Actualiser le suivi</button></div>';
           return;
         }
         const sentCount = portalState.engagementMailJobs.filter((job) => job.status === "sent").length;
@@ -743,17 +743,17 @@
           const latest = group.reduce((last, job) => String(job.updatedAt || "") > last ? String(job.updatedAt) : last, "");
           const groupStatus = allSent ? "Envoyé" : group.length === 1 ? statusLabel(first) : "Statuts à consulter";
           return `<details class="admin-engagements-mail-group" ${allSent ? "" : "open"}>
-            <summary><span><strong>${portalActions.escapeHtml(first.subject || moduleActions.engagementMailJobTypeLabel(first.type))}</strong><small>${portalActions.escapeHtml(moduleActions.engagementMailJobTypeLabel(first.type))} · ${group.length} lot${group.length > 1 ? "s" : ""}${bcc ? " · CCI" : ""}</small></span><span><strong>${accepted}</strong><small>accepté(s)</small></span><span><small>Dernière mise à jour</small>${portalActions.escapeHtml(latest ? portalActions.formatDeadline(latest).replace(/^Limite /, "") : "-")}</span><span class="admin-engagements-mail-status" data-group-sent="${allSent}">${portalActions.escapeHtml(groupStatus)}</span></summary>
+            <summary><span class="admin-engagements-mail-group-title"><span class="admin-engagements-mail-symbol" data-engagement-icon="${first.type === "competition_documents" ? "file" : first.type === "opening_notification" ? "calendar" : "mail"}" aria-hidden="true"></span><span><strong>${portalActions.escapeHtml(first.subject || moduleActions.engagementMailJobTypeLabel(first.type))}</strong><small>${portalActions.escapeHtml(moduleActions.engagementMailJobTypeLabel(first.type))} · ${group.length} lot${group.length > 1 ? "s" : ""}${bcc ? " · CCI" : ""}</small></span></span><span><small>Dernière mise à jour</small>${portalActions.escapeHtml(latest ? portalActions.formatDeadline(latest).replace(/^Limite /, "") : "-")}</span><span><strong>${accepted}</strong><small>accepté(s)</small></span><span class="admin-engagements-mail-status" data-group-sent="${allSent}">${portalActions.escapeHtml(groupStatus)}</span></summary>
             <div class="admin-engagements-mail-jobs-table" role="table" aria-label="Détail des lots"><div class="admin-engagements-mail-jobs-row admin-engagements-mail-jobs-row-head" role="row"><span role="columnheader">Type</span><span role="columnheader">Destinataire</span><span role="columnheader">Club</span><span role="columnheader">Statut</span></div>${group.map(rowHtml).join("")}</div>
           </details>`;
         };
         mount.innerHTML = `
       <div class="admin-engagements-mail-jobs-head">
         <strong>Historique</strong>
-        <button class="ghost-button" type="button" data-engagement-mail-jobs-refresh ${portalState.engagementMailJobsLoading ? "disabled" : ""}>Actualiser le suivi</button>
+        <button class="ghost-button" type="button" data-engagement-icon="refresh" data-engagement-mail-jobs-refresh ${portalState.engagementMailJobsLoading ? "disabled" : ""}>Actualiser le suivi</button>
         <small aria-live="polite">${jobs.length}${portalState.engagementMailJobsTotalCount > jobs.length ? ` sur ${portalState.engagementMailJobsTotalCount}` : ""} envois affichés${statusParts.length ? ` · Sur les lignes affichées : ${statusParts.join(" · ")}` : ""}.</small>
       </div>
-      <div class="admin-engagements-mail-overview"><div><strong>${sentCount} / ${jobs.length}</strong><small>lots envoyés</small></div><div><strong>${acceptedCount}</strong><small>acceptations serveur</small></div><div><strong>${attentionCount}</strong><small>lots à contrôler</small></div></div>
+      <div class="admin-engagements-mail-overview" data-all-sent="${sentCount === jobs.length}"><div><strong>${sentCount} / ${jobs.length}</strong><small>lots envoyés</small></div><div><strong>${acceptedCount}</strong><small>acceptations serveur</small></div><div><strong>${attentionCount}</strong><small>lots à contrôler</small></div></div>
       <div class="admin-engagements-mail-filters"><label>Type<select data-mail-filter-type><option value="all">Tous les types</option>${types.map(type => `<option value="${portalActions.escapeHtml(type)}" ${type === selectedType ? "selected" : ""}>${portalActions.escapeHtml(moduleActions.engagementMailJobTypeLabel(type))}</option>`).join("")}</select></label><label>Statut<select data-mail-filter-status>${[["all","Tous les statuts"],["sent","Envoyés"],["attention","À vérifier / en erreur"],["ready","En attente"],["sending","En cours"],["cancelled","Annulés"],["disabled","Désactivés"],["cancelled_no_participants","Annulés sans participant"]].map(([value,label]) => `<option value="${value}" ${value === selectedStatus ? "selected" : ""}>${label}</option>`).join("")}</select></label><small>${matches.length} lot${matches.length !== 1 ? "s" : ""} correspondant${matches.length !== 1 ? "s" : ""}</small></div>
       ${groups.size ? [...groups.values()].map(groupHtml).join("") : '<p class="admin-engagements-empty">Aucun envoi ne correspond aux filtres.</p>'}
       <p class="admin-engagements-mail-footnote">Les lots CCI sont regroupés par type et objet sur les lignes chargées. Envoyé = accepté par le serveur mail ; les acceptations sont cumulées, sans dédoublonnage des destinataires.</p>
@@ -902,24 +902,30 @@
         }
         if (!portalContext.elements.engagementsSharedDocumentsList) return;
         portalContext.elements.engagementsSharedDocumentsList.innerHTML = documents.length ? documents.map((document) => {
+          const typeLabel = moduleActions.engagementCompetitionDocumentTypeLabel(document.fileName);
+          const category = moduleActions.engagementCompetitionDocumentCategoryLabel(document.category);
+          const size = moduleActions.engagementCompetitionDocumentFileSize(document.size);
+          const updated = document.updatedAt ? portalActions.formatDeadline(document.updatedAt).replace(/^Limite /, "") : "";
           const uploader = adminMode && document.uploadedBy
             ? [document.uploadedBy.name || document.uploadedBy.email, document.uploadedBy.name && document.uploadedBy.email ? document.uploadedBy.email : ""].filter(Boolean).join(" · ")
             : "";
           return `
         <article class="admin-engagements-shared-document-card">
+          ${adminMode ? `<div class="admin-engagements-file-description"><span class="admin-engagements-file-badge" data-file-kind="${typeLabel === "PDF" ? "pdf" : "other"}" data-engagement-icon="file">${portalActions.escapeHtml(typeLabel)}</span>` : ""}
           <div class="admin-engagements-shared-document-main">
-            <div class="admin-engagements-shared-document-badges">
-              <span>${portalActions.escapeHtml(moduleActions.engagementCompetitionDocumentCategoryLabel(document.category))}</span>
-              <span>${portalActions.escapeHtml(moduleActions.engagementCompetitionDocumentTypeLabel(document.fileName))}</span>
-              ${moduleActions.engagementCompetitionDocumentFileSize(document.size) ? `<span>${portalActions.escapeHtml(moduleActions.engagementCompetitionDocumentFileSize(document.size))}</span>` : ""}
-            </div>
+            ${adminMode ? "" : `<div class="admin-engagements-shared-document-badges">
+              <span>${portalActions.escapeHtml(category)}</span>
+              <span>${portalActions.escapeHtml(typeLabel)}</span>
+              ${size ? `<span>${portalActions.escapeHtml(size)}</span>` : ""}
+            </div>`}
             <a href="${portalActions.escapeHtml(document.url || "#")}" target="_blank" rel="noopener">${portalActions.escapeHtml(document.title || document.fileName || "Document")}</a>
             ${document.description ? `<p>${portalActions.escapeHtml(document.description)}</p>` : ""}
-            <small class="admin-engagements-shared-document-meta">Mis en ligne ${portalActions.escapeHtml(document.updatedAt ? portalActions.formatDeadline(document.updatedAt).replace(/^Limite /, "") : "")}${uploader ? ` · par ${portalActions.escapeHtml(uploader)}` : ""}</small>
+            ${adminMode ? `<small class="admin-engagements-shared-document-meta">${portalActions.escapeHtml([category, size, updated].filter(Boolean).join(" · "))}</small>${uploader ? `<small class="admin-engagements-shared-document-meta">Mis en ligne par ${portalActions.escapeHtml(uploader)}</small>` : ""}` : `<small class="admin-engagements-shared-document-meta">Mis en ligne ${portalActions.escapeHtml(updated)}</small>`}
           </div>
+          ${adminMode ? "</div>" : ""}
           ${adminMode ? `
             <div class="admin-engagements-shared-document-actions">
-              <a class="ghost-button compact" href="${portalActions.escapeHtml(document.url || "#")}" target="_blank" rel="noopener">Télécharger</a>
+              <a class="ghost-button compact" data-engagement-icon="download" href="${portalActions.escapeHtml(document.url || "#")}" target="_blank" rel="noopener">Télécharger</a>
               <details class="admin-engagements-document-menu">
                 <summary class="ghost-button compact" aria-label="Autres actions du document">⋯</summary>
                 <div>
@@ -970,7 +976,7 @@
         }
         if (portalContext.elements.engagementsComputerEmailLabel) {
           portalContext.elements.engagementsComputerEmailLabel.textContent = competition.computerEmail
-            ? `Informatique : ${competition.computerEmail}`
+            ? `Contact informatique : ${competition.computerEmail}`
             : "Email du responsable informatique non renseigne";
           portalContext.elements.engagementsComputerEmailLabel.hidden = !adminMode || !competition.computerEmail;
         }
@@ -1775,7 +1781,8 @@
             if (!groups.has(group)) groups.set(group, []);
             groups.get(group).push(definition.shortLabel || event.shortLabel || event.code);
           });
-          overview.innerHTML = [...groups].map(([group, labels]) => `<div><strong>${portalActions.escapeHtml(group)}</strong><span>${labels.map(label => `<span>${portalActions.escapeHtml(label)}</span>`).join("")}</span></div>`).join("");
+          if (!openWater && !groups.has("Relais")) groups.set("Relais", []);
+          overview.innerHTML = [...groups].map(([group, labels]) => `<div><strong>${portalActions.escapeHtml(group)}</strong><span>${labels.length ? labels.map(label => `<span>${portalActions.escapeHtml(label)}</span>`).join("") : "Aucun relais sélectionné"}</span></div>`).join("");
         }
         if (portalContext.elements.engagementsEventsChoiceSection) portalContext.elements.engagementsEventsChoiceSection.hidden = !adminMode;
         if (canEdit) moduleActions.setEngagementEventsSectionOpen(portalContext.elements.engagementsEventsChoiceSection, true);

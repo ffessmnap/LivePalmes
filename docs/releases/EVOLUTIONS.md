@@ -2,6 +2,13 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Portail · fidélité visuelle à la maquette de la fiche compétition · 30 décembre 2026
+
+- À la suite du retour d'Antoine sur les pictogrammes absents, reprise des détails visuels des quatre rubriques : icônes de navigation et d'action, badges PDF et TXT illustrés, cadenas et badge Privé pour le TXT des résultats, métadonnées des documents et commandes des récapitulatifs regroupées, contact informatique en pied de Documents, pictogrammes de communication et synthèse des envois. En-tête et statuts alignés sous le nom, carte des tarifs par unité avec les montants existants, titres et indicateurs des statistiques, absence de relais lisible dans le programme.
+- Présentation uniquement. Les données, montants, catégories, capacités de téléchargement, accès et services restent identiques. Aucun appel de lecture ou écriture supplémentaire, y compris au montage des badges. Les envois et téléchargements réels n'entrent pas dans la recette visuelle.
+- Contrôles locaux réussis : fiche admin sous CSP avec pictogrammes PDF, ZIP, TXT, état privé, dimensions, onglets et regroupement des mails à 1440/390/320 px ; captures des documents ordinateur/mobile ; téléchargement exact des octets fictifs du TXT privé et refus d'accès ; navigation club, eau libre, documents, messagerie simulée, cache et optimisations du portail.
+- État : corrections préparées, TEST commun et recette finale à confirmer. Validation utilisateur et accord PROD à recueillir.
+
 ## Portail · finitions de la fiche compétition administrateur · 30 décembre 2026
 
 - À la suite de la vérification du TEST par Antoine et de la recette en consultation (Meeting national 1), correction du graphique par course sous la politique CSP du portail, ajout des sous-onglets Individuelles / Relais et du filtre local des épreuves sélectionnées, présentation des engagements par club dans l’ordre décroissant avec barres proportionnelles et adaptation mobile, boutons principaux et espacement du paramétrage harmonisés avec la maquette.
