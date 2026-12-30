@@ -2,6 +2,10 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Portail · alertes concrètes des statistiques administrateur · 30 décembre 2026
+
+- Antoine valide la disparition du message général « Aucun point de contrôle détecté ». Le bloc est masqué lorsqu'il n'y a aucune alerte à afficher et réapparaît si une alerte est détectée. Les critères existants, les erreurs de calcul et les autres statistiques sont conservés. Présentation seule, aucun appel supplémentaire. Publication TEST demandée ; accord PROD absent.
+
 ## Portail · précision des statistiques administrateur · 30 décembre 2026
 
 - Antoine autorise les deux corrections sur TEST. Les chronos natifs NAP ne peuvent pas être classés selon leur provenance de saisie ; le point de contrôle correspondant disparaît de la synthèse NAP, les autres indicateurs restent disponibles.

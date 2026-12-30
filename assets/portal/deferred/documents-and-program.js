@@ -513,9 +513,10 @@
           });
         }
         if (distribution) distribution.replaceChildren();
+        alerts.hidden = true;
+        alerts.innerHTML = "";
         if (portalState.engagementCompetitionStatisticsLoading) {
           summary.innerHTML = '<p class="admin-engagements-empty">Calcul des statistiques en cours…</p>';
-          alerts.innerHTML = "";
           eventRows.innerHTML = "";
           clubRows.innerHTML = "";
           if (portalContext.elements.engagementsStatisticsRefreshButton) portalContext.elements.engagementsStatisticsRefreshButton.disabled = true;
@@ -525,14 +526,12 @@
         const statistics = portalState.engagementCompetitionStatistics;
         if (!statistics) {
           summary.innerHTML = '<p class="admin-engagements-empty">Ouvrez cet onglet pour calculer les statistiques.</p>';
-          alerts.innerHTML = "";
           eventRows.innerHTML = "";
           clubRows.innerHTML = "";
           return;
         }
         if (statistics.error) {
           summary.innerHTML = `<p class="admin-portal-message" data-tone="error">Calcul impossible : ${portalActions.escapeHtml(statistics.error)}</p>`;
-          alerts.innerHTML = "";
           eventRows.innerHTML = "";
           clubRows.innerHTML = "";
           return;
@@ -557,9 +556,10 @@
           counts.unknownSexCount ? `${counts.unknownSexCount} sexe${counts.unknownSexCount > 1 ? "s" : ""} non renseigné${counts.unknownSexCount > 1 ? "s" : ""}` : "",
           statistics.truncated ? "Liste détaillée limitée aux 10 000 premiers engagements" : ""
         ].filter(Boolean);
-        alerts.innerHTML = warningParts.length
-          ? `<div class="admin-engagements-statistics-warning" data-engagement-icon="info"><strong>Points de contrôle</strong><span>${portalActions.escapeHtml(warningParts.join(" · "))}</span></div>`
-          : '<div class="admin-engagements-statistics-ok">Aucun point de contrôle détecté.</div>';
+        if (warningParts.length) {
+          alerts.innerHTML = `<div class="admin-engagements-statistics-warning" data-engagement-icon="info"><strong>Points de contrôle</strong><span>${portalActions.escapeHtml(warningParts.join(" · "))}</span></div>`;
+          alerts.hidden = false;
+        }
 
         const events = Array.isArray(statistics.events) ? statistics.events : [];
         const selectedEventCode = select.value;
