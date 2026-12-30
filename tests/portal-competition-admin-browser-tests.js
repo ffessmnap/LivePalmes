@@ -174,6 +174,13 @@ async function main() {
         return rect.width >= 38 && rect.height >= 44 && icon.maskImage !== "none" && icon.width === "19px";
       }));
       assert.ok(visibleBadges.every(Boolean), "Les pictogrammes de fichiers sont présents et lisibles à chaque largeur");
+      const pdfMasks = await fileBadges.filter({ hasText: /^PDF$/ }).evaluateAll(badges => badges.map(badge => getComputedStyle(badge, "::before").maskImage));
+      assert.equal(pdfMasks.length, 3);
+      assert.equal(new Set(pdfMasks).size, 1, "Chaque fichier PDF utilise le même pictogramme");
+      if (width > 700) {
+        const documentTabMask = await page.locator('[data-engagement-step-button="documents"]').evaluate(button => getComputedStyle(button, "::before").maskImage);
+        assert.equal(documentTabMask, pdfMasks[0], "L’onglet Documents utilise le même pictogramme de document");
+      }
       assert.equal(await page.locator("#adminEngagementsImportSource .admin-engagements-file-badge").getAttribute("data-engagement-icon"), "file-lock");
       assert.equal(await page.locator("#adminEngagementsImportSource .admin-engagements-document-private").innerText(), "Privé");
       assert.equal(await page.getByText("Mis en ligne par Admin fictif", { exact: true }).count(), 1);

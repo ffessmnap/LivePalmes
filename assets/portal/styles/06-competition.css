@@ -1852,7 +1852,6 @@
 /* Pictogrammes de la fiche compétition, utilisés par les actions et les fichiers. */
 #adminEngagementsDetail, .admin-engagements-import-source {
   --eng-icon-file: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8z%22%2F%3E%3Cpath%20d%3D%22M14%202v6h6M8%2013h8M8%2017h8%22%2F%3E%3C%2Fsvg%3E");
-  --eng-icon-files: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M15%202H6a2%202%200%200%200-2%202v14h3M15%202v5h5%22%2F%3E%3Cpath%20d%3D%22M10%207h5l5%205v8a2%202%200%200%201-2%202h-8a2%202%200%200%201-2-2V9a2%202%200%200%201%202-2zM15%207v5h5%22%2F%3E%3C%2Fsvg%3E");
   --eng-icon-code: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8zM14%202v6h6m-10%205-2%202%202%202m4-4%202%202-2%202%22%2F%3E%3C%2Fsvg%3E");
   --eng-icon-file-lock: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8zM14%202v6h6%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2213%22%20width%3D%228%22%20height%3D%226%22%20rx%3D%221%22%2F%3E%3Cpath%20d%3D%22M10%2013v-2a2%202%200%200%201%204%200v2%22%2F%3E%3C%2Fsvg%3E");
   --eng-icon-download: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203v12m-5-5%205%205%205-5M4%2017v3h16v-3%22%2F%3E%3C%2Fsvg%3E");
@@ -1867,10 +1866,8 @@
   --eng-icon-calendar: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M16%203v4M8%203v4M3%2010h18m-12%205%202%202%204-4%22%2F%3E%3C%2Fsvg%3E");
   --eng-icon-settings: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%206h16M4%2012h16M4%2018h16%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%226%22%20r%3D%222%22%20fill%3D%22white%22%2F%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2212%22%20r%3D%222%22%20fill%3D%22white%22%2F%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2218%22%20r%3D%222%22%20fill%3D%22white%22%2F%3E%3C%2Fsvg%3E");
   --eng-icon-chart: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020V10m5%2010V4m6%2016v-7m5%207V7%22%2F%3E%3C%2Fsvg%3E");
-  --eng-icon-folder: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207V5a2%202%200%200%201%202-2h5l2%203h7a2%202%200%200%201%202%202v2M3%207h17l-3%2013H5z%22%2F%3E%3C%2Fsvg%3E");
 }
 [data-engagement-icon="file"] { --eng-icon: var(--eng-icon-file); }
-[data-engagement-icon="files"] { --eng-icon: var(--eng-icon-files); }
 [data-engagement-icon="code"] { --eng-icon: var(--eng-icon-code); }
 [data-engagement-icon="file-lock"] { --eng-icon: var(--eng-icon-file-lock); }
 [data-engagement-icon="download"] { --eng-icon: var(--eng-icon-download); }
@@ -1885,7 +1882,6 @@
 [data-engagement-icon="calendar"] { --eng-icon: var(--eng-icon-calendar); }
 [data-engagement-icon="settings"] { --eng-icon: var(--eng-icon-settings); }
 [data-engagement-icon="chart"] { --eng-icon: var(--eng-icon-chart); }
-[data-engagement-icon="folder"] { --eng-icon: var(--eng-icon-folder); }
 [data-engagement-icon]::before,
 #adminEngagementsView[data-engagements-mode="admin"] .admin-engagements-detail-step-bar > button::before {
   content: "";
@@ -1906,7 +1902,7 @@
 }
 #adminEngagementsView[data-engagements-mode="admin"] [data-engagement-step-button="information"] { --eng-icon: var(--eng-icon-settings); }
 #adminEngagementsView[data-engagements-mode="admin"] [data-engagement-step-button="statistics"] { --eng-icon: var(--eng-icon-chart); }
-#adminEngagementsView[data-engagements-mode="admin"] [data-engagement-step-button="documents"] { --eng-icon: var(--eng-icon-folder); }
+#adminEngagementsView[data-engagements-mode="admin"] [data-engagement-step-button="documents"] { --eng-icon: var(--eng-icon-file); }
 #adminEngagementsView[data-engagements-mode="admin"] [data-engagement-step-button="delivery"] { --eng-icon: var(--eng-icon-mail); }
 
 #adminEngagementsView[data-engagements-mode="admin"][data-engagements-tab="calendar"] #adminEngagementsDetail .admin-engagements-detail-head > div:first-child {
@@ -1962,7 +1958,7 @@
   color: #086c79;
   overflow-wrap: anywhere;
 }
-.admin-engagements-file-badge[data-file-kind="pdf"] { background: #f8eaea; color: #a64443; }
+.admin-engagements-file-badge[data-file-kind="pdf"] { --eng-icon: var(--eng-icon-file); background: #f8eaea; color: #a64443; }
 .admin-engagements-file-badge::before { width: 19px; height: 19px; }
 .admin-engagements-file-description .admin-engagements-shared-document-main > a { font-weight: 700; }
 #adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetailDocumentsPanel .admin-engagements-shared-documents {
