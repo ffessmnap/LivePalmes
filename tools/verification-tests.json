@@ -625,6 +625,7 @@
     "tests/nap-swimmer-merge-conflicts-browser-tests.js",
     "tests/foreign-club-access-browser-tests.js",
     "tests/portal-open-water-program-browser-tests.js",
+    "tests/portal-competition-admin-browser-tests.js",
     "tests/license-workspace-browser-tests.js",
     "tests/license-workspace-usability-browser-tests.js",
     "tools/livepalmes-browser-smoke.js",

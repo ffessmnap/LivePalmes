@@ -501,6 +501,18 @@
         const eventRows = portalContext.elements.engagementsStatisticsEventRows;
         const clubRows = portalContext.elements.engagementsStatisticsClubRows;
         if (!summary || !alerts || !select || !eventRows || !clubRows) return;
+        const viewControls = global.document?.getElementById("adminEngagementsStatisticsViews");
+        const distribution = global.document?.getElementById("adminEngagementsStatisticsEventDistribution");
+        if (viewControls) {
+          const buttons = [...viewControls.querySelectorAll("[data-engagement-statistics-view]")];
+          buttons.forEach(button => button.onclick = () => {
+            buttons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+            viewControls.parentElement.querySelectorAll("[data-engagement-statistics-panel]").forEach(panel => {
+              panel.hidden = panel.dataset.engagementStatisticsPanel !== button.dataset.engagementStatisticsView;
+            });
+          });
+        }
+        if (distribution) distribution.replaceChildren();
         if (portalState.engagementCompetitionStatisticsLoading) {
           summary.innerHTML = '<p class="admin-engagements-empty">Calcul des statistiques en cours…</p>';
           alerts.innerHTML = "";
@@ -528,9 +540,9 @@
         const counts = statistics.counts || {};
         const openWater = portalActions.engagementCompetitionType(portalState.selectedEngagementCompetition) === "openWater";
         const cards = [
-          ["Participants", counts.swimmerCount || 0, `${counts.femaleCount || 0} F · ${counts.maleCount || 0} H`],
+          ["Nageurs", counts.swimmerCount || 0, `${counts.femaleCount || 0} F · ${counts.maleCount || 0} H`],
           ["Clubs", counts.clubCount || 0, "dossiers engagés"],
-          ["Courses", counts.individualEntryCount || 0, "engagements individuels"],
+          ["Engagements", counts.individualEntryCount || 0, "individuels"],
           ["Relais", counts.relayCount || 0, "équipes engagées"],
           ["Officiels", counts.officialCount || 0, "déclarés"]
         ];
@@ -558,6 +570,22 @@
         });
         if (events.some((event) => event.eventCode === selectedEventCode)) select.value = selectedEventCode;
         const selectedEvent = events.find((event) => event.eventCode === select.value) || events[0];
+        if (distribution) {
+          const maximum = Math.max(1, ...events.map(event => Number(event.entryCount) || 0));
+          distribution.innerHTML = events.map(event => {
+            const count = Number(event.entryCount) || 0;
+            return `<button type="button" class="admin-engagements-statistics-distribution-row" data-statistics-event-code="${portalActions.escapeHtml(event.eventCode || "")}" aria-pressed="${event === selectedEvent}"><span>${portalActions.escapeHtml(event.label || event.eventCode)}</span><span class="admin-engagements-statistics-distribution-track" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, 100 * count / maximum))}%"></span></span><strong>${count}</strong></button>`;
+          }).join("");
+          distribution.onclick = event => {
+            const button = event.target.closest("[data-statistics-event-code]");
+            if (!button) return;
+            select.value = button.dataset.statisticsEventCode;
+            moduleActions.renderEngagementCompetitionStatistics();
+          };
+        }
+        const entryTimeHtml = row => openWater ? "Oui" : (String(row.entryTime || "") === "599999" || row.entryTimeMode === "default595999")
+          ? '<span class="admin-engagements-statistics-default-time">Sans temps connu</span><small>59:59.99</small>'
+          : portalActions.escapeHtml(row.entryTime || "-");
         if (!selectedEvent) {
           select.append(new Option("Aucune course au programme", ""));
           eventRows.innerHTML = '<p class="admin-engagements-empty">Aucune course n’est disponible.</p>';
@@ -571,7 +599,7 @@
             <span data-label="Ordre">${index + 1}</span><span data-label="Club"><strong>${portalActions.escapeHtml(portalActions.clubDisplayCode(row, "-"))}</strong></span>
             <span data-label="Catégorie">${portalActions.escapeHtml([row.category, moduleActions.engagementProgramGenderModeDisplayLabel(row.genderMode, row.eventCode)].filter(Boolean).join(" · ") || "-")}</span>
             <span data-label="Composition">${portalActions.escapeHtml((row.members || []).map((member) => [member.lastName, member.firstName].filter(Boolean).join(" ")).join(", ") || "-")}</span>
-            <span data-label="${openWater ? "Inscription" : "Temps"}"><strong>${openWater ? "Oui" : portalActions.escapeHtml(row.entryTime || "-")}</strong></span>
+            <span data-label="${openWater ? "Inscription" : "Temps"}"><strong>${entryTimeHtml(row)}</strong></span>
           </div>`).join("")}`;
         } else {
           const individualRows = selectedEvent.rows
@@ -600,7 +628,7 @@
             <span data-label="Nageur"><strong>${portalActions.escapeHtml([row.lastName, row.firstName].filter(Boolean).join(" ") || "-")}</strong></span>
             <span data-label="Club"><strong>${portalActions.escapeHtml(portalActions.clubDisplayCode(row, "-"))}</strong></span>
             <span data-label="Catégorie">${portalActions.escapeHtml(row.category || "-")}</span>
-            <span data-label="${openWater ? "Inscription" : "Temps"}" ${openWater ? "" : `title="${portalActions.escapeHtml(moduleActions.engagementStatisticsTimeModeLabel(row.entryTimeMode))}"`}><strong>${openWater ? "Oui" : portalActions.escapeHtml(row.entryTime || "-")}</strong></span>
+            <span data-label="${openWater ? "Inscription" : "Temps"}" ${openWater ? "" : `title="${portalActions.escapeHtml(moduleActions.engagementStatisticsTimeModeLabel(row.entryTimeMode))}"`}><strong>${entryTimeHtml(row)}</strong></span>
           </div>`).join("")}`).join("")}`;
         }
         const clubs = Array.isArray(statistics.clubs) ? statistics.clubs : [];
@@ -666,20 +694,24 @@
           uncertainCount ? `${uncertainCount} à vérifier — ne pas renvoyer` : "",
           blockedCount ? `${blockedCount} configuration manquante` : ""
         ].filter(Boolean);
-        mount.innerHTML = `
-      <div class="admin-engagements-mail-jobs-head">
-        <strong>Courriels</strong>
-        <button class="ghost-button" type="button" data-engagement-mail-jobs-refresh ${portalState.engagementMailJobsLoading ? "disabled" : ""}>Actualiser le suivi</button>
-        <small aria-live="polite">${portalState.engagementMailJobs.length}${portalState.engagementMailJobsTotalCount > portalState.engagementMailJobs.length ? ` sur ${portalState.engagementMailJobsTotalCount}` : ""} envois affichés${statusParts.length ? ` · Sur les lignes affichées : ${statusParts.join(" · ")}` : ""}. Un envoi peut regrouper plusieurs destinataires en CCI. Envoyé = accepté par le serveur mail.</small>
-      </div>
-      <div class="admin-engagements-mail-jobs-table" role="table" aria-label="Suivi des envois">
-        <div class="admin-engagements-mail-jobs-row admin-engagements-mail-jobs-row-head" role="row">
-          <span role="columnheader">Type</span>
-          <span role="columnheader">Destinataire</span>
-          <span role="columnheader">Club</span>
-          <span role="columnheader">Statut</span>
-        </div>
-        ${portalState.engagementMailJobs.map((job) => `
+        const statusFor = job => job.status === "sending" && Date.now() - Date.parse(job.updatedAt) > 5 * 60 * 1000 ? "uncertain" : job.status;
+        const statusLabel = job => ({ ready: "En attente d'envoi", sending: "Envoi en cours — ne pas relancer", uncertain: "À vérifier — ne pas renvoyer", cancelled: "Annulé", disabled: "Désactivé", sent: "Envoyé", partial: "Partiellement accepté — ne pas renvoyer le groupe", failed: "En erreur — non renvoyé automatiquement", blocked_missing_config: "Configuration manquante", cancelled_no_participants: "Annulé — aucun participant" }[statusFor(job)] || job.statusLabel || job.status || "Non envoyé");
+        const jobs = portalState.engagementMailJobs;
+        const types = [...new Set(jobs.map(job => String(job.type || "")))];
+        const selectedType = mount.querySelector?.("[data-mail-filter-type]")?.value || "all";
+        const selectedStatus = mount.querySelector?.("[data-mail-filter-status]")?.value || "all";
+        const matches = jobs.filter(job => (selectedType === "all" || job.type === selectedType) &&
+          (selectedStatus === "all" || statusFor(job) === selectedStatus || (selectedStatus === "attention" && ["partial", "failed", "uncertain", "blocked_missing_config"].includes(statusFor(job)))));
+        const groups = new Map();
+        matches.forEach((job, index) => {
+          // Regrouper les lots CCI par objet et type dans la page chargée seulement.
+          const key = job.deliveryMode === "bcc-v1" && job.subject ? JSON.stringify([job.type, job.subject]) : `unique-${index}`;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(job);
+        });
+        const acceptedCount = jobs.reduce((sum, job) => sum + (job.deliveryMode === "bcc-v1" ? Number(job.sentCount || 0) : statusFor(job) === "sent" ? 1 : 0), 0);
+        const attentionCount = jobs.filter(job => ["partial", "failed", "uncertain", "blocked_missing_config"].includes(statusFor(job))).length;
+        const rowHtml = job => `
           <div class="admin-engagements-mail-jobs-row" role="row" data-mail-status="${portalActions.escapeHtml(job.status || "")}">
             <span role="cell">${portalActions.escapeHtml(moduleActions.engagementMailJobTypeLabel(job.type))}</span>
             <span role="cell">
@@ -688,16 +720,37 @@
             </span>
             <span role="cell">${portalActions.escapeHtml(portalActions.clubDisplayLabel(job, { fallback: "-" }))}</span>
             <span role="cell">
-              <span class="admin-engagements-mail-status">${portalActions.escapeHtml(job.status === "sending" && Date.now() - Date.parse(job.updatedAt) > 5 * 60 * 1000 ? "À vérifier — ne pas renvoyer" : { ready: "En attente d'envoi", sending: "Envoi en cours — ne pas relancer", uncertain: "À vérifier — ne pas renvoyer", cancelled: "Annulé", disabled: "Désactivé", sent: "Envoyé", partial: "Partiellement accepté — ne pas renvoyer le groupe", failed: "En erreur — non renvoyé automatiquement", blocked_missing_config: "Configuration manquante", cancelled_no_participants: "Annulé — aucun participant" }[job.status] || job.statusLabel || job.status || "Non envoyé")}</span>
+              <span class="admin-engagements-mail-status">${portalActions.escapeHtml(statusLabel(job))}</span>
               ${job.deliveryMode === "bcc-v1" ? `<small>${Number(job.sentCount || 0)} accepté(s) · ${Number(job.failedCount || 0)} rejeté(s) · ${Number(job.uncertainCount || 0)} à vérifier · ${Number(job.cancelledCount || 0)} annulé(s)</small>` : ""}
               ${job.reason && ["failed", "uncertain"].includes(job.status) ? `<small>${portalActions.escapeHtml(job.reason)}</small>` : ""}
               <small>${portalActions.escapeHtml(job.updatedAt ? portalActions.formatDeadline(job.updatedAt).replace(/^Limite /, "") : "")}</small>
             </span>
-          </div>
-        `).join("")}
+          </div>`;
+        const groupHtml = group => {
+          const first = group[0];
+          const bcc = first.deliveryMode === "bcc-v1";
+          const accepted = group.reduce((sum, job) => sum + (bcc ? Number(job.sentCount || 0) : statusFor(job) === "sent" ? 1 : 0), 0);
+          const allSent = group.every(job => statusFor(job) === "sent");
+          const latest = group.reduce((last, job) => String(job.updatedAt || "") > last ? String(job.updatedAt) : last, "");
+          const groupStatus = allSent ? "Envoyé" : group.length === 1 ? statusLabel(first) : "Statuts à consulter";
+          return `<details class="admin-engagements-mail-group" ${allSent ? "" : "open"}>
+            <summary><span><strong>${portalActions.escapeHtml(first.subject || moduleActions.engagementMailJobTypeLabel(first.type))}</strong><small>${portalActions.escapeHtml(moduleActions.engagementMailJobTypeLabel(first.type))} · ${group.length} lot${group.length > 1 ? "s" : ""}${bcc ? " · CCI" : ""}</small></span><span><strong>${accepted}</strong><small>accepté(s)</small></span><span><small>Dernière mise à jour</small>${portalActions.escapeHtml(latest ? portalActions.formatDeadline(latest).replace(/^Limite /, "") : "-")}</span><span class="admin-engagements-mail-status" data-group-sent="${allSent}">${portalActions.escapeHtml(groupStatus)}</span></summary>
+            <div class="admin-engagements-mail-jobs-table" role="table" aria-label="Détail des lots"><div class="admin-engagements-mail-jobs-row admin-engagements-mail-jobs-row-head" role="row"><span role="columnheader">Type</span><span role="columnheader">Destinataire</span><span role="columnheader">Club</span><span role="columnheader">Statut</span></div>${group.map(rowHtml).join("")}</div>
+          </details>`;
+        };
+        mount.innerHTML = `
+      <div class="admin-engagements-mail-jobs-head">
+        <strong>Historique</strong>
+        <button class="ghost-button" type="button" data-engagement-mail-jobs-refresh ${portalState.engagementMailJobsLoading ? "disabled" : ""}>Actualiser le suivi</button>
+        <small aria-live="polite">${jobs.length}${portalState.engagementMailJobsTotalCount > jobs.length ? ` sur ${portalState.engagementMailJobsTotalCount}` : ""} envois affichés${statusParts.length ? ` · Sur les lignes affichées : ${statusParts.join(" · ")}` : ""}.</small>
       </div>
+      <div class="admin-engagements-mail-overview"><div><strong>${sentCount} / ${jobs.length}</strong><small>lots envoyés</small></div><div><strong>${acceptedCount}</strong><small>acceptations serveur</small></div><div><strong>${attentionCount}</strong><small>lots à contrôler</small></div></div>
+      <div class="admin-engagements-mail-filters"><label>Type<select data-mail-filter-type><option value="all">Tous les types</option>${types.map(type => `<option value="${portalActions.escapeHtml(type)}" ${type === selectedType ? "selected" : ""}>${portalActions.escapeHtml(moduleActions.engagementMailJobTypeLabel(type))}</option>`).join("")}</select></label><label>Statut<select data-mail-filter-status>${[["all","Tous les statuts"],["sent","Envoyés"],["attention","À vérifier / en erreur"],["ready","En attente"],["sending","En cours"],["cancelled","Annulés"],["disabled","Désactivés"],["cancelled_no_participants","Annulés sans participant"]].map(([value,label]) => `<option value="${value}" ${value === selectedStatus ? "selected" : ""}>${label}</option>`).join("")}</select></label><small>${matches.length} lot${matches.length !== 1 ? "s" : ""} correspondant${matches.length !== 1 ? "s" : ""}</small></div>
+      ${groups.size ? [...groups.values()].map(groupHtml).join("") : '<p class="admin-engagements-empty">Aucun envoi ne correspond aux filtres.</p>'}
+      <p class="admin-engagements-mail-footnote">Les lots CCI sont regroupés par type et objet sur les lignes chargées. Envoyé = accepté par le serveur mail ; les acceptations sont cumulées, sans dédoublonnage des destinataires.</p>
       ${portalState.engagementMailJobsHasMore ? `<button class="ghost-button" type="button" data-engagement-mail-jobs-more ${portalState.engagementMailJobsLoading ? "disabled" : ""}>${portalState.engagementMailJobsLoading ? "Chargement…" : "Afficher plus de courriels"}</button>` : ""}
     `;
+        mount.querySelectorAll?.("[data-mail-filter-type], [data-mail-filter-status]").forEach(select => select.onchange = () => moduleActions.renderEngagementMailJobs());
       }
 
     function engagementCompetitionDocumentCategoryLabel(category = "") {
@@ -822,14 +875,14 @@
         const adminMode = portalActions.isEngagementAdminMode();
         const regionalPastReadOnly = portalActions.isRegionalPastEngagementReadOnly(competition);
         if (portalContext.elements.engagementsSharedDocumentsTitle) {
-          portalContext.elements.engagementsSharedDocumentsTitle.textContent = adminMode ? "Documents de la compétition" : "Documents disponibles";
+          portalContext.elements.engagementsSharedDocumentsTitle.textContent = adminMode ? "Documents publics" : "Documents disponibles";
         }
         if (portalContext.elements.engagementsSharedDocumentsCount) {
           portalContext.elements.engagementsSharedDocumentsCount.textContent = documents.length
             ? adminMode
-              ? `${documents.length} document${documents.length > 1 ? "s" : ""} disponible${documents.length > 1 ? "s" : ""} · maximum ${portalConfig.ENGAGEMENT_COMPETITION_DOCUMENT_MAX_COUNT}`
+              ? `${documents.length} document${documents.length > 1 ? "s" : ""} · maximum ${portalConfig.ENGAGEMENT_COMPETITION_DOCUMENT_MAX_COUNT} · accessibles sans connexion`
               : `${documents.length} document${documents.length > 1 ? "s" : ""}`
-            : adminMode ? "Affiches, circulaires, règlements et informations utiles." : "";
+            : adminMode ? "Affiches, circulaires, règlements et informations utiles · accessibles sans connexion après mise en ligne." : "";
           portalContext.elements.engagementsSharedDocumentsCount.hidden = !adminMode && !documents.length;
         }
         if (portalContext.elements.engagementsDocumentAddButton) {
@@ -858,14 +911,23 @@
           ${adminMode ? `
             <div class="admin-engagements-shared-document-actions">
               <a class="ghost-button compact" href="${portalActions.escapeHtml(document.url || "#")}" target="_blank" rel="noopener">Télécharger</a>
-              <button class="ghost-button compact" type="button" data-engagement-document-edit="${portalActions.escapeHtml(document.id)}">Modifier / remplacer</button>
-              ${regionalPastReadOnly ? "" : `<button class="ghost-button compact admin-engagements-danger-button" type="button" data-engagement-document-delete="${portalActions.escapeHtml(document.id)}">Supprimer</button>`}
+              <details class="admin-engagements-document-menu">
+                <summary class="ghost-button compact" aria-label="Autres actions du document">⋯</summary>
+                <div>
+                  <button class="ghost-button compact" type="button" data-engagement-document-edit="${portalActions.escapeHtml(document.id)}">Modifier / remplacer</button>
+                  ${regionalPastReadOnly ? "" : `<button class="ghost-button compact admin-engagements-danger-button" type="button" data-engagement-document-delete="${portalActions.escapeHtml(document.id)}">Supprimer</button>`}
+                </div>
+              </details>
             </div>` : ""}
         </article>`;
         }).join("") : '<p class="admin-engagements-empty">Aucun document mis en ligne pour cette compétition.</p>';
-        if(adminMode&&competition.napSource===true&&global.LivePalmesImportSource){
-          const host=document.createElement('div');portalContext.elements.engagementsSharedDocumentsList.append(host);
-          global.LivePalmesImportSource.mount({host,competitionId:competition.id,onRead:payload=>portalActions.callFunction('getEngagementCompetition',payload)});
+        const importSource = global.document?.getElementById("adminEngagementsImportSource");
+        if (importSource) {
+          importSource.replaceChildren();
+          importSource.hidden = !adminMode || competition.napSource !== true || !global.LivePalmesImportSource;
+          if (!importSource.hidden) {
+            global.LivePalmesImportSource.mount({host:importSource,competitionId:competition.id,onRead:payload=>portalActions.callFunction('getEngagementCompetition',payload)});
+          }
         }
       }
 
@@ -888,7 +950,7 @@
             ? (moduleActions.canDownloadEngagementOpenWaterTxt(competition) ? "Téléchargement manuel de l’export eau libre. Aucun envoi automatique." : "L’export TXT eau libre nécessite une compétition issue de NAP.")
             : "";
         }
-        if (portalContext.elements.engagementsDocumentsTitle) portalContext.elements.engagementsDocumentsTitle.textContent = adminMode ? "GED" : "Documents";
+        if (portalContext.elements.engagementsDocumentsTitle) portalContext.elements.engagementsDocumentsTitle.textContent = "Documents";
         if (portalContext.elements.engagementsDocumentsSummary) {
           portalContext.elements.engagementsDocumentsSummary.textContent = adminMode
             ? openWater
@@ -1248,10 +1310,14 @@
           if (!previousGroup || previousGroup.dayKey !== dayKey) {
             sessionGroups.push({ dayKey, rows: [] });
           }
-          sessionGroups.at(-1).rows.push(sessionHtmlFor(session, sessionIndex));
+          const html = sessionHtmlFor(session, sessionIndex);
+          sessionGroups.at(-1).rows.push(!canEdit && portalActions.isEngagementAdminMode()
+            ? `<details class="admin-engagements-program-session-fold"><summary><strong>Session ${sessionIndex + 1}</strong><span>${portalActions.escapeHtml(session.startTime || "Horaire non renseigné")}</span><small>${session.items.length} passage${session.items.length !== 1 ? "s" : ""}</small></summary>${html}</details>`
+            : html);
         });
         const sessionsHtml = sessionGroups.map((group) => `
       <div class="admin-engagements-program-day-group" data-program-day="${portalActions.escapeHtml(group.dayKey)}">
+        ${!canEdit && portalActions.isEngagementAdminMode() ? `<h3 class="admin-engagements-program-day-title">${portalActions.escapeHtml(group.dayKey.startsWith("sans-date-") ? "Date non renseignée" : portalActions.formatShortDate(group.dayKey))}</h3>` : ""}
         ${group.rows.join("")}
       </div>
     `).join("");
@@ -1431,7 +1497,7 @@
         moduleActions.updateEngagementCategoryColumnControls(portalContext.elements.engagementsRelayEvents);
         if (!portalContext.elements.engagementsEventsSummary) return;
         const selectedEvents = moduleActions.selectedEngagementEventsFromForm();
-        portalContext.elements.engagementsEventsSummary.textContent = moduleActions.engagementEventSummary(selectedEvents);
+        portalContext.elements.engagementsEventsSummary.textContent = moduleActions.engagementEventsCompactSummary(selectedEvents);
         moduleActions.updateEngagementEventsSectionSummaries(selectedEvents, previousProgramSessions);
         moduleActions.renderEngagementProgramSessions(previousProgramSessions, portalActions.isEngagementAdminMode() && portalState.engagementDetailEditing && portalActions.canEditEngagementCompetition());
       }
@@ -1616,7 +1682,7 @@
           ${multipleRelayCell}
           <div class="admin-engagements-event-restrictions" data-engagement-event-restrictions ${selected ? "" : "hidden"}>
             ${categoryDefinitions.map(([code, label]) => forbiddenCategories.has(code)
-                  ? `<span class="admin-engagements-category-blocked" title="${portalActions.escapeHtml(label)} - interdit par le reglement"></span>`
+                  ? `<span class="admin-engagements-category-blocked" data-category-code="${portalActions.escapeHtml(code)}" title="${portalActions.escapeHtml(label)} - catégorie non autorisée"></span>`
                   : `
                 <label title="${portalActions.escapeHtml(label)}">
                   <input type="checkbox" aria-label="${portalActions.escapeHtml(label)}" data-engagement-category-code="${portalActions.escapeHtml(code)}" ${allCategoriesAllowed || restrictedCategories.has(code) ? "checked" : ""} ${canEdit ? "" : "disabled"}>
@@ -1648,14 +1714,37 @@
         const adminMode = portalActions.isEngagementAdminMode();
         moduleActions.renderEngagementNativeEditWarnings(competition);
         moduleActions.renderNativeCourseRemoval(competition, adminMode && portalState.engagementDetailEditing && portalActions.canEditEngagementCompetition(competition));
-        const canEdit = adminMode && portalState.engagementDetailEditing && portalActions.canEditEngagementCompetition(competition) && !competition.qualificationJobId && (competition.napSource !== true || !competition.qualifications?.enabled || portalActions.canUse("engagements.national.manage"));
+        const canManageEvents = adminMode && portalActions.canEditEngagementCompetition(competition) && !competition.qualificationJobId && (competition.napSource !== true || !competition.qualifications?.enabled || portalActions.canUse("engagements.national.manage"));
+        const canEdit = canManageEvents && portalState.engagementDetailEditing;
         const clubProgramView = !adminMode;
         const openWater = portalActions.engagementCompetitionType(competition) === "openWater";
         if (portalContext.elements.engagementsOpenWaterLibrary) portalContext.elements.engagementsOpenWaterLibrary.hidden = !openWater || !adminMode;
         if (portalContext.elements.engagementsEventsForm) {
           portalContext.elements.engagementsEventsForm.dataset.clubProgramView = clubProgramView ? "true" : "false";
+          portalContext.elements.engagementsEventsForm.dataset.eventEditing = canEdit ? "true" : "false";
+        }
+        const editButton = global.document?.getElementById("adminEngagementsEditCoursesButton");
+        if (editButton) {
+          editButton.hidden = !canManageEvents || portalState.engagementDetailEditing;
+          editButton.onclick = () => {
+            portalActions.setEngagementEditMode(true);
+            moduleActions.setEngagementEventsSectionOpen(portalContext.elements.engagementsEventsChoiceSection, true);
+          };
+        }
+        const overview = global.document?.getElementById("adminEngagementsSelectedCoursesOverview");
+        if (overview) {
+          overview.hidden = !adminMode || canEdit || !events.length;
+          const groups = new Map();
+          events.forEach(event => {
+            const definition = portalActions.engagementEventDefinition(event.code) || event;
+            const group = event.type === "relay" ? "Relais" : ({ SF: "Surface", AP: "Apnée", IS: "Immersion", BI: "Bipalmes" }[definition.discipline] || "Courses individuelles");
+            if (!groups.has(group)) groups.set(group, []);
+            groups.get(group).push(definition.shortLabel || event.shortLabel || event.code);
+          });
+          overview.innerHTML = [...groups].map(([group, labels]) => `<div><strong>${portalActions.escapeHtml(group)}</strong><span>${labels.map(label => `<span>${portalActions.escapeHtml(label)}</span>`).join("")}</span></div>`).join("");
         }
         if (portalContext.elements.engagementsEventsChoiceSection) portalContext.elements.engagementsEventsChoiceSection.hidden = !adminMode;
+        if (canEdit) moduleActions.setEngagementEventsSectionOpen(portalContext.elements.engagementsEventsChoiceSection, true);
         if (portalContext.elements.engagementsProgramSection) portalContext.elements.engagementsProgramSection.hidden = false;
         if (portalContext.elements.engagementsProgramEditHint) portalContext.elements.engagementsProgramEditHint.hidden = !adminMode || !portalState.engagementDetailEditing || !canEdit;
         moduleActions.renderEngagementEventGroup(portalContext.elements.engagementsIndividualEvents, "individual", selectedCodes, canEdit, competition);
@@ -1665,7 +1754,7 @@
           void moduleActions.loadEngagementOpenWaterCourses();
         }
         if (portalContext.elements.engagementsEventsSummary) {
-          portalContext.elements.engagementsEventsSummary.textContent = clubProgramView && !events.length ? "Programme en préparation." : moduleActions.engagementEventSummary(events);
+          portalContext.elements.engagementsEventsSummary.textContent = clubProgramView && !events.length ? "Programme en préparation." : moduleActions.engagementEventsCompactSummary(events);
         }
         if (portalContext.elements.engagementsEventsSaveButton) {
           portalContext.elements.engagementsEventsSaveButton.hidden = true;
@@ -1691,13 +1780,13 @@
         if (!portalContext.elements.engagementsEventsForm) return;
         let mount = document.getElementById("adminNativeCourseRemoval");
         if (!mount) {
-          mount = document.createElement("div");
+          mount = document.createElement("details");
           mount.id = "adminNativeCourseRemoval";
-          portalContext.elements.engagementsEventsForm.append(mount);
+          portalContext.elements.engagementsEventsForm.insertBefore(mount, portalContext.elements.engagementsEventsChoiceSection);
         }
         mount.hidden = competition.napSource !== true || !canEdit || portalActions.engagementCompetitionType(competition)==="openWater";
         if (mount.hidden) { mount.textContent = ""; return; }
-        mount.innerHTML = `<p>Courses de la compétition. Si des engagements existent, seul le National peut retirer une course après confirmation. Les engagements sont conservés.</p><ul>${(competition.nativeRules?.courses || []).map(course => `<li>${portalActions.escapeHtml(course.course || "Course ancienne")} ${portalActions.escapeHtml(course.sexe === "F" ? "Femmes" : course.sexe === "M" ? "Hommes" : "Mixte")} <button type="button" class="ghost-button" data-native-course-remove="${portalActions.escapeHtml(String(course.id))}">Retirer cette course</button></li>`).join("")}</ul>`;
+        mount.innerHTML = `<summary>Retirer une course déjà enregistrée</summary><p>Si des engagements existent, seul le National peut retirer une course après confirmation. Les engagements sont conservés.</p><ul>${(competition.nativeRules?.courses || []).map(course => `<li>${portalActions.escapeHtml(course.course || "Course ancienne")} ${portalActions.escapeHtml(course.sexe === "F" ? "Femmes" : course.sexe === "M" ? "Hommes" : "Mixte")} <button type="button" class="ghost-button" data-native-course-remove="${portalActions.escapeHtml(String(course.id))}">Retirer cette course</button></li>`).join("")}</ul>`;
         mount.querySelectorAll("[data-native-course-remove]").forEach(button => button.addEventListener("click", async () => {
           try {
             if (Object.keys(portalActions.nativeCompetitionPatchFromForm()).length) throw new Error("Enregistrez ou annulez vos autres modifications avant de retirer une course.");

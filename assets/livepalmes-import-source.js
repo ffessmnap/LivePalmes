@@ -1,13 +1,13 @@
 (function(global){
   "use strict";
   function mount({host,competitionId,onRead}){
-    host.className="admin-engagements-shared-document-card";
+    host.className="admin-engagements-ged-card admin-engagements-import-source";
     const content=document.createElement("div"),title=document.createElement("strong"),note=document.createElement("p"),status=document.createElement("p"),button=document.createElement("button");
     content.className="admin-engagements-shared-document-main";
-    title.textContent="TXT source du dernier import — privé";
-    note.textContent="Réservé aux administrations nationale et régionale habilitées. Remplacé au nouvel import, sans suppression manuelle.";
-    status.setAttribute("role","status");button.type="button";button.className="ghost-button compact";button.textContent="Télécharger le TXT source";
-    content.append(title,note,button,status);host.replaceChildren(content);
+    title.textContent="TXT source des résultats du dernier import — privé";
+    note.textContent="Fichier de résultats original importé dans LivePalmes. Réservé aux administrations nationale et régionale habilitées. Remplacé au nouvel import, sans suppression manuelle.";
+    status.setAttribute("role","status");button.type="button";button.className="ghost-button compact";button.textContent="Télécharger le TXT des résultats";
+    content.append(title,note,status);host.replaceChildren(content,button);
     button.onclick=async()=>{
       button.disabled=true;status.textContent="Vérification de l’accès et du dernier import…";
       try{

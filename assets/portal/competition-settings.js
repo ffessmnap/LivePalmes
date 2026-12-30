@@ -12,8 +12,8 @@
               entries: "Engagements",
               summary: "Récapitulatif",
               statistics: "Statistiques",
-              documents: "GED",
-              delivery: "Diffusion"
+              documents: "Documents",
+              delivery: "Suivi des envois"
             }
           : {
               information: "Informations",

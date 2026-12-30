@@ -9,6 +9,8 @@
         portalActions.closeEngagementCompetitionDocumentForm();
         if (portalConfig.engagementClubSelectionChanges.size) void portalActions.flushEngagementClubSwimmerSelections();
         const clubMode = !portalActions.isEngagementAdminMode() && portalActions.canUse("engagements.club.manage");
+        const detail = portalContext.elements.engagementsDetail;
+        if (detail && !clubMode) detail.dataset.detailPending = "true";
         const cachedWorkspace = clubMode ? portalActions.readEngagementClubWorkspaceCache(cleanId) : null;
         const nativeWorkspace = /^legacy-nap-/.test(cleanId) || cachedWorkspace?.competition?.napSource === true;
         const cachedWorkspaceFresh = Boolean(!nativeWorkspace && cachedWorkspace?.cachedAt && Date.now() - cachedWorkspace.cachedAt < portalConfig.ENGAGEMENT_CLUB_WORKSPACE_CACHE_TTL_MS);
@@ -86,6 +88,7 @@
             : portalActions.callFunction("getEngagementCompetition", { competitionId: cleanId }));
           if (portalState.selectedEngagementCompetitionId !== cleanId) return;
           portalState.selectedEngagementCompetition = result.competition || null;
+          if (detail) delete detail.dataset.detailPending;
           portalActions.setEngagementClubEntryLoadingState("");
           moduleActions.renderEngagementCompetitionDetail(portalState.selectedEngagementCompetition || {});
           portalActions.clearEngagementDetailTabDirty();
@@ -1568,7 +1571,7 @@
           ] : []),
           ["Max épreuves nageur", portalActions.engagementMaxEventsLabel(competition.maxEventsPerSwimmer)],
           ["Officiels", competition.officialsRequired ? "Requis" : "Non requis"],
-          ["Programme", portalActions.engagementEventSummary(competition.events || [])],
+          ["Programme", portalActions.engagementEventsCompactSummary(competition.events || [])],
           ["Frais", portalActions.engagementFeesSummary(competition.fees || {}, competition.entryFormat)]
         ];
         const clubRows = [
@@ -1598,12 +1601,31 @@
           ["Dernière mise à jour", competition.updatedAt ? portalActions.formatDeadline(competition.updatedAt).replace(/^Limite /, "") : "-"]
         ] : clubRows;
         if (portalContext.elements.engagementsDetailList) {
-          portalContext.elements.engagementsDetailList.innerHTML = rows.map(([label, value]) => `
+          const rowHtml = ([label, value]) => `
         <div>
           <dt>${portalActions.escapeHtml(label)}</dt>
           <dd>${portalActions.engagementRowValueHtml(value)}</dd>
         </div>
-      `).join("");
+      `;
+          if (adminMode) {
+            const groups = [
+              ["Informations de la compétition", ["Type", "Date", "Date de fin", "Lieu", "Niveau", "Région", "Régions invitées"]],
+              ["Engagements", ["Statut engagements", "Limite engagements", "Max épreuves nageur", "Officiels", "Programme"]],
+              ["Paramètres sportifs", ["Bassin", "Plan d’eau", "Temps engagements", "Sans temps connu"]],
+              ["Frais d’engagement", ["Frais"]],
+              ["Contacts", ["Organisateur", "Email organisateur", "Email du responsable informatique"]]
+            ];
+            const groupedLabels = new Set(groups.flatMap(([, labels]) => labels));
+            const technical = rows.filter(([label]) => !groupedLabels.has(label));
+            const courseRow = technical.find(([label]) => label === "Courses proposées");
+            const technicalRows = technical.filter(([label]) => label !== "Courses proposées");
+            portalContext.elements.engagementsDetailList.innerHTML = groups.map(([title, labels]) => {
+              const sectionRows = rows.filter(([label]) => labels.includes(label));
+              return `<div class="admin-engagements-detail-group"><dt class="admin-engagements-detail-group-title">${title}</dt><dd><dl class="admin-engagements-detail-group-values">${sectionRows.map(rowHtml).join("")}</dl>${title === "Paramètres sportifs" && courseRow ? `<details class="admin-engagements-detail-extra"><summary>Courses proposées</summary><p>${portalActions.engagementRowValueHtml(courseRow[1])}</p></details>` : ""}</dd></div>`;
+            }).join("") + `<div class="admin-engagements-detail-group admin-engagements-detail-technical"><dt class="admin-engagements-detail-group-title">Informations techniques</dt><dd><details class="admin-engagements-detail-extra"><summary>Consulter les informations techniques</summary><dl class="admin-engagements-detail-group-values">${technicalRows.map(rowHtml).join("")}</dl></details></dd></div>`;
+          } else {
+            portalContext.elements.engagementsDetailList.innerHTML = rows.map(rowHtml).join("");
+          }
         }
         if (portalContext.elements.engagementsDetailStatus) {
           portalContext.elements.engagementsDetailStatus.textContent = "";

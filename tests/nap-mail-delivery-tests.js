@@ -58,6 +58,12 @@ function trackingUI(){
     fs.writeFileSync(process.env.NAP_MAIL_UI_FIXTURE,'<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Suivi des envois — simulation sans mail</title><style>'+fs.readFileSync('assets/livepalmes-admin-portal.css','utf8')+'</style><body style="padding:16px;margin:0"><main class="admin-portal"><h1>Diffusion — simulation sans envoi</h1><div class="admin-engagements-mail-jobs">'+mount.innerHTML+'</div></main></body></html>');
   }
   jobs[1].updatedAt='2000-01-01T00:00:00Z';sandbox.renderEngagementMailJobs();assert.match(mount.innerHTML,/2 à vérifier/);
+  sandbox.engagementMailJobs=[{...jobs[2],status:"sent",recipientCount:50,sentCount:50},{...jobs[2],status:"sent",recipientCount:25,sentCount:25}];
+  sandbox.renderEngagementMailJobs();
+  assert.equal((mount.innerHTML.match(/class="admin-engagements-mail-group"/g)||[]).length,1,"Same CCI type and subject are grouped on the loaded page");
+  assert.match(mount.innerHTML,/2 lots · CCI/);
+  assert.match(mount.innerHTML,/<strong>75<\/strong>/);
+  assert.match(mount.innerHTML,/25 destinataires · CCI/);
   sandbox.engagementMailJobs=[];sandbox.renderEngagementMailJobs();assert.match(mount.innerHTML,/data-engagement-mail-jobs-refresh/);
   console.log('Tracking UI: page-local counts, refresh, uncertain/stale sends, empty state and pagination verified.');
 }
