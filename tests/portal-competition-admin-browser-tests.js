@@ -53,7 +53,8 @@ async function main() {
         const state = {
           selectedEngagementCompetition: competition, selectedEngagementCompetitionId: "fixture", engagementDetailEditing: true,
           engagementCompetitionStatistics: {
-            counts: { swimmerCount: 2, femaleCount: 1, maleCount: 1, clubCount: 1, individualEntryCount: 3, unknownTimeOriginCount: 3 },
+            source: "nap",
+            counts: { swimmerCount: 2, femaleCount: 1, maleCount: 1, clubCount: 1, individualEntryCount: 3, unknownTimeOriginCount: 3, incompleteClubCount: 1 },
             events: [
               { eventCode: "50SF", label: "50 SF", type: "individual", entryCount: 2, rows: [
                 { firstName: "A", lastName: "Simulation", clubCode: "CLUB", sex: "F", category: "J", entryTime: "599999", entryTimeMode: "native" },
@@ -95,6 +96,7 @@ async function main() {
         const moduleActions = {};
         Object.assign(moduleActions, window.createCompetitionDocuments({ elements, state, actions, config }, moduleActions));
         window.fixtureActions = moduleActions;
+        window.fixtureState = state;
         window.showPanel = id => {
           for (const panel of document.querySelectorAll("#adminEngagementsDetail > div")) panel.hidden = panel.id !== id;
         };
@@ -149,6 +151,9 @@ async function main() {
       assert.equal(await apnea.locator('input[data-engagement-category-code="C"]').isChecked(), false, "Les changements de catégorie sont conservés entre les sous-onglets");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, "Grille adaptée à la largeur");
       await page.evaluate(() => window.showPanel("adminEngagementsDetailStatisticsPanel"));
+      const alerts = page.locator("#adminEngagementsStatisticsAlerts");
+      assert.match(await alerts.innerText(), /1 dossier à vérifier/);
+      assert.doesNotMatch(await alerts.innerText(), /origine non connue/);
       await page.getByRole("button", { name: "Par course", exact: true }).click();
       const ratios = await page.locator("#adminEngagementsStatisticsEventDistribution .admin-engagements-statistics-distribution-track").evaluateAll(tracks => tracks.map(track => track.firstElementChild.getBoundingClientRect().width / track.getBoundingClientRect().width));
       assert.ok(Math.abs(ratios[0] - 1) < .02 && Math.abs(ratios[1] - .5) < .02, `Barres proportionnelles sous CSP : ${ratios}`);
@@ -159,6 +164,14 @@ async function main() {
       await page.getByText("Club fictif", { exact: true }).waitFor();
       const clubTable = page.locator("#adminEngagementsStatisticsClubRows");
       assert.equal(await clubTable.locator("[data-label=Club] strong").first().innerText(), "CLUB");
+      assert.deepEqual(await clubTable.locator('[data-label="Dernière modification"]').allTextContents(), ["Non renseignée", "Non renseignée"]);
+      await page.evaluate(() => {
+        delete window.fixtureState.engagementCompetitionStatistics.source;
+        window.fixtureState.engagementCompetitionStatistics.clubs[1].updatedAt = "2026-12-29T15:00:00Z";
+        window.fixtureActions.renderEngagementCompetitionStatistics();
+      });
+      assert.match(await alerts.innerText(), /3 temps : origine non connue/);
+      assert.deepEqual(await clubTable.locator('[data-label="Dernière modification"]').allTextContents(), ["2026-12-29T15:00:00Z", "Non renseignée"]);
       if (width > 700) {
         const clubRatios = await clubTable.locator(".admin-engagements-statistics-distribution-track").evaluateAll(tracks => tracks.map(track => track.firstElementChild.getBoundingClientRect().width / track.getBoundingClientRect().width));
         assert.ok(Math.abs(clubRatios[0] - 1) < .02 && Math.abs(clubRatios[1] - 1 / 3) < .02, `Barres de clubs proportionnelles : ${clubRatios}`);

@@ -7,7 +7,9 @@ function createCompetitionHandlers_getEngagementCompetitionStatistics(backendCon
     if (!competitionId) throw new backendContext.HttpsError("invalid-argument", "Competition requise.");
     if(backendContext.ENVIRONMENT.sportingDataSource === "nap") {
       const result=await backendContext.nativeAdminCompetitionEntries(context,competitionId);
-      return {ok:true,source:"nap",competitionId,generatedAt:result.generatedAt,...backendContext.engagementCompetitionStatisticsItem(result.entries,result.competition),sqlBudget:result.sqlBudget};
+      // Native entries carry the read timestamp, without a reliable dossier modification timestamp.
+      const entries = result.entries.map(entry => ({ ...entry, updatedAt: "" }));
+      return {ok:true,source:"nap",competitionId,generatedAt:result.generatedAt,...backendContext.engagementCompetitionStatisticsItem(entries,result.competition),sqlBudget:result.sqlBudget};
     }
     const competitionRef = backendContext.db.collection("engagementCompetitions").doc(competitionId);
     const cacheRef = backendContext.engagementCompetitionStatisticsCacheRef(backendContext.db, competitionId);
