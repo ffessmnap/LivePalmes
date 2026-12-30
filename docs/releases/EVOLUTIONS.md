@@ -4,7 +4,8 @@
 
 ## Portail · alertes concrètes des statistiques administrateur · 30 décembre 2026
 
-- Antoine valide la disparition du message général « Aucun point de contrôle détecté ». Le bloc est masqué lorsqu'il n'y a aucune alerte à afficher et réapparaît si une alerte est détectée. Les critères existants, les erreurs de calcul et les autres statistiques sont conservés. Présentation seule, aucun appel supplémentaire. Publication TEST demandée ; accord PROD absent.
+- Antoine valide la disparition du message général « Aucun point de contrôle détecté ». Le bloc est masqué lorsqu'il n'y a aucune alerte à afficher et réapparaît si une alerte est détectée. Les critères existants, les erreurs de calcul et les autres statistiques sont conservés. Présentation seule, aucun appel supplémentaire.
+- [PR #1335](https://github.com/ffessmnap/LivePalmes/pull/1335) intégrée en `4f4d5fd5` ; [CI PR](https://github.com/ffessmnap/LivePalmes/actions/runs/52820794227) et [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/52821796927) réussies. [TEST commun automatique](https://github.com/ffessmnap/LivePalmes/actions/runs/52822077402) vérifié à 20 h 22 Paris : 123 fonctions conservées, trois fichiers Hosting comparés aux octets Git (HTTP 200). Recette Chrome Meeting national 1 : bloc d'alertes vide et masqué, hauteur nulle, 69 engagements pour 4 clubs toujours affichés. Fixtures navigateur à 1440/390/320 px : alertes visibles si un dossier est à vérifier, bloc caché sans alerte puis réapparition. Aucune opération réelle. Le [diagnostic PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/52822710512) couvre le candidat regroupé avec la seule fonction de statistiques déjà actualisée sur TEST lors du lot précédent, sans exclusion ni blocage. Validation utilisateur finale à recueillir ; accord PROD absent.
 
 ## Portail · précision des statistiques administrateur · 30 décembre 2026
 
