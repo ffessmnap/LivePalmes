@@ -152,8 +152,20 @@ async function main() {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, "Grille adaptée à la largeur");
       await page.evaluate(() => window.showPanel("adminEngagementsDetailStatisticsPanel"));
       const alerts = page.locator("#adminEngagementsStatisticsAlerts");
+      assert.equal(await alerts.isVisible(), true);
       assert.match(await alerts.innerText(), /1 dossier à vérifier/);
       assert.doesNotMatch(await alerts.innerText(), /origine non connue/);
+      await page.evaluate(() => {
+        window.fixtureState.engagementCompetitionStatistics.counts.incompleteClubCount = 0;
+        window.fixtureActions.renderEngagementCompetitionStatistics();
+      });
+      assert.equal(await alerts.isVisible(), false, "Aucun bloc d'alerte NAP en l'absence de point concret");
+      assert.equal(await alerts.textContent(), "");
+      await page.evaluate(() => {
+        window.fixtureState.engagementCompetitionStatistics.counts.incompleteClubCount = 1;
+        window.fixtureActions.renderEngagementCompetitionStatistics();
+      });
+      assert.equal(await alerts.isVisible(), true, "Le bloc réapparaît lorsqu'une alerte est détectée");
       await page.getByRole("button", { name: "Par course", exact: true }).click();
       const ratios = await page.locator("#adminEngagementsStatisticsEventDistribution .admin-engagements-statistics-distribution-track").evaluateAll(tracks => tracks.map(track => track.firstElementChild.getBoundingClientRect().width / track.getBoundingClientRect().width));
       assert.ok(Math.abs(ratios[0] - 1) < .02 && Math.abs(ratios[1] - .5) < .02, `Barres proportionnelles sous CSP : ${ratios}`);
