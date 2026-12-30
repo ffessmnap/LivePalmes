@@ -2,6 +2,11 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Portail · fiche de compétition administrateur · validation TEST finale du 30 décembre 2026
+
+- Antoine confirme la validation de la version regroupée des quatre onglets Paramétrage, Statistiques, Documents et Suivi des envois, comprenant toutes les retouches de maquette et les corrections statistiques ci-dessous : « on laisse comme ça, je valide ce qui a été fait sur test ». Candidat applicatif validé `4f4d5fd5ebf1d8220f8e33d2db52dfbce32297cc`, [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/52822077402) et [diagnostic](https://github.com/ffessmnap/LivePalmes/actions/runs/52822710512). Référence du retour : thread `01a2c6a4-efe9-7d40-8536-f36d86e4d45d`, message `01a2c90e-0240-7f53-ac0c-bbdfea752acf`.
+- Les trois propositions ultérieures (détail des alertes par club, nombre d'engagements avant retrait d'une course, distinction des envois d'objet identique) sont écartées du lot. Aucun développement supplémentaire demandé. Les états d'attente de validation des entrées précédentes sont levés pour ce candidat. Accord PROD absent.
+
 ## Portail · alertes concrètes des statistiques administrateur · 30 décembre 2026
 
 - Antoine valide la disparition du message général « Aucun point de contrôle détecté ». Le bloc est masqué lorsqu'il n'y a aucune alerte à afficher et réapparaît si une alerte est détectée. Les critères existants, les erreurs de calcul et les autres statistiques sont conservés. Présentation seule, aucun appel supplémentaire.
