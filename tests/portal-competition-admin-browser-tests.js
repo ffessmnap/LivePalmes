@@ -8,7 +8,7 @@ const portal = fs.readFileSync("portail.html", "utf8");
 const formStart = portal.indexOf('<form id="adminEngagementsEventsForm"');
 const form = portal.slice(formStart, portal.indexOf("</form>", formStart) + 7);
 const panels = portal.slice(portal.indexOf('<div id="adminEngagementsDetailStatisticsPanel"'), portal.indexOf('<p id="adminEngagementsDetailStatus"'));
-const fixture = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/assets/livepalmes-admin-portal.css"><link rel="stylesheet" href="/assets/livepalmes-portal-appearance.css"></head><body class="admin-portal-page"><main id="adminEngagementsView" data-engagements-mode="admin"><section id="adminEngagementsDetail"><div id="program">${form}</div>${panels}</section></main></body></html>`;
+const fixture = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="style-src 'self'"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/assets/livepalmes-admin-portal.css"><link rel="stylesheet" href="/assets/livepalmes-portal-appearance.css"></head><body class="admin-portal-page"><main id="adminEngagementsView" data-engagements-mode="admin"><section id="adminEngagementsDetail"><div id="program">${form}</div>${panels}</section></main></body></html>`;
 
 async function main() {
   const { server, baseUrl } = await startStaticServer(new Map([["/competition-fixture.html", fixture]]));
@@ -32,12 +32,13 @@ async function main() {
         }
         const eventDefinitions = [
           { code: "25SF", type: "individual", shortLabel: "25 SF", label: "25 m Surface" },
-          { code: "50AP", type: "individual", shortLabel: "50 AP", label: "50 m Apnée" }
+          { code: "50AP", type: "individual", shortLabel: "50 AP", label: "50 m Apnée" },
+          { code: "4X50SF", type: "relay", shortLabel: "4 x 50 SF", label: "4 x 50 m Surface" }
         ];
         const categoryDefinitions = [["P", "Poussins"], ["B", "Benjamins"], ["M", "Minimes"], ["C", "Cadets"], ["J", "Juniors"], ["S", "Seniors"], ["M30+", "Masters"]];
-        const competition = { id: "fixture", napSource: true, competitionType: "pool" };
+        const competition = { id: "fixture", napSource: true, competitionType: "pool", events: [{ code: "50AP", type: "individual" }] };
         const state = {
-          selectedEngagementCompetition: competition, selectedEngagementCompetitionId: "fixture",
+          selectedEngagementCompetition: competition, selectedEngagementCompetitionId: "fixture", engagementDetailEditing: true,
           engagementCompetitionStatistics: {
             counts: { swimmerCount: 2, femaleCount: 1, maleCount: 1, clubCount: 1, individualEntryCount: 3, unknownTimeOriginCount: 3 },
             events: [
@@ -47,7 +48,10 @@ async function main() {
               ] },
               { eventCode: "100SF", label: "100 SF", type: "individual", entryCount: 1, rows: [{ firstName: "C", lastName: "Simulation", sex: "F", category: "S", entryTime: "39.10" }] }
             ],
-            clubs: [{ clubCode: "CLUB", clubName: "Club fictif", swimmerCount: 2, femaleCount: 1, maleCount: 1, individualCount: 3 }]
+            clubs: [
+              { clubCode: "AUTRE", clubName: "Autre club fictif", swimmerCount: 1, femaleCount: 1, individualCount: 1 },
+              { clubCode: "CLUB", clubName: "Club fictif", swimmerCount: 2, femaleCount: 1, maleCount: 1, individualCount: 3 }
+            ]
           },
           engagementMailJobsCompetitionId: "fixture", engagementMailJobsTotalCount: 3,
           engagementMailJobs: [
@@ -58,6 +62,7 @@ async function main() {
         };
         const actions = {
           isEngagementAdminMode: () => true,
+          canEditEngagementCompetition: () => true,
           engagementCompetitionType: () => "pool",
           engagementEventDefinition: code => eventDefinitions.find(event => event.code === code),
           engagementEventDefinitionsForCompetition: () => eventDefinitions,
@@ -68,7 +73,7 @@ async function main() {
         };
         const config = {
           ENGAGEMENT_INDIVIDUAL_CATEGORY_DEFINITIONS: categoryDefinitions,
-          ENGAGEMENT_RELAY_CATEGORY_DEFINITIONS: [],
+          ENGAGEMENT_RELAY_CATEGORY_DEFINITIONS: [["J", "Juniors"]],
           ENGAGEMENT_EVENT_FORBIDDEN_CATEGORIES: { "50AP": new Set(["P", "B", "M"]) }
         };
         const moduleActions = {};
@@ -77,10 +82,15 @@ async function main() {
         window.showPanel = id => {
           for (const panel of document.querySelectorAll("#adminEngagementsDetail > div")) panel.hidden = panel.id !== id;
         };
-        elements.engagementsEventsForm.dataset.clubProgramView = "false";
-        elements.engagementsEventsForm.dataset.eventEditing = "true";
-        moduleActions.renderEngagementEventGroup(elements.engagementsIndividualEvents, "individual", new Map([["50AP", { code: "50AP", type: "individual" }]]), true, competition);
-        document.querySelector("#adminEngagementsEventsChoiceSection").open = true;
+        // The programme session editor is covered independently. Use the actual course-editing renderer here.
+        moduleActions.setEngagementEventsSectionOpen = (section, open) => { section.open = open; };
+        moduleActions.updateEngagementEventsSectionToggleLabels = () => {};
+        moduleActions.renderEngagementProgramSessions = () => {};
+        moduleActions.normalizedEngagementProgramSessions = () => [];
+        moduleActions.renderEngagementEvents(competition);
+        elements.engagementsEventsForm.addEventListener("input", event => {
+          if (event.target.matches("[data-engagement-selected-only]")) moduleActions.updateEngagementEventsSummaryFromForm(event);
+        });
         moduleActions.renderEngagementCompetitionStatistics();
         moduleActions.renderEngagementMailJobs();
       });
@@ -90,14 +100,36 @@ async function main() {
       assert.equal(await apnea.locator('input[data-engagement-category-code="C"]').isChecked(), true);
       await apnea.locator('input[data-engagement-category-code="C"]').uncheck();
       assert.equal(await apnea.locator('input[data-engagement-category-code="C"]').isChecked(), false);
+      const selectedOnly = page.getByLabel("Épreuves sélectionnées uniquement");
+      const unselectedIndividual = page.locator('[data-engagement-event-item]').filter({ has: page.locator('input[data-engagement-event-code="25SF"]') });
+      await selectedOnly.check();
+      assert.equal(await unselectedIndividual.isVisible(), false);
+      await page.getByRole("button", { name: "Relais", exact: true }).click();
+      assert.equal(await apnea.isVisible(), false);
+      await page.getByText("Aucune épreuve sélectionnée dans cette rubrique.", { exact: true }).filter({ visible: true }).waitFor();
+      await selectedOnly.uncheck();
+      assert.equal(await page.locator('input[data-engagement-event-code="4X50SF"]').isVisible(), true);
+      await page.getByRole("button", { name: "Individuelles", exact: true }).click();
+      assert.equal(await apnea.isVisible(), true);
+      assert.equal(await apnea.locator('input[data-engagement-category-code="C"]').isChecked(), false, "Les changements de catégorie sont conservés entre les sous-onglets");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, "Grille adaptée à la largeur");
       await page.evaluate(() => window.showPanel("adminEngagementsDetailStatisticsPanel"));
       await page.getByRole("button", { name: "Par course", exact: true }).click();
+      const ratios = await page.locator("#adminEngagementsStatisticsEventDistribution .admin-engagements-statistics-distribution-track").evaluateAll(tracks => tracks.map(track => track.firstElementChild.getBoundingClientRect().width / track.getBoundingClientRect().width));
+      assert.ok(Math.abs(ratios[0] - 1) < .02 && Math.abs(ratios[1] - .5) < .02, `Barres proportionnelles sous CSP : ${ratios}`);
       await page.getByText("Sans temps connu", { exact: true }).waitFor();
       await page.locator('[data-statistics-event-code="100SF"]').click();
       assert.equal(await page.locator("#adminEngagementsStatisticsEventSelect").inputValue(), "100SF");
       await page.getByRole("button", { name: "Par club", exact: true }).click();
       await page.getByText("Club fictif", { exact: true }).waitFor();
+      const clubTable = page.locator("#adminEngagementsStatisticsClubRows");
+      assert.equal(await clubTable.locator("[data-label=Club] strong").first().innerText(), "CLUB");
+      if (width > 700) {
+        const clubRatios = await clubTable.locator(".admin-engagements-statistics-distribution-track").evaluateAll(tracks => tracks.map(track => track.firstElementChild.getBoundingClientRect().width / track.getBoundingClientRect().width));
+        assert.ok(Math.abs(clubRatios[0] - 1) < .02 && Math.abs(clubRatios[1] - 1 / 3) < .02, `Barres de clubs proportionnelles : ${clubRatios}`);
+      } else {
+        assert.equal(await clubTable.evaluate(table => table.scrollWidth > table.clientWidth + 1), false, "Liste des clubs adaptée au mobile");
+      }
       await page.evaluate(() => window.showPanel("adminEngagementsDetailDeliveryPanel"));
       const groups = page.locator(".admin-engagements-mail-group");
       assert.equal(await groups.count(), 2);
