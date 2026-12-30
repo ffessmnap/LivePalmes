@@ -544,7 +544,7 @@
           ["Clubs", counts.clubCount || 0, "dossiers engagés"],
           ["Engagements", counts.individualEntryCount || 0, "individuels"],
           ["Relais", counts.relayCount || 0, "équipes engagées"],
-          ["Officiels", counts.officialCount || 0, "déclarés"]
+          ["Officiels", counts.officialCount || 0, portalState.selectedEngagementCompetition?.officialsRequired === false ? "non requis" : "déclarés"]
         ];
         summary.innerHTML = cards.map(([label, value, detail]) => `
       <article><small>${portalActions.escapeHtml(label)}</small><strong>${portalActions.escapeHtml(String(value))}</strong><span>${portalActions.escapeHtml(detail)}</span></article>
@@ -574,8 +574,12 @@
           const maximum = Math.max(1, ...events.map(event => Number(event.entryCount) || 0));
           distribution.innerHTML = events.map(event => {
             const count = Number(event.entryCount) || 0;
-            return `<button type="button" class="admin-engagements-statistics-distribution-row" data-statistics-event-code="${portalActions.escapeHtml(event.eventCode || "")}" aria-pressed="${event === selectedEvent}"><span>${portalActions.escapeHtml(event.label || event.eventCode)}</span><span class="admin-engagements-statistics-distribution-track" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, 100 * count / maximum))}%"></span></span><strong>${count}</strong></button>`;
+            return `<button type="button" class="admin-engagements-statistics-distribution-row" data-statistics-event-code="${portalActions.escapeHtml(event.eventCode || "")}" aria-pressed="${event === selectedEvent}"><span>${portalActions.escapeHtml(event.label || event.eventCode)}</span><span class="admin-engagements-statistics-distribution-track" aria-hidden="true"><span></span></span><strong>${count}</strong></button>`;
           }).join("");
+          distribution.querySelectorAll(".admin-engagements-statistics-distribution-track > span").forEach((bar, index) => {
+            const count = Number(events[index].entryCount) || 0;
+            bar.style.width = `${Math.max(0, Math.min(100, 100 * count / maximum))}%`;
+          });
           distribution.onclick = event => {
             const button = event.target.closest("[data-statistics-event-code]");
             if (!button) return;
@@ -631,17 +635,22 @@
             <span data-label="${openWater ? "Inscription" : "Temps"}" ${openWater ? "" : `title="${portalActions.escapeHtml(moduleActions.engagementStatisticsTimeModeLabel(row.entryTimeMode))}"`}><strong>${entryTimeHtml(row)}</strong></span>
           </div>`).join("")}`).join("")}`;
         }
-        const clubs = Array.isArray(statistics.clubs) ? statistics.clubs : [];
+        const clubs = Array.isArray(statistics.clubs) ? [...statistics.clubs].sort((a, b) => (Number(b.individualCount) || 0) - (Number(a.individualCount) || 0)) : [];
         clubRows.innerHTML = clubs.length ? `
       <div class="admin-engagements-statistics-club-row admin-engagements-statistics-row-head" role="row"><span>Club</span><span>Nageurs</span><span>Courses</span><span>Relais</span><span>Officiels</span><span>Dernière modification</span></div>
       ${clubs.map((club) => `
         <div class="admin-engagements-statistics-club-row" role="row">
           <span data-label="Club"><strong>${portalActions.escapeHtml(portalActions.clubDisplayCode(club, "-"))}</strong><small>${portalActions.escapeHtml(club.clubName || portalActions.accessClubFromId(club.clubId)?.clubName || "")}</small></span>
           <span data-label="Nageurs">${portalActions.escapeHtml(`${club.swimmerCount || 0} (${club.femaleCount || 0} F · ${club.maleCount || 0} H)`)}</span>
-          <span data-label="Courses">${portalActions.escapeHtml(String(club.individualCount || 0))}</span><span data-label="Relais">${portalActions.escapeHtml(String(club.relayCount || 0))}</span>
+          <span data-label="Courses"><span class="admin-engagements-statistics-club-share"><span class="admin-engagements-statistics-distribution-track" aria-hidden="true"><span></span></span><strong>${portalActions.escapeHtml(String(club.individualCount || 0))}</strong></span></span><span data-label="Relais">${portalActions.escapeHtml(String(club.relayCount || 0))}</span>
           <span data-label="Officiels">${portalActions.escapeHtml(String(club.officialCount || 0))}</span>
           <span data-label="Dernière modification">${portalActions.escapeHtml(club.updatedAt ? portalActions.formatDeadline(club.updatedAt).replace(/^Limite /, "") : "-")}</span>
         </div>`).join("")}` : '<p class="admin-engagements-empty">Aucun club engagé pour le moment.</p>';
+        const maxClubEntries = Math.max(1, Number(clubs[0]?.individualCount) || 0);
+        clubRows.querySelectorAll(".admin-engagements-statistics-distribution-track > span").forEach((bar, index) => {
+          const count = Number(clubs[index].individualCount) || 0;
+          bar.style.width = `${Math.max(0, Math.min(100, 100 * count / maxClubEntries))}%`;
+        });
       }
 
     function engagementMailJobTypeLabel(type) {
@@ -1471,6 +1480,7 @@
       }
 
     function updateEngagementEventsSummaryFromForm(event) {
+        if (event?.target?.matches?.("[data-engagement-selected-only]")) return;
         if (event?.type === "input" && event.target?.matches?.("[data-engagement-category-column]")) return;
         if (event?.target?.closest?.("[data-engagement-program-sessions]")) {
           const sessions = moduleActions.selectedEngagementProgramSessionsFromForm();
@@ -1694,7 +1704,7 @@
       `;
         }).join("");
         mount.innerHTML = `
-      <div class="admin-engagements-events-table ${relayTable ? "admin-engagements-events-table-relay" : "admin-engagements-events-table-individual"}" style="--engagement-category-count: ${categoryDefinitions.length}">
+      <div class="admin-engagements-events-table ${relayTable ? "admin-engagements-events-table-relay" : "admin-engagements-events-table-individual"}">
         <div class="admin-engagements-event-row admin-engagements-event-row-head" role="row">
           <span role="columnheader">Course</span>
           ${relayTable ? '<span role="columnheader">Mixte</span>' : ""}
@@ -1703,9 +1713,32 @@
         </div>
         ${rows || '<p class="admin-engagements-open-water-empty">Cliquez sur une course de la bibliothèque pour l’ajouter.</p>'}
       </div>
+      <p class="admin-engagements-selected-only-empty">Aucune épreuve sélectionnée dans cette rubrique.</p>
     `;
+        mount.querySelector(".admin-engagements-events-table").style.setProperty("--engagement-category-count", categoryDefinitions.length);
         mount.dataset.engagementEventGroup = type;
         moduleActions.updateEngagementCategoryColumnControls(mount);
+      }
+
+    function renderEngagementCourseEditorControls(visible) {
+        const form = portalContext.elements.engagementsEventsForm;
+        const controls = global.document?.getElementById("adminEngagementsCourseEditorControls");
+        if (!form || !controls) return;
+        const individual = global.document.getElementById("adminEngagementsIndividualFieldset");
+        const relay = global.document.getElementById("adminEngagementsRelayFieldset");
+        const tabs = [...controls.querySelectorAll("[data-engagement-course-editor]")];
+        const selectedOnly = controls.querySelector("[data-engagement-selected-only]");
+        const selectGroup = (group) => {
+          individual.hidden = visible && group === "relay";
+          relay.hidden = visible && group === "individual";
+          tabs.forEach(tab => tab.setAttribute("aria-pressed", String(tab.dataset.engagementCourseEditor === group)));
+        };
+        controls.hidden = !visible;
+        selectedOnly.checked = false;
+        form.dataset.selectedOnly = "false";
+        selectGroup("individual");
+        tabs.forEach(tab => { tab.onclick = () => selectGroup(tab.dataset.engagementCourseEditor); });
+        selectedOnly.onchange = () => { form.dataset.selectedOnly = String(selectedOnly.checked); };
       }
 
     function renderEngagementEvents(competition = portalState.selectedEngagementCompetition || {}) {
@@ -1723,6 +1756,7 @@
           portalContext.elements.engagementsEventsForm.dataset.clubProgramView = clubProgramView ? "true" : "false";
           portalContext.elements.engagementsEventsForm.dataset.eventEditing = canEdit ? "true" : "false";
         }
+        renderEngagementCourseEditorControls(canEdit && !openWater);
         const editButton = global.document?.getElementById("adminEngagementsEditCoursesButton");
         if (editButton) {
           editButton.hidden = !canManageEvents || portalState.engagementDetailEditing;

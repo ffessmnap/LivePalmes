@@ -2,6 +2,13 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Portail · finitions de la fiche compétition administrateur · 30 décembre 2026
+
+- À la suite de la vérification du TEST par Antoine et de la recette en consultation (Meeting national 1), correction du graphique par course sous la politique CSP du portail, ajout des sous-onglets Individuelles / Relais et du filtre local des épreuves sélectionnées, présentation des engagements par club dans l’ordre décroissant avec barres proportionnelles et adaptation mobile, boutons principaux et espacement du paramétrage harmonisés avec la maquette.
+- Les catégories non autorisées du 50 AP restent indisponibles. Le filtrage masque uniquement les lignes et conserve les saisies des deux sous-onglets. Budget inchangé : aucune lecture ni écriture de service supplémentaire, aucun changement de règles sportives ou de droits.
+- Contrôles locaux réussis : recette navigateur de la fiche avec CSP restrictive à 1440/390/320 px (proportions mesurées, catégories, filtre, sous-onglets, temps inconnus, regroupement et filtres des envois fictifs), programme eau libre 1280/390/320 px, cache, navigation, phases du programme et optimisations portail. Les historiques d'envois des deux compétitions consultées sur TEST étaient vides ; aucune opération réelle de messagerie.
+- État : corrections préparées, intégration et TEST commun à confirmer. Validation utilisateur de la nouvelle version et accord PROD à recueillir.
+
 ## Portail · fiche de compétition administrateur · TEST publié le 30 décembre 2026
 
 - Besoin validé par Antoine sur une maquette interactive des quatre rubriques : Paramétrage, Statistiques, Documents et Suivi des envois. Présentation groupée, édition des épreuves accessible directement, catégories du 50 AP inapplicables grisées, sessions dépliables, synthèses par club et course, fichiers publics et administratifs distingués des fichiers techniques, libellé explicite pour le TXT source privé des résultats.
