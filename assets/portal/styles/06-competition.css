@@ -1848,3 +1848,254 @@
   .admin-engagements-course-editor-controls > label { min-height: 44px; }
   #adminEngagementsEventsForm[data-club-program-view="false"] :is(.admin-engagements-event-main,.admin-engagements-event-restrictions label,.admin-engagements-category-column-control) { min-height: 44px; }
 }
+
+/* Pictogrammes de la fiche compétition, utilisés par les actions et les fichiers. */
+#adminEngagementsDetail, .admin-engagements-import-source {
+  --eng-icon-file: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8z%22%2F%3E%3Cpath%20d%3D%22M14%202v6h6M8%2013h8M8%2017h8%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-files: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M15%202H6a2%202%200%200%200-2%202v14h3M15%202v5h5%22%2F%3E%3Cpath%20d%3D%22M10%207h5l5%205v8a2%202%200%200%201-2%202h-8a2%202%200%200%201-2-2V9a2%202%200%200%201%202-2zM15%207v5h5%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-code: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8zM14%202v6h6m-10%205-2%202%202%202m4-4%202%202-2%202%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-file-lock: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8zM14%202v6h6%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2213%22%20width%3D%228%22%20height%3D%226%22%20rx%3D%221%22%2F%3E%3Cpath%20d%3D%22M10%2013v-2a2%202%200%200%201%204%200v2%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-download: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203v12m-5-5%205%205%205-5M4%2017v3h16v-3%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-mail: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2214%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22m3%207%209%206%209-6%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-plus: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%205v14M5%2012h14%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-edit: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m14%205%205%205M4%2020l5-1%2012-12a2%202%200%200%200-5-5L4%2014z%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-check: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m5%2012%204%204L19%206%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-refresh: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%207a8%208%200%200%200-14-2L3%208m0-5v5h5M4%2017a8%208%200%200%200%2014%202l3-3m0%205v-5h-5%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-archive: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%2218%22%20height%3D%224%22%20rx%3D%221%22%2F%3E%3Cpath%20d%3D%22M5%208v12h14V8M10%2012h4%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-lock: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%2210%22%20width%3D%2214%22%20height%3D%2211%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M8%2010V7a4%204%200%201%201%208%200v3M12%2015v2%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-info: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22%2F%3E%3Cpath%20d%3D%22M12%2011v5m0-8h.01%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-calendar: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M16%203v4M8%203v4M3%2010h18m-12%205%202%202%204-4%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-settings: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%206h16M4%2012h16M4%2018h16%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%226%22%20r%3D%222%22%20fill%3D%22white%22%2F%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2212%22%20r%3D%222%22%20fill%3D%22white%22%2F%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2218%22%20r%3D%222%22%20fill%3D%22white%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-chart: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020V10m5%2010V4m6%2016v-7m5%207V7%22%2F%3E%3C%2Fsvg%3E");
+  --eng-icon-folder: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207V5a2%202%200%200%201%202-2h5l2%203h7a2%202%200%200%201%202%202v2M3%207h17l-3%2013H5z%22%2F%3E%3C%2Fsvg%3E");
+}
+[data-engagement-icon="file"] { --eng-icon: var(--eng-icon-file); }
+[data-engagement-icon="files"] { --eng-icon: var(--eng-icon-files); }
+[data-engagement-icon="code"] { --eng-icon: var(--eng-icon-code); }
+[data-engagement-icon="file-lock"] { --eng-icon: var(--eng-icon-file-lock); }
+[data-engagement-icon="download"] { --eng-icon: var(--eng-icon-download); }
+[data-engagement-icon="mail"] { --eng-icon: var(--eng-icon-mail); }
+[data-engagement-icon="plus"] { --eng-icon: var(--eng-icon-plus); }
+[data-engagement-icon="edit"] { --eng-icon: var(--eng-icon-edit); }
+[data-engagement-icon="check"] { --eng-icon: var(--eng-icon-check); }
+[data-engagement-icon="refresh"] { --eng-icon: var(--eng-icon-refresh); }
+[data-engagement-icon="archive"] { --eng-icon: var(--eng-icon-archive); }
+[data-engagement-icon="lock"] { --eng-icon: var(--eng-icon-lock); }
+[data-engagement-icon="info"] { --eng-icon: var(--eng-icon-info); }
+[data-engagement-icon="calendar"] { --eng-icon: var(--eng-icon-calendar); }
+[data-engagement-icon="settings"] { --eng-icon: var(--eng-icon-settings); }
+[data-engagement-icon="chart"] { --eng-icon: var(--eng-icon-chart); }
+[data-engagement-icon="folder"] { --eng-icon: var(--eng-icon-folder); }
+[data-engagement-icon]::before,
+#adminEngagementsView[data-engagements-mode="admin"] .admin-engagements-detail-step-bar > button::before {
+  content: "";
+  display: inline-block;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  -webkit-mask: var(--eng-icon) center / contain no-repeat;
+  mask: var(--eng-icon) center / contain no-repeat;
+}
+#adminEngagementsDetail :is(button, a)[data-engagement-icon]:not([hidden]),
+.admin-engagements-import-source button[data-engagement-icon]:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#adminEngagementsView[data-engagements-mode="admin"] [data-engagement-step-button="information"] { --eng-icon: var(--eng-icon-settings); }
+#adminEngagementsView[data-engagements-mode="admin"] [data-engagement-step-button="statistics"] { --eng-icon: var(--eng-icon-chart); }
+#adminEngagementsView[data-engagements-mode="admin"] [data-engagement-step-button="documents"] { --eng-icon: var(--eng-icon-folder); }
+#adminEngagementsView[data-engagements-mode="admin"] [data-engagement-step-button="delivery"] { --eng-icon: var(--eng-icon-mail); }
+
+#adminEngagementsView[data-engagements-mode="admin"][data-engagements-tab="calendar"] #adminEngagementsDetail .admin-engagements-detail-head > div:first-child {
+  grid-template-areas: "context" "title" "subtitle" "badges";
+  grid-template-columns: minmax(0, 1fr);
+}
+#adminEngagementsView[data-engagements-mode="admin"][data-engagements-tab="calendar"] #adminEngagementsDetail .admin-engagements-detail-state-row {
+  justify-content: flex-start;
+  align-items: center;
+  margin-top: 8px;
+  gap: 7px;
+}
+#adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetail .admin-engagements-detail-step-bar {
+  background: var(--portal-color-surface);
+  gap: 12px;
+  padding-inline: 12px;
+}
+#adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetail .admin-engagements-detail-step-bar > button {
+  min-height: 44px;
+  border-right: 0;
+  gap: 6px;
+}
+#adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetail .admin-engagements-detail-step-bar > button[aria-pressed="true"] {
+  background: var(--portal-color-surface);
+  color: var(--portal-color-accent-strong);
+  box-shadow: inset 0 -3px var(--portal-color-accent);
+}
+
+.admin-engagements-file-description,
+.admin-engagements-ged-card > .admin-engagements-file-description {
+  display: grid;
+  grid-template-columns: 39px minmax(0, 1fr);
+  align-items: start;
+  gap: 11px;
+  min-width: 0;
+}
+.admin-engagements-file-description > div { min-width: 0; overflow-wrap: anywhere; }
+.admin-engagements-file-description > div > strong { display: block; font-weight: 700; }
+.admin-engagements-file-description > div > small { display: block; margin-top: 3px; }
+.admin-engagements-file-badge {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 39px;
+  height: 45px;
+  flex: none;
+  gap: 2px;
+  border-radius: 7px;
+  font-size: .64rem;
+  font-weight: 750;
+  line-height: 1;
+  background: #eaf3f4;
+  color: #086c79;
+  overflow-wrap: anywhere;
+}
+.admin-engagements-file-badge[data-file-kind="pdf"] { background: #f8eaea; color: #a64443; }
+.admin-engagements-file-badge::before { width: 19px; height: 19px; }
+.admin-engagements-file-description .admin-engagements-shared-document-main > a { font-weight: 700; }
+#adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetailDocumentsPanel .admin-engagements-shared-documents {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+#adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetailDocumentsPanel .admin-engagements-documents-head {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  min-height: 0;
+}
+#adminEngagementsDetailDocumentsPanel .admin-engagements-documents-section-head > div > strong { font-size: 1rem; font-weight: 700; }
+.admin-engagements-document-access {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .74rem;
+  color: #086c79;
+  background: #eaf3f4;
+  border-radius: 999px;
+  padding: 5px 9px;
+  white-space: nowrap;
+}
+.admin-engagements-document-private {
+  vertical-align: middle;
+  font-size: .68rem;
+  line-height: 1.15;
+  font-weight: 650;
+  padding: 3px 7px;
+}
+.admin-engagements-document-private::before { width: 13px; height: 13px; flex-basis: 13px; }
+.admin-engagements-club-recap-content {
+  display: grid;
+  gap: 6px;
+}
+.admin-engagements-club-recap-content > label { display: grid; gap: 4px; max-width: 100%; }
+.admin-engagements-club-recap-content > label select { width: 100%; }
+.admin-engagements-club-recap-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-engagements-club-recap-toolbar .admin-engagements-shared-document-actions { flex-wrap: wrap; }
+.admin-engagements-document-group .admin-engagements-ged-card > button { justify-self: end; }
+.admin-engagements-document-group .admin-engagements-ged-card > [role="status"]:empty,
+.admin-engagements-import-source [role="status"]:empty { display: none; }
+.admin-engagements-document-contact:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--portal-color-muted);
+  font-size: .76rem;
+  overflow-wrap: anywhere;
+}
+.admin-engagements-mail-group-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.admin-engagements-mail-symbol {
+  display: grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--portal-color-field-background);
+  color: var(--portal-color-accent-strong);
+}
+.admin-engagements-mail-overview[data-all-sent="true"] { border-color: #cfe5d6; background: #f3faf5; }
+.admin-engagements-mail-overview[data-all-sent="true"] strong { color: #216747; }
+.admin-engagements-mail-overview[data-all-sent="true"] small { color: #395c4a; }
+.admin-engagements-participation-heading {
+  border-top: 1px solid var(--portal-color-border);
+  padding-top: 14px;
+  margin-top: 4px;
+  font-size: 1rem;
+  font-weight: 720;
+}
+.admin-engagements-statistics-summary article strong { font-size: 1.45rem; }
+.admin-engagements-statistics-warning[data-engagement-icon]::before { align-self: flex-start; }
+#adminEngagementsView[data-engagements-mode="admin"] .admin-engagements-detail-rates {
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  max-width: 700px;
+  gap: 8px;
+}
+#adminEngagementsView[data-engagements-mode="admin"] .admin-engagements-detail-rates > div {
+  display: grid;
+  grid-template-areas: "amount" "label";
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--portal-color-border);
+  border-radius: 7px;
+  background: var(--portal-color-field-background);
+}
+#adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetailList .admin-engagements-detail-rates dt { grid-area: label; }
+#adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetailList .admin-engagements-detail-rates dd {
+  grid-area: amount;
+  font-size: 1.18rem;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  color: var(--portal-color-accent-strong);
+}
+
+@media (max-width: 700px) {
+  #adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetail .admin-engagements-detail-step-bar { gap: 4px; padding-inline: 4px; }
+  #adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetail .admin-engagements-detail-step-bar > button::before { display: none; }
+  #adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetail .admin-engagements-detail-step-bar > button strong { white-space: normal; overflow-wrap: anywhere; }
+  .admin-engagements-document-access { align-self: flex-start; }
+  .admin-engagements-shared-document-card .admin-engagements-shared-document-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  .admin-engagements-shared-document-card .admin-engagements-shared-document-actions:has(.admin-engagements-document-menu[open]) { grid-template-columns: 1fr; }
+  .admin-engagements-document-group .admin-engagements-ged-card > button { justify-self: stretch; }
+  .admin-engagements-club-recap-toolbar { align-items: stretch; flex-direction: column; }
+  .admin-engagements-club-recap-toolbar .admin-engagements-shared-document-actions { align-items: stretch; }
+  .admin-engagements-statistics-warning[data-engagement-icon] {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    align-items: start;
+    gap: 5px 8px;
+  }
+  .admin-engagements-statistics-warning[data-engagement-icon] > span { grid-column: 2; }
+}
+
+@media (min-width: 380px) and (max-width: 700px) {
+  .admin-engagements-statistics-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-engagements-statistics-summary article { padding-inline: 8px; }
+}

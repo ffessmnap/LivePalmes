@@ -1621,6 +1621,14 @@
             const technicalRows = technical.filter(([label]) => label !== "Courses proposées");
             portalContext.elements.engagementsDetailList.innerHTML = groups.map(([title, labels]) => {
               const sectionRows = rows.filter(([label]) => labels.includes(label));
+              if (title === "Frais d’engagement" && competition.fees && competition.fees.enabled !== false) {
+                const fees = competition.fees;
+                const rates = competition.entryFormat === "clubs_masters" ? [["par équipe", fees.teamFee]]
+                  : competition.entryFormat === "clubs" ? [["par équipe", fees.teamFee], ["par nageur hors concours", fees.swimmerFee], ["par course hors concours", fees.individualEventFee]]
+                  : [["par nageur", fees.swimmerFee], ["par course", fees.individualEventFee], ["par relais", fees.relayFee]];
+                const rateRows = rates.map(([label, amount]) => rowHtml([label, portalActions.engagementFeeAmount(amount).toLocaleString("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 2 })]));
+                return `<div class="admin-engagements-detail-group"><dt class="admin-engagements-detail-group-title">${title}</dt><dd><dl class="admin-engagements-detail-group-values admin-engagements-detail-rates">${rateRows.join("")}</dl></dd></div>`;
+              }
               return `<div class="admin-engagements-detail-group"><dt class="admin-engagements-detail-group-title">${title}</dt><dd><dl class="admin-engagements-detail-group-values">${sectionRows.map(rowHtml).join("")}</dl>${title === "Paramètres sportifs" && courseRow ? `<details class="admin-engagements-detail-extra"><summary>Courses proposées</summary><p>${portalActions.engagementRowValueHtml(courseRow[1])}</p></details>` : ""}</dd></div>`;
             }).join("") + `<div class="admin-engagements-detail-group admin-engagements-detail-technical"><dt class="admin-engagements-detail-group-title">Informations techniques</dt><dd><details class="admin-engagements-detail-extra"><summary>Consulter les informations techniques</summary><dl class="admin-engagements-detail-group-values">${technicalRows.map(rowHtml).join("")}</dl></details></dd></div>`;
           } else {
