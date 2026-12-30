@@ -2,6 +2,13 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Portail · fiche de compétition administrateur · préparation TEST le 30 décembre 2026
+
+- Besoin validé par Antoine sur une maquette interactive des quatre rubriques : Paramétrage, Statistiques, Documents et Suivi des envois. Présentation groupée, édition des épreuves accessible directement, catégories du 50 AP inapplicables grisées, sessions dépliables, synthèses par club et course, fichiers publics et administratifs distingués des fichiers techniques, libellé explicite pour le TXT source privé des résultats.
+- Les données et actions existantes sont conservées. Les lots CCI sont regroupés par type et objet sur les lignes déjà chargées, avec les détails et les statuts accessibles. Les acceptations sont cumulées, sans dédoublonnage des destinataires. Les règles sportives, les droits et les appels métier restent inchangés.
+- Budget de lecture : aucun appel supplémentaire à l’ouverture, au filtrage, à la sélection d’une course ou au dépliage des lots. Les statistiques conservent le calcul à la demande (détail borné à 10 000 engagements), le suivi des courriels la pagination à 100 lots par appel et les documents la limite de 20 fichiers publics. Le TXT source reste lu uniquement au téléchargement autorisé. Aucun envoi, import, retrait ou enregistrement réel pour la recette.
+- Contrôles locaux réussis : navigation et optimisations du portail, cache, messagerie simulée, programme eau libre et parcours navigateur ciblés de la fiche de compétition (1440/390/320 px), fichier TXT privé (octets intacts et accès refusé vérifié). Validation de la maquette acquise ; CI, publication TEST commune et recette utilisateur de la version déployée à consigner.
+
 ## Infrastructure · créneau NAP et diagnostic des alertes · intégrés et contrôlés le 29 décembre 2026
 
 - Besoin autorisé après l'audit des sept déclenchements NAP hebdomadaires retardés. Rendez-vous NAP prévu à 2 h 13 Paris à partir du mardi 5 janvier, contrôle jusqu'à 4 h 30 avant tout accès SQL pour les lancements automatiques. Horaire Firebase inchangé.

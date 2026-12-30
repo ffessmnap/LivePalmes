@@ -638,6 +638,8 @@ Statistiques utiles :
 
 Les alertes nationales de doublons valides sont visibles uniquement par le niveau 3.
 
+La fiche de compétition administrateur comprend quatre rubriques : Paramétrage (informations générales et programme), Statistiques (vue d'ensemble, par club et par course), Documents et Suivi des envois. L'édition du programme conserve les catégories autorisées, les commandes existantes d'ajout et de retrait de courses ainsi que le déroulement des sessions. Les statistiques distinguent le temps d'engagement par défaut du chrono connu ; les lots CCI sont regroupés par type et objet sur les lignes chargées, avec les détails accessibles et des acceptations cumulées sans dédoublonnage des destinataires.
+
 ## GED de competition
 
 Chaque competition dispose d'une GED simple.
@@ -656,6 +658,8 @@ Les niveaux 2 et 3 peuvent telecharger :
 Chaque club peut telecharger uniquement son propre PDF.
 
 Tous les documents d'information d'une compétition publiée sont publics et accessibles sans connexion, quelle que soit la région du visiteur. Un administrateur régional peut mettre en ligne ces documents pour une compétition de sa région ; un administrateur national peut le faire pour toutes les compétitions. Les exports TXT et les PDF récapitulatifs des clubs restent privés.
+
+L'onglet Documents présente séparément les documents publics, les documents administratifs et les fichiers techniques. Le TXT source privé des résultats du dernier import figure dans les fichiers techniques, à côté de l'export WinPalme des engagements, avec ses droits et son accès à la demande existants.
 
 Un depot peut contenir plusieurs fichiers. Les formats PDF, bureautiques, images et ZIP sont acceptes dans la limite de 2 Mo par fichier et de 20 documents actifs par competition. Un administrateur national peut dépasser 2 Mo après confirmation explicite, jusqu’au plafond technique de 10 Mo. La limite est vérifiée côté serveur à partir du droit national authentifié, pour les ajouts et remplacements. Les documents déjà publiés ne sont ni retirés ni tronqués par ce changement. Le titre est obligatoire ; la categorie et une description facultative facilitent la consultation. L'identite de l'auteur est visible uniquement par les administrateurs regionaux et nationaux.
 

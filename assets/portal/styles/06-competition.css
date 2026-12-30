@@ -1449,3 +1449,330 @@
   gap: 14px;
   padding: 0;
 }
+
+/* La fiche d'administration utilise les mêmes sections en consultation et en édition. */
+#adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetail[data-detail-pending] :is(.admin-engagements-detail-panel, #adminEngagementsEditButton, #adminEngagementsDeleteButton, #adminEngagementsSaveButton) {
+  display: none;
+}
+
+#adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetailList {
+  border: 0;
+  background: transparent;
+  gap: 18px;
+}
+
+#adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetailList > .admin-engagements-detail-group {
+  display: block;
+  border: 0;
+  border-bottom: 1px solid var(--portal-color-border);
+  padding-bottom: 16px;
+}
+
+#adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetailList :is(dt, dd) {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+#adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsDetailList .admin-engagements-detail-group-title {
+  font-size: 1rem;
+  font-weight: 720;
+  color: var(--portal-color-text);
+  margin-bottom: 12px;
+}
+
+.admin-engagements-detail-group-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+
+#adminEngagementsView[data-engagements-mode="admin"] .admin-engagements-detail-group-values dt {
+  font-size: .75rem;
+  color: var(--portal-color-muted);
+  margin-bottom: 3px;
+}
+
+#adminEngagementsView[data-engagements-mode="admin"] .admin-engagements-detail-group-values dd {
+  font-size: .87rem;
+  font-weight: 600;
+  color: var(--portal-color-text);
+}
+
+.admin-engagements-detail-extra {
+  margin-top: 12px;
+  border: 1px solid var(--portal-color-border);
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+
+.admin-engagements-detail-extra summary,
+#adminNativeCourseRemoval > summary {
+  color: var(--portal-color-accent-strong);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.admin-engagements-detail-extra[open] .admin-engagements-detail-group-values {
+  margin-top: 12px;
+}
+
+#adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsEditForm .admin-engagements-compact-section > .admin-engagements-form-section-grid {
+  background: transparent;
+  gap: 10px 14px;
+}
+
+#adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsEditForm .admin-engagements-compact-section .admin-engagements-compact-field {
+  background: transparent;
+  padding: 4px 0;
+}
+
+@media (min-width: 701px) {
+  #adminEngagementsView[data-engagements-mode="admin"] #adminEngagementsEditForm .admin-engagements-compact-section > .admin-engagements-form-section-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-engagements-selected-courses-overview {
+  border: 1px solid var(--portal-color-border);
+  border-radius: 8px;
+  padding: 3px 12px;
+}
+
+.admin-engagements-selected-courses-overview > div {
+  display: grid;
+  grid-template-columns: minmax(85px, .22fr) 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--portal-color-border);
+}
+
+.admin-engagements-selected-courses-overview > div:last-child { border-bottom: 0; }
+.admin-engagements-selected-courses-overview > div > span { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-engagements-selected-courses-overview > div > span > span {
+  background: var(--portal-color-field-background);
+  color: var(--portal-color-accent-strong);
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-size: .78rem;
+  font-weight: 650;
+}
+
+#adminEngagementsEventsForm[data-club-program-view="false"][data-event-editing="false"] .admin-engagements-event-row[data-selected="false"] { display: none; }
+#adminEngagementsEventsForm[data-club-program-view="false"] .admin-engagements-event-row { min-height: 36px; }
+#adminEngagementsEventsForm[data-club-program-view="false"] :is(.admin-engagements-event-main, .admin-engagements-event-restrictions, .admin-engagements-category-column-control) input { width: 16px; height: 16px; }
+#adminEngagementsEventsForm[data-event-editing="true"] .admin-engagements-category-blocked {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+#adminEngagementsEventsForm[data-event-editing="true"] .admin-engagements-category-blocked::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--portal-color-border);
+  border-radius: 3px;
+  background: var(--portal-color-field-background);
+}
+
+#adminNativeCourseRemoval {
+  border: 1px solid var(--portal-color-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+#adminNativeCourseRemoval ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  list-style: none;
+  padding: 0;
+  gap: 7px;
+}
+#adminNativeCourseRemoval li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+.admin-engagements-program-day-title {
+  grid-column: 1 / -1;
+  margin: 4px 0;
+  color: var(--portal-color-text);
+  font-size: .9rem;
+}
+.admin-engagements-program-day-group:has(.admin-engagements-program-session-fold) { grid-template-columns: 1fr; }
+.admin-engagements-program-session-fold {
+  border: 1px solid var(--portal-color-border);
+  border-radius: 8px;
+}
+#adminEngagementsDetail .admin-engagements-program-session-fold > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style: none;
+  background: var(--portal-color-surface);
+}
+.admin-engagements-program-session-fold > summary small { color: var(--portal-color-muted); }
+.admin-engagements-program-session-fold > summary small::after { content: " ⌄"; }
+.admin-engagements-program-session-fold[open] > summary small::after { content: " ⌃"; }
+.admin-engagements-program-session-fold .admin-engagements-program-session-head { display: none; }
+
+.admin-engagements-statistics-views { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-engagements-statistics-views button[aria-pressed="true"] {
+  border-color: var(--portal-color-accent);
+  color: var(--portal-color-accent-strong);
+  background: var(--portal-color-field-background);
+  font-weight: 700;
+}
+.admin-engagements-statistics-distribution {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+.admin-engagements-statistics-distribution-row {
+  display: grid;
+  grid-template-columns: minmax(65px, .3fr) minmax(0, 1fr) 30px;
+  gap: 8px;
+  border: 0;
+  align-items: center;
+  color: var(--portal-color-text);
+  background: transparent;
+  text-align: left;
+  min-height: 30px;
+  padding: 3px 5px;
+}
+.admin-engagements-statistics-distribution-row[aria-pressed="true"] { color: var(--portal-color-accent-strong); font-weight: 700; }
+.admin-engagements-statistics-distribution-track { display: block; height: 8px; border-radius: 6px; background: var(--portal-color-border); }
+.admin-engagements-statistics-distribution-track > span { display: block; height: 100%; border-radius: inherit; background: var(--portal-color-accent); opacity: .63; }
+.admin-engagements-statistics-distribution-row[aria-pressed="true"] .admin-engagements-statistics-distribution-track > span { opacity: 1; }
+.admin-engagements-statistics-default-time { color: var(--portal-color-accent-strong); font-weight: 700; }
+
+.admin-engagements-document-group {
+  border-top: 1px solid var(--portal-color-border);
+  padding-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+.admin-engagements-document-group .admin-engagements-ged-grid { grid-template-columns: 1fr; gap: 0; }
+.admin-engagements-document-group .admin-engagements-ged-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--portal-color-border);
+  align-items: center;
+  padding: 12px 0;
+  background: transparent;
+}
+.admin-engagements-document-group .admin-engagements-ged-card > :is(#adminEngagementsClubRecapFiles, [role="status"]) { grid-column: 1 / -1; }
+.admin-engagements-document-group .admin-engagements-ged-card:has(#adminEngagementsClubPdfSelect) { grid-template-columns: 1fr; }
+.admin-engagements-document-group .admin-engagements-ged-card .admin-engagements-shared-document-main > p { font-size: .78rem; color: var(--portal-color-muted); }
+.admin-engagements-document-menu { position: relative; }
+.admin-engagements-document-menu > summary { cursor: pointer; list-style: none; }
+.admin-engagements-document-menu > summary::-webkit-details-marker { display: none; }
+.admin-engagements-document-menu[open] > div {
+  display: grid;
+  gap: 6px;
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  min-width: 170px;
+  padding: 7px;
+  border: 1px solid var(--portal-color-border);
+  border-radius: 7px;
+  background: var(--portal-color-surface);
+  box-shadow: 0 5px 16px #132c3626;
+}
+
+.admin-engagements-mail-jobs-head strong { flex-basis: auto; }
+.admin-engagements-mail-overview {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  border: 1px solid var(--portal-color-border);
+  border-radius: 8px;
+  background: var(--portal-color-field-background);
+  padding: 12px;
+  gap: 12px;
+}
+.admin-engagements-mail-overview > div { padding: 0 7px; border-right: 1px solid var(--portal-color-border); }
+.admin-engagements-mail-overview > div:last-child { border: 0; }
+.admin-engagements-mail-overview strong { display: block; font-size: 1.4rem; font-variant-numeric: tabular-nums; color: var(--portal-color-accent-strong); }
+.admin-engagements-mail-overview small { color: var(--portal-color-muted); }
+.admin-engagements-mail-filters { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; margin: 7px 0; }
+.admin-engagements-mail-filters label { display: grid; gap: 4px; font-size: .76rem; color: var(--portal-color-muted); }
+.admin-engagements-mail-filters small { margin-left: auto; color: var(--portal-color-muted); }
+.admin-engagements-mail-group { border: 1px solid var(--portal-color-border); border-radius: 8px; background: var(--portal-color-surface); }
+.admin-engagements-mail-group > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(65px, .25fr) minmax(110px, .36fr) minmax(85px, .28fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  cursor: pointer;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.admin-engagements-mail-group > summary::-webkit-details-marker { display: none; }
+.admin-engagements-mail-group > summary strong, .admin-engagements-mail-group > summary small { display: block; }
+.admin-engagements-mail-group > summary small { color: var(--portal-color-muted); }
+.admin-engagements-mail-group > summary .admin-engagements-mail-status::after { content: " ⌄"; }
+.admin-engagements-mail-group[open] > summary .admin-engagements-mail-status::after { content: " ⌃"; }
+.admin-engagements-mail-group .admin-engagements-mail-status[data-group-sent="true"] { background: #e4f7ec; color: #1d6b3f; }
+.admin-engagements-mail-group .admin-engagements-mail-jobs-table { border: 0; border-top: 1px solid var(--portal-color-border); border-radius: 0 0 8px 8px; min-width: 0; }
+.admin-engagements-mail-group .admin-engagements-mail-jobs-row { grid-template-columns: minmax(70px,.4fr) minmax(120px,1fr) minmax(65px,.35fr) minmax(165px,1fr); }
+.admin-engagements-mail-footnote { color: var(--portal-color-muted); font-size: .76rem; margin: 5px 0; }
+
+@media (max-width: 700px) {
+  .admin-engagements-detail-group-values, .admin-engagements-selected-courses-overview > div,
+  .admin-engagements-statistics-distribution, .admin-engagements-document-group .admin-engagements-ged-card { grid-template-columns: 1fr; }
+  .admin-engagements-document-menu[open] > div { position: static; box-shadow: none; min-width: 0; }
+  .admin-engagements-mail-group > summary { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+  .admin-engagements-mail-group > summary > span:first-child { grid-column: 1 / -1; }
+  .admin-engagements-mail-group .admin-engagements-mail-jobs-row { grid-template-columns: 1fr; }
+  .admin-engagements-mail-group .admin-engagements-mail-jobs-row-head { display: none; }
+  .admin-engagements-mail-group .admin-engagements-mail-jobs-row > span:nth-child(3) { color: var(--portal-color-muted); }
+  #adminEngagementsEventsForm[data-club-program-view="false"] .admin-engagements-events-table { min-width: 0; gap: 7px; border: 0; background: transparent; }
+  #adminEngagementsEventsForm[data-club-program-view="false"] .admin-engagements-events-table .admin-engagements-event-row {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: 6px;
+    border: 1px solid var(--portal-color-border);
+    border-radius: 7px;
+    padding: 8px;
+    background: var(--portal-color-surface);
+  }
+  #adminEngagementsEventsForm[data-club-program-view="false"][data-event-editing="false"] .admin-engagements-event-row[data-selected="false"] { display: none; }
+  #adminEngagementsEventsForm[data-club-program-view="false"] .admin-engagements-event-row-head > span { display: none; }
+  #adminEngagementsEventsForm[data-club-program-view="false"] .admin-engagements-event-row-head > div,
+  #adminEngagementsEventsForm[data-club-program-view="false"] .admin-engagements-event-restrictions:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 5px;
+  }
+  #adminEngagementsEventsForm[data-club-program-view="false"] .admin-engagements-event-restrictions[hidden] { display: none; }
+  #adminEngagementsEventsForm[data-club-program-view="false"] :is(.admin-engagements-event-restrictions label,.admin-engagements-category-column-control,.admin-engagements-category-blocked) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+    min-height: 36px;
+    border: 1px solid var(--portal-color-border);
+    border-radius: 5px;
+    padding: 5px;
+  }
+  #adminEngagementsEventsForm[data-club-program-view="false"] .admin-engagements-event-restrictions label > span {
+    display: inline;
+    font-size: .73rem;
+  }
+  #adminEngagementsEventsForm[data-club-program-view="false"] .admin-engagements-category-blocked::after { content: attr(data-category-code); color: var(--portal-color-muted); }
+  #adminEngagementsEventsForm[data-club-program-view="false"] .admin-engagements-event-main strong { font-size: .85rem; }
+  #adminEngagementsEventsForm[data-club-program-view="false"] .admin-engagements-event-row > .admin-engagements-mixed-cell { justify-content: flex-start; gap: 7px; min-height: 30px; }
+  #adminEngagementsEventsForm[data-club-program-view="false"] .admin-engagements-event-row > .admin-engagements-mixed-cell:nth-child(2)::before { content: "Mixte"; }
+  #adminEngagementsEventsForm[data-club-program-view="false"] .admin-engagements-event-row > .admin-engagements-mixed-cell:nth-child(3)::before { content: "Plusieurs relais"; }
+}
+
+@media (max-width: 700px) and (pointer: coarse) {
+  #adminEngagementsEventsForm[data-club-program-view="false"] :is(.admin-engagements-event-main,.admin-engagements-event-restrictions label,.admin-engagements-category-column-control) { min-height: 44px; }
+}
