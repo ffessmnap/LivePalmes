@@ -489,7 +489,7 @@
         return {
           known: "Temps connu",
           manual: "Saisie manuelle",
-          native: "Origine non connue",
+          native: "Temps enregistré dans NAP",
           default595999: "Temps par défaut"
         }[String(mode || "")] || "";
       }
@@ -552,7 +552,7 @@
         const warningParts = [
           counts.incompleteClubCount ? `${counts.incompleteClubCount} dossier${counts.incompleteClubCount > 1 ? "s" : ""} à vérifier` : "",
           !openWater && counts.manualTimeCount ? `${counts.manualTimeCount} temps saisi${counts.manualTimeCount > 1 ? "s" : ""} manuellement` : "",
-          !openWater && counts.unknownTimeOriginCount ? `${counts.unknownTimeOriginCount} temps : origine non connue` : "",
+          !openWater && statistics.source !== "nap" && counts.unknownTimeOriginCount ? `${counts.unknownTimeOriginCount} temps : origine non connue` : "",
           !openWater && counts.defaultTimeCount ? `${counts.defaultTimeCount} temps par défaut 59:59.99` : "",
           counts.unknownSexCount ? `${counts.unknownSexCount} sexe${counts.unknownSexCount > 1 ? "s" : ""} non renseigné${counts.unknownSexCount > 1 ? "s" : ""}` : "",
           statistics.truncated ? "Liste détaillée limitée aux 10 000 premiers engagements" : ""
@@ -644,7 +644,7 @@
           <span data-label="Nageurs">${portalActions.escapeHtml(`${club.swimmerCount || 0} (${club.femaleCount || 0} F · ${club.maleCount || 0} H)`)}</span>
           <span data-label="Courses"><span class="admin-engagements-statistics-club-share"><span class="admin-engagements-statistics-distribution-track" aria-hidden="true"><span></span></span><strong>${portalActions.escapeHtml(String(club.individualCount || 0))}</strong></span></span><span data-label="Relais">${portalActions.escapeHtml(String(club.relayCount || 0))}</span>
           <span data-label="Officiels">${portalActions.escapeHtml(String(club.officialCount || 0))}</span>
-          <span data-label="Dernière modification">${portalActions.escapeHtml(club.updatedAt ? portalActions.formatDeadline(club.updatedAt).replace(/^Limite /, "") : "-")}</span>
+          <span data-label="Dernière modification">${portalActions.escapeHtml(club.updatedAt ? portalActions.formatDeadline(club.updatedAt).replace(/^Limite /, "") : "Non renseignée")}</span>
         </div>`).join("")}` : '<p class="admin-engagements-empty">Aucun club engagé pour le moment.</p>';
         const maxClubEntries = Math.max(1, Number(clubs[0]?.individualCount) || 0);
         clubRows.querySelectorAll(".admin-engagements-statistics-distribution-track > span").forEach((bar, index) => {

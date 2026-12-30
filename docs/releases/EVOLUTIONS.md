@@ -2,6 +2,12 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Portail · précision des statistiques administrateur · 30 décembre 2026
+
+- Antoine autorise les deux corrections sur TEST. Les chronos natifs NAP ne peuvent pas être classés selon leur provenance de saisie ; le point de contrôle correspondant disparaît de la synthèse NAP, les autres indicateurs restent disponibles.
+- Le champ de dernière modification des dossiers NAP utilisait l'heure de lecture commune à tous les clubs. Les options complémentaires et les journaux d'opérations ne couvrent pas de façon fiable toutes les modifications. La date est donc vide dans la réponse statistique NAP et affichée « Non renseignée ». Le calcul des statistiques, les engagements et les autres consommateurs de la vue native sont conservés. Budget inchangé : 24 requêtes SQL au maximum pour le service, dont 9 pour les dossiers groupés, zéro écriture et aucune nouvelle lecture Firestore.
+- Préparation du TEST en cours. Accord PROD absent.
+
 ## Portail · fidélité visuelle à la maquette de la fiche compétition · 30 décembre 2026
 
 - Dernier retour d'Antoine sur les pictogrammes : remplacement du dossier ouvert de l’onglet Documents et du double feuillet des récapitulatifs clubs par la même feuille de document que celle des autres fichiers PDF. Identité des pictogrammes PDF contrôlée par le navigateur, onglet inclus sur ordinateur. Retouche de présentation, aucun appel supplémentaire. Recette ciblée 1440/390/320 px et contrôle des versions de cache réussis. [PR #1331](https://github.com/ffessmnap/LivePalmes/pull/1331) intégrée en `666207c9`, [CI PR](https://github.com/ffessmnap/LivePalmes/actions/runs/52810311913) et [CI main](https://github.com/ffessmnap/LivePalmes/actions/runs/52811251168) réussies. [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/52811758423) publié à 19 h 23 Paris : 123 fonctions attestées conservées, les trois fichiers modifiés sont servis aux octets Git (HTTP 200). Le [diagnostic](https://github.com/ffessmnap/LivePalmes/actions/runs/52812431727) ne relève aucune source à publier, exclusion ou blocage. Recette Chrome Meeting national 1 : les trois badges PDF et l’onglet Documents ont le même pictogramme effectivement rendu. Validation utilisateur finale à recueillir ; accord PROD absent.

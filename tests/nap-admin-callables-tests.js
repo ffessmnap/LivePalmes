@@ -10,6 +10,11 @@ const context={exports:{},ENVIRONMENT:{sportingDataSource:"nap",projectId:"livep
   if(name==="./nap-admin-entries")return {readAdminEntries:async(pool,input,authorize)=>{await authorize(input.competition);read++;return {entries:[entry],clubsById:new Map([["106",{federalNumber:"07780252"}]]),generatedAt:"now",sqlBudget:{queriesMax:9,rowsMax:39200,writesMax:0}};}};
   throw Error("Unexpected dependency");
 }};
+entry.updatedAt = "2026-12-30T18:49:00.000Z";
+context.engagementCompetitionStatisticsItem = entries => ({
+  counts: {clubCount: entries.length},
+  clubs: entries.map(item => ({clubId: item.clubId, updatedAt: item.updatedAt}))
+});
 const chunks=[source.slice(source.indexOf("async function nativeAdminCompetitionEntries("),source.indexOf("async function nativeNotificationPreview(")),source.slice(source.indexOf("exports.listEngagementCompetitionClubRecaps ="),source.indexOf("function engagementCompetitionStatisticsItem("))];
 context.clubRecapZip = require("../functions/club-recap-zip").clubRecapZip;
 chunks.push(source.slice(source.indexOf("exports.generateEngagementCompetitionClubRecapPdfs ="), source.indexOf("exports.generateEngagementCompetitionTxtExport =")));
@@ -17,7 +22,17 @@ for(const [name,next] of [["getEngagementCompetitionStatistics","generateEngagem
 vm.createContext(context);vm.runInContext(chunks.join("\n"),context);
 (async()=>{
   const request={data:{competitionId:"legacy-nap-5162",clubId:"106"}};
-  for(const name of Object.keys(context.exports)) {const result=await context.exports[name](request);assert.equal(result.source,"nap");assert.equal(result.sqlBudget.queriesMax,24);assert.deepEqual(Array.from(context.exports[name].options.secrets),["LIVEPALMES_NAP_PASSWORD"]);}
+  for(const name of Object.keys(context.exports)) {
+    const result=await context.exports[name](request);
+    assert.equal(result.source,"nap");
+    assert.equal(result.sqlBudget.queriesMax,24);
+    assert.deepEqual(Array.from(context.exports[name].options.secrets),["LIVEPALMES_NAP_PASSWORD"]);
+    if(name === "getEngagementCompetitionStatistics") {
+      assert.equal(result.clubs[0].updatedAt, "", "The read timestamp is not a modification date");
+      assert.equal(result.generatedAt, "now");
+      assert.equal(entry.updatedAt, "2026-12-30T18:49:00.000Z", "Other consumers retain their original entry representation");
+    }
+  }
   assert.equal(read,5);assert.equal(built,2);assert.equal(entry.swimmers[0].individualEntries[0].nativeTime,"599999","Export must not change native data");
   denied=true;await assert.rejects(context.exports.getEngagementCompetitionStatistics(request),/Denied/);assert.equal(read,5);denied=false;
   scopeDenied=true;await assert.rejects(context.exports.getEngagementCompetitionStatistics(request),/Scope denied/);assert.equal(read,5);scopeDenied=false;
