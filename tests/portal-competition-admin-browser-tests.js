@@ -101,6 +101,8 @@ async function main() {
       await apnea.locator('input[data-engagement-category-code="C"]').uncheck();
       assert.equal(await apnea.locator('input[data-engagement-category-code="C"]').isChecked(), false);
       const selectedOnly = page.getByLabel("Épreuves sélectionnées uniquement");
+      const filterBox = await selectedOnly.boundingBox();
+      assert.ok(filterBox && filterBox.width <= 20 && filterBox.height <= 20, "La case du filtre conserve une taille compacte");
       const unselectedIndividual = page.locator('[data-engagement-event-item]').filter({ has: page.locator('input[data-engagement-event-code="25SF"]') });
       await selectedOnly.check();
       assert.equal(await unselectedIndividual.isVisible(), false);

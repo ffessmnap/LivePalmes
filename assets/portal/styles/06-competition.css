@@ -1585,6 +1585,13 @@
   font-size: .82rem;
   min-height: 36px;
 }
+#adminEngagementsDetail .admin-engagements-course-editor-controls > label input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+}
 #adminEngagementsEventsForm fieldset[hidden],
 #adminEngagementsCourseEditorControls[hidden] { display: none; }
 #adminEngagementsEventsForm[data-club-program-view="false"] .admin-engagements-event-row { min-height: 36px; }
