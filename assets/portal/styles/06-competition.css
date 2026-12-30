@@ -1867,7 +1867,6 @@
   --eng-icon-calendar: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M16%203v4M8%203v4M3%2010h18m-12%205%202%202%204-4%22%2F%3E%3C%2Fsvg%3E");
   --eng-icon-settings: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%206h16M4%2012h16M4%2018h16%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%226%22%20r%3D%222%22%20fill%3D%22white%22%2F%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2212%22%20r%3D%222%22%20fill%3D%22white%22%2F%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2218%22%20r%3D%222%22%20fill%3D%22white%22%2F%3E%3C%2Fsvg%3E");
   --eng-icon-chart: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020V10m5%2010V4m6%2016v-7m5%207V7%22%2F%3E%3C%2Fsvg%3E");
-  --eng-icon-folder: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207V5a2%202%200%200%201%202-2h5l2%203h7a2%202%200%200%201%202%202v2M3%207h17l-3%2013H5z%22%2F%3E%3C%2Fsvg%3E");
 }
 [data-engagement-icon="file"] { --eng-icon: var(--eng-icon-file); }
 [data-engagement-icon="files"] { --eng-icon: var(--eng-icon-files); }
@@ -1885,7 +1884,6 @@
 [data-engagement-icon="calendar"] { --eng-icon: var(--eng-icon-calendar); }
 [data-engagement-icon="settings"] { --eng-icon: var(--eng-icon-settings); }
 [data-engagement-icon="chart"] { --eng-icon: var(--eng-icon-chart); }
-[data-engagement-icon="folder"] { --eng-icon: var(--eng-icon-folder); }
 [data-engagement-icon]::before,
 #adminEngagementsView[data-engagements-mode="admin"] .admin-engagements-detail-step-bar > button::before {
   content: "";
@@ -1906,7 +1904,7 @@
 }
 #adminEngagementsView[data-engagements-mode="admin"] [data-engagement-step-button="information"] { --eng-icon: var(--eng-icon-settings); }
 #adminEngagementsView[data-engagements-mode="admin"] [data-engagement-step-button="statistics"] { --eng-icon: var(--eng-icon-chart); }
-#adminEngagementsView[data-engagements-mode="admin"] [data-engagement-step-button="documents"] { --eng-icon: var(--eng-icon-folder); }
+#adminEngagementsView[data-engagements-mode="admin"] [data-engagement-step-button="documents"] { --eng-icon: var(--eng-icon-file); }
 #adminEngagementsView[data-engagements-mode="admin"] [data-engagement-step-button="delivery"] { --eng-icon: var(--eng-icon-mail); }
 
 #adminEngagementsView[data-engagements-mode="admin"][data-engagements-tab="calendar"] #adminEngagementsDetail .admin-engagements-detail-head > div:first-child {
