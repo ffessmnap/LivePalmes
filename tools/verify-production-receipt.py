@@ -165,7 +165,7 @@ def verify(cycle, directory, run, job, read_blob=read_git):
                       and re.fullmatch('[a-f0-9]{64}', entry.get('archiveSha256', '')),
                       'Archive installée Forbach non attestée')
         return {**result, 'hostingPublished': False, 'sourceArchivesVerified': 1}
-    if 'napFusionNativeRelease' in request.get('standardSources', {}):
+    if any(marker in request.get('standardSources', {}) for marker in ('napFusionNativeRelease', 'napFusionHistoryRelease')):
         archives = cycle.read(directory/'after/standard-source-receipts.json')
         after = cycle.read(directory/'after/production-after.json')
         expected = {PREFIX+name for name in manifest['selected']}
@@ -175,6 +175,9 @@ def verify(cycle, directory, run, job, read_blob=read_git):
                           and row.get('allPathsAndFileBytesIdentical') is True and row.get('generationReadAndReferencesRechecked') is True
                           and re.fullmatch('[a-f0-9]{64}', row.get('archiveSha256','')) for name,row in archives['functions'].items()),
                       'Archives installees protection palmares non attestees')
+        if 'napFusionHistoryRelease' in request['standardSources']:
+            cycle.require(re.fullmatch('[a-f0-9]{64}', archives['functions'][PREFIX+'manageNapHistoryIdentity'].get('invocationSha256','')),
+                          'Droit invocation du service historique non atteste')
         result['sourceArchivesVerified'] = len(expected)
     cycle.require(run['conclusion'] == job['conclusion'] == 'success', 'Publication officielle non reussie')
     checks = cycle.read(directory/'hosting/production-standard-hosting-check.json')

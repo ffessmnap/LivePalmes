@@ -46,6 +46,7 @@ def dispatch(args):
         'dijon-results-existing-sources-v1': 'dijon-results-production-policy.py',
         'home-cdn-cache-existing-source-v1': 'home-cdn-cache-production-policy.py',
         'nap-fusion-native-existing-sources-v1': 'nap-fusions-native-production-policy.py',
+        'nap-fusion-history-existing-source-v1': 'nap-fusions-history-production-policy.py',
     }.get(report.get('sourcePolicyKind'))
     if closed_policy:
         return load(closed_policy).policy.state_dispatch(args)
