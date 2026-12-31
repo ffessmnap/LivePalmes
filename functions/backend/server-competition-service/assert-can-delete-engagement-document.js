@@ -12,7 +12,8 @@ function createCompetitionService_assertCanDeleteEngagementDocument(backendConte
     const competitionId = request.data?.calendarEventId || request.data?.competitionId;
     const pool = require("../../nap-portal-pool").portalPool(process.env.LIVEPALMES_NAP_PASSWORD);
     try {
-      const result=await require("../../nap-competition-documents").mutate(pool, {...request.data, competitionId, action, actorUid:context.uid}, {
+      const writer=action==="delete"?require("../../nap-competition-document-delete"):require("../../nap-competition-documents");
+      const result=await writer.mutate(pool, {...request.data, competitionId, action, actorUid:context.uid}, {
         national:context.national === true,
         authorize:async (connection,id,kind) => {
           const { SELECT_EVENT: __nativeMember0, EVENT_JOINS: __nativeMember1 } = require("../../nap-calendar-event");

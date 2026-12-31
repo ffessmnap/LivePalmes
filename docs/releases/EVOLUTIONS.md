@@ -2,6 +2,12 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Portail · suppression des associations documentaires NAP · 31 décembre 2026
+
+- Antoine autorise le correctif préventif après clôture du nettoyage documentaire. Lors d’une suppression physique de document de compétition NAP, les associations de `documents_cibles` sont désormais sauvegardées dans le journal puis supprimées avant leur document parent. La suppression du parent exige qu’aucune association ne subsiste. Les associations d’un autre document, les modifications de titre, l’ajout de fichier et le retrait logique des documents nationaux conservent leurs parcours.
+- Les tables natives MyISAM peuvent subir une interruption entre les deux écritures. Si le retrait des associations échoue ou si un lien subsiste avant la suppression, le document parent reste présent. Le journal est conservé en cas d’interruption ; la reprise existante exige un examen explicite. Aucun fichier géré n’est retiré avant les vérifications finales et la clôture du journal.
+- Budget : aucun appel supplémentaire à l’ouverture, au rafraîchissement, à la création ou à la modification. Une suppression ajoute au plus trois requêtes SQL indexées pour le document concerné, avec un maximum de 100 associations traitées en groupe. Au-delà, l’opération est refusée avant écriture. Tests ciblés sur fixtures et six scénarios MySQL 5.7.44 sur données synthétiques réussis, zéro association orpheline après les essais. Aucun test destructif sur NAP réel. Le parcours de suppression est isolé dans un module dédié, avec réutilisation des lecteurs, des gardes SQL et du journal existant ; le module documentaire partagé est conservé. Publication TEST et PROD à tracer.
+
 ## Palmarès · contrôle des liens natifs à l’activation des versions historiques · 31 décembre 2026
 
 - Second volet du correctif autorisé après la simulation complète. Lors de l’activation d’une version du palmarès, contrôler l’existence des identifiants NAP, la concordance des projections et les réservations de fusion, sous le verrou commun aux opérations natives. Une version incohérente ne peut pas être activée. La restauration de données historiques n’est pas demandée.
