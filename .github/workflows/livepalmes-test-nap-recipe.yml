@@ -1,0 +1,95 @@
+name: Raccorder NAP exclusivement à la recette TEST
+on:
+  workflow_dispatch:
+    inputs:
+      expected_commit:
+        description: SHA main exact ayant réussi la CI
+        required: true
+        type: string
+      confirmation:
+        description: livepalmes-test-recette-uniquement
+        required: true
+        type: string
+      secret_version:
+        description: Version numérique du nouveau secret de recette TEST
+        required: true
+        type: string
+      prepare_only:
+        description: Préparer et vérifier la sélection sans publier
+        required: true
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: livepalmes-test-backend
+  cancel-in-progress: false
+jobs:
+  switch:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.expected_commit == github.sha
+    environment: firebase-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET_FIREBASE_PROJECT: livepalmes-test
+      EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+      CONFIRMATION: ${{ inputs.confirmation }}
+      SECRET_VERSION: ${{ inputs.secret_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22.23.5'
+          check-latest: false
+      - name: Vérifier la CI main exacte avant tout accès au projet TEST
+        id: ci
+        run: python tools/test-verification-evidence.py reuse-publication "$RUNNER_TEMP/nap-recipe-ci"
+      - name: Exiger l'accord et la preuve de CI
+        env:
+          VERIFIED: ${{ steps.ci.outputs.verified }}
+        run: |
+          test "$VERIFIED" = true
+          test "$CONFIRMATION" = livepalmes-test-recette-uniquement
+      - name: Installer les outils verrouillés de calcul des dépendances
+        run: npm ci --prefix tests/firestore-rules --ignore-scripts --no-audit --no-fund
+      - name: Vérifier les gardes de cible et de liaison
+        run: python tests/nap-test-recipe-switch-tests.py
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIVEPALMES_TEST_BACKEND }}
+          project_id: livepalmes-test
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db
+      - name: Vérifier la version active du secret dédié à TEST
+        run: |
+          [[ "$SECRET_VERSION" =~ ^[1-9][0-9]*$ ]]
+          test "$(gcloud secrets versions describe "$SECRET_VERSION" --secret=LIVEPALMES_NAP_RECIPE_CONFIG --project=livepalmes-test --format='value(state)')" = ENABLED
+      - name: Calculer les sources TEST et authentifier les archives existantes
+        env:
+          VERIFIED_MAIN_CI: ${{ steps.ci.outputs.verified }}
+        run: python tools/nap-test-recipe-switch.py prepare "$EXPECTED_COMMIT" "$SECRET_VERSION" "$RUNNER_TEMP/nap-recipe"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nap-recipe-test-plan
+          path: ${{ runner.temp }}/nap-recipe/plan.json
+          retention-days: 14
+      - name: Raccorder les seules fonctions TEST sélectionnées et vérifier les révisions
+        if: ${{ !inputs.prepare_only }}
+        env:
+          VERIFIED_MAIN_CI: ${{ steps.ci.outputs.verified }}
+        run: python tools/nap-test-recipe-switch.py apply "$EXPECTED_COMMIT" "$SECRET_VERSION" "$RUNNER_TEMP/nap-recipe"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ always() }}
+        with:
+          name: nap-recipe-test-proof
+          path: |
+            ${{ runner.temp }}/nap-recipe/plan.json
+            ${{ runner.temp }}/nap-recipe/uploads.json
+            ${{ runner.temp }}/nap-recipe/progress.json
+            ${{ runner.temp }}/nap-recipe/recipe-switch-proof.json
+          if-no-files-found: warn
+          retention-days: 14

@@ -647,6 +647,41 @@ def targeted_test_evidence(directory, current):
     trusted.update(migration_sources.publisher.trusted_revisions(directory, current, SimpleNamespace(
         gh=gh, artifact=artifact, read=read, matching_functions=matching_functions,
         test_backend_fingerprints=test_backend_fingerprints)))
+    # The explicitly authorized recipe switch updates the SQL secret alias as
+    # well as the connection module, so it has its own authenticated receipts.
+    try:
+        runs = gh(f'repos/{repo}/actions/workflows/livepalmes-test-nap-recipe.yml/runs?branch=main&per_page=10')['workflow_runs']
+        for info in runs:
+            if (info.get('status') != 'completed' or info.get('conclusion') != 'success' or info.get('run_attempt', 1) != 1
+                    or not any(f.get('commit') == info.get('head_sha') for f in current['functions'])):
+                continue
+            destination = Path(directory) / ('nap-recipe-' + str(info['id']))
+            source = artifact(info['id'], 'nap-recipe-test-proof', destination, '.github/workflows/livepalmes-test-nap-recipe.yml')
+            file = destination / 'recipe-switch-proof.json'
+            if not file.exists():  # preparation-only run, no deployed source
+                continue
+            proof = read(file)
+            require(proof.get('schema') == 1 and proof.get('candidate') == source['head_sha']
+                    and proof.get('project') == 'livepalmes-test' and proof.get('productionTouched') is False
+                    and proof.get('allNapAliasesOnRecipe') is True and proof.get('otherFunctionsUnchanged') is True
+                    and re.fullmatch('[1-9][0-9]*', str(proof.get('secretVersion', ''))), 'Preuve de raccord recette invalide')
+            rows = proof['functions'] + proof['alreadyReady']
+            names = [row['identity']['name'].split('/')[-1] for row in rows]
+            selected = sorted(row['identity']['name'].split('/')[-1] for row in proof['functions'])
+            require(selected == proof['selected'] and len(names) == len(set(names))
+                    and all(row['identity']['state'] == 'ACTIVE'
+                            and (row['identity']['commit'] == proof['candidate'] if row['candidateEquivalent'] is True else
+                                 row['identity']['name'].endswith('/exportNapPublicPage') and
+                                 row['identity']['commit'] == 'c952834f2500f292cae3ee0772c54b217c6f9396')
+                            and row['identity']['name'].startswith('projects/livepalmes-test/locations/europe-west1/functions/')
+                            and re.fullmatch('[0-9a-f]{64}', row['archiveIdentity'])
+                            and re.fullmatch('[0-9a-f]{64}', row['configHash'])
+                            and (row['newSecret'] == 'LIVEPALMES_NAP_RECIPE_CONFIG' and row['version'] == proof['secretVersion']
+                                 if row['alias'] else row['newSecret'] is None and row['version'] is None) for row in rows),
+                    'Recu des sources recette incomplet ou hors cible')
+            trusted.update(matching_functions({'state': {'functions': [row['identity'] for row in rows if row['candidateEquivalent'] is True]}}, current))
+    except (ValueError, KeyError, TypeError, subprocess.CalledProcessError, urllib.error.HTTPError) as error:
+        print(f'Preuve du raccord recette TEST non disponible : {error}')
     return trusted
 
 
