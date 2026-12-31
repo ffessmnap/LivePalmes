@@ -451,7 +451,8 @@ def main(directory, run_id, kind):
         if kind == 'backend' and any(marker in request.get('standardSources', {}) for marker in
                                      ('historyIdentityYearRelease', 'dijonWinPalmeRelease', 'importTimingRelease',
                                       'directWinPalmeGroupRelease', 'winpalmeMastersRelaysRelease', 'decisionRecapRelease',
-                                      'directForfaitsEquipesRelease', 'dijonResultsRelease', 'homeCdnCacheRelease')):
+                                      'directForfaitsEquipesRelease', 'dijonResultsRelease', 'homeCdnCacheRelease',
+                                      'napFusionNativeRelease')):
             expected += cycle.source_policy(request).PERMISSIONS
         if kind == 'hosting' and cycle.direct_csp.approved(request):
             expected += ['firebaserules.releases.get','firebaserules.rulesets.get']

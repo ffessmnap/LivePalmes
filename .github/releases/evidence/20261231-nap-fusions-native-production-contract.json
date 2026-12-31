@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "inventoryCount": 120,
+  "testRun": 52963039753,
+  "testHosting": "sites/livepalmes-test/versions/f6ae23006dea943c",
+  "testInventoryCount": 123,
+  "testOriginsSha256": "1d9d08b1301fff51692a25075161c69a42bbbd6f5fdab690dc8d4a1404f1974e",
+  "updateMask": [
+    "build_config.source",
+    "labels"
+  ],
+  "resumeAllowed": false,
+  "id": "nap-fusion-native-existing-sources-v1",
+  "candidate": "a14b66e6a73829c7674e109052be1ec41155445a",
+  "productionRun": 51579102720,
+  "productionCommit": "bedef6b9c275b7a384704e7be3b7385abb12ebc1",
+  "productionHosting": "sites/livepalmes/versions/a6cac5e84f753a29",
+  "originsSha256": "ec2a83a70576554a7ae6e2f08f618f761b2d9c0553ee7f38289b1daab43c274e",
+  "allowedFunctions": [
+    "deleteEngagementNationalClubSwimmer",
+    "getEngagementCompetitionStatistics",
+    "mergeEngagementNationalClubSwimmer",
+    "previewEngagementClubSwimmerRecovery",
+    "recoverEngagementClubSwimmer",
+    "updateEngagementNationalSwimmerIdentity"
+  ],
+  "applicationPaths": [
+    "assets/livepalmes-admin-portal.css",
+    "assets/livepalmes-import-source.js",
+    "assets/livepalmes-portal-deferred.js",
+    "assets/portal/competition-settings.js",
+    "assets/portal/deferred/competition-actions.js",
+    "assets/portal/deferred/documents-and-program.js",
+    "assets/portal/deferred/national-directories.js",
+    "assets/portal/styles/06-competition.css",
+    "functions/backend/portal-competition-handlers/get-engagement-competition-statistics.js",
+    "functions/backend/portal-performance-handlers/merge-engagement-national-club-swimmer.js",
+    "functions/nap-history-native-links.js",
+    "functions/nap-swimmer-deletion.js",
+    "functions/nap-swimmer-merge.js",
+    "portail.html"
+  ],
+  "approval": {
+    "threadId": "01a2c91d-c02d-7513-b8ad-1df640d91cb7",
+    "messageId": "01a2cbf4-7bcb-7d13-8100-39f9c739a855",
+    "text": "Valider également ces évolutions de compétition pour la PROD, après contrôle du périmètre exact."
+  },
+  "nativeApproval": {
+    "threadId": "01a2c91d-c02d-7513-b8ad-1df640d91cb7",
+    "messageId": "01a2cbec-a1d5-7951-9dbc-cd5f1736c85a",
+    "text": "OK, je valide les deux chantiers. Tu peux poursuivre en autonomie jusqu'à la clôture en production, avec toutes les sauvegardes et les contrôles nécessaires."
+  }
+}
