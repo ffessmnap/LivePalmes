@@ -9,6 +9,25 @@ async function main() {
   assert.deepEqual(options.ssl, { rejectUnauthorized: false });
   assert.equal(options.password, "dummy");
   assert.equal(options.multipleStatements, false);
+  const { runtimeNapPoolOptions } = require("../functions/nap-connection");
+  const test = { GCLOUD_PROJECT: "livepalmes-test" };
+  const production = { GCLOUD_PROJECT: "livepalmes" };
+  const recipe = { scope: "livepalmes-test", host: "recipe.example.invalid", port: 3306,
+    database: "multisport_recette", user: "recipe_rw", password: "synthetic-password", productionDatabase: "multisport_prod" };
+  assert.deepEqual(runtimeNapPoolOptions("dummy", production), options);
+  assert.throws(() => runtimeNapPoolOptions("legacy-secret", test), /recette requise/);
+  assert.throws(() => runtimeNapPoolOptions(JSON.stringify({ ...recipe, database: recipe.productionDatabase }), test), /production/);
+  assert.throws(() => runtimeNapPoolOptions(JSON.stringify({ ...recipe, database: options.database }), test), /production/);
+  assert.throws(() => runtimeNapPoolOptions(JSON.stringify({ ...recipe, user: options.user }), test), /production/);
+  assert.throws(() => runtimeNapPoolOptions(JSON.stringify({ ...recipe, scope: "livepalmes" }), test), /incomplete/);
+  const testOptions = runtimeNapPoolOptions(JSON.stringify(recipe), test);
+  assert.equal(testOptions.host, recipe.host);
+  assert.equal(testOptions.port, recipe.port);
+  assert.equal(testOptions.database, recipe.database);
+  assert.equal(testOptions.user, recipe.user);
+  assert.equal(testOptions.password, recipe.password);
+  assert.equal(testOptions.multipleStatements, false);
+  assert.deepEqual(testOptions.ssl, options.ssl);
   for (const input of [{}, { swimmerId: "1 OR 1=1" }, { swimmerId: -1 }, { swimmerId: 1, afterId: -1 }, { swimmerId: 1, afterId: "0" }]) {
     assert.throws(() => performanceRequest(input));
   }
