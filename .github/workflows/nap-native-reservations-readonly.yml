@@ -1,0 +1,59 @@
+name: Vérification des réservations de fusion NAP
+run-name: NAP réservations ${{ inputs.expected_commit }}
+on:
+  workflow_dispatch:
+    inputs:
+      expected_commit:
+        type: string
+        required: true
+        description: Commit exact de main à vérifier
+      confirmation:
+        type: string
+        required: true
+        description: READ-ONLY-NATIVE-MERGE-RESERVATIONS
+permissions:
+  contents: read
+concurrency:
+  group: a2-firebase-backup
+  cancel-in-progress: false
+jobs:
+  read-reservations:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: a2-firebase-backup
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c1 # v7
+        with:
+          node-version: '22.23.5'
+      - name: Vérifier la branche, le commit et les agrégations fictives avant accès
+        env:
+          EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = 'refs/heads/main'
+          test "$EXPECTED_COMMIT" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          test "$CONFIRMATION" = 'READ-ONLY-NATIVE-MERGE-RESERVATIONS'
+          test "$GITHUB_RUN_ATTEMPT" = '1'
+          node tools/nap-native-reservations-readonly.js --fixture
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          credentials_json: ${{ secrets.A2_BACKUP_SERVICE_ACCOUNT_JSON }}
+          project_id: livepalmes-test
+      - name: Contrôler une agrégation de réservation en lecture seule par projet
+        shell: bash
+        run: |
+          node tools/nap-native-reservations-readonly.js READ-ONLY-NATIVE-MERGE-RESERVATIONS > "$RUNNER_TEMP/nap-native-reservations.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: nap-native-reservations
+          path: ${{ runner.temp }}/nap-native-reservations.json
+          if-no-files-found: ignore
+          retention-days: 14
