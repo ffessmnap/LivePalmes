@@ -2,6 +2,17 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Portail / Palmarès · protection des rattachements lors des opérations natives NAP · 31 décembre 2026
+
+- Antoine a autorisé l’intégralité du correctif après simulation privée. La première étape protège les fiches natives dont l’identifiant est référencé par une version conservée du palmarès. La garde vérifie le lien avant suppression et fusion, avec un verrou commun destiné à être repris par les activations de version, un précontrôle borné des fusions groupées et une vérification des réservations existantes. Les opérations compatibles vers une fiche liée restent possibles. Aucune fusion ni suppression de nageur réel n’est demandée.
+- Le candidat complet, comprenant aussi le second volet de protection des activations historiques, a réussi la simulation sur une copie intégrale MySQL et les 432 tests applicatifs. Le transport des fonctions natives et celui du service autonome Historique sont séparés dans le circuit officiel. Les deux étapes doivent être terminées et attestées avant de considérer la protection complète comme utilisable. Ne pas effectuer de fusion, suppression ou activation réelle pendant la transition.
+- Première étape en préparation du TEST commun. La validation du candidat déployé et les prérequis officiels restent à établir. Accord d’Antoine sur le périmètre des deux étapes et sur les évolutions de compétition validées le 30 décembre, conditionné aux contrôles. La dernière version de référence en production reste `bedef6b9`.
+
+## NAP / Documents · archivage des associations orphelines · 31 décembre 2026
+
+- Opération réelle autorisée après simulation et essais de restauration. Sauvegarde chiffrée des 88 tables restaurée et comparée avant intervention ([preuve](https://github.com/ffessmnap/LivePalmes/actions/runs/52959529727)). À 13 h 03 Paris, 637 496 associations orphelines de `documents_cibles` retirées après archivage exact, 400 associations valides et 3 109 documents conservés. Le contrôle final confirme zéro association orpheline et libération du verrou.
+- Comparaison indépendante des exports réels avant et après intervention, restaurés sur une instance isolée : seules les données de `documents_cibles` ont changé, les 87 autres tables et le schéma complet sont identiques. Les résultats des lecteurs documentaires et 23 lectures publiques réelles concordent. L’export SQL a diminué de 8 179 111 octets (4,65 %). Nouvelle sauvegarde NAP en cours de vérification ([run](https://github.com/ffessmnap/LivePalmes/actions/runs/52961393454)).
+
 ## Portail · fiche de compétition administrateur · validation TEST finale du 30 décembre 2026
 
 - Antoine confirme la validation de la version regroupée des quatre onglets Paramétrage, Statistiques, Documents et Suivi des envois, comprenant toutes les retouches de maquette et les corrections statistiques ci-dessous : « on laisse comme ça, je valide ce qui a été fait sur test ». Candidat applicatif validé `4f4d5fd5ebf1d8220f8e33d2db52dfbce32297cc`, [TEST commun](https://github.com/ffessmnap/LivePalmes/actions/runs/52822077402) et [diagnostic](https://github.com/ffessmnap/LivePalmes/actions/runs/52822710512). Référence du retour : thread `01a2c6a4-efe9-7d40-8536-f36d86e4d45d`, message `01a2c90e-0240-7f53-ac0c-bbdfea752acf`.
