@@ -59,7 +59,8 @@ async function latestReversible(connection, version) {
   return entry;
 }
 
-function createHistoryIdentityPublication(pool, {writeSnapshot} = {}) {
+function createHistoryIdentityPublication(pool, {writeSnapshot, assertNativeReservations} = {}) {
+  const lockOptions = {completeProjections:Boolean(writeSnapshot), assertNativeReservations};
   // The caller supplies the lot and the public export prepared outside the
   // interactive portal. Only verified versions compete for the active pointer.
   async function publish({lot, review, view, uid}) {
@@ -93,7 +94,7 @@ function createHistoryIdentityPublication(pool, {writeSnapshot} = {}) {
       await query(connection, `INSERT INTO livepalmes_history_identity_changes
         (token, before_id, after_id, kind, kept_id, removed_id, name, actor_uid) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [review.token, review.before, next.id, review.kind, review.keep, review.remove, review.name, uid]);
-    }, verifyActive);
+    }, verifyActive, lockOptions);
     return {...result, token:review.token};
   }
 
@@ -116,7 +117,7 @@ function createHistoryIdentityPublication(pool, {writeSnapshot} = {}) {
       if (!await archiveDigest(connection, original.before_id)) throw new Error("La présentation précédente est indisponible.");
       await query(connection, `UPDATE livepalmes_history_identity_changes SET undone_at=CURRENT_TIMESTAMP, undo_uid=?
         WHERE sequence_id=?`, [uid, saved.sequence_id]);
-    }, verifyRestored);
+    }, verifyRestored, lockOptions);
   }
 
   async function lastOperation() {

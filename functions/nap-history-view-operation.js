@@ -3,6 +3,7 @@
 const {createHash} = require("node:crypto");
 const {gunzipSync, gzipSync} = require("node:zlib");
 const {approvedFirstVersion, confirmation, verifyTable, withStructureLock} = require("./nap-history-operation");
+const historyLinks = require("./nap-history-native-links");
 
 const approvedView = "6c032076828de7f5cdd8cc4014a6824a9d4c67a46bdb09617a6eb2a933d2205c";
 const table = {name:"livepalmes_history_view", sql:`CREATE TABLE livepalmes_history_view (
@@ -92,21 +93,37 @@ async function approvedHistoryViewOperation(pool, input, expected = {version:app
       return receipt;
     }
     if (input.planHash !== viewPlanHash || input.schemaHash !== schemaHash) throw new Error("Le schéma a changé depuis la simulation.");
-    if (before.parts.length) return receipt;
+    const lockedQuery = (sql, values) => query(connection,sql,values);
+    let linksLocked = false, started = false, safe = false;
+    try {
+      await historyLinks.acquireNativeLinkLock(lockedQuery,5);
+      linksLocked = true; safe = true;
+      const checked = await inspect(connection,expected);
+      if (checked.exists !== before.exists || checked.parts.length !== before.parts.length) throw new Error("La présentation a changé depuis la simulation.");
+      if (checked.parts.length) {
+        await historyLinks.assertVersionNativeLinks(lockedQuery,expected.version);
+        return receipt;
+      }
     if (!before.exists) {
       await query(connection, table.sql);
       await verifyTable(connection, table);
     }
-    await connection.beginTransaction();
-    try {
+    safe = false; await connection.beginTransaction();
+    started = true; safe = true;
       await query(connection, `INSERT INTO livepalmes_history_view (version_id, part, digest, body) VALUES (?, ?, ?, ?), (?, ?, ?, ?)`,
         payload.flatMap(([part, bytes]) => [expected.version, part, expected.digest, bytes]));
-      await connection.commit();
+      await historyLinks.assertVersionNativeLinks(lockedQuery,expected.version);
+      safe = false; await connection.commit();
+      started = false; safe = true;
+      return {...receipt,...await inspect(connection, expected), created:!before.exists};
     } catch (error) {
-      await connection.rollback();
+      try { if (started) await connection.rollback(); } catch { safe = false; }
       throw error;
+    } finally {
+      try { if (linksLocked && Number((await lockedQuery("SELECT RELEASE_LOCK(?) AS released",[historyLinks.NATIVE_LINK_LOCK]))[0]?.released) !== 1) safe = false; }
+      catch { safe = false; }
+      if (!safe) connection.destroy();
     }
-    return {...receipt,...await inspect(connection, expected), created:!before.exists};
   });
 }
 

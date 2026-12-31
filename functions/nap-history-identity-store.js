@@ -151,8 +151,8 @@ async function readPreviewLot(pool,data) {
   return {version,lot:{format:1,people,awards,selections,sources,clubs}};
 }
 
-function createHistoryIdentityStore(pool) {
-  const publication = createHistoryIdentityPublication(pool,{writeSnapshot});
+function createHistoryIdentityStore(pool, {assertNativeReservations} = {}) {
+  const publication = createHistoryIdentityPublication(pool,{writeSnapshot,assertNativeReservations});
   return {
     search({type,query}) { return searchCandidates(pool,type,query); },
     lastOperation:publication.lastOperation,
