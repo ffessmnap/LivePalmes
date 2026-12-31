@@ -665,17 +665,21 @@ def targeted_test_evidence(directory, current):
                     and proof.get('project') == 'livepalmes-test' and proof.get('productionTouched') is False
                     and proof.get('allNapAliasesOnRecipe') is True and proof.get('otherFunctionsUnchanged') is True
                     and re.fullmatch('[1-9][0-9]*', str(proof.get('secretVersion', ''))), 'Preuve de raccord recette invalide')
-            rows = proof['functions']
+            rows = proof['functions'] + proof['alreadyReady']
             names = [row['identity']['name'].split('/')[-1] for row in rows]
-            require(sorted(names) == proof['selected'] and len(names) == len(set(names))
-                    and all(row['identity']['commit'] == proof['candidate'] and row['identity']['state'] == 'ACTIVE'
+            selected = sorted(row['identity']['name'].split('/')[-1] for row in proof['functions'])
+            require(selected == proof['selected'] and len(names) == len(set(names))
+                    and all(row['identity']['state'] == 'ACTIVE'
+                            and (row['identity']['commit'] == proof['candidate'] if row['candidateEquivalent'] is True else
+                                 row['identity']['name'].endswith('/exportNapPublicPage') and
+                                 row['identity']['commit'] == 'c952834f2500f292cae3ee0772c54b217c6f9396')
                             and row['identity']['name'].startswith('projects/livepalmes-test/locations/europe-west1/functions/')
                             and re.fullmatch('[0-9a-f]{64}', row['archiveIdentity'])
                             and re.fullmatch('[0-9a-f]{64}', row['configHash'])
                             and (row['newSecret'] == 'LIVEPALMES_NAP_RECIPE_CONFIG' and row['version'] == proof['secretVersion']
                                  if row['alias'] else row['newSecret'] is None and row['version'] is None) for row in rows),
                     'Recu des sources recette incomplet ou hors cible')
-            trusted.update(matching_functions({'state': {'functions': [row['identity'] for row in rows]}}, current))
+            trusted.update(matching_functions({'state': {'functions': [row['identity'] for row in rows if row['candidateEquivalent'] is True]}}, current))
     except (ValueError, KeyError, TypeError, subprocess.CalledProcessError, urllib.error.HTTPError) as error:
         print(f'Preuve du raccord recette TEST non disponible : {error}')
     return trusted

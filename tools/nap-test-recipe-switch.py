@@ -27,6 +27,10 @@ DEPLOYER = 'github-livepalmes-test-backend@livepalmes-test.iam.gserviceaccount.c
 WORKFLOW = 'ffessmnap/LivePalmes/.github/workflows/livepalmes-test-nap-recipe.yml@refs/heads/main'
 MODULE = 'nap-connection.js'
 MAX_ARCHIVE = 64 * 1024**2
+# This exporter has a separately deployed application revision. Keep its
+# existing application source rather than including a cache evolution in the
+# connection-only deployment. The extra label records the exact SQL patch.
+PRESERVED_ORIGINS = {'exportNapPublicPage': 'c952834f2500f292cae3ee0772c54b217c6f9396'}
 
 
 def require(condition, message):
@@ -229,13 +233,20 @@ def prepare(api, candidate, version, directory):
         plan['before'].append({'identity': identity(row), 'configHash': digest(configuration(row)), 'source': managed_source(row), 'labelsHash': digest(row.get('labels', {}))})
         if not planned:
             continue
-        require(fingerprints_for_name['candidateEquivalent'], 'Autres changements applicatifs non relies a la recette : ' + name)
-        if identity(row)['commit'] == candidate and (not uses_nap or already_alias):
+        equivalent = fingerprints_for_name['candidateEquivalent']
+        origin = identity(row)['commit']
+        require(equivalent or PRESERVED_ORIGINS.get(name) == origin,
+                'Autres changements applicatifs non relies a la recette : ' + name)
+        expected_commit = candidate if equivalent else origin
+        ready_source = origin == candidate if equivalent else row.get('labels', {}).get('livepalmes-recipe-commit') == candidate
+        if ready_source and (not uses_nap or already_alias):
             actual = archive_files(download(api, row))
             require(actual.get(MODULE, b'').replace(b'\r\n', b'\n') == new_module, 'Revision candidate sans garde recette : ' + name)
-            plan['alreadyReady'].append({'name': name, 'archiveIdentity': archive_sha(actual)})
+            plan['alreadyReady'].append({'identity': identity(row), 'configHash': digest(configuration(row)),
+                'archiveIdentity': archive_sha(actual), 'alias': uses_nap, 'newSecret': NEW if uses_nap else None,
+                'version': version if uses_nap else None, 'candidateEquivalent': equivalent})
             continue
-        plan['selected'].append({'name': name, 'alias': uses_nap})
+        plan['selected'].append({'name': name, 'alias': uses_nap, 'expectedCommit': expected_commit, 'candidateEquivalent': equivalent})
     require(plan['selected'] or plan['alreadyReady'], 'Aucune source NAP TEST trouvee')
     by_name = {row['name'].removeprefix(PREFIX): row for row in before}
     def patch(item):
@@ -288,8 +299,10 @@ def apply(api, plan, directory):
             row = normalize(api.call(name)); initial = before[name]
             require(unchanged(row, initial), 'Derive fraiche avant PATCH : ' + item['name'])
             bindings, uses_nap, _ = binding(row, version)
-            body = {'name': name, 'buildConfig': {'source': {'storageSource': uploaded[item['archiveIdentity']]}},
-                    'labels': {**row.get('labels', {}), 'livepalmes-commit': candidate}}
+            labels = {**row.get('labels', {}), 'livepalmes-commit': item['expectedCommit']}
+            if not item['candidateEquivalent']:
+                labels['livepalmes-recipe-commit'] = candidate
+            body = {'name': name, 'buildConfig': {'source': {'storageSource': uploaded[item['archiveIdentity']]}}, 'labels': labels}
             mask = 'build_config.source,labels'
             if uses_nap:
                 body['serviceConfig'] = {'secretEnvironmentVariables': bindings}
@@ -299,12 +312,13 @@ def apply(api, plan, directory):
             require(not stopped.is_set(), 'Deploiement interrompu')
             api.wait(api.call(name + '?updateMask=' + mask, 'PATCH', body))
             after = normalize(api.call(name))
-            require(identity(after)['commit'] == candidate and after.get('labels') == body['labels']
+            require(identity(after)['commit'] == item['expectedCommit'] and after.get('labels') == body['labels']
                     and configuration(after) == expected and after['state'] == 'ACTIVE', 'Configuration TEST apres PATCH inattendue')
             actual = archive_files(download(api, after))
             require(archive_sha(actual) == item['archiveIdentity'], 'Source installee divergente')
             receipt = {'identity': identity(after), 'configHash': digest(configuration(after)), 'archiveIdentity': item['archiveIdentity'],
-                       'alias': uses_nap, 'newSecret': NEW if uses_nap else None, 'version': version if uses_nap else None}
+                       'alias': uses_nap, 'newSecret': NEW if uses_nap else None, 'version': version if uses_nap else None,
+                       'candidateEquivalent': item['candidateEquivalent']}
             with lock:
                 receipts.append(receipt); write(directory / 'progress.json', receipts)
             print('Source et recette TEST verifiees : ' + item['name'], flush=True)

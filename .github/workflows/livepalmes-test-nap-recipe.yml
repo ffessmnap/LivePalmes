@@ -64,6 +64,10 @@ jobs:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIVEPALMES_TEST_BACKEND }}
           project_id: livepalmes-test
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db
+      - name: Vérifier la version active du secret dédié à TEST
+        run: |
+          [[ "$SECRET_VERSION" =~ ^[1-9][0-9]*$ ]]
+          test "$(gcloud secrets versions describe "$SECRET_VERSION" --secret=LIVEPALMES_NAP_RECIPE_CONFIG --project=livepalmes-test --format='value(state)')" = ENABLED
       - name: Calculer les sources TEST et authentifier les archives existantes
         env:
           VERIFIED_MAIN_CI: ${{ steps.ci.outputs.verified }}
