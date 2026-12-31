@@ -2092,7 +2092,7 @@ def fetch_plan(preparation, resume, directory):
             'Reprise du contrat records regionaux/fiche non autorisee')
     require(not (resume != '0' and 'historyPublicRelease' in value.get('standardSources', {})),
             'Reprise du contrat Historique public non autorisee')
-    require(not (resume != '0' and 'napFusionNativeRelease' in value.get('standardSources', {})),
+    require(not (resume != '0' and any(marker in value.get('standardSources', {}) for marker in ('napFusionNativeRelease', 'napFusionHistoryRelease'))),
             'Reprise generique interdite pour la protection des liens natifs du palmares')
     require(not (resume != '0' and 'historyIdentityYearRelease' in value.get('standardSources', {})),
             'Reprise generique de la correction Historique non autorisee')

@@ -118,7 +118,7 @@ def standard_request(request, authorization, state, baseline, paths, test, root,
     markers = ('directPublicDisplayRelease', 'historyPublicRelease', 'historyIdentityYearRelease',
                'dijonWinPalmeRelease', 'importTimingRelease', 'directWinPalmeGroupRelease', 'winpalmeMastersRelaysRelease',
                'decisionRecapRelease', 'directForfaitsEquipesRelease', 'dijonResultsRelease', 'homeCdnCacheRelease',
-               'napFusionNativeRelease')
+               'napFusionNativeRelease', 'napFusionHistoryRelease')
     cycle.require(isinstance(authorization, dict)
                   and set(authorization) in [required, *(required | {marker} for marker in markers)]
                   and authorization['candidate'] == request['candidate'], 'Accord sources/labels ferme au candidat requis')

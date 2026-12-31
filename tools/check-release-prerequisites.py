@@ -447,12 +447,12 @@ def main(directory, run_id, kind):
             cycle.require({'name': live['name'], 'version': live['version']['name'], 'message': live.get('message', '')}
                           == expected_hosting, 'Hosting a derive depuis le plan')
         expected = permissions(kind, bool(selected), bool(missing_indexes))
-        history_year = 'historyIdentityYearRelease' in request.get('standardSources', {})
+        history_year = any(marker in request.get('standardSources', {}) for marker in ('historyIdentityYearRelease', 'napFusionHistoryRelease'))
         if kind == 'backend' and any(marker in request.get('standardSources', {}) for marker in
                                      ('historyIdentityYearRelease', 'dijonWinPalmeRelease', 'importTimingRelease',
                                       'directWinPalmeGroupRelease', 'winpalmeMastersRelaysRelease', 'decisionRecapRelease',
                                       'directForfaitsEquipesRelease', 'dijonResultsRelease', 'homeCdnCacheRelease',
-                                      'napFusionNativeRelease')):
+                                      'napFusionNativeRelease', 'napFusionHistoryRelease')):
             expected += cycle.source_policy(request).PERMISSIONS
         if kind == 'hosting' and cycle.direct_csp.approved(request):
             expected += ['firebaserules.releases.get','firebaserules.rulesets.get']

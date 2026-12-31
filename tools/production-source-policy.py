@@ -36,6 +36,8 @@ def for_request(value):
             policy = load('history-identity-year-production-policy.py')
         elif 'napFusionNativeRelease' in source:
             policy = load('nap-fusions-native-production-policy.py').policy
+        elif 'napFusionHistoryRelease' in source:
+            policy = load('nap-fusions-history-production-policy.py').policy
         elif 'historyPublicRelease' in source:
             policy = load('history-publication-policy.py')
         elif 'regionalRecordsCareerRelease' in source:
