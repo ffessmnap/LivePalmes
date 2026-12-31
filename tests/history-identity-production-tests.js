@@ -31,6 +31,7 @@ function fixture(env) {
       return {exists:sessionKeys.has(id),data:()=>({uid:sessionKeys.get(id),authTime:now*1000,lastActivityAt:Date.now()})};
     }}; }};
   }};
+  let verifyReservations;
   const modules = {
     "firebase-admin/app":{getApps:()=>[{}],initializeApp(){throw Error("Unexpected real SDK initialization");}},
     "firebase-admin/firestore":{getFirestore:()=>db},
@@ -40,7 +41,8 @@ function fixture(env) {
     "./current-access-profile":require("../functions/current-access-profile"),
     "./nap-history-identity-review":require("../functions/nap-history-identity-review"),
     "./nap-portal-pool":{portalPool() {calls.push("store");return {}; }},
-    "./nap-history-identity-store":{createHistoryIdentityStore:()=>({search:async()=>({swimmers:[]})})}
+    "./nap-history-native-links":{assertNoPendingNativeMerges(received,ids){assert.equal(received,db);calls.push("reservations");assert.deepEqual(ids,[12,13]);}},
+    "./nap-history-identity-store":{createHistoryIdentityStore(pool,options){assert.equal(typeof options.assertNativeReservations,"function");verifyReservations=options.assertNativeReservations;return {search:async()=>({swimmers:[]})};}}
   };
   const exports = {};
   vm.runInNewContext(source,{exports,process:{env}, require(name) {
@@ -48,14 +50,14 @@ function fixture(env) {
     return modules[name];
   }});
   const request = (uid, operation, data={})=>({auth:{uid,token:{auth_time:now}},data:{operation,...data,_portalSession:sessionId}});
-  return {exports,calls,request};
+  return {exports,calls,request,verifyReservations:ids=>verifyReservations(ids)};
 }
 
 async function validateGuards() {
   for (const project of ["livepalmes-test", "other", undefined])
     assert.throws(()=>fixture({GCLOUD_PROJECT:project}), /réservé au projet/);
   assert.throws(()=>fixture({GCLOUD_PROJECT:"livepalmes",LIVEPALMES_HISTORY_IDENTITY_WRITES:"yes"}), /Activation/);
-  const {exports,calls,request} = fixture({GCLOUD_PROJECT:"livepalmes"});
+  const {exports,calls,request,verifyReservations} = fixture({GCLOUD_PROJECT:"livepalmes"});
   assert.deepEqual(Object.keys(exports),["manageNapHistoryIdentity"]);
   const {call} = exports.manageNapHistoryIdentity;
   await assert.rejects(call({data:{operation:"confirm"}}),{code:"unauthenticated"});
@@ -68,6 +70,7 @@ async function validateGuards() {
   assert.deepEqual(await call(request("national","search",{type:"history",query:"Fictive"})),{swimmers:[]});
   assert.equal(calls.filter(item=>item === "store").length,1);
   assert.equal(calls.filter(item=>item === "users").length,4,"One authoritative profile read per valid session");
+  assert.ok(!calls.includes("reservations"));verifyReservations([12,13]);assert.equal(calls.filter(item=>item==="reservations").length,1);
   const enabled = fixture({GCLOUD_PROJECT:"livepalmes",LIVEPALMES_HISTORY_IDENTITY_WRITES:"true"});
   await assert.rejects(enabled.exports.manageNapHistoryIdentity.call(enabled.request("national","confirm")),/Vérifie l’aperçu/);
   assert.ok(!enabled.calls.includes("store"));

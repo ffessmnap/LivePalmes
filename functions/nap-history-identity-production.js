@@ -32,7 +32,8 @@ const review = createHistoryIdentityReview({
     if (!store) {
       const {portalPool} = require("./nap-portal-pool");
       const {createHistoryIdentityStore} = require("./nap-history-identity-store");
-      store = createHistoryIdentityStore(portalPool(historySql.value()));
+      const {assertNoPendingNativeMerges} = require("./nap-history-native-links");
+      store = createHistoryIdentityStore(portalPool(historySql.value()),{assertNativeReservations:ids=>assertNoPendingNativeMerges(db,ids)});
     }
     return store;
   }

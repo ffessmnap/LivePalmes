@@ -2,6 +2,7 @@
 
 const { createHash } = require("node:crypto");
 const { nameVariants } = require("./nap-history-reader");
+const historyLinks = require("./nap-history-native-links");
 
 const tables = ["people", "sources", "clubs", "awards", "selections"];
 const idPattern = /^[a-f0-9]{64}$/;
@@ -106,28 +107,39 @@ async function execute(connection, sql, values = []) {
   return (await connection.execute({ sql, timeout: 10000 }, values))[0];
 }
 
-async function withVersionLock(pool, expected, target, work, verifyUnchanged = null) {
+async function withVersionLock(pool, expected, target, work, verifyUnchanged = null, options = {}) {
   const connection = await pool.getConnection();
+  const query = (sql, values) => execute(connection, sql, values);
+  let locked = false, started = false, safe = false;
   try {
+    await historyLinks.acquireNativeLinkLock(query, 5);
+    locked = true;
     await connection.beginTransaction();
+    started = true; safe = true;
     const [current] = await execute(connection, "SELECT version_id FROM livepalmes_history_current WHERE singleton=1 FOR UPDATE");
     if (!current) throw new Error("Initialisation du schéma historique requise.");
     if (current.version_id === target) {
+      await historyLinks.assertVersionNativeLinks(query, target, {...options, previous:current.version_id});
       if (verifyUnchanged) await verifyUnchanged(connection);
-      await connection.commit();
+      safe = false; await connection.commit();
+      started = false; safe = true;
       return { version: target, changed: false };
     }
     if (current.version_id !== expected) throw new Error("La version active a changé depuis la vérification du lot.");
     await work(connection);
+    await historyLinks.assertVersionNativeLinks(query, target, {...options, previous:current.version_id});
     await execute(connection, "UPDATE livepalmes_history_current SET version_id=? WHERE singleton=1", [target]);
-    await connection.commit();
+    safe = false; await connection.commit();
+    started = false; safe = true;
     return { version: target, changed: true };
   } catch (error) {
-    try { await connection.rollback(); }
-    catch { connection.destroy(); }
+    try { if (started) await connection.rollback(); }
+    catch { safe = false; }
     throw error;
   } finally {
-    connection.release();
+    try { if (locked && Number((await query("SELECT RELEASE_LOCK(?) AS released", [historyLinks.NATIVE_LINK_LOCK]))[0]?.released) !== 1) safe = false; }
+    catch { safe = false; }
+    if (safe) connection.release(); else connection.destroy();
   }
 }
 

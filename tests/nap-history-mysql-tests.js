@@ -201,8 +201,10 @@ async function main() {
       "edf-martin":{national:"F|denisemartin|1963",name:"Denise MARTIN",aliases:[]}
     }}, identities:[
       {historical:"F|denisemartin|1963",database:people[1].id},
-      {historical:"F|deniseclair|1965",database:people[3].id}
-    ], links:[], internationalArchive:{editions:[{id:"2015-a"}]}};
+      {historical:"F|deniseclair|1965",database:people[3].id},
+      {historical:"F|andreerenard|1980",database:people[0].id},
+      {historical:"F|annepinot|1998",database:people[2].id}
+    ], links:[{napId:"1",historical:"F|andreerenard|1980",selections:0},{napId:"3",historical:"F|annepinot|1998",selections:1}], internationalArchive:{editions:[{id:"2015-a"}]}};
     const original = JSON.stringify(view);
     const expected = {version:first.version, digest:id(original)};
     const payload = gzipSync(original).toString("base64");
@@ -282,7 +284,7 @@ async function identityServiceProof(pool, originalView) {
   const linked = await call("preview",link);
   await call("confirm",{...link,token:linked.token});
   assert.equal((await summaryByNapId(pool,52)).athlete,people[1].id);
-  assert.deepEqual(JSON.parse(gunzipSync(await readArchive(pool,"core"))).links,[{
+  assert.deepEqual(JSON.parse(gunzipSync(await readArchive(pool,"core"))).links,[...originalView.links,{
     napId:"52",historical:"F|denisemartin|1963",selections:0
   }]);
   assert.equal((await call("history")).operation.token,linked.token);
