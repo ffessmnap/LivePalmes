@@ -319,6 +319,31 @@
         }
       }
 
+    async function verifyNativeMergeHistory(sources, targetId) {
+      try {
+        const blocked = [];
+        let targetLinked = false;
+        for (let offset = 0; offset < sources.length; offset += 25) {
+          const group = sources.slice(offset, offset + 25);
+          const result = await portalActions.callFunction("mergeEngagementNationalClubSwimmer", {historyLinkPreflight:true, sourceSwimmerIds:group.map(row=>row.id), targetSwimmerId:targetId});
+          if (result?.ok !== true || !Array.isArray(result.blocked) || typeof result.targetLinked !== "boolean") throw new Error("Vérification du palmarès indisponible.");
+          blocked.push(...result.blocked.map(row=>group.find(item=>item.id===row.id)?.name || row.id));
+          targetLinked ||= result.targetLinked;
+        }
+        if (blocked.length) {
+          const message = (targetLinked || blocked.length > 1) ? "Plusieurs fiches sont rattachées au palmarès. Faites vérifier les identités avant de fusionner." : "Choisissez la fiche rattachée comme fiche à conserver si les fiches représentent la même personne.";
+          throw new Error(`${blocked.slice(0,3).join(", ")} : ${message}`);
+        }
+        return true;
+      } catch (error) {
+        if (portalContext.elements.engagementsNationalSwimmersStatus) {
+          portalContext.elements.engagementsNationalSwimmersStatus.textContent = `Fusion impossible : ${error?.message || error}`;
+          portalContext.elements.engagementsNationalSwimmersStatus.dataset.tone = "error";
+        }
+        return false;
+      }
+    }
+
     async function mergeEngagementNationalSwimmer(sourceSwimmerId, sourceSource, targetValue) {
         const sourceId = String(sourceSwimmerId || "").trim();
         const sourceType = String(sourceSource || "engagement").trim() || "engagement";
@@ -334,6 +359,7 @@
         ) || {};
         const sourceName = [source.firstName, source.lastName].filter(Boolean).join(" ") || source.name || "cette fiche";
         const targetName = [target.firstName, target.lastName].filter(Boolean).join(" ") || target.name || "la fiche cible";
+        if (source.napSource && !await verifyNativeMergeHistory([{id:sourceId,name:sourceName}],targetId)) return;
         const finalClub=source.napSource?await global.LivePalmesSwimmerClubs.getTools(portalActions.callFunction).chooseFinalClub({target,sources:[source]}):null;
         if(source.napSource&&!finalClub)return;
         if (!global.confirm(`Fusionner ${sourceName} vers ${targetName} ?${finalClub ? ` Club final : ${finalClub.label}.` : ""} ${source.napSource ? "Les performances et les liens seront transférés, puis la fiche source sera supprimée définitivement. Le journal d’audit sera conservé." : "La fiche source sera marquée comme fusionnée et retirée des listes club."}`)) return;
@@ -396,6 +422,7 @@
           licenseMismatch ? "numéros de licence différents" : "",
           clubMismatch ? "clubs différents" : ""
         ].filter(Boolean).join(", ");
+        if (target.napSource && !await verifyNativeMergeHistory(sources.map(source=>({id:portalActions.engagementNationalSwimmerKey(source).split(":")[1],name:[source.firstName,source.lastName].filter(Boolean).join(" ") || source.name})),targetKey.split(":")[1])) return;
         const finalClub=target.napSource?await global.LivePalmesSwimmerClubs.getTools(portalActions.callFunction).chooseFinalClub({target,sources}):null;
         if(target.napSource&&!finalClub)return;
         const message = `Fusionner ${sources.length} fiche${sources.length > 1 ? "s" : ""} vers ${targetName} ?${finalClub ? ` Club final : ${finalClub.label}.` : ""} ${target.napSource ? "Les performances et les liens seront transférés à la fiche conservée, puis les fiches sources seront supprimées définitivement. Le journal d’audit sera conservé." : "Les performances, engagements et relais seront rattaches a la fiche conservee."}${warning ? ` Attention : ${warning}.` : ""}`;

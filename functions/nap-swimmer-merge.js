@@ -4,7 +4,7 @@
 const {isDeepStrictEqual:equal}=require("node:util");
 const plans=require("./nap-swimmer-merge-plan"),schema=require("./nap-approved-swimmer-merge-schema");
 const {COLUMNS}=require("./nap-approved-swimmer-correction"),licenses=require("./nap-swimmer-merge-license-plan");
-const forfeits=require("./nap-swimmer-merge-forfeits");
+const forfeits=require("./nap-swimmer-merge-forfeits"),historyLinks=require("./nap-history-native-links");
 const signature=row=>JSON.stringify(Object.keys(row).sort().map(key=>[key,row[key]]));
 function pending(rows,before,change){
   const actual=new Set(rows.map(signature)),allowed=new Set(before.map(signature));
@@ -23,7 +23,7 @@ function sameRows(a,b){const left=a.map(signature).sort(),right=b.map(signature)
 async function mergeSwimmers(pool,input,audit,authorize){
   const a=Number(input?.sourceSwimmerId),b=Number(input?.targetSwimmerId);
   if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<=0||b<=0||a===b||a>2147483647||b>2147483647||input.confirmMerge!==true||typeof input.actorUid!=="string"||!input.actorUid||input.actorUid.length>128||![input.sourceFingerprint,input.targetFingerprint].every(value=>/^[a-f0-9]{64}$/.test(value||""))||typeof input.sourceLicenseNumber!=="string"||typeof input.targetLicenseNumber!=="string"||typeof authorize!=="function")throw new TypeError("Confirmation nationale et fiches affichees requises.");
-  await authorize();const operation=plans.operation(input),saved=await audit.read(operation);if(saved)plans.validateSaved(saved,input);
+  await authorize();const operation=plans.operation(input);let saved=await audit.read(operation);if(saved)plans.validateSaved(saved,input);
   if(saved&&!saved.permanentDelete)throw new TypeError("Ancienne fusion conservee dans le journal. Sa conversion en suppression definitive exige une reprise specifique ; aucune donnee modifiee.");
   const connection=await pool.getConnection(),locks=[];let locked=false,safe=true,queries=0;
   const query=async(sql,values=[])=>{if(++queries>160)throw new RangeError("Budget de fusion depasse.");return (await connection.execute({sql,timeout:10000},values))[0];};
@@ -58,12 +58,18 @@ async function mergeSwimmers(pool,input,audit,authorize){
     return result;
   };
   try{
-    for(const id of [a,b].sort((l,r)=>l-r)){const lock=`livepalmes-swimmer-merge-${id}`;if(Number((await query("SELECT GET_LOCK(?,0) AS acquired",[lock]))[0]?.acquired)!==1)throw new TypeError("Nageur en cours de fusion.");locks.push(lock);}
+    safe=false;await historyLinks.acquireNativeLinkLock(query);locks.push(historyLinks.NATIVE_LINK_LOCK);safe=true;
+    const refreshed=await audit.read(operation);
+    if(saved&&!equal(saved,refreshed))throw new TypeError("Sauvegarde de fusion modifiée depuis sa lecture.");
+    saved=refreshed;if(saved)plans.validateSaved(saved,input);
+    if(saved&&!saved.permanentDelete)throw new TypeError("Ancienne fusion conservée dans le journal ; reprise spécifique requise.");
+    for(const id of [a,b].sort((l,r)=>l-r)){const lock=`livepalmes-swimmer-merge-${id}`;safe=false;if(Number((await query("SELECT GET_LOCK(?,0) AS acquired",[lock]))[0]?.acquired)!==1)throw new TypeError("Nageur en cours de fusion.");locks.push(lock);safe=true;}
     const structure=schema.validate(await schema.inspect(connection));if(!structure.table||structure.indexes.some(value=>!value))throw new TypeError("Complement de fusion incomplet.");
     const tables=["nageurs",...plans.TABLES.map(spec=>spec.table),"livepalmes_swimmer_license_seasons"];
     if((await query(`SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE IN (${tables.map(()=>"?").join(",")}) LIMIT 1`,tables)).length)throw new TypeError("Declencheur natif a verifier avant fusion.");
-    await connection.query({sql:`LOCK TABLES ${tables.map(name=>`\`${name}\` WRITE`).join(",")},forfait READ,clubs READ`,timeout:10000});locked=true;
+    safe=false;await connection.query({sql:`LOCK TABLES ${tables.map(name=>`\`${name}\` WRITE`).join(",")},forfait READ,clubs READ,${historyLinks.NATIVE_LINK_TABLE_LOCKS}`,timeout:10000});locked=true;safe=true;
     const people=await readPeople(),markers=await query("SELECT swimmer_id,target_id,merged_at,merged_by FROM livepalmes_swimmer_merges FORCE INDEX (PRIMARY) WHERE swimmer_id IN (?,?) ORDER BY swimmer_id",[a,b]);
+    await historyLinks.assertNativeSourceUnlinked(query,a,"merge");
     if(markers.length&&(markers.length!==1||(saved?!equal(markers[0],saved.marker):Number(markers[0].swimmer_id)!==a||Number(markers[0].target_id)!==b||Number(people.source?.actif)!==0)))throw new TypeError("Une fiche est deja fusionnee. Rechargez les listes.");
     if(!saved&&String(people.source?.club)!==String(people.target.club)&&input.finalClubId===undefined)throw new TypeError("Choisissez explicitement le club final avant de fusionner.");
     let finalClub=null;

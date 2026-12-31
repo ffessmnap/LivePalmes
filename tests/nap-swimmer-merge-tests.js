@@ -11,6 +11,7 @@ function fixture(failAfter=0,historic=false){
   if(historic)source.actif=0;
   const state=Object.fromEntries(plans.TABLES.map(spec=>[spec.table,[]]));
   state.forfait=[];
+  state.historyVersions=[{id:"active"},{id:"old"}];state.historyLinks=[];
   state.perfs=[{id:1,nageur:12,tps:"14200",points:"123"}];
   for(const table of ["engagements_relayeurs","txt_nageurs"])state[table]=[{id:40,nageur:12,relais:20}];
   state.perfs_relais=[{id:41,nageur1:12,nageur2:20,nageur3:21,nageur4:22,tps1:"12345"}];
@@ -28,6 +29,9 @@ function fixture(failAfter=0,historic=false){
     if(sql.startsWith("EXPLAIN"))return [[{table:"native",type:"range",key:"PRIMARY"}]];
     if(sql.includes("GET_LOCK"))return [[{acquired:1}]];
     if(sql.includes("RELEASE_LOCK"))return [[{released:1}]];
+    if(sql.startsWith("SELECT version_id FROM livepalmes_history_current"))return [[{version_id:"active"}]];
+    if(sql.startsWith("SELECT id FROM livepalmes_history_versions"))return [structuredClone(state.historyVersions)];
+    if(sql.startsWith("SELECT version_id,nap_id FROM livepalmes_history_people"))return [structuredClone(state.historyLinks.filter(row=>values.includes(row.nap_id)))];
     if(sql.includes("information_schema.TRIGGERS")||sql.startsWith("SELECT id FROM forfait"))return [[]];
     if(sql===require("../functions/nap-swimmer-merge-forfeits").SQL)return [structuredClone(state.forfait)];
     if(sql.startsWith("SELECT num_club"))return [sql.includes(" IN (")?[106,107,999].filter(id=>values.includes(id)).map(num_club=>({num_club,abre_club:"FIC",nom_club:"Club fictif"})):[{num_club:107,abre_club:"FIC",nom_club:"Club fictif"}]];
@@ -85,6 +89,14 @@ function fixture(failAfter=0,historic=false){
   await service.mergeSwimmers(selected.pool,selected.input,selected.audit,async()=>{});assert.equal(selected.state.nageurs[0].club,"107");assert.equal(selected.state.perfs[0].club,"999");
   await service.mergeSwimmers(selected.pool,selected.input,selected.audit,async()=>{});
   await assert.rejects(service.mergeSwimmers(selected.pool,{...selected.input,finalClubId:"0"},selected.audit,async()=>{}));
+  for(const version_id of ["active","old"]){const linked=fixture();linked.state.historyLinks=[{version_id,nap_id:12}];await assert.rejects(service.mergeSwimmers(linked.pool,linked.input,linked.audit,async()=>{}),/palmarès/);assert.equal(linked.stats().writes,0);assert.equal(await linked.audit.read(),undefined);}
+  const targetLinked=fixture();targetLinked.state.historyLinks=[{version_id:"active",nap_id:13}];await service.mergeSwimmers(targetLinked.pool,targetLinked.input,targetLinked.audit,async()=>{});assert.equal(targetLinked.state.nageurs.some(row=>row.id===12),false);
+  const overflowVersions=fixture();overflowVersions.state.historyVersions=Array.from({length:65},(_,i)=>({id:i===0?"active":String(i)}));await assert.rejects(service.mergeSwimmers(overflowVersions.pool,overflowVersions.input,overflowVersions.audit,async()=>{}),/Versions du palmarès/);assert.equal(overflowVersions.stats().writes,0);
+  const staleAudit=fixture();let staleReads=0;
+  await assert.rejects(service.mergeSwimmers(staleAudit.pool,staleAudit.input,{...staleAudit.audit,read:async()=>{if(++staleReads===2)throw Error("Reservation concurrente");}},async()=>{}),/Reservation concurrente/);
+  assert.equal(staleReads,2);assert.equal(staleAudit.stats().writes,0);
+  let destroyed=false,released=false;const lostLock={getConnection:async()=>({execute:async()=>{throw Error("Reponse du verrou perdue");},destroy(){destroyed=true;},release(){released=true;}})};
+  await assert.rejects(service.mergeSwimmers(lostLock,staleAudit.input,staleAudit.audit,async()=>{}),/Reponse du verrou perdue/);assert.equal(destroyed,true);assert.equal(released,false);
   const denied=fixture();await assert.rejects(service.mergeSwimmers(denied.pool,denied.input,denied.audit,async()=>{throw Error("Denied");}));assert.equal(denied.stats().connections,0);
   const lostAudit=fixture(),complete=lostAudit.audit.complete;let fail=true;
   lostAudit.audit.complete=async(...args)=>{if(fail){fail=false;throw Error("Audit unavailable");}return complete(...args);};

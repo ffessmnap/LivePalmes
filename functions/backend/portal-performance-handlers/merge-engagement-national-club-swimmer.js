@@ -6,8 +6,10 @@ function createPerformanceHandlers_mergeEngagementNationalClubSwimmer(backendCon
       throw new backendContext.HttpsError("permission-denied", "Fusion reservee au niveau national.");
     }
     if (backendContext.ENVIRONMENT.sportingDataSource === "nap") {
-      if (request.data?.confirmMerge !== true) throw new backendContext.HttpsError("failed-precondition", "Confirmation de fusion requise.");
+      const preflight = request.data?.historyLinkPreflight === true;
+      if (!preflight && request.data?.confirmMerge !== true) throw new backendContext.HttpsError("failed-precondition", "Confirmation de fusion requise.");
       try {
+        if (preflight) return await require("../../nap-history-native-links").preflightNativeMerge(require("../../nap-portal-pool").portalPool(process.env.LIVEPALMES_NAP_PASSWORD),request.data);
         return await require("../../nap-swimmer-merge").mergeSwimmers(require("../../nap-portal-pool").portalPool(process.env.LIVEPALMES_NAP_PASSWORD),{
           sourceSwimmerId:request.data?.sourceSwimmerId,targetSwimmerId:request.data?.targetSwimmerId,
           ...(request.data?.finalClubId!==undefined?{finalClubId:request.data.finalClubId}:{}),
