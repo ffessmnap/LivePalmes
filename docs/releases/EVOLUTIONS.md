@@ -2,6 +2,13 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Palmarès · contrôle des liens natifs à l’activation des versions historiques · 31 décembre 2026
+
+- Second volet du correctif autorisé après la simulation complète. Lors de l’activation d’une version du palmarès, contrôler l’existence des identifiants NAP, la concordance des projections et les réservations de fusion, sous le verrou commun aux opérations natives. Une version incohérente ne peut pas être activée. La restauration de données historiques n’est pas demandée.
+- Les sept fichiers de ce volet sont identiques au candidat complet simulé, avec contrôle d’empreintes des blobs Git. Recette privée MySQL et 17 scénarios indépendants réussis, notamment interruption, concurrence et activation de version. Réservations Firestore locales aux projets : un incident inter-projets peut exiger une reprise coordonnée.
+- Antoine confirme la suspension des opérations sensibles et délègue la validation TEST technique : « Oui, je confirme la suspension de ces opérations et je délègue la validation TEST technique. » Référence thread `01a2c91d-c02d-7513-b8ad-1df640d91cb7`, message `01a2cc0f-c208-7b62-bae3-c46380bfc374`. Le premier contrôle en lecture seule des deux projets ne détecte aucune réservation en attente ([preuve](https://github.com/ffessmnap/LivePalmes/actions/runs/52966235112)).
+- Ce volet ne peut être intégré et publié sur TEST qu’après clôture attestée du premier volet en PROD. Service autonome Historique et preuve TEST dédiée à qualifier par leur contrat fermé.
+
 ## Portail / Palmarès · protection des rattachements lors des opérations natives NAP · 31 décembre 2026
 
 - Antoine a autorisé l’intégralité du correctif après simulation privée. La première étape protège les fiches natives dont l’identifiant est référencé par une version conservée du palmarès. La garde vérifie le lien avant suppression et fusion, avec un verrou commun destiné à être repris par les activations de version, un précontrôle borné des fusions groupées et une vérification des réservations existantes. Les opérations compatibles vers une fiche liée restent possibles. Aucune fusion ni suppression de nageur réel n’est demandée.
