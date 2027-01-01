@@ -90,6 +90,34 @@ class CutoverTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             CONTROLLER.finish_selection(completed)
 
+    def test_finish_retry_rejects_any_post_preflight_activity(self):
+        failed = {'id': CONTROLLER.FINISH_PREFLIGHT_FAILURE_RUN, 'head_sha': CONTROLLER.FINISH_PREFLIGHT_FAILURE_HEAD,
+                  'head_branch': 'main', 'run_attempt': 1, 'path': CONTROLLER.WORKFLOW,
+                  'event': 'workflow_dispatch', 'status': 'completed', 'conclusion': 'failure'}
+        original = {'id': CONTROLLER.FINISH_SOURCE_RUN, 'status': 'completed', 'conclusion': 'failure'}
+        steps = [{'number': n, 'name': 'Récupérer la tentative et la sauvegarde originales authentifiées' if n == 7 else 'fixture',
+                  'status': 'completed', 'conclusion': 'success' if n <= 5 or n == 21 else 'failure' if n == 7 else 'skipped'}
+                 for n in range(1, 27)]
+        jobs = [{'id': 164733831129, 'name': 'nap_federal_cutover', 'status': 'completed',
+                 'conclusion': 'failure', 'steps': steps}] + [
+                 {'name': f'skipped-{n}', 'status': 'completed', 'conclusion': 'skipped'} for n in range(9)]
+
+        class FakeCycle:
+            def gh(self, path):
+                if path.endswith('/jobs?per_page=100'):
+                    return {'total_count': 10, 'jobs': jobs}
+                if path.endswith('/artifacts?per_page=100'):
+                    return {'total_count': 0, 'artifacts': []}
+                if '/workflows/' in path:
+                    return {'workflow_runs': [failed, original]}
+                return failed
+
+        request = dict(CONTROLLER.PREPARATION_FAILURE_REQUEST, operation='finish')
+        CONTROLLER.verify_latest_source_attempt(FakeCycle(), failed, CONTROLLER.FINISH_SOURCE_RUN, request, 99999999999)
+        steps[7]['conclusion'] = 'success'
+        with self.assertRaises(ValueError):
+            CONTROLLER.verify_latest_source_attempt(FakeCycle(), failed, CONTROLLER.FINISH_SOURCE_RUN, request, 99999999999)
+
     def test_exact_inventory_and_two_directions(self):
         POLICY.original_bindings(self.rows)
         for original in self.rows[:100]:
