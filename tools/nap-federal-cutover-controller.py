@@ -267,9 +267,8 @@ def capture(plan, backup):
     require(known.keys() == expected.keys() and all(policy.identity(row) == expected[name]
             for name, row in known.items()), 'Dérive avant sauvegarde complète')
     discovered = {r['name']: r for r in read(plan/'discovered-functions.json')}
-    require(discovered.keys() == known.keys() and all(policy.digest({key: row.get(key) for key in
-            ('buildConfig', 'serviceConfig', 'environment', 'eventTrigger', 'labels')}) ==
-            discovered[name]['configurationSha256'] for name, row in known.items()), 'Configuration différente de la découverte')
+    require(discovered.keys() == known.keys() and all(policy.observation_matches(row, discovered[name]['configurationSha256'])
+            for name, row in known.items()), 'Configuration différente de la découverte')
     backup.mkdir(); (backup / 'sources').mkdir()
     selected = policy.contract()['selected']
     entries = {}

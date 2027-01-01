@@ -89,6 +89,26 @@ class CutoverTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             POLICY.verify_after(original, observed, body)
 
+    def test_discovery_digest_accepts_only_event_filter_permutations(self):
+        original = self.rows[0]
+        original['eventTrigger'] = {'eventType': 'fixture', 'eventFilters': [
+            {'attribute': 'database', 'value': '(default)'}, {'attribute': 'namespace', 'value': '(default)'},
+            {'attribute': 'document', 'value': 'fixtures/{id}', 'operator': 'match-path-pattern'}]}
+        projected = {key: original.get(key) for key in ('buildConfig', 'serviceConfig', 'environment', 'eventTrigger', 'labels')}
+        raw_digest = POLICY.digest(projected)
+        reordered = copy.deepcopy(original)
+        reordered['eventTrigger']['eventFilters'].reverse()
+        self.assertTrue(POLICY.observation_matches(reordered, raw_digest))
+        changed = copy.deepcopy(reordered)
+        changed['eventTrigger']['eventFilters'][0]['value'] = 'another/{id}'
+        self.assertFalse(POLICY.observation_matches(changed, raw_digest))
+        changed = copy.deepcopy(reordered)
+        changed['serviceConfig']['timeoutSeconds'] = 1
+        self.assertFalse(POLICY.observation_matches(changed, raw_digest))
+        changed = copy.deepcopy(reordered)
+        changed['eventTrigger']['eventFilters'].append(copy.deepcopy(changed['eventTrigger']['eventFilters'][0]))
+        self.assertFalse(POLICY.observation_matches(changed, raw_digest))
+
     def test_partial_progress_and_initial_latest_are_handled(self):
         self.rows[1]['serviceConfig']['secretEnvironmentVariables'][0]['version'] = 'latest'
         with patch.object(POLICY, 'archive_receipt', side_effect=[self.contract['archives']['common'], self.contract['archives']['standalone']]):

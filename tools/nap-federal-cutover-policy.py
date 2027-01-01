@@ -8,6 +8,7 @@ import copy
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import io
+from itertools import permutations
 import json
 from pathlib import Path
 import re
@@ -33,6 +34,26 @@ def sha(content):
 
 def digest(value):
     return sha(json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode())
+
+
+def observation_matches(row, observed_digest):
+    """Authenticate the historical raw discovery digest, including unordered Eventarc filters.
+
+    The pinned discovery used the provider's raw list order. All filters are
+    conjunctive. Accept only permutations of the same distinct attributes and
+    bound the legacy compatibility check; all other fields remain byte-exact.
+    """
+    value = {key: row.get(key) for key in ('buildConfig', 'serviceConfig', 'environment', 'eventTrigger', 'labels')}
+    if digest(value) == observed_digest:
+        return True
+    trigger = value.get('eventTrigger') or {}
+    filters = trigger.get('eventFilters', [])
+    if (not isinstance(filters, list) or not 1 < len(filters) <= 6 or not all(isinstance(item, dict)
+            and isinstance(item.get('attribute'), str) for item in filters)
+            or len({item['attribute'] for item in filters}) != len(filters)):
+        return False
+    return any(digest({**value, 'eventTrigger': {**trigger, 'eventFilters': list(order)}}) == observed_digest
+               for order in permutations(filters))
 
 
 def contract():
