@@ -74,6 +74,8 @@ def inputs(raw):
             and re.fullmatch('[a-f0-9]{64}', value['frozenDataReceiptSha256']) is not None
             and type(value['deadlineUtc']) is int and value['deadlineUtc'] > time.time(),
             'Entrées de migration hors contrat ou échéance dépassée')
+    allowance = {'forward': 75*60, 'restore': 45*60, 'finalize': 30*60}[value['operation']]
+    require(value['deadlineUtc'] <= time.time() + allowance, 'Budget de migration hors fenêtre réservée')
     return value
 
 
@@ -299,8 +301,7 @@ def apply(plan, backup, result):
     require(link['type'] == 'original' and link['producerRun'] == int(os.environ['GITHUB_RUN_ID'])
             and link['candidate'] == c['candidate'], 'Sauvegarde originale non authentifiée')
     original = read(backup / 'functions.json'); index = read(backup / 'source-index.json')
-    require(set(index) == set(c['selected']) and all(policy.sha((backup/'sources'/f'{digest}.zip').read_bytes()) == digest
-            for digest in set(index.values())), 'Sauvegarde de retour incomplète')
+    check_archive_index(backup, index)
     backend = Backend(value['deadlineUtc'], read(plan/'discovered-services.json')); backend.closure(value)
     current = policy.original_bindings(backend.state.inventory())
     before = policy.original_bindings(original)
@@ -363,8 +364,7 @@ def restore(plan, backup, forward_progress, result, raw):
             'Retour hors tentative ou gel initial')
     assert_rules_receipt(plan, 'closed')
     original = read(backup/'functions.json'); index = read(backup/'source-index.json')
-    require(set(index) == set(c['selected']) and all(policy.sha((backup/'sources'/f'{digest}.zip').read_bytes()) == digest
-            for digest in set(index.values())), 'Sauvegarde de retour incomplète')
+    check_archive_index(backup, index)
     before = policy.original_bindings(original)
     # The forward upload location is not used for a restore. Reconstruct the
     # expected forward bindings and labels only to reject unknown revisions.
@@ -411,6 +411,13 @@ def assert_rules_receipt(plan, mode):
     value = read(plan/('rules-' + mode + '.json'))
     require(value['mode'] == mode and value['run'] == int(os.environ['GITHUB_RUN_ID']) and
             0 <= time.time()-value['verifiedAt'] <= 900, 'Preuve Rules absente ou trop ancienne')
+
+
+def check_archive_index(backup, index):
+    require(set(index) == set(policy.contract()['selected']) and all(isinstance(digest, str)
+            and re.fullmatch('[a-f0-9]{64}', digest) is not None
+            and policy.sha((backup/'sources'/f'{digest}.zip').read_bytes()) == digest
+            for digest in set(index.values())), 'Sauvegarde de retour incomplète')
 
 
 def previous_attempt(plan, encrypted, stage, run, raw):

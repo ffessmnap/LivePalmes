@@ -172,7 +172,8 @@ class CutoverTests(unittest.TestCase):
                  'frozenDataReceiptSha256': 'a' * 64, 'deadlineUtc': int(time.time())+600}
         self.assertEqual(CONTROLLER.inputs(json.dumps(value)), value)
         for key, bad in [('operation', 'publish'), ('secretVersion', 'latest'), ('secretVersion', '2'),
-                         ('maintenanceVersion', 'sites/livepalmes-test/versions/fixture'), ('deadlineUtc', 1)]:
+                         ('maintenanceVersion', 'sites/livepalmes-test/versions/fixture'), ('deadlineUtc', 1),
+                         ('deadlineUtc', int(time.time())+7200)]:
             with self.assertRaises(ValueError):
                 CONTROLLER.inputs(json.dumps({**value, key: bad}))
 
