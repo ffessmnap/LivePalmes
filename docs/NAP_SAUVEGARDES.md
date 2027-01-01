@@ -1,6 +1,6 @@
 # Sauvegardes NAP vers un Drive partagé
 
-<!-- description: Sauvegarde NAP vers Drive le mardi à 2 h 13 dans un créneau nocturne, preuve de récupération et diagnostic des alertes mail NAP et Firebase. -->
+<!-- description: Sauvegardes NAP historiques, copie fédérale ponctuelle, preuves de récupération et diagnostic des alertes NAP et Firebase. -->
 
 ## État et périmètre autorisé
 
@@ -9,6 +9,8 @@ Le 16 novembre 2026, Antoine autorise la préparation des sauvegardes de la base
 Le 16 novembre, après cette première mise en service, Antoine demande explicitement de déplacer les copies au mardi à **2 h Europe/Paris** et d’envoyer une alerte à **antoine.fauveau@nap-ffessm.fr** en cas d’échec ou d’absence de lancement. Ce complément ne change ni l’export, ni ses verrous, ni le chiffrement ou la restauration. La preuve initiale reste compatible.
 
 ## Préparation du raccordement fédéral
+
+**État du 1er janvier 2027 après migration vérifiée :** la sauvegarde périodique historique est arrêtée (`NAP_BACKUP_SCHEDULE_ENABLED=false`). La surveillance NAP tient compte de ce réglage. `A2_BACKUP_SCHEDULE_ENABLED=true` et `NAP_BACKUP_ALERTS_ENABLED=true` conservent les sauvegardes Firebase et leurs alertes dans le workflow partagé. La copie fédérale reste manuelle ; les sauvegardes quotidiennes sont assurées par le prestataire. [Clôture PROD](https://github.com/ffessmnap/LivePalmes/actions/runs/53198488608) et [CI de l’adaptation](https://github.com/ffessmnap/LivePalmes/actions/runs/53198668786) réussies.
 
 Le 30 décembre 2026, le prestataire a confirmé que la nouvelle base de production MySQL est sauvegardée chaque matin. Antoine confirme que LivePalmes n'a pas à dupliquer ces sauvegardes. Le choix du workflow `nap-backup-drive.yml` reste `legacy` par défaut, avec l'ancienne preuve et l'horaire existant jusqu'au transfert effectif. La cible `federal` est exclusivement manuelle, pour une copie ponctuelle ou un essai de récupération autorisé lors d'une opération de maintenance. Elle exige le compte dédié en lecture seule et la confirmation explicite `NAP-FEDERALE-PROD-SAUVEGARDE-AUTORISEE`. Aucun secret fédéral ni droit de service n'est créé par cette préparation.
 
