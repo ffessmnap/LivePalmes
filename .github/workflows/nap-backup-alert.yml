@@ -49,6 +49,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ALERT_SOURCE: ${{ matrix.source }}
+          NAP_BACKUP_SCHEDULE_ENABLED: ${{ vars.NAP_BACKUP_SCHEDULE_ENABLED }}
           A2_BACKUP_SCHEDULE_ENABLED: ${{ vars.A2_BACKUP_SCHEDULE_ENABLED }}
           NAP_BACKUP_ALERTS_ENABLED: ${{ vars.NAP_BACKUP_ALERTS_ENABLED }}
           NAP_BACKUP_ALERT_SMTP_JSON: ${{ secrets.NAP_BACKUP_ALERT_SMTP_JSON }}

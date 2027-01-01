@@ -1,0 +1,13 @@
+{
+  "secretProject": "livepalmes",
+  "secretName": "LIVEPALMES_NAP_FEDERAL_BACKUP_CONFIG",
+  "serviceAccountProject": "livepalmes-test",
+  "serviceAccount": "nap-backup-drive@livepalmes-test.iam.gserviceaccount.com",
+  "clientImage": "mysql:8.4.13@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+  "maxTables": 150,
+  "maxDatabaseBytes": 1073741824,
+  "maxSqlBytes": 1073741824,
+  "maxCompressedBytes": 134217728,
+  "maxManifestRows": 5000000,
+  "maxExportMilliseconds": 600000
+}

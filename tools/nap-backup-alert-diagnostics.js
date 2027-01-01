@@ -4,6 +4,25 @@ const reasons = {
   NAP_BACKUP_OUTSIDE_NIGHT_WINDOW: "GitHub a lancé la tâche hors du créneau autorisé (mardi de 2 h 13 à 4 h 30). La copie a été arrêtée avant toute connexion SQL.",
   LOCK_TIME_BUDGET_EXCEEDED: "L’export MySQL n’a pas pu se terminer dans la limite de 10 minutes de verrouillage. La limite de sécurité a interrompu la copie.",
   RESTORE_PROOF_REQUIRED: "La preuve de restauration NAP est absente, incompatible avec les outils ou la configuration attendue.",
+  FEDERAL_BACKUP_NOT_AUTHORIZED: "La sauvegarde NAP fédérale ne dispose pas de la confirmation et du périmètre attendus.",
+  FEDERAL_BACKUP_CONFIG_REQUIRED: "La configuration dédiée à la sauvegarde NAP fédérale est absente ou incomplète.",
+  FEDERAL_BACKUP_TARGET_REFUSED: "La destination SQL de sauvegarde fédérale ne correspond pas à la cible de production autorisée.",
+  FEDERAL_BACKUP_RUNTIME_DRIFT: "Le serveur fédéral ou le schéma MySQL ne correspond plus aux caractéristiques validées.",
+  FEDERAL_BACKUP_READ_ONLY_REQUIRED: "Les privilèges du compte fédéral ne correspondent pas au compte de sauvegarde en lecture seule.",
+  FEDERAL_BACKUP_TRANSACTIONAL_TABLES_REQUIRED: "Au moins une table fédérale ne permet plus une sauvegarde transactionnelle cohérente.",
+  FEDERAL_BACKUP_TLS_REQUIRED: "La connexion au serveur fédéral ne dispose pas du chiffrement TLS obligatoire.",
+  FEDERAL_BACKUP_STORED_OBJECTS_REQUIRE_REVIEW: "Des objets SQL supplémentaires nécessitent une vérification avant la sauvegarde fédérale.",
+  FEDERAL_BACKUP_EXPORT_TIMEOUT: "L’export de la base fédérale a dépassé la durée maximale autorisée.",
+  FEDERAL_BACKUP_SOURCE_CHANGED_DURING_TRIAL: "La base fédérale a changé pendant l'essai de restauration. Refaire cet essai durant une fenêtre sans écriture.",
+  FEDERAL_BACKUP_RESTORED_MANIFEST_DIFFERS: "Les données ou la structure restaurées ne correspondent pas à la sauvegarde fédérale.",
+  FEDERAL_BACKUP_MANIFEST_BUDGET_EXCEEDED: "Le nombre de lignes à comparer pendant la restauration fédérale dépasse le budget de vérification autorisé.",
+  FEDERAL_BACKUP_ISOLATED_COMMAND_FAILED: "Une commande de restauration dans le serveur MySQL isolé a échoué.",
+  FEDERAL_BACKUP_RESTORE_DDL_INVALID: "La structure SQL de la copie fédérale ne correspond pas au manifeste capturé.",
+  FEDERAL_BACKUP_RESTORED_TABLES_DIFFER: "L'inventaire des tables restaurées diffère de la base fédérale capturée.",
+  FEDERAL_BACKUP_TABLE_CONTRACT: "La structure ou le nombre de tables fédérales nécessite un contrôle avant sauvegarde.",
+  FEDERAL_BACKUP_ACCOUNT_REQUIRED: "Le compte de service dédié à la sauvegarde fédérale ne correspond pas au compte attendu.",
+  FEDERAL_BACKUP_GRANTS_REQUIRED: "Les privilèges du compte de sauvegarde fédéral n'ont pas pu être vérifiés.",
+  FEDERAL_BACKUP_ERROR: "La sauvegarde fédérale a été interrompue. Le détail technique doit être vérifié dans le run.",
   A2_RESTORE_PROOF_REQUIRED: "La preuve de restauration Firebase est absente ou incompatible avec les outils ou le périmètre actuel.",
   A2_AUTH_RECOVERY_POLICY_REQUIRED: "La politique autorisée de récupération des comptes Firebase n’est pas renseignée correctement.",
   BACKUP_DISABLED: "La sauvegarde NAP est désactivée dans la configuration.",
@@ -103,7 +122,7 @@ function diagnosticFromLogs(log, source) {
   }
   // The NAP preflight throws its safe code directly when the protected proof is invalid.
   if (source === "nap") {
-    const preflight = /^(?:[0-9T:.-]+Z )?Error: (RESTORE_PROOF_REQUIRED|BACKUP_DISABLED|BACKUP_NOT_AUTHORIZED)\s*$/m.exec(log);
+    const preflight = /^(?:[0-9T:.-]+Z )?Error: (RESTORE_PROOF_REQUIRED|BACKUP_DISABLED|BACKUP_NOT_AUTHORIZED|FEDERAL_BACKUP_NOT_AUTHORIZED)\s*$/m.exec(log);
     if (preflight) return preflight[1];
   }
   return undefined;

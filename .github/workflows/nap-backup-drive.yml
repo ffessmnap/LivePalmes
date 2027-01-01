@@ -8,6 +8,12 @@ on:
         default: check
         required: true
         options: [check, trial, backup]
+      target:
+        description: Cible autorisee, historique par defaut
+        type: choice
+        default: legacy
+        required: true
+        options: [legacy, federal]
       confirmation:
         description: Confirmation explicite requise pour l essai ou la sauvegarde
         type: string
@@ -28,6 +34,7 @@ jobs:
     environment: nap-backup
     env:
       BACKUP_MODE: ${{ github.event_name == 'schedule' && 'backup' || inputs.mode }}
+      BACKUP_TARGET: ${{ github.event_name == 'schedule' && 'legacy' || (inputs.target || 'legacy') }}
       NAP_BACKUP_CONFIRMATION: ${{ github.event_name == 'schedule' && 'NAP-PROD-SAUVEGARDE-ET-VERROUILLAGE-AUTORISES' || inputs.confirmation }}
       NAP_BACKUP_FOLDER_ID: ${{ vars.NAP_BACKUP_FOLDER_ID }}
       NAP_BACKUP_SCHEDULE_ENABLED: ${{ vars.NAP_BACKUP_SCHEDULE_ENABLED }}
@@ -43,7 +50,7 @@ jobs:
         run: node tools/nap-backup-schedule.js
       - name: Verifier les garde-fous avant les secrets et les acces reseau
         run: |
-          node -e 'const b=require("./tools/nap-backup"); if(["backup","trial"].includes(process.env.BACKUP_MODE)) b.backupGate(require("./tools/nap-backup-config.json"),process.env,process.env.BACKUP_MODE); else if(process.env.BACKUP_MODE!=="check") process.exit(1);'
+          node -e 'const e=process.env; if(e.BACKUP_TARGET==="federal") require("./tools/nap-federal-backup").gate(e,e.BACKUP_MODE); else if(e.BACKUP_TARGET==="legacy"){const b=require("./tools/nap-backup"); if(["backup","trial"].includes(e.BACKUP_MODE)) b.backupGate(require("./tools/nap-backup-config.json"),e,e.BACKUP_MODE); else if(e.BACKUP_MODE!=="check") process.exit(1);} else process.exit(1);'
       - name: Installer les dependances existantes
         run: npm ci --prefix functions --ignore-scripts --no-audit --no-fund
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
@@ -55,7 +62,13 @@ jobs:
           NAP_BACKUP_ENCRYPTION_KEY: ${{ secrets.NAP_BACKUP_ENCRYPTION_KEY }}
         run: |
           node tools/nap-backup-schedule.js
-          node tools/nap-backup.js "--$BACKUP_MODE"
+          if [[ "$BACKUP_TARGET" == federal ]]; then
+            node tools/nap-federal-backup.js "--$BACKUP_MODE"
+          elif [[ "$BACKUP_TARGET" == legacy ]]; then
+            node tools/nap-backup.js "--$BACKUP_MODE"
+          else
+            exit 1
+          fi
       - name: Conserver la copie chiffree meme si Drive ou la restauration echoue
         if: always() && (env.BACKUP_MODE == 'backup' || env.BACKUP_MODE == 'trial')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -78,5 +91,6 @@ jobs:
           RUN_STATUS: ${{ job.status }}
         run: |
           echo "Mode : $BACKUP_MODE. Etat : $RUN_STATUS. Horaire prevu : mardi 02 h 13 Europe/Paris ; aucun lancement automatique a partir de 04 h 30." >> "$GITHUB_STEP_SUMMARY"
+          echo "Cible : $BACKUP_TARGET. La cible federale est reservee aux operations manuelles autorisees en lecture seule." >> "$GITHUB_STEP_SUMMARY"
           echo "Essai : recuperation du fichier Drive et restauration dans un MySQL jetable sans reseau. Aucune restauration vers NAP." >> "$GITHUB_STEP_SUMMARY"
           echo "Activation automatique conditionnee a la preuve de restauration. Aucune suppression Drive automatique." >> "$GITHUB_STEP_SUMMARY"

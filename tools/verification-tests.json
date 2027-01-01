@@ -369,6 +369,7 @@
     "tests/livepalmes-public-results-index-tests.js",
     "tests/livepalmes-publication-tests.js",
     "tests/nap-backup-tests.js",
+    "tests/nap-federal-backup-tests.js",
     "tests/a2-firebase-backup-tests.js",
     "tests/a2-nap-documents-tests.js",
     "tests/nap-backup-alert-tests.js",
