@@ -74,6 +74,22 @@ class CutoverTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             CONTROLLER.verify_initial_reference(FakeCycle(), request, 99999999999)
 
+    def test_finish_only_accepts_complete_authentic_prefix(self):
+        names = self.contract['selected']
+        completed = {name: {'archiveAttested': True,
+                            'archive': self.contract['archives']['standalone' if name == self.contract['standalone'] else 'common']}
+                     for name in names[:92]}
+        self.assertEqual(CONTROLLER.finish_selection(completed), names[92:])
+        wrong = dict(completed)
+        wrong[names[92]] = wrong.pop(names[0])
+        with self.assertRaises(ValueError):
+            CONTROLLER.finish_selection(wrong)
+        with self.assertRaises(ValueError):
+            CONTROLLER.finish_selection({name: row for name, row in completed.items() if name in names[:84]})
+        completed[names[0]]['archiveAttested'] = False
+        with self.assertRaises(ValueError):
+            CONTROLLER.finish_selection(completed)
+
     def test_exact_inventory_and_two_directions(self):
         POLICY.original_bindings(self.rows)
         for original in self.rows[:100]:
