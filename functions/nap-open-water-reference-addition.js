@@ -11,7 +11,8 @@ const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex
 const plain=value=>JSON.parse(JSON.stringify(value));
 const project=row=>Object.fromEntries(FIELDS.map(key=>[key,row[key]]));
 function validateColumns(columns){
- if(columns.length!==18||new Set(columns.map(row=>row.COLUMN_NAME)).size!==18||columns.some(row=>TYPES[row.COLUMN_NAME]!==row.COLUMN_TYPE||row.IS_NULLABLE!==(['bi','_order','actif'].includes(row.COLUMN_NAME)?'YES':'NO')||(row.EXTRA||'')!==(row.COLUMN_NAME==='id'?'auto_increment':'')))throw new TypeError('Structure du catalogue NAP à vérifier.');
+ const normalize=type=>String(type).replace(/^(int)\(11\)$|^(bigint)\(20\)$/,'$1$2');
+ if(columns.length!==18||new Set(columns.map(row=>row.COLUMN_NAME)).size!==18||columns.some(row=>normalize(TYPES[row.COLUMN_NAME])!==normalize(row.COLUMN_TYPE)||row.IS_NULLABLE!==(['bi','_order','actif'].includes(row.COLUMN_NAME)?'YES':'NO')||(row.EXTRA||'')!==(row.COLUMN_NAME==='id'?'auto_increment':'')))throw new TypeError('Structure du catalogue NAP à vérifier.');
 }
 function assertPreserved(before,after){
  const byId=new Map(after.map(row=>[Number(row.id),row]));

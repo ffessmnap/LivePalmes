@@ -25,8 +25,8 @@ function planAdditions(pack,raw,catalog,defaults,definitions,categories=null){
     // Native IntraNAP courses use zero cost/limit at creation even though
     // those two NOT NULL columns have no SQL default. Do not change the schema
     // or infer the value of an unknown/new column from nullability alone.
-    const expectedType=key==="cost" ? "decimal(10,0)" : "int(11)";
-    if(!row||row.COLUMN_TYPE!==expectedType||row.IS_NULLABLE!=="NO"||row.EXTRA||
+    const expectedTypes=key==="cost" ? ["decimal(10,0)"] : ["int(11)","int"];
+    if(!row||!expectedTypes.includes(row.COLUMN_TYPE)||row.IS_NULLABLE!=="NO"||row.EXTRA||
         (row.COLUMN_DEFAULT!=null&&String(row.COLUMN_DEFAULT)!=="0"))throw new TypeError("Structure native des tarifs ou limites a verifier.");
     if(key==="opencourse"&&String(row.COLUMN_DEFAULT)!=="0")throw new TypeError("Valeur native Open a verifier.");
     fallback[key]=key==="cost"?"0":0;

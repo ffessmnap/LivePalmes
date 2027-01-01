@@ -10,6 +10,7 @@ const defaults=['opencourse','cost','limitnageur'].map(COLUMN_NAME=>({COLUMN_NAM
 const pack={event:{id:'legacy-nap-5220',eventType:'pool'},nativeSnapshot:{competition:{...Object.fromEntries(SPECS.competitions.columns.map(key=>[key,null])),id:5220},parameters:{...Object.fromEntries(SPECS.compet_parametres.columns.map(key=>[key,null])),id:99,compet:5220}},nativeParameters:{qualif:0},groups:[],courses:[]};
 const selected=[{code:'50SF'},{code:'4X100SB'}];
 const proposed=planAdditions(pack,selected,catalog,defaults,definitions);
+assert.deepEqual(planAdditions(pack,selected,catalog,defaults.map(row=>({...row,COLUMN_TYPE:row.COLUMN_TYPE.replace(/^int\(11\)$/,"int")})),definitions),proposed);
 assert.deepEqual(proposed.map(row=>row.id_course),[1,2,285]);
 assert.deepEqual(proposed.map(row=>row.pos),[1,2,3]);
 const teams={...pack,options:{entry_format:'clubs',entry_rules_version:'2026-2027-v1'}};

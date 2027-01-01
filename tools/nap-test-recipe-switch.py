@@ -26,7 +26,7 @@ NEW = 'LIVEPALMES_NAP_RECIPE_CONFIG'
 DEPLOYER = 'github-livepalmes-test-backend@livepalmes-test.iam.gserviceaccount.com'
 WORKFLOW = 'ffessmnap/LivePalmes/.github/workflows/livepalmes-test-nap-recipe.yml@refs/heads/main'
 MODULE = 'nap-connection.js'
-CREATION_MODULE = 'nap-competition-create.js'
+COMPATIBILITY_MODULES = ('nap-competition-create.js', 'nap-course-addition.js', 'nap-open-water-reference-addition.js')
 RECIPE_BASELINE = '8a4fcdf9e446abdb423fa5b92c214e801b7a2032'
 MAX_ARCHIVE = 64 * 1024**2
 # This exporter has a separately deployed application revision. Keep its
@@ -224,14 +224,16 @@ def write(path, value):
 def prepare(api, candidate, version, directory):
     before = api.inventory()
     calculated = fingerprints(before, candidate)
-    new_modules = {name: (ROOT / 'functions' / name).read_bytes().replace(b'\r\n', b'\n') for name in (MODULE, CREATION_MODULE)}
+    new_modules = {name: (ROOT / 'functions' / name).read_bytes().replace(b'\r\n', b'\n') for name in (MODULE, *COMPATIBILITY_MODULES)}
     plan = {'candidate': candidate, 'project': PROJECT, 'secretVersion': version, 'before': [], 'selected': [], 'alreadyReady': []}
     groups = {}
     for row in before:
         name = row['name'].removeprefix(PREFIX)
         _, uses_nap, already_alias = binding(row, version)
         fingerprints_for_name = calculated[name]
-        planned = uses_nap or fingerprints_for_name['changedByConnectionModule'] or fingerprints_for_name['changedByCreationModule']
+        compatibility = fingerprints_for_name['compatibilityModules']
+        require(set(compatibility) <= set(COMPATIBILITY_MODULES), 'Module de compatibilite hors perimetre')
+        planned = uses_nap or fingerprints_for_name['changedByConnectionModule'] or compatibility
         plan['before'].append({'identity': identity(row), 'configHash': digest(configuration(row)), 'source': managed_source(row), 'labelsHash': digest(row.get('labels', {}))})
         if not planned:
             continue
@@ -240,7 +242,7 @@ def prepare(api, candidate, version, directory):
         require(equivalent or PRESERVED_ORIGINS.get(name) == origin,
                 'Autres changements applicatifs non relies a la recette : ' + name)
         expected_commit = candidate if equivalent else origin
-        modules = [MODULE] + ([CREATION_MODULE] if fingerprints_for_name['changedByCreationModule'] else [])
+        modules = [MODULE, *compatibility]
         ready_source = origin == candidate if equivalent else row.get('labels', {}).get('livepalmes-recipe-commit') == candidate
         if ready_source and (not uses_nap or already_alias):
             actual = archive_files(download(api, row))

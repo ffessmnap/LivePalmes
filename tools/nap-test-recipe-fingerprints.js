@@ -9,7 +9,7 @@ const candidate = process.argv[2];
 const inventory = JSON.parse(fs.readFileSync(0, "utf8"));
 const current = engine.snapshot(process.cwd(), candidate);
 const modulePath = "functions/nap-connection.js";
-const creationPath = "functions/nap-competition-create.js";
+const compatibilityPaths = ["functions/nap-competition-create.js", "functions/nap-course-addition.js", "functions/nap-open-water-reference-addition.js"];
 const dedicated = new Set(history.historyIdentityTestFunctions);
 const historySourcePaths = ["tools/history-identities-test-entry.js", "tools/prepare-history-identities-test-functions.js"];
 const git = args => execFileSync("git", args, { encoding: "utf8" }).trim();
@@ -28,14 +28,19 @@ for (const item of inventory) {
       throw new Error("Generateur Historique TEST different de la recette : " + item.name);
     }
     const connectionPatched = { ...old, files: { ...old.files, [modulePath]: current.files[modulePath] } };
-    const patched = { ...connectionPatched, files: { ...connectionPatched.files, [creationPath]: current.files[creationPath] } };
-    origins.set(key, [analyse(old, isDedicated), analyse(connectionPatched, isDedicated), analyse(patched, isDedicated)]);
+    const analyses = [analyse(old, isDedicated), analyse(connectionPatched, isDedicated)];
+    let patched = connectionPatched;
+    for (const file of compatibilityPaths) {
+      patched = { ...patched, files: { ...patched.files, [file]: current.files[file] } };
+      analyses.push(analyse(patched, isDedicated));
+    }
+    origins.set(key, analyses);
   }
-  const [before, connectionOnly, after] = origins.get(key);
+  const analyses = origins.get(key), [before, connectionOnly] = analyses, after = analyses.at(-1);
   const target = desired[isDedicated ? 1 : 0];
   if (!before.functions[item.name] || !after.functions[item.name] || !target.functions[item.name]) throw new Error("Fonction TEST inconnue : " + item.name);
   const depends = before.functions[item.name] !== connectionOnly.functions[item.name];
-  const creationChanged = connectionOnly.functions[item.name] !== after.functions[item.name];
-  result[item.name] = { changedByConnectionModule: depends, changedByCreationModule: creationChanged, candidateEquivalent: after.functions[item.name] === target.functions[item.name], originFingerprint: before.functions[item.name], patchedFingerprint: after.functions[item.name] };
+  const compatibilityChanged = compatibilityPaths.filter((file, i) => analyses[i + 1].functions[item.name] !== analyses[i + 2].functions[item.name]);
+  result[item.name] = { changedByConnectionModule: depends, compatibilityModules: compatibilityChanged.map(file => file.slice("functions/".length)), candidateEquivalent: after.functions[item.name] === target.functions[item.name], originFingerprint: before.functions[item.name], patchedFingerprint: after.functions[item.name] };
 }
 process.stdout.write(JSON.stringify(result));
