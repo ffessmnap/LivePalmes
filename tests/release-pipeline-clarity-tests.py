@@ -740,21 +740,28 @@ class NapFederalMigrationObservationTests(unittest.TestCase):
         import io
         t = self.tool
         name = t.VALIDATION_SERVICES[0]
-        request = t.scaling_validation_request('fixture-token', name, 'fixture-etag')
-        self.assertEqual(request.method, 'PATCH')
-        self.assertEqual(parse_qs(urlsplit(request.full_url).query),
-                         {'validateOnly': ['true'], 'updateMask': ['scaling.scalingMode,scaling.manualInstanceCount']})
-        self.assertEqual(json.loads(request.data)['scaling'], {'scalingMode': 'MANUAL', 'manualInstanceCount': 0})
+        before = {'metadata': {'name': name.split('/')[-1], 'namespace': '718081132564',
+                               'resourceVersion': 'fixture-resource-version'},
+                  'spec': {'template': {'metadata': {'name': 'fixture-revision'}}, 'traffic': []},
+                  'status': {'latestReadyRevisionName': 'fixture-revision'}}
+        request = t.scaling_validation_request('fixture-token', name, before)
+        self.assertEqual(request.method, 'PUT')
+        self.assertEqual(parse_qs(urlsplit(request.full_url).query), {'dryRun': ['all']})
+        proposed = json.loads(request.data)
+        self.assertEqual(proposed['metadata']['annotations'], {'run.googleapis.com/scalingMode': 'manual',
+                                                               'run.googleapis.com/manualInstanceCount': '0'})
+        self.assertEqual(proposed['spec'], before['spec'])
+        self.assertEqual(proposed['metadata']['resourceVersion'], before['metadata']['resourceVersion'])
         with self.assertRaises(ValueError):
-            t.scaling_validation_request('fixture-token', t.PROJECT_PATH+'/locations/europe-west1/services/other', 'etag')
-        before = {'etag': 'fixture-etag', 'scaling': {'scalingMode': 'AUTOMATIC'}, 'traffic': [], 'latestReadyRevision': 'fixture'}
-        with patch.object(t, 'urlopen', return_value=io.BytesIO(b'{"done":true}')) as remote:
+            t.scaling_validation_request('fixture-token', t.PROJECT_PATH+'/locations/europe-west1/services/other', before)
+        with patch.object(t, 'urlopen', return_value=io.BytesIO(json.dumps(proposed).encode())) as remote:
             result = t.validate_zero_capacity('fixture-token', lambda url: before, name)
             self.assertTrue(result['validated'])
             self.assertTrue(result['unchanged'])
-            self.assertIn('validateOnly=true', remote.call_args.args[0].full_url)
-        after = {**before, 'etag': 'changed'}
-        with patch.object(t, 'urlopen', return_value=io.BytesIO(b'{"done":true}')):
+            self.assertTrue(result['revisionSpecPreserved'])
+            self.assertIn('dryRun=all', remote.call_args.args[0].full_url)
+        after = {**before, 'metadata': {**before['metadata'], 'resourceVersion': 'changed'}}
+        with patch.object(t, 'urlopen', return_value=io.BytesIO(json.dumps(proposed).encode())):
             snapshots = iter([before, after])
             with self.assertRaises(ValueError):
                 t.validate_zero_capacity('fixture-token', lambda url: next(snapshots), name)

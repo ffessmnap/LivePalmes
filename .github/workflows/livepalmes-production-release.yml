@@ -2,6 +2,11 @@ name: Publier la version approuvee en PROD
 'on':
   workflow_dispatch:
     inputs:
+      nap_federal_cutover_request:
+        description: Contrat fermé NAP fédéral (JSON Infra, source ou retour, puis attestation sans écriture)
+        required: false
+        type: string
+        default: ''
       history_identity_install:
         description: Créer uniquement le service des identités en aperçu (contrat du 1er décembre)
         required: false
@@ -66,7 +71,7 @@ env:
 
 jobs:
   select_candidate:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && !inputs.session_enforcement_completion && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED
+    if: github.ref == 'refs/heads/main' && inputs.nap_federal_cutover_request == '' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && !inputs.session_enforcement_completion && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED
       == 'true' && !inputs.optional_access_completion
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -113,7 +118,7 @@ jobs:
         run: node tooling/tools/run-verification-tests.js publicationFallback
 
   verify_candidate:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && !inputs.session_enforcement_completion && !inputs.optional_access_completion
+    if: github.ref == 'refs/heads/main' && inputs.nap_federal_cutover_request == '' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && !inputs.session_enforcement_completion && !inputs.optional_access_completion
     needs: select_candidate
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -147,7 +152,7 @@ jobs:
           fi
 
   prepare_inputs:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && !inputs.session_enforcement_completion && !inputs.optional_access_completion
+    if: github.ref == 'refs/heads/main' && inputs.nap_federal_cutover_request == '' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && !inputs.session_enforcement_completion && !inputs.optional_access_completion
     needs: [select_candidate, verify_candidate]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -194,7 +199,7 @@ jobs:
 
   release:
     needs: [select_candidate, verify_candidate, prepare_inputs]
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && !inputs.session_enforcement_completion && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED
+    if: github.ref == 'refs/heads/main' && inputs.nap_federal_cutover_request == '' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && !inputs.session_enforcement_completion && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED
       == 'true' && !inputs.optional_access_completion
     permissions:
       actions: read
@@ -984,7 +989,7 @@ jobs:
         fi
 
   session-enforcement-completion:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && inputs.session_enforcement_completion && inputs.resume_run == '0' && inputs.preparation_run != '0' && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.optional_access_completion
+    if: github.ref == 'refs/heads/main' && inputs.nap_federal_cutover_request == '' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && inputs.session_enforcement_completion && inputs.resume_run == '0' && inputs.preparation_run != '0' && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.optional_access_completion
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
@@ -1175,7 +1180,7 @@ jobs:
         run: python tooling/tools/ci-runtime.py timings
 
   optional-access-completion:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.resume_run == '0' && inputs.preparation_run != '0' && inputs.readiness_run != '0' && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && inputs.nap_federal_cutover_request == '' && !inputs.history_identity_observation && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && github.run_attempt == 1 && inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.resume_run == '0' && inputs.preparation_run != '0' && inputs.readiness_run != '0' && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment: production
@@ -1354,7 +1359,7 @@ jobs:
         run: python tooling/tools/ci-runtime.py timings
 
   history_identity_preflight:
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && github.run_attempt == 1 && ((inputs.history_identity_install && inputs.history_identity_activation_test == '0') || (!inputs.history_identity_install && inputs.history_identity_activation_test != '0')) && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
+    if: github.ref == 'refs/heads/main' && inputs.nap_federal_cutover_request == '' && !inputs.history_identity_observation && github.run_attempt == 1 && ((inputs.history_identity_install && inputs.history_identity_activation_test == '0') || (!inputs.history_identity_install && inputs.history_identity_activation_test != '0')) && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
@@ -1428,7 +1433,7 @@ jobs:
 
   history_identity_install:
     needs: history_identity_preflight
-    if: github.ref == 'refs/heads/main' && !inputs.history_identity_observation && github.run_attempt == 1 && ((inputs.history_identity_install && inputs.history_identity_activation_test == '0') || (!inputs.history_identity_install && inputs.history_identity_activation_test != '0')) && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
+    if: github.ref == 'refs/heads/main' && inputs.nap_federal_cutover_request == '' && !inputs.history_identity_observation && github.run_attempt == 1 && ((inputs.history_identity_install && inputs.history_identity_activation_test == '0') || (!inputs.history_identity_install && inputs.history_identity_activation_test != '0')) && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 25
@@ -1552,7 +1557,7 @@ jobs:
           retention-days: 90
 
   history_identity_observation:
-    if: github.ref == 'refs/heads/main' && inputs.history_identity_observation && github.run_attempt == 1 && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
+    if: github.ref == 'refs/heads/main' && inputs.nap_federal_cutover_request == '' && inputs.history_identity_observation && github.run_attempt == 1 && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.history_identity_install && inputs.history_identity_activation_test == '0' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0' && inputs.resume_run == '0'
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 12
@@ -1632,5 +1637,160 @@ jobs:
         with:
           name: production-history-identity-activation
           path: ${{ runner.temp }}/history-observation/result/history-identity-activation.json
+          if-no-files-found: error
+          retention-days: 90
+
+  nap_federal_cutover:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.nap_federal_cutover_request != '' && inputs.confirmation && vars.FIREBASE_PRODUCTION_ENABLED == 'true' && !inputs.history_identity_install && !inputs.history_identity_observation && inputs.history_identity_activation_test == '0' && !inputs.sb_hosting_completion && !inputs.optional_access_completion && !inputs.session_enforcement_completion && inputs.preparation_run == '0' && inputs.readiness_run == '0'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 90
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    env:
+      NAP_FEDERAL_REQUEST: ${{ inputs.nap_federal_cutover_request }}
+      NAP_FEDERAL_CONFIRMATION: ${{ inputs.confirmation }}
+      RESUME: ${{ inputs.resume_run }}
+      CANDIDATE_SHA: 8db17f5ee56fac97b16904340c4521b19267712a
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: tooling
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        timeout-minutes: 3
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: Exiger la CI main du contrôleur exact
+        id: tooling-ci
+        run: python tooling/tools/test-verification-evidence.py reuse-publication "$RUNNER_TEMP/tooling-ci-proof"
+      - name: Vérifier le mode fédéral fermé
+        id: operation
+        env:
+          TOOLING_CI: ${{ steps.tooling-ci.outputs.verified }}
+        run: |
+          test "$TOOLING_CI" = true
+          OPERATION="$(python -c 'import json,os; print(json.loads(os.environ["NAP_FEDERAL_REQUEST"])["operation"])')"
+          case "$OPERATION" in
+            forward) test "$RESUME" = 0 ;;
+            restore|finalize) [[ "$RESUME" =~ ^[1-9][0-9]{0,15}$ ]] ;;
+            *) exit 1 ;;
+          esac
+          echo "operation=$OPERATION" >> "$GITHUB_OUTPUT"
+          echo 'VERIFIED_MAIN_CI=true' >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/nap-federal-plan" "$RUNNER_TEMP/nap-federal-backup-artifact" "$RUNNER_TEMP/nap-federal-progress"
+      - name: Authentifier le candidat, les 100 fonctions et la référence PROD
+        if: steps.operation.outputs.operation == 'forward'
+        run: python tooling/tools/nap-federal-cutover-controller.py prepare "$RUNNER_TEMP/nap-federal-plan" "$NAP_FEDERAL_REQUEST"
+      - name: Récupérer la tentative et la sauvegarde originales authentifiées
+        if: steps.operation.outputs.operation != 'forward'
+        run: python tooling/tools/nap-federal-cutover-controller.py previous "$RUNNER_TEMP/nap-federal-plan" "$RUNNER_TEMP/nap-federal-backup-artifact" "$RUNNER_TEMP/nap-federal-prior-progress" "$RESUME" "$NAP_FEDERAL_REQUEST"
+      - uses: ./tooling/.github/actions/production-delivery-identity
+        with:
+          kind: hosting
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+        with:
+          version: '593.0.0'
+      - name: Observer les deux Rules de maintenance ou restaurées
+        env:
+          OPERATION: ${{ steps.operation.outputs.operation }}
+        run: |
+          mode=closed
+          if [ "$OPERATION" = finalize ]; then mode=restored; fi
+          python tooling/tools/nap-federal-cutover-controller.py rules "$RUNNER_TEMP/nap-federal-plan" "$mode"
+      - uses: ./tooling/.github/actions/production-delivery-identity
+        with:
+          kind: backend
+      - name: Sauvegarder exclusivement le code et les configurations existants
+        if: steps.operation.outputs.operation == 'forward'
+        run: python tooling/tools/nap-federal-cutover-controller.py capture "$RUNNER_TEMP/nap-federal-plan" "$RUNNER_TEMP/nap-federal-backup"
+      - name: Chiffrer, rouvrir et comparer exactement la sauvegarde des 100 fonctions
+        if: steps.operation.outputs.operation == 'forward'
+        env:
+          LIVEPALMES_CODE_BACKUP_KEY_V2: ${{ secrets.LIVEPALMES_CODE_BACKUP_KEY_V2 }}
+        run: |
+          node tooling/tools/production-code-backup-archive.js seal "$RUNNER_TEMP/nap-federal-backup" "$RUNNER_TEMP/nap-federal-backup-artifact/prod-backup.enc"
+          node tooling/tools/production-code-backup-archive.js open-v2 "$RUNNER_TEMP/nap-federal-backup-artifact/prod-backup.enc" "$RUNNER_TEMP/nap-federal-reopened" "$RUNNER_TEMP/nap-federal-plan/request.json"
+          diff -qr "$RUNNER_TEMP/nap-federal-backup" "$RUNNER_TEMP/nap-federal-reopened"
+          node tooling/tools/production-code-backup-archive.js emit-link "$RUNNER_TEMP/nap-federal-backup-artifact/prod-backup.enc" "$RUNNER_TEMP/nap-federal-plan" "$RUNNER_TEMP/nap-federal-plan/request.json"
+      - name: Attester la sauvegarde de la tentative originale et ouvrir pour retour
+        if: steps.operation.outputs.operation == 'restore'
+        env:
+          LIVEPALMES_CODE_BACKUP_KEY_V2: ${{ secrets.LIVEPALMES_CODE_BACKUP_KEY_V2 }}
+        run: |
+          node tooling/tools/production-code-backup-archive.js validate-source "$RUNNER_TEMP/nap-federal-backup-artifact/prod-backup.enc" "$RUNNER_TEMP/nap-federal-plan" "$RUNNER_TEMP/nap-federal-plan/request.json" "$RUNNER_TEMP/nap-federal-source-link.json"
+          node tooling/tools/production-code-backup-archive.js open-v2 "$RUNNER_TEMP/nap-federal-backup-artifact/prod-backup.enc" "$RUNNER_TEMP/nap-federal-reopened" "$RUNNER_TEMP/nap-federal-plan/request.json" "$RUNNER_TEMP/nap-federal-source-link.json"
+          node tooling/tools/production-code-backup-archive.js emit-link "$RUNNER_TEMP/nap-federal-backup-artifact/prod-backup.enc" "$RUNNER_TEMP/nap-federal-plan" "$RUNNER_TEMP/nap-federal-plan/request.json" "$RUNNER_TEMP/nap-federal-source-link.json"
+      - name: Authentifier la preuve de sauvegarde sans ouvrir de données à la clôture
+        if: steps.operation.outputs.operation == 'finalize'
+        run: node tooling/tools/production-code-backup-archive.js validate-source "$RUNNER_TEMP/nap-federal-backup-artifact/prod-backup.enc" "$RUNNER_TEMP/nap-federal-plan" "$RUNNER_TEMP/nap-federal-plan/request.json" "$RUNNER_TEMP/nap-federal-source-link.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.operation.outputs.operation != 'finalize'
+        with:
+          name: production-code-backup
+          path: ${{ runner.temp }}/nap-federal-backup-artifact/*
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.operation.outputs.operation != 'finalize'
+        with:
+          name: release-plan
+          path: |
+            ${{ runner.temp }}/nap-federal-plan/request.json
+            ${{ runner.temp }}/nap-federal-plan/selection.json
+            ${{ runner.temp }}/nap-federal-plan/prod-before.json
+            ${{ runner.temp }}/nap-federal-plan/original-rules.json
+            ${{ runner.temp }}/nap-federal-plan/discovered-functions.json
+            ${{ runner.temp }}/nap-federal-plan/discovered-services.json
+            ${{ runner.temp }}/nap-federal-plan/code-backup-link-*.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Raccorder les 100 sources et liaisons SQL, services toujours fermés
+        if: steps.operation.outputs.operation == 'forward'
+        run: python tooling/tools/nap-federal-cutover-controller.py apply "$RUNNER_TEMP/nap-federal-plan" "$RUNNER_TEMP/nap-federal-reopened" "$RUNNER_TEMP/nap-federal-progress"
+      - name: Retour borné aux sources attestées, version SQL historique épinglée
+        if: steps.operation.outputs.operation == 'restore'
+        run: python tooling/tools/nap-federal-cutover-controller.py restore "$RUNNER_TEMP/nap-federal-plan" "$RUNNER_TEMP/nap-federal-reopened" "$RUNNER_TEMP/nap-federal-prior-progress/progress.json" "$RUNNER_TEMP/nap-federal-progress" "$NAP_FEDERAL_REQUEST"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && steps.operation.outputs.operation != 'finalize'
+        with:
+          name: nap-federal-source-progress
+          path: ${{ runner.temp }}/nap-federal-progress/*.json
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Attester sans écriture le raccordement ou le retour et la réouverture réalisée par Infra
+        if: steps.operation.outputs.operation == 'finalize'
+        run: python tooling/tools/nap-federal-cutover-controller.py finalize "$RUNNER_TEMP/nap-federal-plan" "$RUNNER_TEMP/nap-federal-prior-progress" "$RUNNER_TEMP/nap-federal-final" "$NAP_FEDERAL_REQUEST"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.operation.outputs.operation == 'finalize'
+        with:
+          name: release-plan
+          path: ${{ runner.temp }}/nap-federal-plan/request.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.operation.outputs.operation == 'finalize'
+        with:
+          name: production-after
+          path: ${{ runner.temp }}/nap-federal-final/production-after.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.operation.outputs.operation == 'finalize'
+        with:
+          name: production-hosting-after
+          path: ${{ runner.temp }}/nap-federal-final/production-hosting-after.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.operation.outputs.operation == 'finalize'
+        with:
+          name: nap-federal-finalization
+          path: ${{ runner.temp }}/nap-federal-final/nap-federal-finalization.json
           if-no-files-found: error
           retention-days: 90

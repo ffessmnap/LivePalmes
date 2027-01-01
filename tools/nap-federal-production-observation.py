@@ -4,12 +4,12 @@ No business endpoint, task payload or secret value is read. Two bounded Cloud Ru
 The returned metadata is evidence for preparation, never a deployment permit.
 """
 from concurrent.futures import ThreadPoolExecutor
+import copy
 import hashlib
 import json
 from pathlib import Path
 import re
 import subprocess
-import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
@@ -41,6 +41,8 @@ BACKEND_PERMS = ('cloudfunctions.functions.get', 'cloudfunctions.functions.list'
                  'secretmanager.versions.access', 'resourcemanager.projects.getIamPolicy')
 VALIDATION_SERVICES = tuple(PROJECT_PATH + '/locations/' + REGION + '/services/' + name
                             for name in ('setrolepins', 'syncofficialresulttopublicindex'))
+V1_PREFIX = 'https://europe-west1-run.googleapis.com/apis/serving.knative.dev/v1/namespaces/livepalmes/services/'
+V1_SERVICE_URLS = {name: V1_PREFIX + name.split('/')[-1] for name in VALIDATION_SERVICES}
 HOSTS = {'cloudfunctions.googleapis.com', 'run.googleapis.com', 'firebaserules.googleapis.com',
          'cloudresourcemanager.googleapis.com', 'secretmanager.googleapis.com',
          'cloudscheduler.googleapis.com', 'cloudtasks.googleapis.com', 'eventarc.googleapis.com', 'iam.googleapis.com'}
@@ -52,6 +54,10 @@ def digest(row):
 
 def read_only_transport(token):
     def read(url, body=None):
+        if body is None and url in V1_SERVICE_URLS.values():
+            request = Request(url, method='GET', headers={'Authorization': 'Bearer ' + token})
+            with urlopen(request, timeout=30) as response:
+                return json.load(response)
         target = urlsplit(url)
         if (target.scheme != 'https' or target.netloc not in HOSTS or target.fragment
                 or not re.search(r'/projects/(?:livepalmes|718081132564)(?:/|:|$)', target.path)
@@ -98,42 +104,38 @@ def resource(name, kind):
     return PROJECT_PATH + '/locations/' + REGION + '/' + kind + '/' + name.split('/')[-1]
 
 
-def scaling_validation_request(token, name, etag):
-    """Only these two services and validateOnly=true; never a persistent PATCH."""
-    if name not in VALIDATION_SERVICES or not isinstance(etag, str) or not etag:
+def scaling_validation_request(token, name, before):
+    """Use the v1 dry-run transport; preserve the service spec and resourceVersion."""
+    if name not in VALIDATION_SERVICES or not isinstance(before, dict):
         raise ValueError('Validation de fermeture hors périmètre')
-    query = urlencode({'validateOnly': 'true', 'updateMask': 'scaling.scalingMode,scaling.manualInstanceCount'})
-    body = {'name': name, 'etag': etag, 'scaling': {'scalingMode': 'MANUAL', 'manualInstanceCount': 0}}
-    return Request(RUN + name + '?' + query, method='PATCH', data=json.dumps(body).encode(),
+    metadata = before.get('metadata', {})
+    if (metadata.get('name') != name.split('/')[-1] or metadata.get('namespace') not in ('livepalmes', '718081132564')
+            or not metadata.get('resourceVersion') or any(t.get('tag') for t in before.get('spec', {}).get('traffic', []))):
+        raise ValueError('Service ou trafic hors périmètre')
+    body = copy.deepcopy(before)
+    body['metadata'].setdefault('annotations', {}).update({'run.googleapis.com/scalingMode': 'manual',
+                                                           'run.googleapis.com/manualInstanceCount': '0'})
+    return Request(V1_SERVICE_URLS[name] + '?dryRun=all', method='PUT', data=json.dumps(body).encode(),
                    headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
 
 
 def validate_zero_capacity(token, read, name):
-    before = read(RUN + name)
-    if any(t.get('tag') for t in before.get('traffic', []) + before.get('trafficStatuses', [])):
-        raise ValueError('Revision avec URL taguee')
-    result = {'name': name, 'validateOnly': True, 'validated': False}
+    before = read(V1_SERVICE_URLS[name])
+    result = {'name': name, 'dryRun': 'all', 'validated': False}
     try:
-        with urlopen(scaling_validation_request(token, name, before['etag']), timeout=30) as response:
-            op = json.load(response)
-        for _ in range(5):
-            if op.get('done'):
-                break
-            operation = op.get('name', '')
-            if not re.fullmatch(r'projects/(?:livepalmes|718081132564)/locations/europe-west1/operations/[A-Za-z0-9_-]+', operation):
-                raise ValueError('Operation de validation inconnue')
-            time.sleep(1)
-            op = read(RUN + operation)
-        result['validated'] = op.get('done') is True and not op.get('error')
-        if op.get('error'):
-            result['operationErrorCode'] = op['error'].get('code')
+        with urlopen(scaling_validation_request(token, name, before), timeout=30) as response:
+            validated = json.load(response)
+        annotations = validated.get('metadata', {}).get('annotations', {})
+        result['revisionSpecPreserved'] = validated.get('spec', {}).get('template') == before.get('spec', {}).get('template')
+        result['validated'] = (annotations.get('run.googleapis.com/scalingMode') == 'manual'
+                               and annotations.get('run.googleapis.com/manualInstanceCount') == '0'
+                               and result['revisionSpecPreserved'])
     except (HTTPError, URLError, TimeoutError, ValueError, KeyError) as error:
         result['errorType'] = type(error).__name__
         result['status'] = getattr(error, 'code', None)
-    after = read(RUN + name)
+    after = read(V1_SERVICE_URLS[name])
     result['unchanged'] = digest(after) == digest(before)
-    result['originalScaling'] = before.get('scaling')
-    result['originalRevision'] = before.get('latestReadyRevision')
+    result['originalRevision'] = before.get('status', {}).get('latestReadyRevisionName')
     if not result['unchanged']:
         raise ValueError('Derive observee lors de la validation sans persistance')
     return result
