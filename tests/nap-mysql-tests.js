@@ -9,7 +9,7 @@ async function main() {
   assert.deepEqual(options.ssl, { rejectUnauthorized: false });
   assert.equal(options.password, "dummy");
   assert.equal(options.multipleStatements, false);
-  const { runtimeNapPoolOptions, traditionalExplainQuery } = require("../functions/nap-connection");
+  const { runtimeNapPoolOptions, traditionalExplainQuery, napApplicationCryptoKey, FEDERAL_PRODUCTION_PREFIX } = require("../functions/nap-connection");
   assert.equal(traditionalExplainQuery("EXPLAIN SELECT 1"), "EXPLAIN FORMAT=TRADITIONAL SELECT 1");
   const explain = { sql: "EXPLAIN UPDATE clubs SET actif_club=? WHERE num_club=?", timeout: 10000 };
   assert.deepEqual(traditionalExplainQuery(explain), { ...explain, sql: "EXPLAIN FORMAT=TRADITIONAL UPDATE clubs SET actif_club=? WHERE num_club=?" });
@@ -35,6 +35,22 @@ async function main() {
   assert.equal(testOptions.password, recipe.password);
   assert.equal(testOptions.multipleStatements, false);
   assert.deepEqual(testOptions.ssl, options.ssl);
+  const federal = {scope:"livepalmes",host:"federal.example.invalid",port:3306,database:"multisport_prod",recipeDatabase:"multisport_recette",user:"prod_rw",password:"new-synthetic-password",legacyCryptoKey:"dummy"};
+  const prodEnvelope = FEDERAL_PRODUCTION_PREFIX + JSON.stringify(federal);
+  const prodOptions = runtimeNapPoolOptions(prodEnvelope, production);
+  assert.equal(prodOptions.database, federal.database);assert.equal(prodOptions.host,federal.host);assert.equal(prodOptions.password,federal.password);
+  assert.equal(napApplicationCryptoKey(prodEnvelope,production),"dummy");
+  assert.throws(()=>runtimeNapPoolOptions(prodEnvelope,test),/recette requise/);
+  assert.throws(()=>runtimeNapPoolOptions(JSON.stringify(recipe),production),/recette interdite/);
+  assert.throws(()=>runtimeNapPoolOptions(FEDERAL_PRODUCTION_PREFIX+JSON.stringify({...federal,database:federal.recipeDatabase}),production),/non distincte/);
+  assert.throws(()=>runtimeNapPoolOptions(FEDERAL_PRODUCTION_PREFIX+JSON.stringify({...federal,database:options.database}),production),/non distincte/);
+  assert.throws(()=>runtimeNapPoolOptions(FEDERAL_PRODUCTION_PREFIX+JSON.stringify({...federal,legacyCryptoKey:""}),production),/incomplete/);
+  assert.throws(()=>napApplicationCryptoKey(prodEnvelope,test),/interdite/);
+  const projection={swimmer:{identityKey:"identity:fixture",birthDate:"2000-01-01"}};
+  const {publicSportingPayload}=require("../functions/nap-public-privacy");
+  const {seal,open}=require("../functions/nap-open-water-reference-backup");
+  assert.deepEqual(publicSportingPayload(projection,prodEnvelope),publicSportingPayload(projection,"dummy"));
+  const payload=Buffer.from("fixture");assert.deepEqual(open(seal(payload,prodEnvelope),"dummy"),payload);assert.deepEqual(open(seal(payload,"dummy"),prodEnvelope),payload);
   for (const input of [{}, { swimmerId: "1 OR 1=1" }, { swimmerId: -1 }, { swimmerId: 1, afterId: -1 }, { swimmerId: 1, afterId: "0" }]) {
     assert.throws(() => performanceRequest(input));
   }

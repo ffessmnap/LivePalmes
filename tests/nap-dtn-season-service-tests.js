@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),engine=require("../functions/dtn-season-engine"),repo=require("../functions/nap-dtn-season-repository"),seed=require("../functions/config/dtn-season-2025-2026.json");
 const {createNativeDtnSeasonService}=require("../functions/nap-dtn-season-service");
-function fixture() {
+function fixture(transactional=false) {
   const s={catalog:{revision:0,current:seed.id,previous:"",draft:""},seasons:new Map([[seed.id,structuredClone(seed)]]),views:new Map(),jobs:new Map(),queries:[],poolCalls:0,calculations:0,commits:0,rollbacks:0,manager:true,denied:false,version:"native-version",busy:false,failDevice:null,sourceChange:false,configChange:false,metadataPools:[],lockKeys:[]};
   let snapshot;
   const executor={execute:async({sql},values=[])=>{
@@ -21,8 +21,12 @@ function fixture() {
     if(sql.startsWith("UPDATE livepalmes_dtn_calculs")) {const failed=sql.includes("'failed'"),j=s.jobs.get(values[failed?1:0]);assert.equal(j.operation,values[failed?2:1]);j.statut=failed?"failed":"completed";j.erreur=failed?values[0]:"";return [{affectedRows:1}];}
     throw new Error(`Unexpected SQL ${sql}`);
   },beginTransaction:async()=>{snapshot=structuredClone({catalog:s.catalog,seasons:s.seasons,views:s.views,jobs:s.jobs});},commit:async()=>s.commits++,rollback:async()=>{s.rollbacks++;Object.assign(s,snapshot);},release:()=>{}};
-  const pool={execute:executor.execute,getConnection:async()=>executor};
-  const service=createNativeDtnSeasonService({getPool:()=>{s.poolCalls++;return pool;},authorize:async()=>{if(s.denied) throw new Error("Denied");},canManage:()=>s.manager,fail:(message,code)=>{throw Object.assign(new Error(message),{code});},stamp:async(metadataPool)=>{s.metadataPools.push(metadataPool===pool?"shared":"held");return {fingerprint:s.version};},calculate:async(_pool,season)=>{
+  s.snapshotQueries=[];s.snapshotCommits=0;s.snapshotRollbacks=0;s.snapshotActive=false;s.acquired=0;
+  const reader={execute:async()=>{throw new Error("Unexpected reader statement");},query:async(sql)=>{s.snapshotQueries.push(sql);if(sql.startsWith("START TRANSACTION"))s.snapshotActive=true;},commit:async()=>{s.snapshotCommits++;s.snapshotActive=false;},rollback:async()=>{s.snapshotRollbacks++;s.snapshotActive=false;},release:()=>assert.equal(s.snapshotActive,false)};
+  executor.query=async(sql)=>{s.queries.push(sql);assert.equal(sql,"SET TRANSACTION ISOLATION LEVEL READ COMMITTED");};
+  const pool={execute:executor.execute,getConnection:async()=>transactional&&s.acquired++>0?reader:executor};
+  const service=createNativeDtnSeasonService({getPool:()=>{s.poolCalls++;return pool;},authorize:async()=>{if(s.denied) throw new Error("Denied");},canManage:()=>s.manager,fail:(message,code)=>{throw Object.assign(new Error(message),{code});},stamp:async(metadataPool)=>{s.metadataPools.push(metadataPool===pool?"shared":"held");return {fingerprint:s.version,transactional};},calculate:async(_pool,season)=>{
+    if(transactional){assert.notEqual(_pool,pool);assert.equal(s.snapshotActive,true);}
     s.calculations++;if(s.sourceChange) s.version="changed";if(s.configChange) s.seasons.get(season.id).revision++;
     const normalized=engine.validateSeason(season);
     return {generatedAt:s.generatedAt||"2026-10-07T15:00:00.000Z",excludedRows:0,views:Object.fromEntries(engine.DEVICES.map(d=>[d,{source:"nap",revision:normalized.revision,profiles:engine.finish(engine.createAccumulator(normalized,d),normalized,d)}]))};
@@ -104,5 +108,7 @@ function fixture() {
   assert.equal(oldOpening.initialOverview.id,seed.id);assert.equal(oldOpening.initialOverview.view.frozen,true);
   await assert.rejects(()=>historical.service.list(historical.request({initialSeasonId:"2000-2001",initialDevice:"france"})),/Saison non accessible/);
   await assert.rejects(()=>historical.service.overview(historical.request({rebuild:true})),/consultation seule/);
+  const modern=fixture(true);assert.equal((await modern.service.overview(modern.request({rebuild:true}))).hit,true);assert.equal(modern.s.snapshotCommits,1);assert.deepEqual(modern.s.snapshotQueries,["SET TRANSACTION ISOLATION LEVEL REPEATABLE READ","START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY"]);assert.ok(modern.s.queries.includes("SET TRANSACTION ISOLATION LEVEL READ COMMITTED"));
+  const changed=fixture(true);changed.s.sourceChange=true;await assert.rejects(()=>changed.service.overview(changed.request({rebuild:true})),/NAP a change/);assert.equal(changed.s.views.size,0);
   console.log("Native DTN service: auth before pool, no silent rebuild, all-three atomic views, source/settings conflicts, rollback, existing rights, draft and frozen history verified offline.");
 })().catch(e=>{console.error(e);process.exitCode=1;});

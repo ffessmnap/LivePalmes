@@ -77,8 +77,12 @@ function createNativeImportWriter({getPool,authorize,preview=previewNativeImport
         const context={competition,existing,existingRelays};
         if(zip)context.statuses=await require("./nap-import-status-results").readImportStatusResults(conn,competitionId);
         if(hash(context)!==pack.expectedFingerprint)throw new TypeError("Les resultats ont change depuis l'aperçu.");
+        // MySQL 8+ may cache information_schema.TABLES statistics, including
+        // AUTO_INCREMENT. Allocation is made under the existing table locks.
+        const [server]=await q("SELECT VERSION() AS version");
+        if(/^[89]\./.test(server?.version||""))await q("SET SESSION information_schema_stats_expiry=0");
         const allocation=await q(`SELECT TABLE_NAME,ENGINE,AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('perfs','perfs_relais'${zip?",'documents','livepalmes_document_options'":""}) ORDER BY TABLE_NAME LIMIT ${zip?4:2}`);
-        if(allocation.length!==(zip?4:2)||allocation.some(r=>r.ENGINE!==(r.TABLE_NAME==="livepalmes_document_options"?"InnoDB":"MyISAM")))throw new TypeError("Allocation native a verifier.");
+        if(allocation.length!==(zip?4:2)||allocation.some(r=>r.TABLE_NAME==="livepalmes_document_options"?r.ENGINE!=="InnoDB":!["MyISAM","InnoDB"].includes(r.ENGINE)))throw new TypeError("Allocation native a verifier.");
         const next=Object.fromEntries(allocation.filter(r=>r.TABLE_NAME!=="livepalmes_document_options").map(r=>[r.TABLE_NAME,positiveId(Number(r.AUTO_INCREMENT))]));
         const plan=prepareImportOperation(pack,{perfs:next.perfs,relays:next.perfs_relais},immutable);
         const personIds=[...new Set([...pack.resolution.resolved.map(r=>r.swimmerId),...pack.incomingRelays.flatMap(i=>i.detail?.members||[i.row.nageur1,i.row.nageur2,i.row.nageur3,i.row.nageur4]),...pack.statusRows.flatMap(r=>r.members||[])].filter(Boolean))];
@@ -141,10 +145,10 @@ function createNativeImportWriter({getPool,authorize,preview=previewNativeImport
       for(const chunk of batches(saved.plan.perfs.removals))await q(`DELETE FROM livepalmes_performance_visibility WHERE performance_id IN (${chunk.map(()=>"?").join(",")})`,chunk.map(r=>r.id));
       const sources=new Map((saved.plan.perfs.sources||[]).map(source=>[source.performanceId,source]));
       const records=[...saved.plan.perfs.after.map(row=>({table:"perfs",row,...(saved.sourceContractVersion===1?{source:lifecycle.sourceReference(id,sources.get(row.id))}:{})})),...saved.plan.relays.after.map(row=>({table:"perfs_relais",row})),...saved.plan.statusRows.map(row=>({table:"status",row})),...saved.plan.excluded.map(row=>({table:"excluded",row}))];
-      const stored=await q("SELECT row_number,expected_row FROM livepalmes_performance_import_rows WHERE import_id=? ORDER BY row_number LIMIT 15001",[id]);
+      const stored=await q("SELECT `row_number`,expected_row FROM livepalmes_performance_import_rows WHERE import_id=? ORDER BY `row_number` LIMIT 15001",[id]);
       if(stored.length>15000||stored.some(r=>!records[Number(r.row_number)-1]||hash(parse(r.expected_row))!==hash(records[Number(r.row_number)-1])))throw new TypeError("Journal des lignes incoherent.");
       const present=new Set(stored.map(r=>Number(r.row_number)));
-      for(const chunk of batches(records.map((record,index)=>({record,rowNumber:index+1})).filter(r=>!present.has(r.rowNumber))))await q(`INSERT INTO livepalmes_performance_import_rows (import_id,row_number,performance_id,status,expected_row) VALUES ${chunk.map(()=>"(?,?,NULL,?,?)").join(",")}`,chunk.flatMap(r=>[id,r.rowNumber,r.record.table,JSON.stringify(r.record)]));
+      for(const chunk of batches(records.map((record,index)=>({record,rowNumber:index+1})).filter(r=>!present.has(r.rowNumber))))await q(`INSERT INTO livepalmes_performance_import_rows (import_id,\`row_number\`,performance_id,status,expected_row) VALUES ${chunk.map(()=>"(?,?,NULL,?,?)").join(",")}`,chunk.flatMap(r=>[id,r.rowNumber,r.record.table,JSON.stringify(r.record)]));
       if(currentPointer.currentImportId&&currentPointer.currentImportId!==id){
         await lifecycle.invalidateImportReview(q,currentPointer.currentImportId,{reason:"replaced",operationId:id});
         await q("UPDATE livepalmes_performance_imports SET status='replaced',updated_at=UTC_TIMESTAMP(6) WHERE id=? AND status='completed' LIMIT 1",[currentPointer.currentImportId]);

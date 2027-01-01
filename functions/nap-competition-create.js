@@ -11,7 +11,8 @@ const {nativeEqual}=require("./nap-native-compare");
 // Keep every other column attribute, index and table option in the contract.
 function normalizedDefinition(value) {
   return value.replace(/AUTO_INCREMENT=\d+/,"AUTO_INCREMENT=0")
-    .replace(/^(  `[^`]+` int)\(11\)(?= )/gm,"$1");
+    .replace(/^(  `[^`]+` int)\(11\)(?= )/gm,"$1")
+    .replace(/^\) ENGINE=(?:MyISAM|InnoDB)(?= )/m,") ENGINE=MyISAM");
 }
 function planCreation(input) {
   if(typeof input.actorUid!=="string" || !input.actorUid || input.actorUid.length>128 || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(input.creationId || "")) throw new TypeError("Identifiant de creation requis.");

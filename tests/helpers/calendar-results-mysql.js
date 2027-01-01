@@ -8,7 +8,7 @@ async function verifyCalendarResultSignal(pool) {
     perfs_relais: "id int PRIMARY KEY,compet int,KEY livepalmes_compet_id(compet,id)",
     livepalmes_performance_visibility: "performance_id int PRIMARY KEY,hidden int",
     livepalmes_performance_imports: "id char(64) PRIMARY KEY,status varchar(20),metadata json",
-    livepalmes_performance_import_rows: "import_id varchar(64),row_number int,status varchar(20),PRIMARY KEY(import_id,row_number)"
+    livepalmes_performance_import_rows: "import_id varchar(64),`row_number` int,status varchar(20),PRIMARY KEY(import_id,`row_number`)"
   };
   const q = async (sql, values = []) => (await connection.execute(sql, values))[0];
   try {

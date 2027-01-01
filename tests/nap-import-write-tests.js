@@ -18,6 +18,8 @@ function fixture({denied=false,lock=true,triggers=false,lost="",withRelay=false,
   if(sql.startsWith("SELECT GET_LOCK"))return [[{acquired:lock?1:0}]];
   if(sql.startsWith("SELECT RELEASE_LOCK"))return [[{released:1}]];
   if(sql.includes("FROM information_schema.TRIGGERS"))return [triggers?[{TRIGGER_NAME:"unexpected"}]:[]];
+  if(sql==="SELECT VERSION() AS version")return [[{version:"9.7.4"}]];
+  if(sql==="SET SESSION information_schema_stats_expiry=0")return [{}];
   if(sql.includes("AUTO_INCREMENT FROM information_schema.TABLES"))return [[{TABLE_NAME:"perfs",ENGINE:"MyISAM",AUTO_INCREMENT:1000},{TABLE_NAME:"perfs_relais",ENGINE:"MyISAM",AUTO_INCREMENT:100}]];
   if(sql.startsWith("SELECT competition_id,created_by,status,metadata"))return [state.journal?[state.journal]:[]];
   if(sql.startsWith("SELECT metadata FROM livepalmes_performance_imports"))return [state.pointer?[{metadata:JSON.stringify(state.pointer)}]:[]];
@@ -28,7 +30,7 @@ function fixture({denied=false,lock=true,triggers=false,lost="",withRelay=false,
   if(sql.startsWith("SELECT")&&sql.includes("FROM perfs_relais"))return [state.relayRows.filter(row=>sql.includes("WHERE id IN")?values.includes(row.id):row.compet===values[0])];
   if(sql.startsWith("SELECT")&&sql.includes("FROM perfs "))return [state.rows.filter(row=>sql.includes("WHERE id IN")?values.includes(row.id):row.compet===values[0])];
   if(sql.startsWith("SELECT")&&sql.includes("FROM livepalmes_performance_visibility"))return [[]];
-  if(sql.startsWith("SELECT row_number,expected_row"))return [state.lines.map(r=>({row_number:r.number,expected_row:JSON.stringify(r.record)}))];
+  if(sql.startsWith("SELECT `row_number`,expected_row"))return [state.lines.map(r=>({row_number:r.number,expected_row:JSON.stringify(r.record)}))];
   assert.equal(state.locked,true,"write lock before journal or mutation");
   if(sql.startsWith("INSERT INTO livepalmes_performance_imports")) {
    if(sql.includes("'pointer'")){state.pointer=JSON.parse(values[4]);return [{affectedRows:1}];}

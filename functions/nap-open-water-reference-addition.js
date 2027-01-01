@@ -30,7 +30,7 @@ async function ensureDistanceReferences(pool,{distance,actorUid},backupVerified)
   const before=await catalog(),plan=planDistanceReferences(distance,before);
   if(!plan.additions.length)return {created:0,referenceIds:plan.references.map(row=>row.id)};
   const columns=plain(await query(COLUMNS));validateColumns(columns);
-  const engine=plain(await query(ENGINE));if(engine.length!==1||engine[0].ENGINE!=='MyISAM')throw new TypeError('Moteur du catalogue NAP à vérifier.');
+  const engine=plain(await query(ENGINE));if(engine.length!==1||!['MyISAM','InnoDB'].includes(engine[0].ENGINE))throw new TypeError('Moteur du catalogue NAP à vérifier.');
   if((await query(TRIGGERS)).length)throw new TypeError('Déclencheur du catalogue NAP à vérifier.');
   const payload={kind:'native-open-water-reference-addition',actorUid,distance,columns,engine,before,plan};
   // The backup is persisted, reopened and compared before taking the MyISAM

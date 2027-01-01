@@ -19,7 +19,7 @@ function fixture({national=true,lock=true,overflow=false}={}){
     if(sql.startsWith("SELECT metadata"))return [[{metadata:structuredClone(state.pointer)}]];
     if(sql.startsWith("SELECT competition_id"))return [values[0]===importId?[{competition_id:competitionId,source_type:"ffessm-txt",status:state.sourceStatus}]:state.receipts.has(values[0])?[structuredClone(state.receipts.get(values[0]))]:[]];
     if(sql.startsWith("SELECT JSON_EXTRACT"))return [[{record_review:structuredClone(state.review)}]];
-    if(sql.startsWith("SELECT row_number"))return [state.statuses.map(row=>({...row,expected_row:mysqlJson(typeof row.expected_row==='string'?JSON.parse(row.expected_row):row.expected_row)}))];
+    if(sql.startsWith("SELECT `row_number`"))return [state.statuses.map(row=>({...row,expected_row:mysqlJson(typeof row.expected_row==='string'?JSON.parse(row.expected_row):row.expected_row)}))];
     if(sql.startsWith('SELECT id,compet FROM perfs_relais '))return [[...state.relays,...(state.foreignRelays||[])].filter(row=>values.includes(row.id)).map(row=>({id:row.id,compet:row.compet}))];
     if(sql.startsWith('SELECT id,compet FROM perfs '))return [[...state.perfs,...(state.foreignPerfs||[])].filter(row=>values.includes(row.id)).map(row=>({id:row.id,compet:row.compet}))];
     if(sql.startsWith("SELECT")&&sql.includes("FROM perfs_relais"))return [structuredClone(state.relays)];

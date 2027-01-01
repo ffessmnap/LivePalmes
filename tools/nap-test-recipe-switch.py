@@ -28,7 +28,10 @@ WORKFLOW = 'ffessmnap/LivePalmes/.github/workflows/livepalmes-test-nap-recipe.ym
 MODULE = 'nap-connection.js'
 COMPATIBILITY_MODULES = ('nap-competition-create.js', 'nap-course-addition.js', 'nap-open-water-reference-addition.js',
                          'nap-direct-store.js', 'nap-team-leader-state.js', 'nap-team-leader-create.js', 'nap-team-leader-change.js',
-                         'nap-dtn-source-stamp.js')
+                         'nap-dtn-source-stamp.js', 'nap-import-write.js', 'nap-competition-documents.js',
+                         'nap-competition-document-delete.js', 'nap-featured-documents.js', 'nap-import-deletion.js',
+                         'nap-import-status-results.js', 'nap-dtn-season-service.js', 'nap-dtn-service-proof.js',
+                         'nap-public-privacy.js', 'nap-open-water-reference-backup.js')
 RECIPE_BASELINE = '8a4fcdf9e446abdb423fa5b92c214e801b7a2032'
 MAX_ARCHIVE = 64 * 1024**2
 # This exporter has a separately deployed application revision. Keep its
