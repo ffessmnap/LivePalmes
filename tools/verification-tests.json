@@ -528,6 +528,7 @@
     "tests/test-swimmer-reference-cleanup-sources-tests.py",
     "tests/test-reference-migration-cleanup-sources-tests.py",
     "tests/nap-test-recipe-switch-tests.py",
+    "tests/nap-federal-cutover-policy-tests.py",
     "tests/test-reference-recovery-sources-tests.py",
     "tests/test-direct-sources-tests.py",
     "tests/test-direct-archive-sources-tests.py",
