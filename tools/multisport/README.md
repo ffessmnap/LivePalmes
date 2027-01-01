@@ -8,7 +8,7 @@
 - [Contrat clubs v1](CONTRAT-CLUBS-V1.md)
 - `packages/contracts` : schémas Zod et types TypeScript inférés, identifiants, club/import/projection et opération.
 - `packages/core` : fonctions pures communes, exemple de projection publique minimisée d'une fiche déjà autorisée pour publication.
-- `apps/portal` : preuve Vue minimale autonome, consommation des deux paquets, données fictives.
+- `apps/portal` : démonstration Vue autonome de l'annuaire multisport, consommation des deux paquets et du simulateur R03 sur données fictives.
 - `migrations` : SQL versionné, catalogue et exécuteur limité à une fixture isolée.
 
 ## Reproductibilité
@@ -22,6 +22,19 @@ npm run dev -w @livepalmes/portal
 ```
 
 Le build compile chaque paquet en ESM et CommonJS avec déclarations TypeScript (exports conditionnels) avant le contrôle strict vue-tsc et le bundle Vite. Les tests chargent les exports des deux formats via Node et la compilation Vite consomme les exports ESM. Les scripts sont locaux, les dépendances exactes et transitives verrouillées dans package-lock.json. Changer les contrats impose de reconstruire core puis le portail, et les vérifications couvrent les consommateurs dans cet espace npm. Le choix de Zod 4 est une proposition R05, testé à l'exécution pour les entrées JSON inconnues. L'API du portail, les adaptations Firebase Functions et la qualification avec le bureau restent à réaliser.
+
+### Démonstration TEST de l'annuaire
+
+Le portail prépare de façon déterministe les 3 507 clubs fictifs du simulateur R03, valide chaque fiche contre `ClubRecord`, et compile les fonctions pures R03 utilisées pour la pagination par curseur et la garde de mise en sommeil. Il présente des pages de 25 clubs, recherche par nom/sigle/ville/numéro fédéral et filtre par état et discipline. L'activation et la mise en sommeil modifient une copie en mémoire seulement. Le bouton de réinitialisation remet l'état initial. Deux scénarios préconfigurés permettent de vérifier directement le refus NAP pour un engagement à venir, la possibilité de mettre la PSP en sommeil indépendamment et le club PSP sans référence native NAP. La préparation attribue artificiellement l'état PSP actif à ces deux clubs pour la démonstration et ajoute un engagement NAP fictif au premier.
+
+Le build Vite produit `apps/portal/dist/` avec `index.html`, les ressources relatives dans `assets/` et un JSON de fixtures statique distinct du code. Pour la future URL TEST dédiée, l'intégrateur doit servir le contenu intégral de ce répertoire depuis le chemin autonome choisi, avec accès final à `index.html` ou l'URL de répertoire avec slash. Aucun service Firebase, stockage persistant ni appel d'API dans la démonstration. La lecture du JSON est une lecture de ressource statique relative à l'artefact.
+
+```powershell
+npm test
+npm run test:browser
+```
+
+Le test navigateur utilise Playwright Core et Edge/Chrome local (ou `LIVEPALMES_DEMO_BROWSER`). Il sert exclusivement le build sur un port aléatoire du loopback avec un chemin imbriqué, CSP restrictive et filtrage de toutes les requêtes. Il couvre ordinateur 1440 × 900 et mobile tactile 390 × 844 et 320 × 740, recherche, pagination, filtres, blocage, indépendance des disciplines, rechargement et absence de persistance. Les captures sont dans `.local/`, ignorées par Git. Ce test local qualifie l'artefact statique ; l'intégration TEST relève d'Infra.
 
 Pour le test SQL sous Windows, placer la distribution officielle MySQL 9.7.4 Win64 dans `.local/mysql-9.7.4-winx64/` (avec `bin/mysqld.exe`). Lors de la réalisation, cette distribution a été obtenue depuis [MySQL CDN](https://cdn.mysql.com/Downloads/MySQL-9.7/mysql-9.7.4-winx64.zip). Elle reste ignorée par Git. Exécuter :
 
