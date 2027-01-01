@@ -118,6 +118,7 @@ try {
   const build = workflow.jobs.multisport_preview_build, preview = workflow.jobs.apercu;
   assert(!build.environment && !JSON.stringify(build).includes("secrets."));
   for (const label of ["apercu-test", "apercu-multisport"]) assert(build.if.includes(label));
+  assert(build.if.includes("always() && !cancelled() && needs.verification.result == 'success'"));
   assert(build.if.includes("github.event.pull_request.head.repo.full_name == github.repository"));
   assert(preview.if.includes("needs.multisport_preview_build.result == 'success'"));
   const stageStep = preview.steps.findIndex(step => step.name?.startsWith("Reconstituer"));

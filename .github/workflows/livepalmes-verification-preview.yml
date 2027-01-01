@@ -425,6 +425,21 @@ jobs:
             test "$A2_BACKUP_PROOF" = skipped
           fi
 
+      - name: Qualifier les conditions de l'apercu Multisport
+        if: github.event_name == 'pull_request'
+        env:
+          PULL_REQUEST_EVENT: ${{ github.event_name == 'pull_request' }}
+          DRAFT: ${{ github.event.pull_request.draft == true }}
+          PREVIEW_SCOPE: ${{ needs.application.outputs.preview == 'true' }}
+          PREVIEW_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'apercu-test') }}
+          MULTISPORT_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'apercu-multisport') }}
+          SAME_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          TEST_ENABLED: ${{ vars.FIREBASE_TEST_ENABLED == 'true' }}
+        run: |
+          for name in PULL_REQUEST_EVENT DRAFT PREVIEW_SCOPE PREVIEW_LABEL MULTISPORT_LABEL SAME_REPOSITORY TEST_ENABLED; do
+            printf '%s=%s\n' "$name" "${!name}"
+          done
+
       - name: Distinguer installations et tests
         if: always()
         timeout-minutes: 1
@@ -436,6 +451,7 @@ jobs:
     name: Construire et verifier la demonstration Multisport hors ligne
     needs: verification
     if: >-
+      always() && !cancelled() && needs.verification.result == 'success' &&
       github.event_name == 'pull_request' &&
       contains(github.event.pull_request.labels.*.name, 'apercu-test') &&
       contains(github.event.pull_request.labels.*.name, 'apercu-multisport') &&
