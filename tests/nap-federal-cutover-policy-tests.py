@@ -85,7 +85,7 @@ class CutoverTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             CONTROLLER.finish_selection(wrong)
         with self.assertRaises(ValueError):
-            CONTROLLER.finish_selection({name: row for name, row in completed.items() if name in names[:84]})
+            CONTROLLER.finish_selection({name: row for name, row in completed.items() if name in names[:76]})
         completed[names[0]]['archiveAttested'] = False
         with self.assertRaises(ValueError):
             CONTROLLER.finish_selection(completed)
