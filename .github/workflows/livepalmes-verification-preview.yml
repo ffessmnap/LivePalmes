@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: livepalmes-verification-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event.action != 'labeled' || github.event.label.name == 'apercu-test' }}
+  cancel-in-progress: ${{ github.event.action != 'labeled' || github.event.label.name == 'apercu-test' || github.event.label.name == 'apercu-multisport' }}
 
 env:
   npm_config_fetch_retries: '2'
@@ -432,24 +432,114 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python tools/ci-runtime.py timings
 
+  multisport_preview_build:
+    name: Construire et verifier la demonstration Multisport hors ligne
+    needs: verification
+    if: >-
+      github.event_name == 'pull_request' &&
+      contains(github.event.pull_request.labels.*.name, 'apercu-test') &&
+      contains(github.event.pull_request.labels.*.name, 'apercu-multisport') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.verification.outputs.preview == 'true' &&
+      vars.FIREBASE_TEST_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
+      manifest_sha256: ${{ steps.pack.outputs.manifest_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22.23.5'
+          check-latest: false
+          cache: npm
+          cache-dependency-path: |
+            tools/multisport/package-lock.json
+            tests/firestore-rules/package-lock.json
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/ci-runtime-downloads
+          key: ci-runtime-linux-amd64-${{ hashFiles('.github/ci-container.json') }}
+
+      - name: Installer et controler le runtime immuable
+        timeout-minutes: 5
+        run: python tools/ci-pinned-runtime.py prepare
+
+      - name: Construire et tester les fixtures avec le navigateur verrouille
+        shell: python tools/ci-pinned-runtime.py shell {0}
+        run: |
+          npm ci --prefix tools/multisport --no-audit --no-fund
+          npm ci --prefix tests/firestore-rules --ignore-scripts --no-audit --no-fund
+          npm test --prefix tools/multisport
+          node --experimental-strip-types --test tools/multisport-clubs/import-plan.test.mjs tools/multisport-integration/club-contracts.test.mjs
+          node tools/multisport-nap-compat/club-continuity-tests.js
+          LIVEPALMES_DEMO_BROWSER="$LIVEPALMES_BROWSER_EXECUTABLE" npm run test:browser --prefix tools/multisport
+
+      - name: Lier le build et les fichiers NAP au candidat exact
+        id: pack
+        run: |
+          node tools/multisport-preview-hosting.js pack livepalmes-test "$GITHUB_SHA" "$RUNNER_TEMP/multisport-demo-artifact"
+          echo "manifest_sha256=$(sha256sum "$RUNNER_TEMP/multisport-demo-artifact/manifest.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        id: upload
+        with:
+          name: multisport-preview-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/multisport-demo-artifact
+          if-no-files-found: error
+          retention-days: 3
+
   apercu:
     name: Creer un apercu isole
     if: >-
+      always() && !cancelled() && needs.verification.result == 'success' &&
       github.event_name == 'pull_request' &&
       contains(github.event.pull_request.labels.*.name, 'apercu-test') &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       needs.verification.outputs.preview == 'true' &&
-      vars.FIREBASE_TEST_ENABLED == 'true'
-    needs: verification
+      vars.FIREBASE_TEST_ENABLED == 'true' &&
+      ((contains(github.event.pull_request.labels.*.name, 'apercu-multisport') && needs.multisport_preview_build.result == 'success') ||
+       (!contains(github.event.pull_request.labels.*.name, 'apercu-multisport') && needs.multisport_preview_build.result == 'skipped'))
+    needs: [verification, multisport_preview_build]
     environment: firebase-preview
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       checks: write
       contents: read
+      actions: read
     steps:
       - name: Recuperer la version validee
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Authentifier l'artefact du meme run
+        if: contains(github.event.pull_request.labels.*.name, 'apercu-multisport')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MULTISPORT_ARTIFACT_ID: ${{ needs.multisport_preview_build.outputs.artifact_id }}
+          MULTISPORT_ARTIFACT_DIGEST: ${{ needs.multisport_preview_build.outputs.artifact_digest }}
+        run: node tools/multisport-preview-hosting.js verify-artifact
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: contains(github.event.pull_request.labels.*.name, 'apercu-multisport')
+        with:
+          artifact-ids: ${{ needs.multisport_preview_build.outputs.artifact_id }}
+          path: ${{ runner.temp }}/multisport-demo-artifact
+          merge-multiple: true
+
+      - name: Reconstituer le paquet Hosting exact sans compiler
+        if: contains(github.event.pull_request.labels.*.name, 'apercu-multisport')
+        env:
+          MANIFEST_SHA256: ${{ needs.multisport_preview_build.outputs.manifest_sha256 }}
+        run: node tools/multisport-preview-hosting.js stage livepalmes-test "$GITHUB_SHA" "$RUNNER_TEMP/multisport-demo-artifact" "$MANIFEST_SHA256"
 
       - name: Verifier la disponibilite du deploiement TEST
         id: firebase-test
@@ -465,7 +555,7 @@ jobs:
           fi
 
       - name: Preparer la non-indexation de l'apercu TEST
-        if: steps.firebase-test.outputs.enabled == 'true'
+        if: steps.firebase-test.outputs.enabled == 'true' && !contains(github.event.pull_request.labels.*.name, 'apercu-multisport')
         run: node tools/prepare-test-hosting-config.js --project livepalmes-test
 
       - name: Publier un apercu de la PR

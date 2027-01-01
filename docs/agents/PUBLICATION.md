@@ -10,6 +10,7 @@ Lire les consignes du dernier `main`, préserver le dossier partagé et les autr
 | --- | --- |
 | Documentation seule | Contrôle documentaire et CI requise ; aucun déploiement ni preflight. |
 | Outillage, tests ou workflows seuls | Contrôles du circuit et CI ; aucun déploiement applicatif. |
+| Démonstration Multisport fictive | Aperçu PR isolé sur `livepalmes-test`, labels `apercu-multisport` puis `apercu-test`. Aucun TEST commun ni PROD. |
 | Interface ordinaire | Contrôles ciblés ordinateur/mobile, CI puis TEST commun. Hosting seul exige un backend équivalent et prouvé. |
 | Sources serveur existantes déjà couvertes | Accord sensible borné, sélection complète calculée, manifeste standard si éligible, sources puis Hosting et contrôle final. |
 | Règles, IAM, configuration, droits, données, mails ou autre besoin sensible nouveau | Découverte précoce en lecture seule, écarts présentés et accord spécifique ; parcours fermé au besoin. |
@@ -17,6 +18,8 @@ Lire les consignes du dernier `main`, préserver le dossier partagé et les autr
 Une retouche visuelle reste ordinaire tant qu’elle ne modifie pas les règles métier, les accès ou les informations accessibles. Les dépendances réelles déterminent les contrôles, pas seulement le nom du fichier.
 
 Les contrôles du candidat et le secours complet du circuit précèdent l’accès aux comptes de publication. La [procédure courante](../releases/PROCEDURE.md#4-publier-prod-après-accord) décrit le raccordement et la récupération des archives.
+
+L’aperçu Multisport exige une PR du dépôt, la CI ordinaire verte et un build Vue vérifié sans accès Firebase, avec les tests R03 et navigateur sur données fictives. Le job protégé `firebase-preview` authentifie ensuite l’artefact du même run et le manifeste du commit exact, puis reconstitue un paquet Hosting temporaire conservant les fichiers publics NAP à l’octet près et excluant le répertoire interne `.github`. Seul le canal `pr-<numéro>` du site `livepalmes-test` reçoit `/multisport-demo/`, pour trois jours. La configuration racine reste identique et toute présence de cette route dans un paquet ordinaire est refusée. L’accès à l’aperçu exige les protections GitHub existantes. L’aperçu est accessible par son URL et utilise exclusivement des fixtures, avec non-indexation, absence de mise en cache et CSP dédiée. Le chargement du JSON statique requiert `connect-src 'self'` ; le test navigateur vérifie l’absence de requête hors de la route. Le label `apercu-test` seul conserve son fonctionnement habituel.
 
 ## Enchaîner sans reconstruire le circuit
 

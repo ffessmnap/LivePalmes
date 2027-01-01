@@ -444,6 +444,7 @@
     "tests/test-public-access-guards-tests.js",
     "tests/test-public-access-guards-state-tests.py",
     "tests/test-hosting-indexation-tests.js",
+    "tests/multisport-preview-hosting-tests.js",
     "tests/a1-public-privacy-test-policy-tests.py",
     "tests/release-function-fingerprints-tests.js",
     "tests/history-source-provenance-tests.py",
@@ -646,6 +647,7 @@
   "publicationFallback": [
     "tests/production-delivery-isolation-tests.py",
     "tests/test-hosting-indexation-tests.js",
+    "tests/multisport-preview-hosting-tests.js",
     "tests/a1-public-privacy-test-policy-tests.py",
     "tests/release-function-fingerprints-tests.js",
     "tests/history-source-provenance-tests.py",
