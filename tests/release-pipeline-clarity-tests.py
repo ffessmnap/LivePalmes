@@ -734,6 +734,31 @@ class NapFederalMigrationObservationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 read(url, body)
 
+
+    def test_scaling_validation_is_non_persisting_and_bounded(self):
+        from urllib.parse import parse_qs, urlsplit
+        import io
+        t = self.tool
+        name = t.VALIDATION_SERVICES[0]
+        request = t.scaling_validation_request('fixture-token', name, 'fixture-etag')
+        self.assertEqual(request.method, 'PATCH')
+        self.assertEqual(parse_qs(urlsplit(request.full_url).query),
+                         {'validateOnly': ['true'], 'updateMask': ['scaling.scalingMode,scaling.manualInstanceCount']})
+        self.assertEqual(json.loads(request.data)['scaling'], {'scalingMode': 'MANUAL', 'manualInstanceCount': 0})
+        with self.assertRaises(ValueError):
+            t.scaling_validation_request('fixture-token', t.PROJECT_PATH+'/locations/europe-west1/services/other', 'etag')
+        before = {'etag': 'fixture-etag', 'scaling': {'scalingMode': 'AUTOMATIC'}, 'traffic': [], 'latestReadyRevision': 'fixture'}
+        with patch.object(t, 'urlopen', return_value=io.BytesIO(b'{"done":true}')) as remote:
+            result = t.validate_zero_capacity('fixture-token', lambda url: before, name)
+            self.assertTrue(result['validated'])
+            self.assertTrue(result['unchanged'])
+            self.assertIn('validateOnly=true', remote.call_args.args[0].full_url)
+        after = {**before, 'etag': 'changed'}
+        with patch.object(t, 'urlopen', return_value=io.BytesIO(b'{"done":true}')):
+            snapshots = iter([before, after])
+            with self.assertRaises(ValueError):
+                t.validate_zero_capacity('fixture-token', lambda url: next(snapshots), name)
+
     def test_read_only_backend_snapshot_hides_environment_values_and_keeps_restore_metadata(self):
         t = self.tool
         f = t.PROJECT_PATH + '/locations/europe-west1/functions/readNapPublicSwimmer'
@@ -755,6 +780,8 @@ class NapFederalMigrationObservationTests(unittest.TestCase):
                 return {'services': [{'name': s, 'invokerIamDisabled': True, 'ingress': 'INGRESS_TRAFFIC_ALL'}]}
             if ':getIamPolicy' in url:
                 return {'etag': 'etag', 'bindings': [{'role': 'roles/run.invoker', 'members': ['allUsers']}]}
+            if url == t.RESOURCE:
+                return {'parent': None}
             if url.startswith(t.SCHEDULER + '?'):
                 return {'jobs': []}
             if url.startswith(t.QUEUES + '?'):

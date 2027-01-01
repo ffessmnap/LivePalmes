@@ -1,6 +1,6 @@
 """Read-only inventory of the exact Firebase NAP migration boundary.
 
-No business endpoint, task payload, secret value or mutation API is used.
+No business endpoint, task payload or secret value is read. Two bounded Cloud Run validation-only requests cannot persist changes.
 The returned metadata is evidence for preparation, never a deployment permit.
 """
 from concurrent.futures import ThreadPoolExecutor
@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
@@ -34,10 +35,12 @@ BACKEND_PERMS = ('cloudfunctions.functions.get', 'cloudfunctions.functions.list'
                  'run.services.get', 'run.services.list', 'run.services.update',
                  'run.services.getIamPolicy', 'run.services.setIamPolicy',
                  'cloudscheduler.jobs.list', 'cloudscheduler.jobs.get', 'cloudscheduler.jobs.pause',
-                 'cloudscheduler.jobs.resume', 'cloudtasks.queues.list', 'cloudtasks.queues.get',
+                 'cloudscheduler.jobs.enable', 'cloudtasks.queues.list', 'cloudtasks.queues.get',
                  'cloudtasks.queues.pause', 'cloudtasks.queues.resume', 'eventarc.triggers.list',
                  'secretmanager.versions.list', 'secretmanager.versions.get', 'secretmanager.versions.add',
                  'secretmanager.versions.access', 'resourcemanager.projects.getIamPolicy')
+VALIDATION_SERVICES = tuple(PROJECT_PATH + '/locations/' + REGION + '/services/' + name
+                            for name in ('setrolepins', 'syncofficialresulttopublicindex'))
 HOSTS = {'cloudfunctions.googleapis.com', 'run.googleapis.com', 'firebaserules.googleapis.com',
          'cloudresourcemanager.googleapis.com', 'secretmanager.googleapis.com',
          'cloudscheduler.googleapis.com', 'cloudtasks.googleapis.com', 'eventarc.googleapis.com', 'iam.googleapis.com'}
@@ -95,6 +98,47 @@ def resource(name, kind):
     return PROJECT_PATH + '/locations/' + REGION + '/' + kind + '/' + name.split('/')[-1]
 
 
+def scaling_validation_request(token, name, etag):
+    """Only these two services and validateOnly=true; never a persistent PATCH."""
+    if name not in VALIDATION_SERVICES or not isinstance(etag, str) or not etag:
+        raise ValueError('Validation de fermeture hors périmètre')
+    query = urlencode({'validateOnly': 'true', 'updateMask': 'scaling.scalingMode,scaling.manualInstanceCount'})
+    body = {'name': name, 'etag': etag, 'scaling': {'scalingMode': 'MANUAL', 'manualInstanceCount': 0}}
+    return Request(RUN + name + '?' + query, method='PATCH', data=json.dumps(body).encode(),
+                   headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+
+
+def validate_zero_capacity(token, read, name):
+    before = read(RUN + name)
+    if any(t.get('tag') for t in before.get('traffic', []) + before.get('trafficStatuses', [])):
+        raise ValueError('Revision avec URL taguee')
+    result = {'name': name, 'validateOnly': True, 'validated': False}
+    try:
+        with urlopen(scaling_validation_request(token, name, before['etag']), timeout=30) as response:
+            op = json.load(response)
+        for _ in range(5):
+            if op.get('done'):
+                break
+            operation = op.get('name', '')
+            if not re.fullmatch(r'projects/(?:livepalmes|718081132564)/locations/europe-west1/operations/[A-Za-z0-9_-]+', operation):
+                raise ValueError('Operation de validation inconnue')
+            time.sleep(1)
+            op = read(RUN + operation)
+        result['validated'] = op.get('done') is True and not op.get('error')
+        if op.get('error'):
+            result['operationErrorCode'] = op['error'].get('code')
+    except (HTTPError, URLError, TimeoutError, ValueError, KeyError) as error:
+        result['errorType'] = type(error).__name__
+        result['status'] = getattr(error, 'code', None)
+    after = read(RUN + name)
+    result['unchanged'] = digest(after) == digest(before)
+    result['originalScaling'] = before.get('scaling')
+    result['originalRevision'] = before.get('latestReadyRevision')
+    if not result['unchanged']:
+        raise ValueError('Derive observee lors de la validation sans persistance')
+    return result
+
+
 def snapshot_function(row):
     service = row['serviceConfig']
     build = row['buildConfig']
@@ -109,6 +153,7 @@ def snapshot_function(row):
         'ingress': service.get('ingressSettings'), 'secretBindings': bindings,
         'secretVolumeCount': len(service.get('secretVolumes', [])),
         'triggerType': row.get('eventTrigger', {}).get('eventType'),
+        'triggerRetryPolicy': row.get('eventTrigger', {}).get('retryPolicy'),
         'configurationSha256': digest({k: row.get(k) for k in ('buildConfig', 'serviceConfig', 'environment', 'eventTrigger', 'labels')}),
         'environmentVariableNames': sorted(service.get('environmentVariables', {})),
     }
@@ -117,7 +162,8 @@ def snapshot_function(row):
 def observe(kind, directory, token=None, *, read=None):
     if kind not in ('hosting', 'backend'):
         raise ValueError('Identité inconnue')
-    if read is None:
+    live = read is None
+    if live:
         token = token or subprocess.check_output(['gcloud', 'auth', 'print-access-token'], text=True, stderr=subprocess.DEVNULL).strip()
         if not token or '\n' in token:
             raise ValueError('Identité absente')
@@ -186,7 +232,8 @@ def observe(kind, directory, token=None, *, read=None):
                 name = resource(row['name'], 'services')
                 item = {'name': name, 'ingress': row.get('ingress'), 'invokerIamDisabled': row.get('invokerIamDisabled', False),
                         'traffic': row.get('traffic', []), 'trafficStatuses': row.get('trafficStatuses', []),
-                        'latestReadyRevision': row.get('latestReadyRevision'), 'etag': row.get('etag')}
+                        'latestReadyRevision': row.get('latestReadyRevision'), 'etag': row.get('etag'),
+                        'scaling': row.get('scaling'), 'revisionScaling': row.get('template', {}).get('scaling')}
                 try:
                     item['iamPolicy'] = read(RUN + name + ':getIamPolicy?options.requestedPolicyVersion=3')
                 except (HTTPError, URLError, TimeoutError) as error:
@@ -203,6 +250,8 @@ def observe(kind, directory, token=None, *, read=None):
                 services = list(pool.map(inspect, [named[n] for n in sorted(expected)]))
             return {'functionsServices': services, 'otherServices': sorted(named.keys() - expected)}
         collect('runServices', run_services)
+        if live:
+            collect('zeroCapacityValidation', lambda: [validate_zero_capacity(token, read, n) for n in VALIDATION_SERVICES])
         def project_iam():
             policy = read(RESOURCE + ':getIamPolicy', {'options': {'requestedPolicyVersion': 3}})
             return {'sha256': digest(policy), 'publicBindings': [
@@ -210,16 +259,22 @@ def observe(kind, directory, token=None, *, read=None):
                  'condition': b.get('condition')}
                 for b in policy.get('bindings', []) if set(b.get('members', [])) & {'allUsers', 'allAuthenticatedUsers'}]}
         collect('projectIam', project_iam)
-        collect('scheduler', lambda: [{'name': resource(r['name'], 'jobs'), 'state': r.get('state'),
-                                      'schedule': r.get('schedule'), 'timeZone': r.get('timeZone'),
-                                      'configurationSha256': digest(r)} for r in pages(read, SCHEDULER, 'jobs')])
-        collect('queues', lambda: [{'name': resource(r['name'], 'queues'), 'state': r.get('state'),
-                                   'rateLimits': r.get('rateLimits'), 'retryConfig': r.get('retryConfig'),
-                                   'configurationSha256': digest(r)} for r in pages(read, QUEUES, 'queues')])
-        def queue_permissions():
-            return [{'name': q['name'], **permissions('https://cloudtasks.googleapis.com/v2/' + q['name'],
-                      ('cloudtasks.queues.get', 'cloudtasks.queues.pause', 'cloudtasks.queues.resume'))} for q in o['queues']]
-        collect('queuePermissions', queue_permissions)
+        collect('projectParent', lambda: {'parent': read(RESOURCE).get('parent')})
+        def scheduler_row(r):
+            return {'name': resource(r['name'], 'jobs'), 'state': r.get('state'), 'schedule': r.get('schedule'),
+                    'timeZone': r.get('timeZone'), 'configurationSha256': digest(r)}
+        collect('scheduler', lambda: [scheduler_row(r) for r in pages(read, SCHEDULER, 'jobs')])
+        if 'scheduler' not in o:
+            collect('knownSchedulerJob', lambda: scheduler_row(read(SCHEDULER + '/firebase-schedule-closeDueEngagementCompetitions-europe-west1')))
+        def queue_row(r):
+            return {'name': resource(r['name'], 'queues'), 'state': r.get('state'), 'rateLimits': r.get('rateLimits'),
+                    'retryConfig': r.get('retryConfig'), 'configurationSha256': digest(r)}
+        collect('queues', lambda: [queue_row(r) for r in pages(read, QUEUES, 'queues')])
+        if 'queues' not in o:
+            collect('knownQueue', lambda: queue_row(read(QUEUES + '/processNapNotificationTask')))
+        queue_names = [q['name'] for q in o.get('queues', [])] or [PROJECT_PATH + '/locations/' + REGION + '/queues/processNapNotificationTask']
+        collect('queuePermissions', lambda: [{'name': n, **permissions('https://cloudtasks.googleapis.com/v2/' + n,
+                          ('cloudtasks.queues.get', 'cloudtasks.queues.pause', 'cloudtasks.queues.resume'))} for n in queue_names])
         for region in ('eur3', REGION):
             collect('eventarc-' + region, lambda region=region: [
                 {'name': r['name'], 'destination': r.get('destination'), 'serviceAccount': r.get('serviceAccount'),
@@ -241,7 +296,9 @@ def observe(kind, directory, token=None, *, read=None):
     policy_failures = [s['name'] for s in o.get('runServices', {}).get('functionsServices', []) if 'iamPolicyError' in s or 'permissionError' in s]
     if policy_failures:
         report['runServicesWithIncompleteObservation'] = policy_failures
-    report['observationComplete'] = not errors and not policy_failures
+    validation_failures = [v['name'] for v in o.get('zeroCapacityValidation', []) if not v['validated'] or not v['unchanged']]
+    report['nonPersistingValidationFailures'] = validation_failures
+    report['observationComplete'] = not errors and not policy_failures and not validation_failures
     # Capability results are informative, never permission to execute a cutover.
     path = Path(directory) / ('production-discovery-migration-' + kind + '.json')
     path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
