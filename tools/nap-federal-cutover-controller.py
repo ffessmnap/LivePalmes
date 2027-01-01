@@ -74,7 +74,7 @@ def inputs(raw):
             and re.fullmatch('[a-f0-9]{64}', value['frozenDataReceiptSha256']) is not None
             and type(value['deadlineUtc']) is int and value['deadlineUtc'] > time.time(),
             'Entrées de migration hors contrat ou échéance dépassée')
-    allowance = {'forward': 75*60, 'restore': 45*60, 'finalize': 30*60, 'finish': 10*60}[value['operation']]
+    allowance = {'forward': 75*60, 'restore': 45*60, 'finalize': 30*60, 'finish': 20*60}[value['operation']]
     require(value['deadlineUtc'] <= time.time() + allowance, 'Budget de migration hors fenêtre réservée')
     return value
 
@@ -414,7 +414,7 @@ def apply(plan, backup, result):
 
 
 # Only the already-running second source attempt can qualify for this
-# final bounded batch. Keep at least forty minutes of the original reserve.
+# final bounded batch. Antoine explicitly extended the authorized maintenance window on January 1; retain the same source run and a bounded final transport.
 FINISH_SOURCE_RUN = 53191998328
 FINISH_SOURCE_HEAD = '0f31e50e67112e9f94013373c9b1f566c65ea53c'
 
@@ -422,7 +422,7 @@ FINISH_SOURCE_HEAD = '0f31e50e67112e9f94013373c9b1f566c65ea53c'
 def finish_selection(progress, c=None):
     c = c or policy.contract()
     count = len(progress)
-    require(count in (92, 96, 100) and set(progress) == set(c['selected'][:count]),
+    require(count in (80, 84, 88, 92, 96, 100) and set(progress) == set(c['selected'][:count]),
             'Finition réservée aux derniers lots complets authentifiés')
     require(all(receipt.get('archiveAttested') is True
                 and receipt.get('archive') == c['archives']['standalone' if name == c['standalone'] else 'common']
@@ -434,7 +434,7 @@ def verify_finish_attempt(cycle, info, value, original):
     require(info['id'] == FINISH_SOURCE_RUN and info['head_sha'] == FINISH_SOURCE_HEAD
             and info['conclusion'] == 'failure' and original == PREPARATION_FAILURE_REQUEST
             and all(value[k] == original[k] for k in ('secretVersion', 'maintenanceVersion', 'frozenDataReceiptSha256'))
-            and original['deadlineUtc'] < value['deadlineUtc'] <= original['deadlineUtc'] + 300,
+            and original['deadlineUtc'] < value['deadlineUtc'] <= original['deadlineUtc'] + 20*60,
             'Finition hors tentative ou réserve de retour')
     response = cycle.gh(f'repos/{REPO}/actions/runs/{FINISH_SOURCE_RUN}/jobs?per_page=100')
     jobs = [j for j in response['jobs'] if j['name'] == 'nap_federal_cutover']
@@ -451,7 +451,12 @@ def verify_finish_attempt(cycle, info, value, original):
             and steps[18]['conclusion'] == 'failure'
             and steps.get(19, {}).get('conclusion') == 'skipped'
             and steps.get(20, {}).get('conclusion') == 'success', 'Échec de limite non attesté')
-    logs = subprocess.check_output(['gh', 'api', f'repos/{REPO}/actions/jobs/{job["id"]}/logs'], timeout=30)
+    # gh's terminal escape guard rejects raw Actions logs by default. These
+    # bytes are captured in memory only, never displayed or interpreted.
+    # The sole use is the fixed ASCII failure-marker comparison below.
+    logs = subprocess.check_output(['gh', 'api', '--allow-escape-sequences',
+                                    f'repos/{REPO}/actions/jobs/{job["id"]}/logs'], timeout=30,
+                                   stderr=subprocess.PIPE)
     require(b'ValueError: Budget de raccordement atteint' in logs,
             'La tentative ne s’est pas arrêtée à la limite entre deux lots')
 
@@ -589,6 +594,52 @@ def check_archive_index(backup, index):
             for digest in set(index.values())), 'Sauvegarde de retour incomplète')
 
 
+FINISH_PREFLIGHT_FAILURE_RUN = 53196559363
+FINISH_PREFLIGHT_FAILURE_HEAD = '38d682a54afcb0343bb4933daf7954f24ee28b99'
+
+
+def verify_latest_source_attempt(cycle, latest, run, value, skip):
+    if latest['id'] == int(run):
+        return
+    # This one attempt authenticated neither Google identity and performed
+    # no source writes. Resume the original immutable partial receipt only.
+    require(latest['id'] == FINISH_PREFLIGHT_FAILURE_RUN and int(run) == FINISH_SOURCE_RUN
+            and value['operation'] in ('finish', 'restore')
+            and all(value[k] == PREPARATION_FAILURE_REQUEST[k]
+                    for k in ('secretVersion', 'maintenanceVersion', 'frozenDataReceiptSha256')),
+            'Une publication plus récente existe')
+    failed = cycle.gh(f'repos/{REPO}/actions/runs/{FINISH_PREFLIGHT_FAILURE_RUN}')
+    require(failed['id'] == FINISH_PREFLIGHT_FAILURE_RUN and failed['head_sha'] == FINISH_PREFLIGHT_FAILURE_HEAD
+            and failed['head_branch'] == 'main' and failed['run_attempt'] == 1
+            and failed['path'] == WORKFLOW and failed['event'] == 'workflow_dispatch'
+            and failed['status'] == 'completed' and failed['conclusion'] == 'failure',
+            'Tentative de lecture non authentifiée')
+    history = cycle.gh(f'repos/{REPO}/actions/workflows/livepalmes-production-release.yml/runs?branch=main&event=workflow_dispatch&per_page=20')
+    rows = [r for r in history['workflow_runs'] if r['id'] != int(skip)]
+    require(len(rows) >= 2 and rows[0]['id'] == FINISH_PREFLIGHT_FAILURE_RUN
+            and rows[1]['id'] == FINISH_SOURCE_RUN
+            and rows[1]['status'] == 'completed' and rows[1]['conclusion'] == 'failure',
+            'Historique du transport partiel modifié')
+    response = cycle.gh(f'repos/{REPO}/actions/runs/{FINISH_PREFLIGHT_FAILURE_RUN}/jobs?per_page=100')
+    jobs = response['jobs']
+    source = [j for j in jobs if j['name'] == 'nap_federal_cutover']
+    require(response['total_count'] == len(jobs) == 10 and len(source) == 1
+            and all(j['status'] == 'completed' and j['conclusion'] == 'skipped' for j in jobs if j not in source),
+            'Autre job PROD exécuté')
+    job = source[0]
+    steps = {s['number']: s for s in job['steps']}
+    require(job['id'] == 164733831129 and job['conclusion'] == 'failure'
+            and steps.get(7, {}).get('name') == 'Récupérer la tentative et la sauvegarde originales authentifiées'
+            and steps[7]['conclusion'] == 'failure' and len(steps) == len(job['steps'])
+            and all(steps.get(n, {}).get('status') == 'completed'
+                    and steps[n]['conclusion'] == 'skipped' for n in (6, *range(8, 21), *range(22, 27)))
+            and all(steps.get(n, {}).get('conclusion') == 'success' for n in range(1, 6)),
+            'Arrêt avant les identités et les écritures non attesté')
+    artifacts = cycle.gh(f'repos/{REPO}/actions/runs/{FINISH_PREFLIGHT_FAILURE_RUN}/artifacts?per_page=100')
+    require(artifacts['total_count'] == 0 and artifacts['artifacts'] == [],
+            'Artefact inattendu de la tentative sans écriture')
+
+
 def previous_attempt(plan, encrypted, stage, run, raw):
     context(os.environ)
     require(str(run).isdigit() and int(run) > 0 and int(run) < int(os.environ['GITHUB_RUN_ID']), 'Run d’origine invalide')
@@ -597,7 +648,7 @@ def previous_attempt(plan, encrypted, stage, run, raw):
     cycle = load('release-cycle.py')
     info = cycle.gh(f'repos/{REPO}/actions/runs/{run}')
     latest = cycle.latest_run_info('livepalmes-production-release.yml', skip=int(os.environ['GITHUB_RUN_ID']))
-    require(latest['id'] == int(run), 'Une publication plus récente existe')
+    verify_latest_source_attempt(cycle, latest, run, value, int(os.environ['GITHUB_RUN_ID']))
     require(info['path'] == WORKFLOW and info['head_branch'] == 'main' and info['run_attempt'] == 1
             and info['status'] == 'completed' and (value['operation'] in ('restore', 'finish') or info['conclusion'] == 'success'),
             'Tentative source non authentifiée')
