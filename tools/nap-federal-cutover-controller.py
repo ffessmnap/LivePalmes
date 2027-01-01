@@ -66,7 +66,7 @@ def inputs(raw):
     c = policy.contract()
     value = json.loads(raw)
     require(isinstance(value, dict) and set(value) == {'operation', 'secretVersion', 'maintenanceVersion',
-            'frozenDataReceiptSha256', 'deadlineUtc'} and value['operation'] in ('forward', 'restore', 'finalize')
+            'frozenDataReceiptSha256', 'deadlineUtc'} and value['operation'] in ('forward', 'restore', 'finalize', 'finish')
             and re.fullmatch('[1-9][0-9]*', str(value['secretVersion'])) is not None
             and int(value['secretVersion']) == int(c['oldNumericSecretVersion']) + 1
             and re.fullmatch(r'sites/livepalmes/versions/[A-Za-z0-9_-]+', str(value['maintenanceVersion'])) is not None
@@ -74,15 +74,68 @@ def inputs(raw):
             and re.fullmatch('[a-f0-9]{64}', value['frozenDataReceiptSha256']) is not None
             and type(value['deadlineUtc']) is int and value['deadlineUtc'] > time.time(),
             'Entrées de migration hors contrat ou échéance dépassée')
-    allowance = {'forward': 75*60, 'restore': 45*60, 'finalize': 30*60}[value['operation']]
+    allowance = {'forward': 75*60, 'restore': 45*60, 'finalize': 30*60, 'finish': 10*60}[value['operation']]
     require(value['deadlineUtc'] <= time.time() + allowance, 'Budget de migration hors fenêtre réservée')
     return value
 
 
-def prior(cycle, directory, *, skip):
+# Only this first migration attempt stopped before either Google identity
+# was obtained. It is not a publication receipt or a new baseline.
+PREPARATION_FAILURE_RUN = 53190367409
+PREPARATION_FAILURE_HEAD = '4065aa8bc67c9d0f046458663d5c31272678ca85'
+PREPARATION_FAILURE_REQUEST = {
+    'operation': 'forward', 'secretVersion': '3',
+    'maintenanceVersion': 'sites/livepalmes/versions/e4598444b42ae406',
+    'frozenDataReceiptSha256': '394695b186ac9b73886111d2a14f80a87bcf3bfa40b910febf2247fc354e4485',
+    'deadlineUtc': 1798835950,
+}
+
+
+def verify_initial_reference(cycle, value, skip):
     c = policy.contract()
-    require(cycle.latest_run('livepalmes-production-release.yml', skip=skip) == c['productionRun'],
+    workflow = 'livepalmes-production-release.yml'
+    latest = cycle.latest_run_info(workflow, skip=skip)
+    if latest['id'] == c['productionRun']:
+        require(latest['status'] == 'completed' and latest['conclusion'] == 'success',
+                'Référence initiale non réussie')
+        return
+    require(latest['id'] == PREPARATION_FAILURE_RUN and value == PREPARATION_FAILURE_REQUEST,
             'Dernière publication différente du contrat')
+    run = cycle.gh(f'repos/{REPO}/actions/runs/{PREPARATION_FAILURE_RUN}')
+    require(run['id'] == PREPARATION_FAILURE_RUN and run['head_sha'] == PREPARATION_FAILURE_HEAD
+            and run['head_branch'] == 'main' and run['run_attempt'] == 1
+            and run['path'] == WORKFLOW and run['event'] == 'workflow_dispatch'
+            and run['status'] == 'completed' and run['conclusion'] == 'failure',
+            'Tentative de préparation non authentifiée')
+    history = cycle.gh(f'repos/{REPO}/actions/workflows/{workflow}/runs?branch=main&event=workflow_dispatch&per_page=20')
+    rows = [r for r in history['workflow_runs'] if r['id'] != int(skip)]
+    require(len(rows) >= 2 and rows[0]['id'] == PREPARATION_FAILURE_RUN
+            and rows[1]['id'] == c['productionRun'] and rows[1]['status'] == 'completed'
+            and rows[1]['conclusion'] == 'success', 'Historique PROD modifié')
+    response = cycle.gh(f'repos/{REPO}/actions/runs/{PREPARATION_FAILURE_RUN}/jobs?per_page=100')
+    jobs = response['jobs']
+    source = [j for j in jobs if j['name'] == 'nap_federal_cutover']
+    require(response['total_count'] == len(jobs) == 10 and len(source) == 1
+            and all(j['status'] == 'completed' and j['conclusion'] == 'skipped' for j in jobs if j not in source),
+            'Autre job PROD exécuté')
+    job = source[0]
+    steps = {s['number']: s for s in job['steps']}
+    require(job['id'] == 164714104156 and job['conclusion'] == 'failure'
+            and len(steps) == len(job['steps'])
+            and steps.get(6, {}).get('name') == 'Authentifier le candidat, les 100 fonctions et la référence PROD'
+            and steps[6]['conclusion'] == 'failure'
+            and all(steps.get(n, {}).get('status') == 'completed'
+                    and steps[n]['conclusion'] == 'skipped' for n in (*range(7, 20), *range(21, 26)))
+            and all(steps.get(n, {}).get('conclusion') == 'success' for n in range(1, 6)),
+            'Arrêt avant les identités et les écritures non attesté')
+    artifacts = cycle.gh(f'repos/{REPO}/actions/runs/{PREPARATION_FAILURE_RUN}/artifacts?per_page=100')
+    require(artifacts['total_count'] == 0 and artifacts['artifacts'] == [],
+            'Artefact inattendu de la tentative sans écriture')
+
+
+def prior(cycle, directory, *, skip, value):
+    c = policy.contract()
+    verify_initial_reference(cycle, value, skip)
     for kind in ('release-plan', 'production-after', 'production-hosting-after'):
         cycle.artifact(c['productionRun'], kind, directory / kind, WORKFLOW)
     plan = read(directory / 'release-plan/request.json')
@@ -133,7 +186,7 @@ def prepare(directory, raw):
     require(test_run['head_sha'] == c['candidate'], 'Run TEST différent du candidat gelé')
     proof = read(proof_dir / 'recipe-switch-proof.json')
     verify_test_proof(proof, c)
-    before = prior(cycle, directory / 'reference', skip=int(os.environ['GITHUB_RUN_ID']))
+    before = prior(cycle, directory / 'reference', skip=int(os.environ['GITHUB_RUN_ID']), value=value)
     discovery = directory/'discovery'
     cycle.artifact(c['qualificationRun'], 'production-discovery-backend', discovery,
                    '.github/workflows/livepalmes-production-readiness.yml')
@@ -360,6 +413,108 @@ def apply(plan, backup, result):
           'progress': progress, 'backup': link, 'frozenDataReceiptSha256': value['frozenDataReceiptSha256']})
 
 
+# Only the already-running second source attempt can qualify for this
+# final bounded batch. Keep at least forty minutes of the original reserve.
+FINISH_SOURCE_RUN = 53191998328
+FINISH_SOURCE_HEAD = '0f31e50e67112e9f94013373c9b1f566c65ea53c'
+
+
+def finish_selection(progress, c=None):
+    c = c or policy.contract()
+    count = len(progress)
+    require(count in (92, 96, 100) and set(progress) == set(c['selected'][:count]),
+            'Finition réservée aux derniers lots complets authentifiés')
+    require(all(receipt.get('archiveAttested') is True
+                and receipt.get('archive') == c['archives']['standalone' if name == c['standalone'] else 'common']
+                for name, receipt in progress.items()), 'Archive partielle hors candidat')
+    return c['selected'][count:]
+
+
+def verify_finish_attempt(cycle, info, value, original):
+    require(info['id'] == FINISH_SOURCE_RUN and info['head_sha'] == FINISH_SOURCE_HEAD
+            and info['conclusion'] == 'failure' and original == PREPARATION_FAILURE_REQUEST
+            and all(value[k] == original[k] for k in ('secretVersion', 'maintenanceVersion', 'frozenDataReceiptSha256'))
+            and original['deadlineUtc'] < value['deadlineUtc'] <= original['deadlineUtc'] + 300,
+            'Finition hors tentative ou réserve de retour')
+    response = cycle.gh(f'repos/{REPO}/actions/runs/{FINISH_SOURCE_RUN}/jobs?per_page=100')
+    jobs = [j for j in response['jobs'] if j['name'] == 'nap_federal_cutover']
+    require(response['total_count'] == len(response['jobs']) == 10 and len(jobs) == 1
+            and all(j['status'] == 'completed' and j['conclusion'] == 'skipped' for j in response['jobs'] if j not in jobs),
+            'Autre job PROD exécuté')
+    job = jobs[0]
+    steps = {step['number']: step for step in job['steps']}
+    require(job['id'] == 164719269617 and job['conclusion'] == 'failure'
+            and steps.get(13, {}).get('conclusion') == 'success'
+            and steps.get(16, {}).get('conclusion') == 'success'
+            and steps.get(17, {}).get('conclusion') == 'success'
+            and steps.get(18, {}).get('name') == 'Raccorder les 100 sources et liaisons SQL, services toujours fermés'
+            and steps[18]['conclusion'] == 'failure'
+            and steps.get(19, {}).get('conclusion') == 'skipped'
+            and steps.get(20, {}).get('conclusion') == 'success', 'Échec de limite non attesté')
+    logs = subprocess.check_output(['gh', 'api', f'repos/{REPO}/actions/jobs/{job["id"]}/logs'], timeout=30)
+    require(b'ValueError: Budget de raccordement atteint' in logs,
+            'La tentative ne s’est pas arrêtée à la limite entre deux lots')
+
+
+def finish(plan, backup, forward_progress, result, raw):
+    context(os.environ, credentials=True)
+    c = policy.contract()
+    value = inputs(raw)
+    request = read(plan/'request.json')
+    require(value['operation'] == 'finish' and request['contractSha256'] == policy.CONTRACT_SHA
+            and request['napFederalCutoverStage'] == PREPARATION_FAILURE_REQUEST,
+            'Plan de finition incompatible')
+    assert_rules_receipt(plan, 'closed')
+    link = read(plan/f"code-backup-link-{os.environ['GITHUB_RUN_ID']}.json")
+    require(link['type'] == 'copy' and link['originRun'] == FINISH_SOURCE_RUN
+            and link['parentRun'] == FINISH_SOURCE_RUN and link['candidate'] == c['candidate'],
+            'Sauvegarde originale non authentifiée')
+    original = read(backup/'functions.json')
+    check_archive_index(backup, read(backup/'source-index.json'))
+    before = policy.original_bindings(original)
+    progress = read(forward_progress)
+    remaining = finish_selection(progress, c)
+    inert = {'bucket': 'gcf-v2-uploads-718081132564.europe-west1.cloudfunctions.appspot.com',
+             'object': 'verification-only/unused.zip', 'generation': '1'}
+    requests = {name: policy.patch(before[policy.PREFIX+name], inert, str(value['secretVersion']))
+                for name in c['selected']}
+    backend = Backend(value['deadlineUtc'], read(plan/'discovered-services.json'))
+    backend.closure(value)
+    current = policy.verify_progress(original, backend.state.inventory(), requests, progress)
+    secret_url = 'https://secretmanager.googleapis.com/v1/projects/livepalmes/secrets/LIVEPALMES_NAP_PASSWORD/versions/'
+    old = backend.metadata(secret_url+c['oldNumericSecretVersion'])
+    latest = backend.metadata(secret_url+'latest')
+    require(old['state'] == latest['state'] == 'ENABLED' and latest['name'].endswith('/'+str(value['secretVersion'])),
+            'Versions SQL de finition non conformes')
+    common = (backup/'common.zip').read_bytes()
+    standalone = (backup/'standalone.zip').read_bytes()
+    require(policy.archive_receipt(common) == c['archives']['common']
+            and policy.archive_receipt(standalone) == c['archives']['standalone'], 'Archive candidate altérée')
+    result.mkdir(exist_ok=True)
+    def journal(name, receipt):
+        progress[name] = receipt
+        write(result/'progress.json', progress)
+    write(result/'progress.json', progress)
+    needed = {('standalone' if name == c['standalone'] else 'common') for name in remaining}
+    payloads = {'common': common, 'standalone': standalone}
+    uploads = {kind: backend.publisher.upload_source(backend.state, payloads[kind]) for kind in sorted(needed)}
+    expected = {}
+    for name in remaining:
+        kind = 'standalone' if name == c['standalone'] else 'common'
+        requests[name] = policy.patch(before[policy.PREFIX+name], uploads[kind], str(value['secretVersion']))
+        expected[name] = c['archives'][kind]
+    for offset in range(0, len(remaining), 4):
+        require(time.time() < value['deadlineUtc'], 'Budget de finition atteint')
+        policy.transport_batch(original, requests, current, remaining[offset:offset+4], backend, expected,
+                               lambda full=None: backend.closure(value, full), journal)
+    verified = policy.verify_progress(original, backend.state.inventory(), requests, progress)
+    require(len(progress) == 100, 'Reçus de source incomplets')
+    write(result/'source-stage.json', {'candidate': c['candidate'], 'contractSha256': policy.CONTRACT_SHA,
+          'state': 'closed', 'functions': [policy.identity(row) for row in verified.values()],
+          'configurations': {name: policy.digest(policy.configuration(row)) for name, row in verified.items()},
+          'progress': progress, 'backup': link, 'frozenDataReceiptSha256': value['frozenDataReceiptSha256']})
+
+
 def restore(plan, backup, forward_progress, result, raw):
     """Restore only known revisions, including the initial latest binding.
 
@@ -438,13 +593,13 @@ def previous_attempt(plan, encrypted, stage, run, raw):
     context(os.environ)
     require(str(run).isdigit() and int(run) > 0 and int(run) < int(os.environ['GITHUB_RUN_ID']), 'Run d’origine invalide')
     value = inputs(raw)
-    require(value['operation'] in ('restore', 'finalize'), 'Récupération hors mode')
+    require(value['operation'] in ('restore', 'finalize', 'finish'), 'Récupération hors mode')
     cycle = load('release-cycle.py')
     info = cycle.gh(f'repos/{REPO}/actions/runs/{run}')
     latest = cycle.latest_run_info('livepalmes-production-release.yml', skip=int(os.environ['GITHUB_RUN_ID']))
     require(latest['id'] == int(run), 'Une publication plus récente existe')
     require(info['path'] == WORKFLOW and info['head_branch'] == 'main' and info['run_attempt'] == 1
-            and info['status'] == 'completed' and (value['operation'] == 'restore' or info['conclusion'] == 'success'),
+            and info['status'] == 'completed' and (value['operation'] in ('restore', 'finish') or info['conclusion'] == 'success'),
             'Tentative source non authentifiée')
     cycle.artifact(run, 'release-plan', plan)
     cycle.artifact(run, 'production-code-backup', encrypted)
@@ -467,8 +622,11 @@ def previous_attempt(plan, encrypted, stage, run, raw):
     original = request['napFederalCutoverStage']
     require(all(original[k] == value[k] for k in ('secretVersion', 'maintenanceVersion', 'frozenDataReceiptSha256')),
             'Preuve de gel ou version SQL différente')
-    if value['operation'] == 'restore':
+    if value['operation'] in ('restore', 'finish'):
         require((stage/'progress.json').is_file(), 'Progression originale indisponible')
+        if value['operation'] == 'finish':
+            verify_finish_attempt(cycle, info, value, original)
+            finish_selection(read(stage/'progress.json'))
     else:
         require((stage/'source-stage.json').is_file(), 'Reçu de transport final absent')
 
@@ -556,6 +714,8 @@ if __name__ == '__main__':
         (capture if operation == 'capture' else apply)(*(Path(arg) for arg in args))
     elif operation == 'previous':
         previous_attempt(*(Path(arg) for arg in args[:3]), args[3], args[4])
+    elif operation == 'finish':
+        finish(*(Path(arg) for arg in args[:4]), args[4])
     elif operation == 'restore':
         restore(*(Path(arg) for arg in args[:4]), args[4])
     elif operation == 'finalize':

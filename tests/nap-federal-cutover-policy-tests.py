@@ -35,6 +35,61 @@ class CutoverTests(unittest.TestCase):
                                   'environmentVariables': {'CONFIG_FIXTURE': 'unchanged'}},
                 'labels': {'livepalmes-commit': 'a' * 40, 'other-label': 'unchanged'}}
 
+    def test_frozen_common_archive_is_runner_independent(self):
+        actual = POLICY.archive_receipt(POLICY.common_archive())
+        self.assertEqual(actual, self.contract['archives']['common'])
+
+    def test_exact_failed_preparation_reference_does_not_accept_writes(self):
+        failed = {'id': CONTROLLER.PREPARATION_FAILURE_RUN, 'head_sha': CONTROLLER.PREPARATION_FAILURE_HEAD,
+                  'head_branch': 'main', 'run_attempt': 1, 'path': CONTROLLER.WORKFLOW,
+                  'event': 'workflow_dispatch', 'status': 'completed', 'conclusion': 'failure'}
+        previous = {'id': self.contract['productionRun'], 'status': 'completed', 'conclusion': 'success'}
+        steps = [{'number': n, 'name': 'Authentifier le candidat, les 100 fonctions et la référence PROD' if n == 6 else 'fixture',
+                  'status': 'completed', 'conclusion': 'success' if n <= 5 or n == 20 else 'failure' if n == 6 else 'skipped'}
+                 for n in range(1, 26)]
+        jobs = [{'id': 164714104156, 'name': 'nap_federal_cutover', 'status': 'completed',
+                 'conclusion': 'failure', 'steps': steps}] + [
+                 {'name': f'skipped-{n}', 'status': 'completed', 'conclusion': 'skipped'} for n in range(9)]
+
+        class FakeCycle:
+            def latest_run_info(self, workflow, skip):
+                return failed
+
+            def gh(self, path):
+                if path.endswith('/jobs?per_page=100'):
+                    return {'total_count': 10, 'jobs': jobs}
+                if path.endswith('/artifacts?per_page=100'):
+                    return {'total_count': 0, 'artifacts': []}
+                if '/workflows/' in path:
+                    return {'workflow_runs': [failed, previous]}
+                return failed
+
+        request = dict(CONTROLLER.PREPARATION_FAILURE_REQUEST)
+        CONTROLLER.verify_initial_reference(FakeCycle(), request, 99999999999)
+        request['maintenanceVersion'] += 'changed'
+        with self.assertRaises(ValueError):
+            CONTROLLER.verify_initial_reference(FakeCycle(), request, 99999999999)
+        request = dict(CONTROLLER.PREPARATION_FAILURE_REQUEST)
+        steps[7]['conclusion'] = 'success'
+        with self.assertRaises(ValueError):
+            CONTROLLER.verify_initial_reference(FakeCycle(), request, 99999999999)
+
+    def test_finish_only_accepts_complete_authentic_prefix(self):
+        names = self.contract['selected']
+        completed = {name: {'archiveAttested': True,
+                            'archive': self.contract['archives']['standalone' if name == self.contract['standalone'] else 'common']}
+                     for name in names[:92]}
+        self.assertEqual(CONTROLLER.finish_selection(completed), names[92:])
+        wrong = dict(completed)
+        wrong[names[92]] = wrong.pop(names[0])
+        with self.assertRaises(ValueError):
+            CONTROLLER.finish_selection(wrong)
+        with self.assertRaises(ValueError):
+            CONTROLLER.finish_selection({name: row for name, row in completed.items() if name in names[:84]})
+        completed[names[0]]['archiveAttested'] = False
+        with self.assertRaises(ValueError):
+            CONTROLLER.finish_selection(completed)
+
     def test_exact_inventory_and_two_directions(self):
         POLICY.original_bindings(self.rows)
         for original in self.rows[:100]:
