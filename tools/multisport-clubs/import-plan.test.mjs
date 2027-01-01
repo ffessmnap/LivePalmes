@@ -204,6 +204,45 @@ test("pagination over 3507 clubs, stable tie on id, filters and public contact p
   assert.deepEqual(tiedIds, [...tiedIds].sort((a, b) => BigInt(a) < BigInt(b) ? -1 : 1));
 });
 
+test("configured suffix format preserves zeros and supports exact directory lookup", () => {
+  const rows = [
+    row(1, " 0001234C ", "Club simulé suffixe A"),
+    row(2, "0001234NC", "Club simulé suffixe B", { practice: [{ discipline: "PSP", value: "yes" }] }),
+    row(3, "1234C", "Club simulé numéro tronqué")
+  ];
+  const nativeClubs = [native("81", "0001234C", "Club simulé suffixe A", { napOperationalStatus: "active" })];
+  const numericSource = sourceFor(rows);
+  assert.equal(prepareImport(numericSource, rows, nativeClubs, nativeTerritories).proposals.length, 0);
+
+  // This is a second synthetic source policy, not a federal format decision.
+  const source = { ...numericSource, numberFormat: /^\d{7}[A-Z]{1,2}$/ };
+  const prepared = prepareImport(source, rows, nativeClubs, nativeTerritories);
+  assert.deepEqual(prepared.report.federalOutcomes, { certain: 1, new: 1, rejected: 1 });
+  assert.equal(prepared.rowDecisions[0].federalNumberRaw, " 0001234C ");
+  assert.equal(prepared.rowDecisions[0].federalNumberNormalized, "0001234C");
+  assert.equal(prepared.proposals[0].nativeReference.sourceId, "81");
+  assert.equal(prepared.proposals[1].nativeReference, null);
+
+  const clubs = materializeFixture(prepared);
+  const directory = createFixtureDirectory(clubs);
+  for (const number of ["0001234C", "0001234NC"]) {
+    assert.deepEqual(directory({ search: number }).clubs.map(club => club.federalNumber), [number]);
+  }
+  assert.deepEqual(directory({ search: " 0001234NC " }).clubs.map(club => club.federalNumber), ["0001234NC"]);
+  for (const incomplete of ["1234C", "0001234", "0001234c"]) {
+    assert.equal(directory({ search: incomplete }).clubs.length, 0);
+  }
+  const replay = prepareImport(source, rows, nativeClubs, nativeTerritories, clubs);
+  assert.equal(replay.report.proposedNewCommonClubs, 0);
+  assert.equal(replay.report.changedExistingClubs, 0);
+
+  const conflicting = prepareImport(source, rows, [
+    native("81", "0001234C", "Club simulé nom divergent")
+  ], nativeTerritories);
+  assert.equal(conflicting.rowDecisions[0].outcome, "review");
+  assert.ok(conflicting.rowDecisions[0].reasons.includes("unconfirmed-nap-identity"));
+});
+
 test("D56 blocks any active future or ongoing engagement for the discipline", () => {
   const blocker = { competitionId: "C1", discipline: "NAP", competitionState: "future", active: true };
   for (const participantType of ["swimmer", "team", "official"]) {

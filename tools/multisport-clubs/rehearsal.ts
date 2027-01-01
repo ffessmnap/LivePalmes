@@ -38,7 +38,7 @@ export function createFixtureDirectory(clubs: readonly CommonClub[]) {
       if (filter.structureStatus && club.structureStatus !== filter.structureStatus) return false;
       if (cursor && compare(item, cursor) <= 0) return false;
       if (!query) return true;
-      if (/^\d+$/.test(query) && club.federalNumber === query) return true;
+      if (club.federalNumber === query) return true;
       return nameKey.startsWith(key) || searchKey(club.shortName).startsWith(key) || searchKey(club.city).startsWith(key) ||
         (club.contacts.postalCode?.public === true && club.contacts.postalCode.value.startsWith(query));
     }).slice(0, PAGE_SIZE + 1);
