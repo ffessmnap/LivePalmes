@@ -201,7 +201,10 @@ def blob(ref, path):
 
 def common_archive(c=None):
     c = c or contract()
-    raw_tree = subprocess.check_output(['git', 'archive', '--format=zip', c['candidate'], 'functions/'],
+    # The frozen archive was attested with CRLF conversion on Windows. Set
+    # the same Git archive conversion explicitly, independent of runner config.
+    raw_tree = subprocess.check_output(['git', '-c', 'core.autocrlf=true', 'archive', '--format=zip',
+                                        c['candidate'], 'functions/'],
                                        cwd=ROOT, timeout=60)
     with zipfile.ZipFile(io.BytesIO(raw_tree)) as tree:
         names = [i.filename for i in tree.infolist() if not i.is_dir() and i.filename.split('/')[-1] != 'AGENTS.md'
