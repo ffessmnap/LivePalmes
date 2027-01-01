@@ -717,4 +717,82 @@ class ClarityTests(unittest.TestCase):
             policy.freeze(value,baseline,{install.FUNCTION:origin},[],changed,changed,git,[])
 
 
+
+class NapFederalMigrationObservationTests(unittest.TestCase):
+    def setUp(self):
+        self.tool = load('nap_migration_observation_fixture', 'nap-federal-production-observation.py')
+
+    def test_transport_refuses_mutations_secret_payload_and_other_projects(self):
+        t = self.tool
+        read = t.read_only_transport('fixture-token')
+        for url, body in (
+            (t.SECRET + '/versions/latest:access', None),
+            (t.RUN + t.PROJECT_PATH + '/locations/europe-west1/services/example:setIamPolicy', {}),
+            (t.SCHEDULER + '/example:pause', {}),
+            ('https://run.googleapis.com/v2/projects/other/locations/europe-west1/services', None),
+        ):
+            with self.assertRaises(ValueError):
+                read(url, body)
+
+    def test_read_only_backend_snapshot_hides_environment_values_and_keeps_restore_metadata(self):
+        t = self.tool
+        f = t.PROJECT_PATH + '/locations/europe-west1/functions/readNapPublicSwimmer'
+        s = t.PROJECT_PATH + '/locations/europe-west1/services/readnappublicswimmer'
+        known = {
+            'name': f, 'state': 'ACTIVE', 'environment': 'GEN_2', 'updateTime': 'fixture',
+            'labels': {'livepalmes-commit': t.CANDIDATE},
+            'buildConfig': {'runtime': 'nodejs22', 'source': {'storageSource': {'bucket': 'fixture', 'object': 'fixture', 'generation': '1'}}},
+            'serviceConfig': {'service': s, 'revision': 'fixture-00001', 'serviceAccountEmail': 'fixture@livepalmes.iam.gserviceaccount.com',
+                              'environmentVariables': {'KEEP': 'never expose value'},
+                              'secretEnvironmentVariables': [{'key': 'LIVEPALMES_NAP_PASSWORD', 'secret': 'LIVEPALMES_NAP_PASSWORD', 'projectId': t.PROJECT, 'version': 'latest'}]},
+        }
+        def read(url, body=None):
+            if url.endswith(':testIamPermissions'):
+                return {'permissions': body['permissions']}
+            if url.startswith(t.FUNCTIONS + '?'):
+                return {'functions': [known]}
+            if '/services?' in url:
+                return {'services': [{'name': s, 'invokerIamDisabled': True, 'ingress': 'INGRESS_TRAFFIC_ALL'}]}
+            if ':getIamPolicy' in url:
+                return {'etag': 'etag', 'bindings': [{'role': 'roles/run.invoker', 'members': ['allUsers']}]}
+            if url.startswith(t.SCHEDULER + '?'):
+                return {'jobs': []}
+            if url.startswith(t.QUEUES + '?'):
+                return {'queues': []}
+            if url.startswith(t.EVENTARC):
+                return {'triggers': []}
+            if url == t.SECRET + '/versions/latest':
+                return {'name': t.PROJECT_PATH + '/secrets/LIVEPALMES_NAP_PASSWORD/versions/3', 'state': 'ENABLED'}
+            self.fail(url)
+        with tempfile.TemporaryDirectory() as root:
+            result = t.observe('backend', root, read=read)
+            raw = (Path(root)/result['file']).read_text(encoding='utf-8')
+            o = json.loads(raw)['observations']
+            self.assertTrue(result['observationComplete'])
+            self.assertNotIn('never expose value', raw)
+            self.assertEqual(o['functions'][0]['secretBindings'][0]['version'], 'latest')
+            self.assertEqual(o['runServices']['functionsServices'][0]['iamPolicy']['etag'], 'etag')
+            self.assertTrue(o['runServices']['functionsServices'][0]['invokerIamDisabled'])
+            self.assertTrue(o['napSecretMetadata']['name'].endswith('/versions/3'))
+
+    def test_read_only_rules_keeps_exact_release_ids_and_sources(self):
+        t = self.tool
+        names = [t.PROJECT_PATH + '/releases/cloud.firestore', t.PROJECT_PATH + '/releases/firebase.storage/livepalmes.firebasestorage.app']
+        rows = [{'name': n, 'rulesetName': t.PROJECT_PATH + '/rulesets/fixture-' + str(i)} for i, n in enumerate(names)]
+        def read(url, body=None):
+            if url.endswith(':testIamPermissions'):
+                return {'permissions': body['permissions']}
+            if '/releases?' in url:
+                return {'releases': rows}
+            if '/rulesets/' in url:
+                return {'source': {'files': [{'name': 'fixture.rules', 'content': 'fixture rules'}]}}
+            self.fail(url)
+        with tempfile.TemporaryDirectory() as root:
+            result = t.observe('hosting', root, read=read)
+            o = json.loads((Path(root)/result['file']).read_text(encoding='utf-8'))['observations']
+            self.assertTrue(result['observationComplete'])
+            self.assertEqual([r['name'] for r in o['rulesReleases']], names)
+            self.assertTrue(all(r['source'][0]['content']=='fixture rules' for r in o['rulesReleases']))
+
+
 if __name__=='__main__': unittest.main()

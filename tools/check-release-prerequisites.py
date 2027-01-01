@@ -217,11 +217,17 @@ def discover(directory, kind):
             result[key] = value
         return result
     value = json.loads(raw,object_pairs_hook=unique)
-    cycle.require(isinstance(value, dict) and {'candidate','services'} <= set(value) <= {'candidate','services','controlsProductionRun','historyIdentityInstall'}
+    cycle.require(isinstance(value, dict) and {'candidate','services'} <= set(value) <= {'candidate','services','controlsProductionRun','historyIdentityInstall','napMigrationObservation'}
         and cycle.SHA.fullmatch(str(value['candidate'])) and isinstance(value['services'], list)
         and 1 <= len(value['services']) <= 3
         and all(isinstance(s,str) and s in {'hosting','sources','rules'} for s in value['services'])
         and len(set(value['services'])) == len(value['services']), 'Decouverte bornee au candidat et aux services connus requise')
+    migration = None
+    if 'napMigrationObservation' in value:
+        migration = load('nap_federal_observation','nap-federal-production-observation.py')
+        cycle.require(value['napMigrationObservation'] is True and value['candidate'] == migration.CANDIDATE
+                      and set(value) == {'candidate', 'services', 'napMigrationObservation'}
+                      and set(value['services']) == {'hosting', 'sources', 'rules'}, 'Observation NAP fermée au candidat et aux trois services')
     history_identity = 'historyIdentityInstall' in value
     if history_identity:
         cycle.require(value['historyIdentityInstall'] is True and set(value['services']) == {'hosting','sources'}
@@ -361,6 +367,9 @@ def discover(directory, kind):
         if controls_observation:
             stage = 'control-observation'
             controls_observation.observe(cycle,kind,report,*control_reference)
+        if migration:
+            stage = 'nap-migration-observation'
+            report['napMigrationObservation'] = migration.observe(kind, directory)
         report['discoveryComplete'] = not report['missingPermissions']
     except Exception as error:
         # No exception text/body or subprocess output can leak a token or credential.
