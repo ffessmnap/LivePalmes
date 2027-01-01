@@ -14,6 +14,7 @@ function normalizeName(value) {
 }
 function publicSportingPayload(payload, secret) {
   if (typeof secret !== "string" || !secret) throw new Error("Projection publique indisponible.");
+  secret = require("./nap-connection").napApplicationCryptoKey(secret);
   // Domain separation from the existing server credential. A keyed token avoids
   // a public hash of a birthday, which could be guessed in a few hundred tries.
   const token = (domain, value) => "public-v1:" + createHmac("sha256", secret)

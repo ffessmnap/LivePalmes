@@ -5,6 +5,7 @@ const crypto=require('node:crypto');
 const MAGIC=Buffer.from('LIVEPALMES_BACKUP_V1\n');
 const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 function seal(data,secret){
+ secret=require('./nap-connection').napApplicationCryptoKey(secret);
  const salt=crypto.randomBytes(32),iv=crypto.randomBytes(12);
  const key=crypto.hkdfSync('sha256',secret,salt,'LivePalmes production code backup',32);
  const cipher=crypto.createCipheriv('aes-256-gcm',key,iv);cipher.setAAD(MAGIC);
@@ -12,6 +13,7 @@ function seal(data,secret){
  return Buffer.concat([MAGIC,salt,iv,cipher.getAuthTag(),body]);
 }
 function open(data,secret){
+ secret=require('./nap-connection').napApplicationCryptoKey(secret);
  if(data.length<MAGIC.length+60||!data.subarray(0,MAGIC.length).equals(MAGIC))throw new TypeError('Sauvegarde NAP invalide.');
  let offset=MAGIC.length;const salt=data.subarray(offset,offset+=32),iv=data.subarray(offset,offset+=12),tag=data.subarray(offset,offset+=16);
  const key=crypto.hkdfSync('sha256',secret,salt,'LivePalmes production code backup',32);

@@ -12,6 +12,7 @@ function fixture(){
     const sql=typeof query==='string'?query:query.sql;calls.push({sql,values});assert.equal((sql.match(/\?/g)||[]).length,values.length);
     if(/^(DELETE|UPDATE|INSERT)/.test(sql))assert.match(sql,/^(?:DELETE FROM|UPDATE|INSERT INTO) livepalmes_direct_(?:entries|events|publications|competitions)\b/,'Aucune table native ou d’accès modifiable');
     if(sql.includes(' FROM competitions c'))return [[{id:values.at(-1),libelle:'Compétition fictive',date:'2026-11-07',enddate:'2026-11-08',lieu:'Piscine fictive',type_label:'Piscine',native_level_code:1,comite:'09',bassin:50}]];
+    if(sql.startsWith('SELECT date AS direct_date,enddate AS direct_enddate FROM competitions'))return [[{direct_date:'2026-11-07',direct_enddate:'2026-11-08'}]];
     if(sql.startsWith('SELECT')&&sql.includes('livepalmes_direct_access'))return [[{can_manage:0,allowed_consoles_json:'["live"]'}]];
     if(sql.startsWith('SELECT')&&sql.includes('livepalmes_direct_competitions'))return [[{...configs.get(values[0]+':'+values[1])}]];
     if(sql.startsWith('SELECT')&&sql.includes('livepalmes_direct_publications'))return [logs.filter(row=>scoped(row,values)&&row.id===values[2])];

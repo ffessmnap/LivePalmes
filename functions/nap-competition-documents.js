@@ -55,7 +55,7 @@ async function mutate(pool,input,services){
   const authority=await services.authorize(connection,id,action);
   if(!authority?.parameter_id)throw new TypeError("Paramètres de compétition NAP requis.");
   const tables=await q("SELECT TABLE_NAME,ENGINE,TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('documents','livepalmes_document_options') LIMIT 3");
-  if(tables.length!==2||tables.find(t=>t.TABLE_NAME==='documents')?.ENGINE!=='MyISAM'||!tables.some(t=>t.TABLE_NAME==='livepalmes_document_options'&&t.ENGINE==='InnoDB'&&t.TABLE_COLLATION==='utf8mb4_unicode_ci'))throw new TypeError("Structure des documents à vérifier.");
+  if(tables.length!==2||!tables.some(t=>t.TABLE_NAME==='documents'&&['MyISAM','InnoDB'].includes(t.ENGINE))||!tables.some(t=>t.TABLE_NAME==='livepalmes_document_options'&&t.ENGINE==='InnoDB'&&t.TABLE_COLLATION==='utf8mb4_unicode_ci'))throw new TypeError("Structure des documents à vérifier.");
   const columns=await q("SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT,EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='livepalmes_document_options' ORDER BY ORDINAL_POSITION LIMIT 13");
   const indexes=await q("SELECT INDEX_NAME,COLUMN_NAME,SEQ_IN_INDEX,NON_UNIQUE,SUB_PART FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='livepalmes_document_options' ORDER BY INDEX_NAME,SEQ_IN_INDEX LIMIT 3");
   documentOptionsContract(columns,indexes);

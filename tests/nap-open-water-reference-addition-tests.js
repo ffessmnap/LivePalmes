@@ -28,7 +28,7 @@ function fixture(options={}){
   if(sql==='EXPLAIN '+CATALOG)return [[{table:'course_dispo',type:state.badIndex?'ALL':'range',key:state.badIndex?null:'PRIMARY'}]];
   if(sql===CATALOG)return [clone(state.catalog)];
   if(sql===COLUMNS)return [clone(state.columns)];
-  if(sql===ENGINE)return [state.badEngine?[{TABLE_NAME:'course_dispo',ENGINE:'InnoDB'}]:clone(engine)];
+  if(sql===ENGINE)return [state.badEngine?[{TABLE_NAME:'course_dispo',ENGINE:'MEMORY'}]:state.transactional?[{TABLE_NAME:'course_dispo',ENGINE:'InnoDB'}]:clone(engine)];
   if(sql===TRIGGERS)return [state.trigger?[{TRIGGER_NAME:'unknown'}]:[]];
   if(sql.startsWith('INSERT INTO course_dispo')){
    assert(state.locked);assert(state.backups.length);assert(!state.tamperBackup);state.inserts++;
@@ -66,6 +66,7 @@ async function run(){
  const full=Array.from({length:301},(_,i)=>({...templates[0],id:i+1}));assert.throws(()=>planDistanceReferences(1200,full),/hors limites/);
  const almostFull=[...templates,...Array.from({length:289},(_,i)=>({...templates[0],id:1000+i,course:'OTHER'+i,ld:0,wplabel:'OTHER'+i}))];assert.throws(()=>planDistanceReferences(1200,almostFull),/Limite/);
  let f=fixture();const result=await ensure(f);assert.equal(result.created,6);assert.equal(result.referenceIds.length,6);assert.equal(f.state.inserts,1);assert.equal(f.state.completions.length,1);assert.equal(f.state.locked,false);assert(f.state.catalog.slice(0,6).every((row,i)=>isDeepStrictEqual(row,templates[i])));
+ const modern=fixture({transactional:true,columns:columns.map(row=>({...row,COLUMN_TYPE:row.COLUMN_TYPE.replace(/^int\(11\)$/, 'int').replace(/^bigint\(20\)$/, 'bigint')}))});assert.equal((await ensure(modern)).created,6);
  const defaults=['opencourse','cost','limitnageur'].map(COLUMN_NAME=>({COLUMN_NAME,COLUMN_TYPE:COLUMN_NAME==='cost'?'decimal(10,0)':'int(11)',COLUMN_DEFAULT:COLUMN_NAME==='opencourse'?'0':null,IS_NULLABLE:'NO',EXTRA:''}));
  const selected=planAdditions({event:{id:5168,eventType:'openWater'},nativeParameters:{qualif:0},groups:[],courses:[]},['SF','BI','SUP'].map(discipline=>({code:'OW1200'+discipline})),f.state.catalog,defaults,new Map());assert.equal(selected.length,6);assert.deepEqual(selected.map(row=>row.id_course),result.referenceIds,'All three new specialties can immediately be used by the native competition course planner');
  const encrypted=f.state.backups[0];assert.equal(JSON.stringify(encrypted).includes('5000 SUPPORT'),false);assert.equal(JSON.stringify(encrypted).includes('test-reference-secret'),false);const restored=JSON.parse(legacyCrypto.open(Buffer.from(encrypted.target.encrypted,'base64'),'test-reference-secret'));assert.deepEqual(restored.before,templates);

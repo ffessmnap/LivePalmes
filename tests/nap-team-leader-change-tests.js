@@ -9,6 +9,7 @@ let current,competition,saved,events,failComplete,race,trigger,denied,multiple;
 const connection={release:()=>events.push("release"),execute:async({sql},values)=>{
   assert.equal((sql.match(/\?/g)||[]).length,values?.length||0);
   if(sql.startsWith("SELECT TRIGGER_NAME")) return [trigger?[{TRIGGER_NAME:"unknown"}]:[]];
+  if(sql.startsWith("SELECT @@SESSION.sql_mode")) return [[{mode:""}]];
   if(sql.startsWith("SELECT")) return [current?[{...current}]:[]];
   assert.ok(sql.startsWith("UPDATE chefsdequipe"));assert.ok(saved,"Backup before real mutation");assert.match(sql,/UTC_TIMESTAMP\(\) < \?/);assert.doesNotMatch(sql,/engagements|DELETE|INSERT/);
   events.push("update");if(race) return [{affectedRows:0}];const changed=sql.split(" SET ")[1].split(" WHERE ")[0].split(",").map(value=>value.split("=")[0].replace(/`/g,""));changed.forEach((key,index)=>{current[key]=values[index];});return [{affectedRows:1}];

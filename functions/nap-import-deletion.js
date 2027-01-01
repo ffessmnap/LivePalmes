@@ -27,7 +27,7 @@ function summarize(perfs,relays,statuses){
 async function readState(query,competitionId,pointer,visibilityIds){
   const perfs=await query(`SELECT ${projection(COLUMNS)} FROM perfs FORCE INDEX (livepalmes_compet_id) WHERE compet=? ORDER BY id LIMIT 5001`,[competitionId]);
   const relays=await query(`SELECT ${projection(RELAY_COLUMNS)} FROM perfs_relais FORCE INDEX (livepalmes_compet_id) WHERE compet=? ORDER BY id LIMIT 1001`,[competitionId]);
-  const statuses=!pointer.resultsDeleted&&pointer.currentImportId?await query("SELECT row_number,expected_row FROM livepalmes_performance_import_rows FORCE INDEX (PRIMARY) WHERE import_id=? AND status='status' ORDER BY row_number LIMIT 5001",[pointer.currentImportId]):[];
+  const statuses=!pointer.resultsDeleted&&pointer.currentImportId?await query("SELECT `row_number`,expected_row FROM livepalmes_performance_import_rows FORCE INDEX (PRIMARY) WHERE import_id=? AND status='status' ORDER BY `row_number` LIMIT 5001",[pointer.currentImportId]):[];
   if(perfs.length>LIMITS.perfs||relays.length>LIMITS.relays||statuses.length>LIMITS.statuses)throw new RangeError("Cette compétition dépasse les limites de suppression (5 000 performances, 1 000 relais, 5 000 statuts). Aucune suppression lancée.");
   if(perfs.some(r=>Number(r.compet)!==competitionId)||relays.some(r=>Number(r.compet)!==competitionId)||statuses.some(r=>{const item=parse(r.expected_row);return item?.table!=="status"||!item.row||!["ABD","DSQ","FRT"].includes(item.row.status);}))throw new TypeError("Résultats de compétition incohérents.");
   const ids=visibilityIds||perfs.map(r=>r.id);

@@ -10,7 +10,23 @@ const {sourceAliases}=require("./nap-dtn-source-associations");
 function createNativeDtnSeasonService({getPool,authorize,canManage,fail,calculate=calculateSeason,stamp=sourceStamp,audit=async()=>{}}) {
   // Reuse the held connection for metadata. With a two-connection pool,
   // reserving another connection here could block a concurrent update.
-  const heldPool=connection=>({getConnection:async()=>({execute:connection.execute.bind(connection),release:()=>{}})});
+  const heldPool=connection=>({execute:connection.execute.bind(connection),getConnection:async()=>({execute:connection.execute.bind(connection),release:()=>{}})});
+  const sourceYears=catalog=>[catalog.current,catalog.draft].filter(Boolean).map(id=>Number(id.slice(5)));
+  async function calculateSnapshot(pool,season,years,sourceVersion,authorizeCalculation) {
+    const connection=await pool.getConnection();let transaction=false;
+    try {
+      await connection.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+      await connection.query("START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY");transaction=true;
+      const snapshot=heldPool(connection);
+      if((await stamp(snapshot,{years})).fingerprint!==sourceVersion)fail("NAP a change avant le calcul. Relancez le recalcul.","aborted");
+      const result=await calculate(snapshot,season,{authorize:authorizeCalculation});
+      await connection.commit();transaction=false;
+      return result;
+    }finally {
+      if(transaction)try{await connection.rollback();}catch(error){connection.destroy();throw error;}
+      connection.release();
+    }
+  }
   function checkConfig(value,incomplete=false) {
     try {return engine.validateSeason(value,{incomplete});}
     catch(error) {fail(error.message,"invalid-argument");}
@@ -42,7 +58,10 @@ function createNativeDtnSeasonService({getPool,authorize,canManage,fail,calculat
     if(!["create","save","activate"].includes(action)) fail("Action inconnue.","invalid-argument");
     const pool=getPool(),connection=await pool.getConnection();let transaction=false;
     try {
-      const sourceVersion=action==="activate"?(await stamp(heldPool(connection),{settled:true})).fingerprint:null;
+      const year=Number(id.slice(5)),years=[year-1,year];
+      const initialStamp=action==="activate"?await stamp(heldPool(connection),{settled:true,years}):null;
+      const sourceVersion=initialStamp?.fingerprint;
+      if(initialStamp?.transactional)await connection.query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
       await connection.beginTransaction();transaction=true;
       const catalog=await repo.readCatalog(connection,{lock:true});
       if(request.data.catalogRevision!==catalog.revision) fail("Les saisons ont change. Rechargez avant de continuer.","aborted");
@@ -66,12 +85,13 @@ function createNativeDtnSeasonService({getPool,authorize,canManage,fail,calculat
           if(result.affectedRows!==1) fail("Configuration modifiee pendant l'enregistrement.","aborted");
         }else {
           if(id!==catalog.draft || request.data.confirmed!==true) fail("Confirmez l'activation de la saison brouillon.","failed-precondition");
+          if(initialStamp?.transactional&&sourceYears(catalog).join()!==years.join())fail("Les saisons ont change. Rechargez avant de continuer.","aborted");
           season=checkConfig(current);
           const active=seasons.find(s=>s.id===catalog.current),views=await repo.readViews(connection,[id,catalog.current],{lock:true});
           for(const s of [season,active]) for(const device of engine.DEVICES) {
             if(views.find(v=>v.id===s.id && v.device===device)?.value.fingerprint!==repo.fingerprint(s,sourceVersion)) fail("Recalculez et verifiez les trois dispositifs du brouillon et de la saison active avant la bascule.","failed-precondition");
           }
-          if((await stamp(heldPool(connection))).fingerprint!==sourceVersion) fail("NAP a change pendant la bascule. Recalculez avant d'activer.","aborted");
+          if((await stamp(heldPool(connection),{years})).fingerprint!==sourceVersion) fail("NAP a change pendant la bascule. Recalculez avant d'activer.","aborted");
           nextCatalog={...nextCatalog,previous:catalog.current,current:id,draft:""};
         }
       }
@@ -110,11 +130,13 @@ function createNativeDtnSeasonService({getPool,authorize,canManage,fail,calculat
       const [lock]=await repo.query(connection,"SELECT GET_LOCK(?,0) AS acquired",["livepalmes_dtn_calc"]);
       if(Number(lock?.acquired)!==1) return {source:"nap",hit:false,pending:true,revision:season.revision,profiles:[]};
       locked=true;
-      const sourceVersion=(await stamp(heldPool(connection),{settled:true})).fingerprint;
+      const years=sourceYears(catalog),initialStamp=await stamp(heldPool(connection),{settled:true,years}),sourceVersion=initialStamp.fingerprint;
       operation=randomUUID();
       await repo.query(connection,"INSERT INTO livepalmes_dtn_calculs (saison,operation_id,revision,statut,configuration,erreur,started_at,completed_at) VALUES (?,?,?,'running',?,'',UTC_TIMESTAMP(),NULL) ON DUPLICATE KEY UPDATE operation_id=VALUES(operation_id),revision=VALUES(revision),statut='running',configuration=VALUES(configuration),erreur='',started_at=UTC_TIMESTAMP(),completed_at=NULL",[season.id,operation,season.revision,JSON.stringify(season)]);
-      const result=await calculate(pool,season,{authorize:async()=>{await authorize(request);}});
-      if((await stamp(heldPool(connection))).fingerprint!==sourceVersion) fail("NAP a change pendant le calcul. Relancez le recalcul.","aborted");
+      const authorizeCalculation=async()=>{await authorize(request);};
+      const result=initialStamp.transactional?await calculateSnapshot(pool,season,years,sourceVersion,authorizeCalculation):await calculate(pool,season,{authorize:authorizeCalculation});
+      if((await stamp(heldPool(connection),{years})).fingerprint!==sourceVersion) fail("NAP a change pendant le calcul. Relancez le recalcul.","aborted");
+      if(initialStamp.transactional)await connection.query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
       await connection.beginTransaction();transaction=true;
       const latestCatalog=await repo.readCatalog(connection,{lock:true});
       if(![latestCatalog.current,latestCatalog.draft].includes(season.id) || latestCatalog.revision!==catalog.revision) fail("Les saisons ont change pendant le calcul. Relancez le recalcul.","aborted");
@@ -128,7 +150,7 @@ function createNativeDtnSeasonService({getPool,authorize,canManage,fail,calculat
         await repo.query(connection,"INSERT INTO livepalmes_dtn_resultats (saison,dispositif,revision,empreinte,contenu,generated_at) VALUES (?,?,?,?,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE revision=VALUES(revision),empreinte=VALUES(empreinte),contenu=VALUES(contenu),generated_at=UTC_TIMESTAMP()",[season.id,d,season.revision,value.fingerprint,payload]);
         values[d]=value;
       }
-      if((await stamp(heldPool(connection))).fingerprint!==sourceVersion) fail("NAP a change avant publication. Relancez le recalcul.","aborted");
+      if((await stamp(heldPool(connection),{years})).fingerprint!==sourceVersion) fail("NAP a change avant publication. Relancez le recalcul.","aborted");
       const completed=await repo.query(connection,"UPDATE livepalmes_dtn_calculs SET statut='completed',completed_at=UTC_TIMESTAMP() WHERE saison=? AND operation_id=? AND statut='running' LIMIT 1",[season.id,operation]);
       if(completed.affectedRows!==1) throw new Error("Calcul DTN concurrent.");
       await connection.commit();transaction=false;

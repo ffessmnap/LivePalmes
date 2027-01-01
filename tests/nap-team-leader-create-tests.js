@@ -1,6 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 const {createNativeTeamLeader,proposedLeader,insertion,indexed}=require("../functions/nap-team-leader-create");
+const {withWaiverDate}=require("../functions/nap-team-leader-state");
 const {fingerprint}=require("../functions/nap-portal-workspaces");
 const {SPECS}=require("../functions/nap-portal-competition-change");
 const base={competitionId:"5162",clubId:"106",leaders:[],swimmers:[],officials:[],individual:[],relays:[]};
@@ -15,6 +16,7 @@ function fixture(options={}) {
     if(sql.startsWith("SELECT GET_LOCK")) return [[{acquired:1}]];
     if(sql.startsWith("SELECT RELEASE_LOCK")) return [[{released:1}]];
     if(sql.startsWith("SELECT TRIGGER")) return [options.trigger?[{TRIGGER_NAME:"unexpected"}]:[]];
+    if(sql.startsWith("SELECT @@SESSION.sql_mode")) return [[{mode:""}]];
     if(sql.startsWith("EXPLAIN")) return [[{table:"clubs",type:"const",key:"PRIMARY",rows:1},{table:"chefsdequipe",type:"ref",key:"livepalmes_compet_id",rows:2}]];
     if(sql.startsWith("INSERT")) {
       assert.equal(target.phase,"writing");steps.push("insert");insertions++;
@@ -31,6 +33,14 @@ function fixture(options={}) {
   return {run:(change={})=>createNativeTeamLeader({getConnection:async()=>connection},{...input,...change},audit,()=>{if(options.denied) throw new TypeError("Denied");},readers),steps,get count(){return insertions;},get target(){return target;}};
 }
 (async()=>{
+  const strictMode="STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION", waiver={nom:"-1",prenom:"-1",date:"0000-00-00",club:"106",pourclub:"106"};
+  let mode=strictMode;
+  const modeConnection={execute:async({sql},values)=>{
+    if(sql.startsWith("SELECT"))return [[{mode}]];
+    mode=values[0];return [{}];
+  },destroy:()=>{throw Error("Unexpected destroy");}};
+  await assert.rejects(withWaiverDate(modeConnection,waiver,async()=>{assert.equal(mode,"STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ENGINE_SUBSTITUTION");throw Error("write failed");}),/write failed/);
+  assert.equal(mode,strictMode,"strict SQL mode restored after a failed waiver write");
   const ok=fixture();await ok.run();assert.equal(ok.count,1);assert.deepEqual(ok.steps,["backup","writing","insert","identified","complete","release"]);assert.equal(ok.target.proposed.club,"106");assert.equal(ok.target.proposed.pourclub,"106");
   for(const options of [{denied:true},{trigger:true},{event:{entryStatus:"closed"}},{event:{entryDeadlineAt:"2000-01-01T00:00:00Z"}},{pack:{leaders:[{id:10}]}}]) {const f=fixture(options);await assert.rejects(f.run());assert.equal(f.count,0);}
   const stale=fixture();await assert.rejects(stale.run({expectedFingerprint:"0".repeat(64)}));assert.equal(stale.count,0);

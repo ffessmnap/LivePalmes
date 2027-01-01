@@ -9,7 +9,7 @@ async function readImportStatusResults(pool,competitionId,{withFirstRelays=false
   if(data?.activeImportId||data?.activeDeletionId)throw new TypeError("Opération sur les résultats en cours : réessayez après sa fin.");
   if(data?.resultsDeleted)return withFirstRelays?{statuses:[],firstRelayIds:[]}:[];
   if(!data?.currentImportId)return withFirstRelays?{statuses:[],firstRelayIds:[]}:[];
-  const [rows]=await pool.execute({sql:"SELECT row_number,expected_row FROM livepalmes_performance_import_rows FORCE INDEX (PRIMARY) WHERE import_id=? AND status='status' ORDER BY row_number LIMIT 5001",timeout:10000},[data.currentImportId]);
+  const [rows]=await pool.execute({sql:"SELECT `row_number`,expected_row FROM livepalmes_performance_import_rows FORCE INDEX (PRIMARY) WHERE import_id=? AND status='status' ORDER BY `row_number` LIMIT 5001",timeout:10000},[data.currentImportId]);
   if(rows.length>5000)throw new RangeError("Trop de statuts de résultats.");
   const statuses=rows.map(record=>{
     const stored=typeof record.expected_row==="string"?JSON.parse(record.expected_row):record.expected_row;

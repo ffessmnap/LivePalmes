@@ -26,7 +26,7 @@ async function assertExtendedContract(connection){
  const indexes=await q(connection,"SELECT INDEX_NAME,COLUMN_NAME,SEQ_IN_INDEX,NON_UNIQUE,SUB_PART FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='livepalmes_document_options' ORDER BY INDEX_NAME,SEQ_IN_INDEX LIMIT 3");
  if(documentOptionsContract(columns,indexes)!=="featured")throw new TypeError("La sélection documentaire n’est pas encore disponible.");
  const tables=await q(connection,"SELECT TABLE_NAME,ENGINE,TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('documents','livepalmes_document_options') LIMIT 3");
- if(tables.length!==2||!tables.some(row=>row.TABLE_NAME==="documents"&&row.ENGINE==="MyISAM")||!tables.some(row=>row.TABLE_NAME==="livepalmes_document_options"&&row.ENGINE==="InnoDB"&&row.TABLE_COLLATION==="utf8mb4_unicode_ci"))throw new TypeError("Structure documentaire à vérifier.");
+ if(tables.length!==2||!tables.some(row=>row.TABLE_NAME==="documents"&&["MyISAM","InnoDB"].includes(row.ENGINE))||!tables.some(row=>row.TABLE_NAME==="livepalmes_document_options"&&row.ENGINE==="InnoDB"&&row.TABLE_COLLATION==="utf8mb4_unicode_ci"))throw new TypeError("Structure documentaire à vérifier.");
  if((await q(connection,"SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE='livepalmes_document_options' LIMIT 1")).length)throw new TypeError("Déclencheur documentaire à vérifier.");
 }
 async function assertEligible(connection,ids){

@@ -11,7 +11,8 @@ const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex
 const plain=value=>JSON.parse(JSON.stringify(value));
 const project=row=>Object.fromEntries(FIELDS.map(key=>[key,row[key]]));
 function validateColumns(columns){
- if(columns.length!==18||new Set(columns.map(row=>row.COLUMN_NAME)).size!==18||columns.some(row=>TYPES[row.COLUMN_NAME]!==row.COLUMN_TYPE||row.IS_NULLABLE!==(['bi','_order','actif'].includes(row.COLUMN_NAME)?'YES':'NO')||(row.EXTRA||'')!==(row.COLUMN_NAME==='id'?'auto_increment':'')))throw new TypeError('Structure du catalogue NAP à vérifier.');
+ const normalize=type=>String(type).replace(/^(int)\(11\)$|^(bigint)\(20\)$/,'$1$2');
+ if(columns.length!==18||new Set(columns.map(row=>row.COLUMN_NAME)).size!==18||columns.some(row=>normalize(TYPES[row.COLUMN_NAME])!==normalize(row.COLUMN_TYPE)||row.IS_NULLABLE!==(['bi','_order','actif'].includes(row.COLUMN_NAME)?'YES':'NO')||(row.EXTRA||'')!==(row.COLUMN_NAME==='id'?'auto_increment':'')))throw new TypeError('Structure du catalogue NAP à vérifier.');
 }
 function assertPreserved(before,after){
  const byId=new Map(after.map(row=>[Number(row.id),row]));
@@ -29,7 +30,7 @@ async function ensureDistanceReferences(pool,{distance,actorUid},backupVerified)
   const before=await catalog(),plan=planDistanceReferences(distance,before);
   if(!plan.additions.length)return {created:0,referenceIds:plan.references.map(row=>row.id)};
   const columns=plain(await query(COLUMNS));validateColumns(columns);
-  const engine=plain(await query(ENGINE));if(engine.length!==1||engine[0].ENGINE!=='MyISAM')throw new TypeError('Moteur du catalogue NAP à vérifier.');
+  const engine=plain(await query(ENGINE));if(engine.length!==1||!['MyISAM','InnoDB'].includes(engine[0].ENGINE))throw new TypeError('Moteur du catalogue NAP à vérifier.');
   if((await query(TRIGGERS)).length)throw new TypeError('Déclencheur du catalogue NAP à vérifier.');
   const payload={kind:'native-open-water-reference-addition',actorUid,distance,columns,engine,before,plan};
   // The backup is persisted, reopened and compared before taking the MyISAM
