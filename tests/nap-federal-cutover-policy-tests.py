@@ -1,0 +1,195 @@
+"""Exercise the closed PROD migration policy entirely with synthetic rows."""
+import copy
+import importlib.util
+import json
+from pathlib import Path
+import time
+import unittest
+from unittest.mock import patch
+
+SPEC = importlib.util.spec_from_file_location('nap_cutover', Path(__file__).resolve().parents[1] / 'tools' / 'nap-federal-cutover-policy.py')
+POLICY = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(POLICY)
+CONTROLLER_SPEC = importlib.util.spec_from_file_location('nap_cutover_controller', Path(__file__).resolve().parents[1] / 'tools' / 'nap-federal-cutover-controller.py')
+CONTROLLER = importlib.util.module_from_spec(CONTROLLER_SPEC)
+CONTROLLER_SPEC.loader.exec_module(CONTROLLER)
+
+
+class CutoverTests(unittest.TestCase):
+    def setUp(self):
+        self.contract = POLICY.contract()
+        self.uploaded = {'bucket': 'gcf-v2-uploads-718081132564.europe-west1.cloudfunctions.appspot.com',
+                         'object': 'fixture/archive.zip', 'generation': '123'}
+        self.sql = {'key': POLICY.SECRET, 'secret': POLICY.SECRET, 'projectId': 'livepalmes', 'version': '2'}
+        self.other = {'key': 'MAIL', 'secret': 'MAIL', 'projectId': 'livepalmes', 'version': '6'}
+        self.rows = [self.function(name, True) for name in self.contract['selected']]
+        self.rows += [self.function('retainedFixture' + str(i), False) for i in range(20)]
+
+    def function(self, name, selected):
+        source = {'bucket': 'gcf-v2-sources-718081132564-europe-west1', 'object': name + '/function-source.zip', 'generation': '123'}
+        return {'name': POLICY.PREFIX + name, 'state': 'ACTIVE', 'environment': 'GEN_2', 'updateTime': 'fixture',
+                'buildConfig': {'runtime': 'nodejs22', 'entryPoint': name, 'source': {'storageSource': source},
+                                'sourceProvenance': {'resolvedStorageSource': source}},
+                'serviceConfig': {'revision': name.lower() + '-1', 'timeoutSeconds': 60,
+                                  'secretEnvironmentVariables': [dict(self.sql), dict(self.other)] if selected else [],
+                                  'environmentVariables': {'CONFIG_FIXTURE': 'unchanged'}},
+                'labels': {'livepalmes-commit': 'a' * 40, 'other-label': 'unchanged'}}
+
+    def test_exact_inventory_and_two_directions(self):
+        POLICY.original_bindings(self.rows)
+        for original in self.rows[:100]:
+            for version, restore in [('3', False), ('2', True)]:
+                body = POLICY.patch(original, self.uploaded, version, restore=restore)
+                self.assertEqual(body['serviceConfig']['secretEnvironmentVariables'][1], self.other)
+                self.assertEqual(body['labels']['other-label'], 'unchanged')
+                observed = copy.deepcopy(original)
+                observed['serviceConfig'].update(body['serviceConfig'])
+                observed['labels'] = body['labels']
+                POLICY.verify_after(original, observed, body)
+                self.assertEqual(original['serviceConfig']['secretEnvironmentVariables'][0]['version'], '2')
+        with self.assertRaises(ValueError):
+            POLICY.patch(self.rows[-1], self.uploaded, '3')
+
+    def test_latest_rollback_is_numeric(self):
+        original = self.rows[0]
+        original['serviceConfig']['secretEnvironmentVariables'][0]['version'] = 'latest'
+        POLICY.original_bindings(self.rows)
+        body = POLICY.patch(original, self.uploaded, '2', restore=True)
+        self.assertEqual(body['serviceConfig']['secretEnvironmentVariables'][0]['version'], '2')
+        self.assertEqual(body['labels'], original['labels'])
+        with self.assertRaises(ValueError):
+            POLICY.patch(original, self.uploaded, 'latest', restore=True)
+
+    def test_inventory_drift_and_foreign_resource_refused(self):
+        for bad in (self.rows[:-1], self.rows + [self.rows[0]]):
+            with self.assertRaises(ValueError):
+                POLICY.select(bad)
+        mutated = copy.deepcopy(self.rows)
+        mutated[-1]['serviceConfig']['secretEnvironmentVariables'] = [dict(self.sql)]
+        with self.assertRaises(ValueError):
+            POLICY.select(mutated)
+        foreign = copy.deepcopy(self.rows[0])
+        foreign['name'] = foreign['name'].replace('livepalmes/', 'livepalmes-test/')
+        with self.assertRaises(ValueError):
+            POLICY.patch(foreign, self.uploaded, '3')
+        with self.assertRaises(ValueError):
+            POLICY.patch(self.rows[0], {**self.uploaded, 'bucket': 'arbitrary-718081132564'}, '3')
+
+    def test_wrong_version_and_side_effect_refused(self):
+        original = self.rows[0]
+        with self.assertRaises(ValueError):
+            POLICY.patch(original, self.uploaded, '2')
+        with self.assertRaises(ValueError):
+            POLICY.patch(original, self.uploaded, '3', restore=True)
+        body = POLICY.patch(original, self.uploaded, '3')
+        observed = copy.deepcopy(original)
+        observed['serviceConfig'].update(body['serviceConfig'])
+        observed['labels'] = body['labels']
+        observed['serviceConfig']['timeoutSeconds'] = 1
+        with self.assertRaises(ValueError):
+            POLICY.verify_after(original, observed, body)
+
+    def test_partial_progress_and_initial_latest_are_handled(self):
+        self.rows[1]['serviceConfig']['secretEnvironmentVariables'][0]['version'] = 'latest'
+        with patch.object(POLICY, 'archive_receipt', side_effect=[self.contract['archives']['common'], self.contract['archives']['standalone']]):
+            requests = POLICY.prepare_requests(self.rows, '3', b'common', b'independent',
+                                               {'common': self.uploaded, 'standalone': self.uploaded})
+        self.assertEqual(len(requests), 100)
+        first = self.rows[0]['name'].removeprefix(POLICY.PREFIX)
+        second = self.rows[1]['name'].removeprefix(POLICY.PREFIX)
+        after = copy.deepcopy(self.rows)
+        after[0]['serviceConfig'].update(requests[first]['serviceConfig'])
+        after[0]['serviceConfig']['revision'] = 'updated'
+        after[0]['labels'] = requests[first]['labels']
+        receipt = {first: {'identity': POLICY.identity(after[0]),
+                           'configurationSha256': POLICY.digest(POLICY.configuration(after[0])), 'archiveAttested': True,
+                           'source': POLICY.source(after[0])}}
+        POLICY.verify_progress(self.rows, after, requests, receipt)
+        self.assertEqual(POLICY.rollback_selection(self.rows, receipt), sorted([first, second]))
+        with self.assertRaises(ValueError):
+            POLICY.verify_progress(self.rows, after, requests, {})
+        after[-1]['serviceConfig']['revision'] = 'unexpected'
+        with self.assertRaises(ValueError):
+            POLICY.verify_progress(self.rows, after, requests, receipt)
+
+    def test_transport_batches_forward_and_rollback_preserve_twenty(self):
+        class FakeBackend:
+            def __init__(self, rows):
+                self.rows = {row['name']: copy.deepcopy(row) for row in rows}
+
+            def get(self, name):
+                return copy.deepcopy(self.rows[name])
+
+            def update_and_wait(self, name, mask, body):
+                self.assert_mask(mask)
+                row = self.rows[name]
+                row['serviceConfig'].update(body['serviceConfig'])
+                row['serviceConfig']['revision'] += '-updated'
+                row['labels'] = body['labels']
+
+            def assert_mask(self, mask):
+                if mask != 'build_config.source,labels,service_config.secret_environment_variables':
+                    raise AssertionError('unexpected write')
+
+            def download(self, row):
+                return POLICY.pack({'index.js': b'synthetic'})
+
+        backend = FakeBackend(self.rows)
+        current = copy.deepcopy(backend.rows)
+        archives = {name: POLICY.archive_receipt(POLICY.pack({'index.js': b'synthetic'})) for name in self.contract['selected']}
+        closed = []
+        def verify_closure(name=None):
+            closed.append(name)
+
+        for version, restore in [('3', False), ('2', True)]:
+            requests = {row['name'].removeprefix(POLICY.PREFIX): POLICY.patch(row, self.uploaded, version, restore=restore)
+                        for row in self.rows[:100]}
+            received = {}
+            chosen = self.contract['selected']
+            for offset in range(0, len(chosen), 4):
+                POLICY.transport_batch(self.rows, requests, current, chosen[offset:offset+4], backend, archives,
+                                       verify_closure, lambda name, item: received.update({name: item}))
+            self.assertEqual(len(received), 100)
+            for row in self.rows[100:]:
+                self.assertEqual(backend.get(row['name']), row)
+            for row in backend.rows.values():
+                binding = POLICY.sql_binding(row)
+                if binding:
+                    self.assertEqual(binding['version'], version)
+        self.assertEqual(closed.count(None), 100)
+
+    def test_controller_rejects_non_protected_context_and_input(self):
+        env = {'GITHUB_WORKFLOW_REF': CONTROLLER.REPO + '/' + CONTROLLER.WORKFLOW + '@refs/heads/main',
+               'GITHUB_REPOSITORY': CONTROLLER.REPO, 'GITHUB_REF': 'refs/heads/main', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+               'GITHUB_RUN_ATTEMPT': '1', 'GITHUB_RUN_ID': '123', 'NAP_FEDERAL_CONFIRMATION': 'true', 'VERIFIED_MAIN_CI': 'true'}
+        CONTROLLER.context(env)
+        for key, value in [('NAP_FEDERAL_CONFIRMATION', 'false'), ('VERIFIED_MAIN_CI', 'false'),
+                           ('GITHUB_REF', 'refs/heads/feature'), ('GITHUB_RUN_ATTEMPT', '2'),
+                           ('GITHUB_WORKFLOW_REF', 'other@refs/heads/main')]:
+            with self.assertRaises(ValueError):
+                CONTROLLER.context({**env, key: value})
+        value = {'operation': 'forward', 'secretVersion': '3', 'maintenanceVersion': 'sites/livepalmes/versions/fixture',
+                 'frozenDataReceiptSha256': 'a' * 64, 'deadlineUtc': int(time.time())+600}
+        self.assertEqual(CONTROLLER.inputs(json.dumps(value)), value)
+        for key, bad in [('operation', 'publish'), ('secretVersion', 'latest'), ('secretVersion', '2'),
+                         ('maintenanceVersion', 'sites/livepalmes-test/versions/fixture'), ('deadlineUtc', 1),
+                         ('deadlineUtc', int(time.time())+7200)]:
+            with self.assertRaises(ValueError):
+                CONTROLLER.inputs(json.dumps({**value, key: bad}))
+
+    def test_workflow_federal_mode_is_separate_and_backup_precedes_transport(self):
+        text = (POLICY.ROOT / CONTROLLER.WORKFLOW).read_text(encoding='utf-8')
+        ordinary, federal = text.split('\n  nap_federal_cutover:', 1)
+        guards = [line for line in ordinary.splitlines() if line.startswith("    if: github.ref == 'refs/heads/main'")]
+        self.assertEqual(len(guards), 9)
+        self.assertTrue(all("inputs.nap_federal_cutover_request == ''" in line for line in guards))
+        self.assertIn('environment: production', federal)
+        self.assertIn('inputs.confirmation', federal)
+        self.assertIn('VERIFIED_MAIN_CI=true', federal)
+        self.assertLess(federal.index('diff -qr'), federal.index('name: production-code-backup'))
+        self.assertLess(federal.index('name: production-code-backup'), federal.index('controller.py apply'))
+        self.assertLess(federal.index('controller.py restore'), federal.index('controller.py finalize'))
+
+
+if __name__ == '__main__':
+    unittest.main()

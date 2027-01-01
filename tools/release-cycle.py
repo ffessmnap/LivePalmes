@@ -1663,6 +1663,9 @@ def production_evidence(directory):
     if 'historyIdentityActivation' in plan:
         return standard_sources.load('history-identity-production-activation.py').preserved_reference(
             SimpleNamespace(**globals()), root, run_id)
+    if 'napFederalCutoverFinal' in plan:
+        return standard_sources.load('nap-federal-cutover-controller.py').preserved_reference(
+            SimpleNamespace(**globals()), root, run_id)
     old = read(root / 'production-plan/prod-before.json')
     selected = set(read(root / 'production-plan/selection.json'))
     after = read(root / 'production-state/production-after.json')
