@@ -9,7 +9,7 @@ const { initializeTestEnvironment, assertFails, assertSucceeds } = require("@fir
 const { doc, setDoc, getDocFromServer } = require("firebase/firestore");
 const { ref, uploadBytes, getBytes } = require("firebase/storage");
 
-const projectId = "demo-livepalmes-nap-maintenance";
+const projectId = "demo-lp-nap-maintenance";
 const local = (value) => {
   const match = /^(127\.0\.0\.1|localhost):(\d+)$/.exec(value || "");
   assert.ok(match, "Local emulator required");
