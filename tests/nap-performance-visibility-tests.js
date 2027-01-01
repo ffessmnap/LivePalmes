@@ -5,10 +5,13 @@ const { queryFor } = require("../functions/nap-direct-tops");
 const { historyStatement } = require("../functions/nap-entry-performance-history");
 const { statement } = require("../functions/nap-dtn-source");
 assert.throws(() => visiblePerformanceSql("p;DELETE"), /Alias/);
-for (const sql of [queryFor({ course: "50SF", sex: "F" }).sql, historyStatement([{ id: 912 }]).sql, statement(2026, null, [2]).sql]) {
+for (const sql of [queryFor({ course: "50SF", sex: "F" }).sql, historyStatement([{ id: 912 }]).sql]) {
   assert.match(sql, /NOT EXISTS \(SELECT 1 FROM livepalmes_performance_visibility/);
   assert.match(sql, /lpv FORCE INDEX \(PRIMARY\) WHERE lpv\.performance_id=p\.id AND lpv\.hidden=1/);
 }
+const dtn = statement(2026, null, [2]).sql;
+assert.match(dtn, /LEFT JOIN livepalmes_performance_visibility lpv FORCE INDEX \(PRIMARY\) ON lpv\.performance_id=p\.id AND lpv\.hidden=1/);
+assert.match(dtn, /WHERE lpv\.performance_id IS NULL/);
 (async () => {
   let calls = 0;
   const connection = { async execute({ sql }) { calls++; assert.match(sql, /FORCE INDEX \(livepalmes_visibility_updated\)/); assert.match(sql, /LIMIT 1$/); return [[]]; } };
