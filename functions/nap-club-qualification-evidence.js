@@ -3,7 +3,6 @@
 const { nativeLevel } = require("./nap-calendar-event");
 const { indexed } = require("./nap-dtn-source");
 const { execute } = require("./nap-query");
-const { visiblePerformanceSql } = require("./nap-performance-visibility-sql");
 const { CLUB_REGIONS } = require("./nap-club-values");
 const { cleanText } = require("./nap-performance-identity");
 const { parseCompactTime } = require("./nap-duration");
@@ -83,8 +82,9 @@ async function readParticipation(executor, ids, calendar) {
   const targetIds = targets.map(e => e.id);
   const results = await readIndexed(executor, `SELECT DISTINCT p.nageur,p.compet
     FROM perfs p FORCE INDEX (nageur)
+    LEFT JOIN livepalmes_performance_visibility lpv FORCE INDEX (PRIMARY) ON lpv.performance_id=p.id AND lpv.hidden=1
     WHERE p.nageur IN (${placeholders(ids)}) AND p.compet IN (${placeholders(targetIds)})
-    AND ${visiblePerformanceSql("p")} ORDER BY p.nageur,p.compet LIMIT 12001`,
+    AND lpv.performance_id IS NULL ORDER BY p.nageur,p.compet LIMIT 12001`,
     [...ids, ...targetIds], MAX_PARTICIPATIONS);
   const record = (person, event) => {
     if (MEETINGS_2027.has(event.id)) person.meetings.push(event);

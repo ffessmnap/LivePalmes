@@ -15,7 +15,8 @@ const compatibilityPaths = ["functions/nap-competition-create.js", "functions/na
   "functions/nap-dtn-source-stamp.js", "functions/nap-import-write.js", "functions/nap-competition-documents.js",
   "functions/nap-competition-document-delete.js", "functions/nap-featured-documents.js", "functions/nap-import-deletion.js",
   "functions/nap-import-status-results.js", "functions/nap-dtn-season-service.js", "functions/nap-dtn-service-proof.js",
-  "functions/nap-public-privacy.js", "functions/nap-open-water-reference-backup.js"];
+  "functions/nap-public-privacy.js", "functions/nap-open-water-reference-backup.js", "functions/nap-dtn-source.js",
+  "functions/nap-club-qualification-evidence.js"];
 const dedicated = new Set(history.historyIdentityTestFunctions);
 const historySourcePaths = ["tools/history-identities-test-entry.js", "tools/prepare-history-identities-test-functions.js"];
 const git = args => execFileSync("git", args, { encoding: "utf8" }).trim();
