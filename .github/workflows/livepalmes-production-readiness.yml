@@ -83,7 +83,7 @@ jobs:
         run: test "$VERIFIED" = true
 
   nap_migration_fixture:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.discovery_json != '' && fromJSON(inputs.discovery_json || '{}').napMigrationObservation == true && fromJSON(inputs.discovery_json || '{}').candidate == '8db17f5ee56fac97b16904340c4521b19267712a' && inputs.preparation_run == '0'
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && !inputs.session_enforcement_completion && !inputs.optional_access_completion && !inputs.identity_only && !inputs.rules_observation_only && !inputs.history_closure && inputs.recovery_run == '0' && inputs.discovery_json != '' && fromJSON(inputs.discovery_json || '{}').napMigrationObservation == true && fromJSON(inputs.discovery_json || '{}').candidate == '8db17f5ee56fac97b16904340c4521b19267712a' && inputs.preparation_run == '0'
     needs: verify_controller
     runs-on: ubuntu-24.04
     timeout-minutes: 15
