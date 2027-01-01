@@ -46,6 +46,9 @@ async function main() {
   assert.equal(diagnostics.diagnosticFromLogs("2026-12-29T07:54:15Z Error: RESTORE_PROOF_REQUIRED\nstack","nap"),"RESTORE_PROOF_REQUIRED");
   assert.equal(diagnostics.diagnosticFromLogs("Sauvegarde NAP arretee : PRIVATE_TOKEN_ABCD. secret","nap"),undefined);
   assert.equal(diagnostics.diagnosticFromLogs("Sauvegarde A2 arretee : RESTORE_FIRESTORE_COMMIT_HTTP_500.","firebase"),"RESTORE_FIRESTORE_COMMIT_HTTP_500");
+  assert.equal(diagnostics.diagnosticFromLogs("Sauvegarde NAP arretee : FEDERAL_BACKUP_READ_ONLY_REQUIRED.","nap"),"FEDERAL_BACKUP_READ_ONLY_REQUIRED");
+  assert.match(diagnostics.reasonFor("FEDERAL_BACKUP_READ_ONLY_REQUIRED"),/lecture seule/);
+  assert.equal(diagnostics.diagnosticFromLogs("Error: FEDERAL_RESTORE_PROOF_REQUIRED","nap"),"FEDERAL_RESTORE_PROOF_REQUIRED");
   assert.match(diagnostics.reasonFor("RESTORE_FIRESTORE_COMMIT_HTTP_500"),/Firestore.*HTTP 500/);
   const logApi=a.apiClient("fixture",async(url)=>{assert(url.endsWith("/actions/jobs/99/logs"));return new Response(lockLog);});
   assert.equal(await logApi("/actions/jobs/99/logs","nap"),"LOCK_TIME_BUDGET_EXCEEDED");

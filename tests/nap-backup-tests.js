@@ -160,7 +160,7 @@ async function main() {
   assert(workflow.includes("timezone: Europe/Paris") && workflow.includes("13 2 * * 2"));
   assert.equal((workflow.match(/node tools\/nap-backup-schedule\.js/g)||[]).length,2);
   assert(workflow.indexOf("node tools/nap-backup-schedule.js") < workflow.indexOf("credentials_json:"));
-  assert(workflow.replace(/\r\n/g,"\n").includes('node tools/nap-backup-schedule.js\n          node tools/nap-backup.js "--$BACKUP_MODE"'));
+  assert.match(workflow.replace(/\r\n/g,"\n"),/node tools\/nap-backup-schedule\.js\n\s+if \[\[ "\$BACKUP_TARGET" == federal \]\]; then\n\s+node tools\/nap-federal-backup\.js "--\$BACKUP_MODE"\n\s+elif \[\[ "\$BACKUP_TARGET" == legacy \]\]; then\n\s+node tools\/nap-backup\.js "--\$BACKUP_MODE"/);
   assert(workflow.includes("NAP_BACKUP_SCHEDULE_ENABLED") && workflow.includes("NAP_BACKUP_RESTORE_PROOF"));
   assert(!workflow.includes("workflow_run:") && !workflow.includes("push:") && !workflow.includes("pull_request:"));
   assert(workflow.includes("outputs/nap-backups/*.sql.gz.enc"));
