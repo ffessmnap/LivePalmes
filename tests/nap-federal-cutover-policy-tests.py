@@ -89,6 +89,26 @@ class CutoverTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             POLICY.verify_after(original, observed, body)
 
+    def test_discovery_digest_accepts_only_event_filter_permutations(self):
+        original = self.rows[0]
+        original['eventTrigger'] = {'eventType': 'fixture', 'eventFilters': [
+            {'attribute': 'database', 'value': '(default)'}, {'attribute': 'namespace', 'value': '(default)'},
+            {'attribute': 'document', 'value': 'fixtures/{id}', 'operator': 'match-path-pattern'}]}
+        projected = {key: original.get(key) for key in ('buildConfig', 'serviceConfig', 'environment', 'eventTrigger', 'labels')}
+        raw_digest = POLICY.digest(projected)
+        reordered = copy.deepcopy(original)
+        reordered['eventTrigger']['eventFilters'].reverse()
+        self.assertTrue(POLICY.observation_matches(reordered, raw_digest))
+        changed = copy.deepcopy(reordered)
+        changed['eventTrigger']['eventFilters'][0]['value'] = 'another/{id}'
+        self.assertFalse(POLICY.observation_matches(changed, raw_digest))
+        changed = copy.deepcopy(reordered)
+        changed['serviceConfig']['timeoutSeconds'] = 1
+        self.assertFalse(POLICY.observation_matches(changed, raw_digest))
+        changed = copy.deepcopy(reordered)
+        changed['eventTrigger']['eventFilters'].append(copy.deepcopy(changed['eventTrigger']['eventFilters'][0]))
+        self.assertFalse(POLICY.observation_matches(changed, raw_digest))
+
     def test_partial_progress_and_initial_latest_are_handled(self):
         self.rows[1]['serviceConfig']['secretEnvironmentVariables'][0]['version'] = 'latest'
         with patch.object(POLICY, 'archive_receipt', side_effect=[self.contract['archives']['common'], self.contract['archives']['standalone']]):
@@ -176,6 +196,25 @@ class CutoverTests(unittest.TestCase):
                          ('deadlineUtc', int(time.time())+7200)]:
             with self.assertRaises(ValueError):
                 CONTROLLER.inputs(json.dumps({**value, key: bad}))
+
+    def test_controller_checks_each_exact_test_source(self):
+        names = self.contract['selected'] + ['extraFixture0', 'extraFixture1', 'extraFixture2']
+        states, receipts = [], []
+        for name in names:
+            state = {'name': 'projects/livepalmes-test/locations/europe-west1/functions/'+name, 'state': 'ACTIVE'}
+            alias = name != 'syncNapClubAccountEmails'
+            states.append(state)
+            receipts.append({'identity': state, 'candidateEquivalent': True, 'alias': alias,
+                             'newSecret': 'LIVEPALMES_NAP_RECIPE_CONFIG' if alias else None, 'version': '2' if alias else None})
+        states.extend({'name': 'projects/livepalmes-test/locations/europe-west1/functions/testRetained'+str(i), 'state': 'ACTIVE'}
+                      for i in range(20))
+        proof = {'candidate': self.contract['candidate'], 'project': 'livepalmes-test', 'productionTouched': False,
+                 'otherFunctionsUnchanged': True, 'allNapAliasesOnRecipe': True, 'secretVersion': '2',
+                 'state': {'functions': states}, 'functions': receipts}
+        CONTROLLER.verify_test_proof(proof, self.contract)
+        proof['functions'][0]['candidateEquivalent'] = False
+        with self.assertRaises(ValueError):
+            CONTROLLER.verify_test_proof(proof, self.contract)
 
     def test_workflow_federal_mode_is_separate_and_backup_precedes_transport(self):
         text = (POLICY.ROOT / CONTROLLER.WORKFLOW).read_text(encoding='utf-8')
