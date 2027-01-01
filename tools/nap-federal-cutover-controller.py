@@ -79,10 +79,63 @@ def inputs(raw):
     return value
 
 
-def prior(cycle, directory, *, skip):
+# Only this first migration attempt stopped before either Google identity
+# was obtained. It is not a publication receipt or a new baseline.
+PREPARATION_FAILURE_RUN = 53190367409
+PREPARATION_FAILURE_HEAD = '4065aa8bc67c9d0f046458663d5c31272678ca85'
+PREPARATION_FAILURE_REQUEST = {
+    'operation': 'forward', 'secretVersion': '3',
+    'maintenanceVersion': 'sites/livepalmes/versions/e4598444b42ae406',
+    'frozenDataReceiptSha256': '394695b186ac9b73886111d2a14f80a87bcf3bfa40b910febf2247fc354e4485',
+    'deadlineUtc': 1798835950,
+}
+
+
+def verify_initial_reference(cycle, value, skip):
     c = policy.contract()
-    require(cycle.latest_run('livepalmes-production-release.yml', skip=skip) == c['productionRun'],
+    workflow = 'livepalmes-production-release.yml'
+    latest = cycle.latest_run_info(workflow, skip=skip)
+    if latest['id'] == c['productionRun']:
+        require(latest['status'] == 'completed' and latest['conclusion'] == 'success',
+                'Référence initiale non réussie')
+        return
+    require(latest['id'] == PREPARATION_FAILURE_RUN and value == PREPARATION_FAILURE_REQUEST,
             'Dernière publication différente du contrat')
+    run = cycle.gh(f'repos/{REPO}/actions/runs/{PREPARATION_FAILURE_RUN}')
+    require(run['id'] == PREPARATION_FAILURE_RUN and run['head_sha'] == PREPARATION_FAILURE_HEAD
+            and run['head_branch'] == 'main' and run['run_attempt'] == 1
+            and run['path'] == WORKFLOW and run['event'] == 'workflow_dispatch'
+            and run['status'] == 'completed' and run['conclusion'] == 'failure',
+            'Tentative de préparation non authentifiée')
+    history = cycle.gh(f'repos/{REPO}/actions/workflows/{workflow}/runs?branch=main&event=workflow_dispatch&per_page=20')
+    rows = [r for r in history['workflow_runs'] if r['id'] != int(skip)]
+    require(len(rows) >= 2 and rows[0]['id'] == PREPARATION_FAILURE_RUN
+            and rows[1]['id'] == c['productionRun'] and rows[1]['status'] == 'completed'
+            and rows[1]['conclusion'] == 'success', 'Historique PROD modifié')
+    response = cycle.gh(f'repos/{REPO}/actions/runs/{PREPARATION_FAILURE_RUN}/jobs?per_page=100')
+    jobs = response['jobs']
+    source = [j for j in jobs if j['name'] == 'nap_federal_cutover']
+    require(response['total_count'] == len(jobs) == 10 and len(source) == 1
+            and all(j['status'] == 'completed' and j['conclusion'] == 'skipped' for j in jobs if j not in source),
+            'Autre job PROD exécuté')
+    job = source[0]
+    steps = {s['number']: s for s in job['steps']}
+    require(job['id'] == 164714104156 and job['conclusion'] == 'failure'
+            and len(steps) == len(job['steps'])
+            and steps.get(6, {}).get('name') == 'Authentifier le candidat, les 100 fonctions et la référence PROD'
+            and steps[6]['conclusion'] == 'failure'
+            and all(steps.get(n, {}).get('status') == 'completed'
+                    and steps[n]['conclusion'] == 'skipped' for n in (*range(7, 20), *range(21, 26)))
+            and all(steps.get(n, {}).get('conclusion') == 'success' for n in range(1, 6)),
+            'Arrêt avant les identités et les écritures non attesté')
+    artifacts = cycle.gh(f'repos/{REPO}/actions/runs/{PREPARATION_FAILURE_RUN}/artifacts?per_page=100')
+    require(artifacts['total_count'] == 0 and artifacts['artifacts'] == [],
+            'Artefact inattendu de la tentative sans écriture')
+
+
+def prior(cycle, directory, *, skip, value):
+    c = policy.contract()
+    verify_initial_reference(cycle, value, skip)
     for kind in ('release-plan', 'production-after', 'production-hosting-after'):
         cycle.artifact(c['productionRun'], kind, directory / kind, WORKFLOW)
     plan = read(directory / 'release-plan/request.json')
@@ -133,7 +186,7 @@ def prepare(directory, raw):
     require(test_run['head_sha'] == c['candidate'], 'Run TEST différent du candidat gelé')
     proof = read(proof_dir / 'recipe-switch-proof.json')
     verify_test_proof(proof, c)
-    before = prior(cycle, directory / 'reference', skip=int(os.environ['GITHUB_RUN_ID']))
+    before = prior(cycle, directory / 'reference', skip=int(os.environ['GITHUB_RUN_ID']), value=value)
     discovery = directory/'discovery'
     cycle.artifact(c['qualificationRun'], 'production-discovery-backend', discovery,
                    '.github/workflows/livepalmes-production-readiness.yml')
