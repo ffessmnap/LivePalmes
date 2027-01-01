@@ -9,7 +9,8 @@ const candidate = process.argv[2];
 const inventory = JSON.parse(fs.readFileSync(0, "utf8"));
 const current = engine.snapshot(process.cwd(), candidate);
 const modulePath = "functions/nap-connection.js";
-const compatibilityPaths = ["functions/nap-competition-create.js", "functions/nap-course-addition.js", "functions/nap-open-water-reference-addition.js"];
+const compatibilityPaths = ["functions/nap-competition-create.js", "functions/nap-course-addition.js", "functions/nap-open-water-reference-addition.js",
+  "functions/nap-direct-store.js", "functions/nap-team-leader-state.js", "functions/nap-team-leader-create.js", "functions/nap-team-leader-change.js"];
 const dedicated = new Set(history.historyIdentityTestFunctions);
 const historySourcePaths = ["tools/history-identities-test-entry.js", "tools/prepare-history-identities-test-functions.js"];
 const git = args => execFileSync("git", args, { encoding: "utf8" }).trim();

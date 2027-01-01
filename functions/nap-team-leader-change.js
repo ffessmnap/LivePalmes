@@ -78,7 +78,7 @@ async function editNativeTeamLeader(pool,input,audit,authorize) {
     if(!saved && !isDeepStrictEqual(plan.before,plan.after)) await audit.prepare(operation,{kind:"native-team-leader-edit",operation,actorUid:input.actorUid,clubId:input.clubId,competitionId:input.competitionId,leaderId:input.leaderId,expectedFingerprint:input.expectedFingerprint,authority,...plan});
     if(!isDeepStrictEqual(current,plan.after)) {
       const statement=buildLeaderUpdate(plan,authority,competition.event.entryDeadlineAt);
-      const result=await query(statement.sql,statement.values);
+      const result=await require("./nap-team-leader-state").withWaiverDate(connection,plan.after,()=>query(statement.sql,statement.values));
       if(result.affectedRows!==1) throw new TypeError("La declaration ou la fermeture a change. Rechargez le dossier.");
       const [verified]=await query(`SELECT ${COLUMNS.map(key=>`\`${key}\``).join(",")} FROM chefsdequipe WHERE id=? LIMIT 1`,[input.leaderId]);
       if(!isDeepStrictEqual(verified,plan.after)) throw new Error("Modification a verifier : sauvegarde conservee.");

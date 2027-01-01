@@ -24,7 +24,15 @@ function createStore(pool,environment,{clock=Date.now}={}) {
     const linked=rows[0].attachment_json==null?null:{competition_id:id,state:attachment.STATE,enabled_consoles_json:rows[0].attachment_json};
     return {competition:result,attachment:linked};
   }
-  async function config(id,connection=pool,lock=false) {return (await execute(connection,`SELECT d.*,c.date AS direct_date,c.enddate AS direct_enddate FROM livepalmes_direct_competitions d LEFT JOIN competitions c ON c.id=d.competition_id WHERE d.environment=? AND d.competition_id=? LIMIT 1${lock?' FOR UPDATE':''}`,scope(id)))[0]||null;}
+  async function config(id,connection=pool,lock=false) {
+    if(!lock)return (await execute(connection,'SELECT d.*,c.date AS direct_date,c.enddate AS direct_enddate FROM livepalmes_direct_competitions d LEFT JOIN competitions c ON c.id=d.competition_id WHERE d.environment=? AND d.competition_id=? LIMIT 1',scope(id)))[0]||null;
+    // Lock only the transactional Direct row. Locking a joined MyISAM calendar
+    // row is rejected by GTID consistency on the federal MySQL server.
+    const row=(await execute(connection,'SELECT d.* FROM livepalmes_direct_competitions d WHERE d.environment=? AND d.competition_id=? LIMIT 1 FOR UPDATE',scope(id)))[0];
+    if(!row)return null;
+    const dates=(await execute(connection,'SELECT date AS direct_date,enddate AS direct_enddate FROM competitions WHERE id=? LIMIT 1',[model.competitionId(id)]))[0];
+    return {...row,direct_date:dates?.direct_date??null,direct_enddate:dates?.direct_enddate??null};
+  }
   async function access(id,uid) {return (await q("SELECT * FROM livepalmes_direct_access WHERE environment=? AND competition_id=? AND user_uid=? AND active=1 AND (expires_at IS NULL OR expires_at>UTC_TIMESTAMP(6)) LIMIT 1",[...scope(id),uid]))[0]||null;}
   async function events(id,connection=pool) {return execute(connection,`SELECT * FROM livepalmes_direct_events WHERE environment=? AND competition_id=? ORDER BY program_order,id LIMIT ${model.MAX_EVENTS+1}`,scope(id));}
   async function program(id){const [list,counts]=await Promise.all([events(id),progress.read(pool,scope(id))]);if(list.length>model.MAX_EVENTS)throw fail('Programme trop volumineux.');return list.map(row=>({...row,progress:counts.get(row.id)||progress.empty()}));}

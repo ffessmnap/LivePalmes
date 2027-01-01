@@ -52,11 +52,13 @@ async function createNativeTeamLeader(pool,input,audit,authorize,readers={compet
       if(fingerprint(pack)!==input.expectedFingerprint || pack.leaders.length) throw new TypeError("Le dossier a change. Rechargez avant de declarer un chef d'equipe.");
       if((await query("SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE='chefsdequipe' LIMIT 1")).length) throw new TypeError("Declencheur natif a verifier avant declaration.");
       const statement=insertion(target.proposed,authority,competition.event.entryDeadlineAt);
-      if(!indexed(await query(`EXPLAIN ${statement.sql}`,statement.values))) throw new TypeError("Plan de recherche NAP a verifier avant declaration.");
-      if(!saved) await audit.prepare(operation,target);
-      target={...target,phase:"writing"};
-      await audit.checkpoint(operation,target);
-      const result=await query(statement.sql,statement.values);
+      const result=await require("./nap-team-leader-state").withWaiverDate(connection,target.proposed,async()=>{
+        if(!indexed(await query(`EXPLAIN ${statement.sql}`,statement.values))) throw new TypeError("Plan de recherche NAP a verifier avant declaration.");
+        if(!saved) await audit.prepare(operation,target);
+        target={...target,phase:"writing"};
+        await audit.checkpoint(operation,target);
+        return query(statement.sql,statement.values);
+      });
       if(result.affectedRows===0) {
         await audit.checkpoint(operation,{...target,phase:"prepared"});
         throw new TypeError("Le dossier ou sa fermeture a change : aucun chef d'equipe ajoute.");
