@@ -6,7 +6,7 @@ const { reasonFor, diagnosticFromLogs, stepLabel } = require("./nap-backup-alert
 const REPO = "ffessmnap/LivePalmes", RECIPIENT = "antoine.fauveau@nap-ffessm.fr";
 const BACKUP = "nap-backup-drive.yml", WATCH = "nap-backup-alert.yml";
 const SOURCES = {
-  nap: { key: "nap", workflow: BACKUP, label: "NAP", prefix: "nap-backup", title: /^NAP (backup|trial)$/, job: "prepare", artifacts: id => ["nap-backup-report", "nap-backup-encrypted-" + id] },
+  nap: { key: "nap", workflow: BACKUP, label: "NAP", prefix: "nap-backup", title: /^NAP (backup|trial)$/, enabledVariable: "NAP_BACKUP_SCHEDULE_ENABLED", job: "prepare", artifacts: id => ["nap-backup-report", "nap-backup-encrypted-" + id] },
   firebase: { key: "firebase", workflow: "a2-firebase-backup.yml", label: "Firebase", prefix: "a2-firebase-backup", title: /^A2 Firebase (backup|trial)$/, enabledVariable: "A2_BACKUP_SCHEDULE_ENABLED", job: "backup", artifacts: id => ["a2-firebase-report", "a2-firebase-encrypted-" + id] }
 };
 const START = Date.parse("2026-11-17T01:00:00Z");
@@ -200,7 +200,7 @@ async function main(env = process.env) {
   const sourceName = env.ALERT_SOURCE || "nap", source = SOURCES[sourceName]; if (!source) fail("ALERT_SOURCE_INVALID");
   const expected = slot(now, source);
   if (!["check", "monitor", "test"].includes(mode)) fail("ALERT_MODE_INVALID");
-  if ((source.enabledVariable && env[source.enabledVariable] !== "true") || (sourceName !== "nap" && mode === "test")) { console.log(JSON.stringify({ source: sourceName, kind: "inactive", sent: false })); return; }
+  if ((source.enabledVariable && env[source.enabledVariable] !== "true" && !(sourceName === "nap" && mode === "test")) || (sourceName !== "nap" && mode === "test")) { console.log(JSON.stringify({ source: sourceName, kind: "inactive", sent: false })); return; }
   let incident, api;
   if (mode === "test") {
     if (env.GITHUB_EVENT_NAME !== "workflow_dispatch" || env.ALERT_CONFIRMATION !== "NAP-ALERTE-TEST-AUTORISEE" || !/^\d+$/.test(env.GITHUB_RUN_ID || "")) fail("ALERT_TEST_NOT_AUTHORIZED");

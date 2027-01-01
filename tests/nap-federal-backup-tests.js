@@ -6,8 +6,7 @@ const {manifest,compare,tableSql}=require("../tools/nap-federal-backup-manifest"
 const {isolatedArguments,restoreIsolated}=require("../tools/nap-federal-backup-restore");
 const config={scope:"livepalmes-nap-backup-production",host:"fixture.invalid",port:3306,database:"prod_fixture",recipeDatabase:"recette_fixture",user:"fixture_ro",password:"synthetic"};
 const manual={GITHUB_REF:"refs/heads/main",GITHUB_EVENT_NAME:"workflow_dispatch",BACKUP_TARGET:"federal",NAP_BACKUP_CONFIRMATION:backup.CONFIRMATION};
-const proof={schema:2,target:"federal-production",targetHash:backup.targetHash(backup.connectionOptions(JSON.stringify(config))),toolSha256:backup.toolFingerprint(),folder:"fixture-folder-1",archiveSha256:"a".repeat(64),downloadedFromDrive:true,restoredAndCompared:true,readOnly:true,verifiedAt:"2026-12-31T23:59:00Z"};
-const scheduled={...manual,GITHUB_EVENT_NAME:"schedule",NAP_BACKUP_SCHEDULE_ENABLED:"true",NAP_BACKUP_FOLDER_ID:proof.folder,NAP_BACKUP_RESTORE_PROOF:JSON.stringify(proof)};
+const scheduled={...manual,GITHUB_EVENT_NAME:"schedule",NAP_BACKUP_SCHEDULE_ENABLED:"true"};
 const sha=value=>crypto.createHash("sha256").update(value).digest("hex");
 const columns=[{table:"nageurs",name:"id",type:"int",nullable:"NO",defaultValue:null,extra:"auto_increment",charset:null,collation:null,expression:""},{table:"nageurs",name:"nom",type:"varchar(20)",nullable:"NO",defaultValue:"",extra:"",charset:"utf8mb4",collation:"utf8mb4_unicode_ci",expression:""}];
 const table={name:"nageurs",engine:"InnoDB",collation:"utf8mb4_unicode_ci",counter:"12"};
@@ -28,8 +27,7 @@ function fixture({counter="12",change=false,engine="InnoDB",reversed=false}={}){
 async function main(){
   for(const env of [{},{...manual,BACKUP_TARGET:"legacy"},{...manual,GITHUB_REF:"refs/heads/feature"},{...manual,NAP_BACKUP_CONFIRMATION:"wrong"}])assert.throws(()=>backup.gate(env,"backup"),/NOT_AUTHORIZED/);
   assert.equal(backup.gate(manual,"trial"),null);
-  assert.deepEqual(backup.gate(scheduled,"backup"),proof);
-  for(const change of [{target:"legacy"},{schema:1},{restoredAndCompared:false},{readOnly:false},{toolSha256:"b".repeat(64)},{targetHash:""}])assert.throws(()=>backup.gate({...scheduled,NAP_BACKUP_RESTORE_PROOF:JSON.stringify({...proof,...change})},"backup"),/RESTORE_PROOF_REQUIRED/);
+  assert.throws(()=>backup.gate(scheduled,"backup"),/NOT_AUTHORIZED/);
   assert.throws(()=>backup.gate(scheduled,"trial"),/NOT_AUTHORIZED/);
   const options=backup.connectionOptions(JSON.stringify(config));assert.deepEqual(options.ssl,{rejectUnauthorized:false});assert.equal(options.database,config.database);
   for(const change of [{scope:"livepalmes-test"},{database:config.recipeDatabase},{database:"nage-palmes"},{database:"--all-databases"},{user:"nage-palmes"},{password:""}])assert.throws(()=>backup.connectionOptions(JSON.stringify({...config,...change})),/CONFIG_REQUIRED|TARGET_REFUSED/);

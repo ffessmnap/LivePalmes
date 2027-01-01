@@ -4,7 +4,6 @@ const reasons = {
   NAP_BACKUP_OUTSIDE_NIGHT_WINDOW: "GitHub a lancé la tâche hors du créneau autorisé (mardi de 2 h 13 à 4 h 30). La copie a été arrêtée avant toute connexion SQL.",
   LOCK_TIME_BUDGET_EXCEEDED: "L’export MySQL n’a pas pu se terminer dans la limite de 10 minutes de verrouillage. La limite de sécurité a interrompu la copie.",
   RESTORE_PROOF_REQUIRED: "La preuve de restauration NAP est absente, incompatible avec les outils ou la configuration attendue.",
-  FEDERAL_RESTORE_PROOF_REQUIRED: "La preuve de restauration de la base NAP fédérale est absente ou ne correspond plus à la cible et aux outils.",
   FEDERAL_BACKUP_NOT_AUTHORIZED: "La sauvegarde NAP fédérale ne dispose pas de la confirmation et du périmètre attendus.",
   FEDERAL_BACKUP_CONFIG_REQUIRED: "La configuration dédiée à la sauvegarde NAP fédérale est absente ou incomplète.",
   FEDERAL_BACKUP_TARGET_REFUSED: "La destination SQL de sauvegarde fédérale ne correspond pas à la cible de production autorisée.",
@@ -123,7 +122,7 @@ function diagnosticFromLogs(log, source) {
   }
   // The NAP preflight throws its safe code directly when the protected proof is invalid.
   if (source === "nap") {
-    const preflight = /^(?:[0-9T:.-]+Z )?Error: (RESTORE_PROOF_REQUIRED|BACKUP_DISABLED|BACKUP_NOT_AUTHORIZED|FEDERAL_RESTORE_PROOF_REQUIRED|FEDERAL_BACKUP_NOT_AUTHORIZED)\s*$/m.exec(log);
+    const preflight = /^(?:[0-9T:.-]+Z )?Error: (RESTORE_PROOF_REQUIRED|BACKUP_DISABLED|BACKUP_NOT_AUTHORIZED|FEDERAL_BACKUP_NOT_AUTHORIZED)\s*$/m.exec(log);
     if (preflight) return preflight[1];
   }
   return undefined;

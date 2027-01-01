@@ -48,7 +48,7 @@ async function main() {
   assert.equal(diagnostics.diagnosticFromLogs("Sauvegarde A2 arretee : RESTORE_FIRESTORE_COMMIT_HTTP_500.","firebase"),"RESTORE_FIRESTORE_COMMIT_HTTP_500");
   assert.equal(diagnostics.diagnosticFromLogs("Sauvegarde NAP arretee : FEDERAL_BACKUP_READ_ONLY_REQUIRED.","nap"),"FEDERAL_BACKUP_READ_ONLY_REQUIRED");
   assert.match(diagnostics.reasonFor("FEDERAL_BACKUP_READ_ONLY_REQUIRED"),/lecture seule/);
-  assert.equal(diagnostics.diagnosticFromLogs("Error: FEDERAL_RESTORE_PROOF_REQUIRED","nap"),"FEDERAL_RESTORE_PROOF_REQUIRED");
+  assert.equal(diagnostics.diagnosticFromLogs("Error: FEDERAL_BACKUP_NOT_AUTHORIZED","nap"),"FEDERAL_BACKUP_NOT_AUTHORIZED");
   assert.match(diagnostics.reasonFor("RESTORE_FIRESTORE_COMMIT_HTTP_500"),/Firestore.*HTTP 500/);
   const logApi=a.apiClient("fixture",async(url)=>{assert(url.endsWith("/actions/jobs/99/logs"));return new Response(lockLog);});
   assert.equal(await logApi("/actions/jobs/99/logs","nap"),"LOCK_TIME_BUDGET_EXCEEDED");
@@ -68,6 +68,7 @@ async function main() {
   const windowMail=a.message({...failed,expected:a.slot(new Date("2027-01-05T09:00:00Z")),code:"NAP_BACKUP_OUTSIDE_NIGHT_WINDOW"});assert.match(windowMail.text,/à 2 h 13/);assert.match(windowMail.text,/4 h 30/);
   const unavailable=await a.enrichIncident(async()=>{throw Error("private raw log");},{...failed},a.SOURCES.nap);assert.equal(unavailable.diagnosticUnavailable,true);assert.equal(unavailable.historyUnavailable,true);assert(!a.message(unavailable).text.includes("private raw log"));
   await a.main({GITHUB_REF:"refs/heads/main",GITHUB_REPOSITORY:"ffessmnap/LivePalmes",ALERT_SOURCE:"firebase",ALERT_MODE:"monitor",A2_BACKUP_SCHEDULE_ENABLED:"false"});
+  await a.main({GITHUB_REF:"refs/heads/main",GITHUB_REPOSITORY:"ffessmnap/LivePalmes",ALERT_SOURCE:"nap",ALERT_MODE:"monitor",NAP_BACKUP_SCHEDULE_ENABLED:"false"});
   await a.main({GITHUB_REF:"refs/heads/main",GITHUB_REPOSITORY:"ffessmnap/LivePalmes",ALERT_SOURCE:"firebase",ALERT_MODE:"test",A2_BACKUP_SCHEDULE_ENABLED:"true"});
   await assert.rejects(a.main({GITHUB_REF:"refs/heads/main",GITHUB_REPOSITORY:"ffessmnap/LivePalmes",ALERT_SOURCE:"unknown"}),/ALERT_SOURCE_INVALID/);
   let calls = 0; const sentApi = async endpoint => { calls++; return endpoint.includes("artifacts?") ? { total_count: 1, artifacts: [{ name: missing.key, workflow_run: { id: 456, head_branch: "main" } }] } : run({ id: 456, path: ".github/workflows/nap-backup-alert.yml" }); };

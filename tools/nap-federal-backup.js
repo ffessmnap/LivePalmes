@@ -13,21 +13,8 @@ function toolFingerprint(){
   const files=["nap-federal-backup.js","nap-federal-backup-config.json","nap-federal-backup-manifest.js","nap-federal-backup-restore.js","nap-backup.js","nap-backup-config.json","production-backup-crypto.js"];
   return hash(Buffer.concat(files.map(name=>Buffer.concat([Buffer.from(name+"\0"),fs.readFileSync(path.join(__dirname,name))]))));
 }
-function checkScheduleProof(env){
-  let proof;
-  try{proof=JSON.parse(env.NAP_BACKUP_RESTORE_PROOF||"");}catch{fail("FEDERAL_RESTORE_PROOF_REQUIRED");}
-  if(env.NAP_BACKUP_SCHEDULE_ENABLED!=="true"||proof?.schema!==2||proof.target!=="federal-production"||proof.toolSha256!==toolFingerprint()||
-      proof.folder!==env.NAP_BACKUP_FOLDER_ID||proof.downloadedFromDrive!==true||proof.restoredAndCompared!==true||proof.readOnly!==true||
-      !/^[a-f0-9]{64}$/.test(proof.targetHash||"")||!/^[a-f0-9]{64}$/.test(proof.archiveSha256||"")||!Number.isFinite(Date.parse(proof.verifiedAt)))fail("FEDERAL_RESTORE_PROOF_REQUIRED");
-  return proof;
-}
 function gate(env,mode){
-  if(env.GITHUB_REF!=="refs/heads/main"||env.BACKUP_TARGET!=="federal"||env.NAP_BACKUP_CONFIRMATION!==CONFIRMATION||!["check","trial","backup"].includes(mode))fail("FEDERAL_BACKUP_NOT_AUTHORIZED");
-  if(env.GITHUB_EVENT_NAME==="schedule"){
-    if(mode!=="backup")fail("FEDERAL_BACKUP_NOT_AUTHORIZED");
-    return checkScheduleProof(env);
-  }
-  if(env.GITHUB_EVENT_NAME!=="workflow_dispatch")fail("FEDERAL_BACKUP_NOT_AUTHORIZED");
+  if(env.GITHUB_REF!=="refs/heads/main"||env.GITHUB_EVENT_NAME!=="workflow_dispatch"||env.BACKUP_TARGET!=="federal"||env.NAP_BACKUP_CONFIRMATION!==CONFIRMATION||!["check","trial","backup"].includes(mode))fail("FEDERAL_BACKUP_NOT_AUTHORIZED");
   return null;
 }
 function connectionOptions(secret){
@@ -125,13 +112,12 @@ async function readSecret(token){
   return secret;
 }
 async function main(env=process.env,args=process.argv.slice(2)){
-  const mode=(args[0]||"--check").replace(/^--/,""),proof=gate(env,mode);
+  const mode=(args[0]||"--check").replace(/^--/,"");gate(env,mode);
   const folder=env.NAP_BACKUP_FOLDER_ID;
   if(!/^[a-zA-Z0-9_-]{10,150}$/.test(folder||""))fail("DRIVE_FOLDER_REQUIRED");
   const key=shared.encryptionKey(env),token=await googleToken(env),drive=shared.driveClient(token);
   await drive.checkFolder(folder);
   const options=connectionOptions(await readSecret(token)),target=targetHash(options);
-  if(proof&&proof.targetHash!==target)fail("FEDERAL_BACKUP_TARGET_REFUSED");
   const mysql=require("../functions/node_modules/mysql2/promise"),connection=await mysql.createConnection(options);
   let packed,downloaded,recoveryPacked;
   try{
@@ -156,5 +142,5 @@ async function main(env=process.env,args=process.argv.slice(2)){
     console.log(JSON.stringify(report));
   }finally{packed?.fill(0);downloaded?.fill(0);recoveryPacked?.fill(0);key.fill(0);await connection.end();}
 }
-module.exports={CONFIRMATION,gate,checkScheduleProof,toolFingerprint,connectionOptions,targetHash,checkReadOnlyGrants,inspect,dumpOptions,clientArguments,main};
+module.exports={CONFIRMATION,gate,toolFingerprint,connectionOptions,targetHash,checkReadOnlyGrants,inspect,dumpOptions,clientArguments,main};
 if(require.main===module)main().catch(error=>{const code=error.safeCode||(/^[A-Z0-9_]+$/.test(error.message||"")?error.message:"FEDERAL_BACKUP_ERROR");console.error(`Sauvegarde NAP arretee : ${code}.`);process.exitCode=1;});

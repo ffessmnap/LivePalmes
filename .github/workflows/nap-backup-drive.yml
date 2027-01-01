@@ -34,8 +34,8 @@ jobs:
     environment: nap-backup
     env:
       BACKUP_MODE: ${{ github.event_name == 'schedule' && 'backup' || inputs.mode }}
-      BACKUP_TARGET: ${{ github.event_name == 'schedule' && (vars.NAP_BACKUP_TARGET || 'legacy') || (inputs.target || 'legacy') }}
-      NAP_BACKUP_CONFIRMATION: ${{ github.event_name == 'schedule' && (vars.NAP_BACKUP_TARGET == 'federal' && 'NAP-FEDERALE-PROD-SAUVEGARDE-AUTORISEE' || 'NAP-PROD-SAUVEGARDE-ET-VERROUILLAGE-AUTORISES') || inputs.confirmation }}
+      BACKUP_TARGET: ${{ github.event_name == 'schedule' && 'legacy' || (inputs.target || 'legacy') }}
+      NAP_BACKUP_CONFIRMATION: ${{ github.event_name == 'schedule' && 'NAP-PROD-SAUVEGARDE-ET-VERROUILLAGE-AUTORISES' || inputs.confirmation }}
       NAP_BACKUP_FOLDER_ID: ${{ vars.NAP_BACKUP_FOLDER_ID }}
       NAP_BACKUP_SCHEDULE_ENABLED: ${{ vars.NAP_BACKUP_SCHEDULE_ENABLED }}
       NAP_BACKUP_RESTORE_PROOF: ${{ vars.NAP_BACKUP_RESTORE_PROOF }}
@@ -91,6 +91,6 @@ jobs:
           RUN_STATUS: ${{ job.status }}
         run: |
           echo "Mode : $BACKUP_MODE. Etat : $RUN_STATUS. Horaire prevu : mardi 02 h 13 Europe/Paris ; aucun lancement automatique a partir de 04 h 30." >> "$GITHUB_STEP_SUMMARY"
-          echo "Cible : $BACKUP_TARGET. La cible federale exige une sauvegarde transactionnelle en lecture seule et sa propre preuve de restauration." >> "$GITHUB_STEP_SUMMARY"
+          echo "Cible : $BACKUP_TARGET. La cible federale est reservee aux operations manuelles autorisees en lecture seule." >> "$GITHUB_STEP_SUMMARY"
           echo "Essai : recuperation du fichier Drive et restauration dans un MySQL jetable sans reseau. Aucune restauration vers NAP." >> "$GITHUB_STEP_SUMMARY"
           echo "Activation automatique conditionnee a la preuve de restauration. Aucune suppression Drive automatique." >> "$GITHUB_STEP_SUMMARY"
