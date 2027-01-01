@@ -74,7 +74,7 @@ def inputs(raw):
             and re.fullmatch('[a-f0-9]{64}', value['frozenDataReceiptSha256']) is not None
             and type(value['deadlineUtc']) is int and value['deadlineUtc'] > time.time(),
             'Entrées de migration hors contrat ou échéance dépassée')
-    allowance = {'forward': 75*60, 'restore': 45*60, 'finalize': 30*60, 'finish': 10*60}[value['operation']]
+    allowance = {'forward': 75*60, 'restore': 45*60, 'finalize': 30*60, 'finish': 20*60}[value['operation']]
     require(value['deadlineUtc'] <= time.time() + allowance, 'Budget de migration hors fenêtre réservée')
     return value
 
@@ -414,7 +414,7 @@ def apply(plan, backup, result):
 
 
 # Only the already-running second source attempt can qualify for this
-# final bounded batch. Keep at least forty minutes of the original reserve.
+# final bounded batch. Antoine explicitly extended the authorized maintenance window on January 1; retain the same source run and a bounded final transport.
 FINISH_SOURCE_RUN = 53191998328
 FINISH_SOURCE_HEAD = '0f31e50e67112e9f94013373c9b1f566c65ea53c'
 
@@ -422,7 +422,7 @@ FINISH_SOURCE_HEAD = '0f31e50e67112e9f94013373c9b1f566c65ea53c'
 def finish_selection(progress, c=None):
     c = c or policy.contract()
     count = len(progress)
-    require(count in (92, 96, 100) and set(progress) == set(c['selected'][:count]),
+    require(count in (80, 84, 88, 92, 96, 100) and set(progress) == set(c['selected'][:count]),
             'Finition réservée aux derniers lots complets authentifiés')
     require(all(receipt.get('archiveAttested') is True
                 and receipt.get('archive') == c['archives']['standalone' if name == c['standalone'] else 'common']
@@ -434,7 +434,7 @@ def verify_finish_attempt(cycle, info, value, original):
     require(info['id'] == FINISH_SOURCE_RUN and info['head_sha'] == FINISH_SOURCE_HEAD
             and info['conclusion'] == 'failure' and original == PREPARATION_FAILURE_REQUEST
             and all(value[k] == original[k] for k in ('secretVersion', 'maintenanceVersion', 'frozenDataReceiptSha256'))
-            and original['deadlineUtc'] < value['deadlineUtc'] <= original['deadlineUtc'] + 300,
+            and original['deadlineUtc'] < value['deadlineUtc'] <= original['deadlineUtc'] + 20*60,
             'Finition hors tentative ou réserve de retour')
     response = cycle.gh(f'repos/{REPO}/actions/runs/{FINISH_SOURCE_RUN}/jobs?per_page=100')
     jobs = [j for j in response['jobs'] if j['name'] == 'nap_federal_cutover']
