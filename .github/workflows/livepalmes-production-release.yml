@@ -1678,7 +1678,7 @@ jobs:
           OPERATION="$(python -c 'import json,os; print(json.loads(os.environ["NAP_FEDERAL_REQUEST"])["operation"])')"
           case "$OPERATION" in
             forward) test "$RESUME" = 0 ;;
-            restore|finalize) [[ "$RESUME" =~ ^[1-9][0-9]{0,15}$ ]] ;;
+            restore|finalize|finish) [[ "$RESUME" =~ ^[1-9][0-9]{0,15}$ ]] ;;
             *) exit 1 ;;
           esac
           echo "operation=$OPERATION" >> "$GITHUB_OUTPUT"
@@ -1718,8 +1718,8 @@ jobs:
           node tooling/tools/production-code-backup-archive.js open-v2 "$RUNNER_TEMP/nap-federal-backup-artifact/prod-backup.enc" "$RUNNER_TEMP/nap-federal-reopened" "$RUNNER_TEMP/nap-federal-plan/request.json"
           diff -qr "$RUNNER_TEMP/nap-federal-backup" "$RUNNER_TEMP/nap-federal-reopened"
           node tooling/tools/production-code-backup-archive.js emit-link "$RUNNER_TEMP/nap-federal-backup-artifact/prod-backup.enc" "$RUNNER_TEMP/nap-federal-plan" "$RUNNER_TEMP/nap-federal-plan/request.json"
-      - name: Attester la sauvegarde de la tentative originale et ouvrir pour retour
-        if: steps.operation.outputs.operation == 'restore'
+      - name: Attester la sauvegarde de la tentative originale et ouvrir pour retour ou finition
+        if: steps.operation.outputs.operation == 'restore' || steps.operation.outputs.operation == 'finish'
         env:
           LIVEPALMES_CODE_BACKUP_KEY_V2: ${{ secrets.LIVEPALMES_CODE_BACKUP_KEY_V2 }}
         run: |
@@ -1753,6 +1753,9 @@ jobs:
       - name: Raccorder les 100 sources et liaisons SQL, services toujours fermés
         if: steps.operation.outputs.operation == 'forward'
         run: python tooling/tools/nap-federal-cutover-controller.py apply "$RUNNER_TEMP/nap-federal-plan" "$RUNNER_TEMP/nap-federal-reopened" "$RUNNER_TEMP/nap-federal-progress"
+      - name: Terminer les seuls derniers lots de sources authentifiés
+        if: steps.operation.outputs.operation == 'finish'
+        run: python tooling/tools/nap-federal-cutover-controller.py finish "$RUNNER_TEMP/nap-federal-plan" "$RUNNER_TEMP/nap-federal-reopened" "$RUNNER_TEMP/nap-federal-prior-progress/progress.json" "$RUNNER_TEMP/nap-federal-progress" "$NAP_FEDERAL_REQUEST"
       - name: Retour borné aux sources attestées, version SQL historique épinglée
         if: steps.operation.outputs.operation == 'restore'
         run: python tooling/tools/nap-federal-cutover-controller.py restore "$RUNNER_TEMP/nap-federal-plan" "$RUNNER_TEMP/nap-federal-reopened" "$RUNNER_TEMP/nap-federal-prior-progress/progress.json" "$RUNNER_TEMP/nap-federal-progress" "$NAP_FEDERAL_REQUEST"
