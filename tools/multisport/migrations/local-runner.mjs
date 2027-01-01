@@ -1,0 +1,92 @@
+import { strict as assert } from 'node:assert';
+import { migrations, sha256 } from './catalog.mjs';
+
+// Only the freshly provisioned fixture is supported by this runner.
+async function assertFixture(connection, identity) {
+  assert.match(identity.database, /^lp_ms_fixture_[a-f0-9]{32}$/);
+  const [[server]] = await connection.query('SELECT DATABASE() AS db, @@server_uuid AS uuid, @@datadir AS datadir, @@port AS port, @@version AS version');
+  assert.equal(server.db, identity.database);
+  assert.equal(server.uuid, identity.uuid);
+  assert.equal(server.datadir.replaceAll('\\', '/').replace(/\/$/, '').toLowerCase(),
+    identity.datadir.replaceAll('\\', '/').replace(/\/$/, '').toLowerCase());
+  assert.equal(Number(server.port), identity.port);
+  assert.match(server.version, /^(8\.4\.|9\.)/);
+}
+
+async function signatures(connection, migration) {
+  const shapes = [];
+  for (const table of migration.tables) {
+    const [[row]] = await connection.query('SHOW CREATE TABLE `' + table + '`');
+    shapes.push(row['Create Table'].replace(/ AUTO_INCREMENT=\d+/g, ''));
+  }
+  return sha256(shapes.join('\n'));
+}
+
+async function locked(connection, identity, action) {
+  await assertFixture(connection, identity);
+  const lock = 'ms:' + identity.database;
+  const [[result]] = await connection.execute('SELECT GET_LOCK(?, 0) AS acquired', [lock]);
+  assert.equal(Number(result.acquired), 1, 'Migration simultanée');
+  try {
+    return await action();
+  } finally {
+    await connection.execute('SELECT RELEASE_LOCK(?)', [lock]);
+  }
+}
+
+async function ledger(connection) {
+  await connection.query(`CREATE TABLE IF NOT EXISTS ms_schema_migrations (
+    id VARCHAR(64) COLLATE utf8mb4_0900_bin PRIMARY KEY,
+    checksum CHAR(64) NOT NULL,
+    stage VARCHAR(16) NOT NULL,
+    state VARCHAR(16) NOT NULL,
+    schema_hash CHAR(64) NULL,
+    completed_at DATETIME(3) NULL
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin`);
+  const [rows] = await connection.query('SELECT * FROM ms_schema_migrations ORDER BY id');
+  for (const [index, row] of rows.entries()) {
+    const migration = migrations[index];
+    assert.equal(row.id, migration?.id, 'Historique de migrations incohérent');
+    assert.equal(row.checksum, migration.hash, 'Migration modifiée');
+    assert.equal(row.stage, migration.stage);
+    assert.equal(row.state, 'applied', 'DDL interrompue : recréer la fixture après diagnostic');
+    assert.equal(row.schema_hash, await signatures(connection, migration), 'Dérive du schéma');
+  }
+  return rows;
+}
+
+export async function applyLocal(connection, identity, { previews = false } = {}) {
+  return locked(connection, identity, async () => {
+    const rows = await ledger(connection);
+    const selected = previews ? migrations : migrations.filter(migration => migration.stage === 'initial');
+    assert(rows.length <= selected.length, 'Prévisualisations présentes : sélection incohérente');
+    const applied = [];
+    for (const migration of selected.slice(rows.length)) {
+      const placeholders = migration.tables.map(() => '?').join(',');
+      const [collision] = await connection.execute(
+        'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (' + placeholders + ')',
+        migration.tables);
+      assert.equal(collision.length, 0, 'Collision avec un objet existant');
+      await connection.execute('INSERT INTO ms_schema_migrations (id, checksum, stage, state) VALUES (?,?,?,?)',
+        [migration.id, migration.hash, migration.stage, 'applying']);
+      for (const sql of migration.create) await connection.query(sql);
+      await connection.execute('UPDATE ms_schema_migrations SET state = ?, schema_hash = ?, completed_at = UTC_TIMESTAMP(3) WHERE id = ?',
+        ['applied', await signatures(connection, migration), migration.id]);
+      applied.push(migration.id);
+    }
+    return applied;
+  });
+}
+
+export async function rollbackLocal(connection, identity) {
+  return locked(connection, identity, async () => {
+    const rows = await ledger(connection);
+    for (const row of rows.toReversed()) {
+      const migration = migrations.find(item => item.id === row.id);
+      await connection.execute('UPDATE ms_schema_migrations SET state = ? WHERE id = ?', ['rolling_back', row.id]);
+      for (const sql of migration.rollback) await connection.query(sql);
+      await connection.execute('DELETE FROM ms_schema_migrations WHERE id = ?', [row.id]);
+    }
+    await connection.query('DROP TABLE ms_schema_migrations');
+  });
+}

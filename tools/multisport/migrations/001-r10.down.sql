@@ -1,0 +1,14 @@
+DROP TABLE ms_sync_operations;
+DROP TABLE ms_access_grants;
+DROP TABLE ms_role_capabilities;
+DROP TABLE ms_role_profile_versions;
+DROP TABLE ms_role_profiles;
+DROP TABLE ms_capabilities;
+DROP TABLE ms_accounts;
+DROP TABLE ms_club_source_ids;
+DROP TABLE ms_club_federal_registrations;
+DROP TABLE ms_clubs;
+DROP TABLE ms_seasons;
+DROP TABLE ms_territory_source_ids;
+DROP TABLE ms_territories;
+DROP TABLE ms_disciplines;

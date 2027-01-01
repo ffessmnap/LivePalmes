@@ -1,0 +1,17 @@
+{
+  "name": "livepalmes-multisport-local",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": { "node": ">=22.12 <23" },
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "build": "npm run build -w @livepalmes/contracts && npm run build -w @livepalmes/core && npm run build -w @livepalmes/portal",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:mysql": "node test/mysql-local.mjs"
+  },
+  "devDependencies": {
+    "mysql2": "3.15.3",
+    "typescript": "5.9.3"
+  }
+}
