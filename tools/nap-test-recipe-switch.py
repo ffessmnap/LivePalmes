@@ -26,6 +26,8 @@ NEW = 'LIVEPALMES_NAP_RECIPE_CONFIG'
 DEPLOYER = 'github-livepalmes-test-backend@livepalmes-test.iam.gserviceaccount.com'
 WORKFLOW = 'ffessmnap/LivePalmes/.github/workflows/livepalmes-test-nap-recipe.yml@refs/heads/main'
 MODULE = 'nap-connection.js'
+CREATION_MODULE = 'nap-competition-create.js'
+RECIPE_BASELINE = '8a4fcdf9e446abdb423fa5b92c214e801b7a2032'
 MAX_ARCHIVE = 64 * 1024**2
 # This exporter has a separately deployed application revision. Keep its
 # existing application source rather than including a cache evolution in the
@@ -222,14 +224,14 @@ def write(path, value):
 def prepare(api, candidate, version, directory):
     before = api.inventory()
     calculated = fingerprints(before, candidate)
-    new_module = (ROOT / 'functions' / MODULE).read_bytes().replace(b'\r\n', b'\n')
+    new_modules = {name: (ROOT / 'functions' / name).read_bytes().replace(b'\r\n', b'\n') for name in (MODULE, CREATION_MODULE)}
     plan = {'candidate': candidate, 'project': PROJECT, 'secretVersion': version, 'before': [], 'selected': [], 'alreadyReady': []}
     groups = {}
     for row in before:
         name = row['name'].removeprefix(PREFIX)
         _, uses_nap, already_alias = binding(row, version)
         fingerprints_for_name = calculated[name]
-        planned = uses_nap or fingerprints_for_name['changedByConnectionModule']
+        planned = uses_nap or fingerprints_for_name['changedByConnectionModule'] or fingerprints_for_name['changedByCreationModule']
         plan['before'].append({'identity': identity(row), 'configHash': digest(configuration(row)), 'source': managed_source(row), 'labelsHash': digest(row.get('labels', {}))})
         if not planned:
             continue
@@ -238,24 +240,31 @@ def prepare(api, candidate, version, directory):
         require(equivalent or PRESERVED_ORIGINS.get(name) == origin,
                 'Autres changements applicatifs non relies a la recette : ' + name)
         expected_commit = candidate if equivalent else origin
+        modules = [MODULE] + ([CREATION_MODULE] if fingerprints_for_name['changedByCreationModule'] else [])
         ready_source = origin == candidate if equivalent else row.get('labels', {}).get('livepalmes-recipe-commit') == candidate
         if ready_source and (not uses_nap or already_alias):
             actual = archive_files(download(api, row))
-            require(actual.get(MODULE, b'').replace(b'\r\n', b'\n') == new_module, 'Revision candidate sans garde recette : ' + name)
+            require(all(actual.get(module, b'').replace(b'\r\n', b'\n') == new_modules[module] for module in modules), 'Revision candidate sans garde recette : ' + name)
             plan['alreadyReady'].append({'identity': identity(row), 'configHash': digest(configuration(row)),
                 'archiveIdentity': archive_sha(actual), 'alias': uses_nap, 'newSecret': NEW if uses_nap else None,
                 'version': version if uses_nap else None, 'candidateEquivalent': equivalent})
             continue
-        plan['selected'].append({'name': name, 'alias': uses_nap, 'expectedCommit': expected_commit, 'candidateEquivalent': equivalent})
+        plan['selected'].append({'name': name, 'alias': uses_nap, 'expectedCommit': expected_commit, 'candidateEquivalent': equivalent, 'modules': modules})
     require(plan['selected'] or plan['alreadyReady'], 'Aucune source NAP TEST trouvee')
     by_name = {row['name'].removeprefix(PREFIX): row for row in before}
     def patch(item):
         row = by_name[item['name']]
         actual = archive_files(download(api, row))
-        previous = subprocess.check_output(['git', 'show', f"{identity(row)['commit']}:functions/{MODULE}"], cwd=ROOT).replace(b'\r\n', b'\n')
-        require(actual.get(MODULE, b'').replace(b'\r\n', b'\n') == previous, 'Module precedent divergent : ' + item['name'])
         item['oldArchiveIdentity'] = archive_sha(actual)
-        actual[MODULE] = new_module
+        for module in item['modules']:
+            origin = identity(row)['commit']
+            if module == MODULE and row.get('labels', {}).get('livepalmes-recipe-commit'):
+                require(item['name'] in PRESERVED_ORIGINS and row['labels']['livepalmes-recipe-commit'] == RECIPE_BASELINE,
+                        'Origine du correctif recette inconnue')
+                origin = RECIPE_BASELINE
+            previous = subprocess.check_output(['git', 'show', f"{origin}:functions/{module}"], cwd=ROOT).replace(b'\r\n', b'\n')
+            require(actual.get(module, b'').replace(b'\r\n', b'\n') == previous, 'Module precedent divergent : ' + item['name'] + '/' + module)
+            actual[module] = new_modules[module]
         item['archiveIdentity'] = archive_sha(actual)
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
@@ -298,13 +307,13 @@ def apply(api, plan, directory):
         try:
             row = normalize(api.call(name)); initial = before[name]
             require(unchanged(row, initial), 'Derive fraiche avant PATCH : ' + item['name'])
-            bindings, uses_nap, _ = binding(row, version)
+            bindings, uses_nap, already_alias = binding(row, version)
             labels = {**row.get('labels', {}), 'livepalmes-commit': item['expectedCommit']}
             if not item['candidateEquivalent']:
                 labels['livepalmes-recipe-commit'] = candidate
             body = {'name': name, 'buildConfig': {'source': {'storageSource': uploaded[item['archiveIdentity']]}}, 'labels': labels}
             mask = 'build_config.source,labels'
-            if uses_nap:
+            if uses_nap and not already_alias:
                 body['serviceConfig'] = {'secretEnvironmentVariables': bindings}
                 mask += ',service_config.secret_environment_variables'
             expected = configuration(row)

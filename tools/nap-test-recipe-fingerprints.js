@@ -9,6 +9,7 @@ const candidate = process.argv[2];
 const inventory = JSON.parse(fs.readFileSync(0, "utf8"));
 const current = engine.snapshot(process.cwd(), candidate);
 const modulePath = "functions/nap-connection.js";
+const creationPath = "functions/nap-competition-create.js";
 const dedicated = new Set(history.historyIdentityTestFunctions);
 const historySourcePaths = ["tools/history-identities-test-entry.js", "tools/prepare-history-identities-test-functions.js"];
 const git = args => execFileSync("git", args, { encoding: "utf8" }).trim();
@@ -26,13 +27,15 @@ for (const item of inventory) {
     if (isDedicated && historySourcePaths.some(file => git(["rev-parse", `${item.commit}:${file}`]) !== git(["rev-parse", `${candidate}:${file}`]))) {
       throw new Error("Generateur Historique TEST different de la recette : " + item.name);
     }
-    const patched = { ...old, files: { ...old.files, [modulePath]: current.files[modulePath] } };
-    origins.set(key, [analyse(old, isDedicated), analyse(patched, isDedicated)]);
+    const connectionPatched = { ...old, files: { ...old.files, [modulePath]: current.files[modulePath] } };
+    const patched = { ...connectionPatched, files: { ...connectionPatched.files, [creationPath]: current.files[creationPath] } };
+    origins.set(key, [analyse(old, isDedicated), analyse(connectionPatched, isDedicated), analyse(patched, isDedicated)]);
   }
-  const [before, after] = origins.get(key);
+  const [before, connectionOnly, after] = origins.get(key);
   const target = desired[isDedicated ? 1 : 0];
   if (!before.functions[item.name] || !after.functions[item.name] || !target.functions[item.name]) throw new Error("Fonction TEST inconnue : " + item.name);
-  const depends = before.functions[item.name] !== after.functions[item.name];
-  result[item.name] = { changedByConnectionModule: depends, candidateEquivalent: after.functions[item.name] === target.functions[item.name], originFingerprint: before.functions[item.name], patchedFingerprint: after.functions[item.name] };
+  const depends = before.functions[item.name] !== connectionOnly.functions[item.name];
+  const creationChanged = connectionOnly.functions[item.name] !== after.functions[item.name];
+  result[item.name] = { changedByConnectionModule: depends, changedByCreationModule: creationChanged, candidateEquivalent: after.functions[item.name] === target.functions[item.name], originFingerprint: before.functions[item.name], patchedFingerprint: after.functions[item.name] };
 }
 process.stdout.write(JSON.stringify(result));

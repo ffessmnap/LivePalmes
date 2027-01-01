@@ -9,7 +9,14 @@ async function main() {
   assert.deepEqual(options.ssl, { rejectUnauthorized: false });
   assert.equal(options.password, "dummy");
   assert.equal(options.multipleStatements, false);
-  const { runtimeNapPoolOptions } = require("../functions/nap-connection");
+  const { runtimeNapPoolOptions, traditionalExplainQuery } = require("../functions/nap-connection");
+  assert.equal(traditionalExplainQuery("EXPLAIN SELECT 1"), "EXPLAIN FORMAT=TRADITIONAL SELECT 1");
+  const explain = { sql: "EXPLAIN UPDATE clubs SET actif_club=? WHERE num_club=?", timeout: 10000 };
+  assert.deepEqual(traditionalExplainQuery(explain), { ...explain, sql: "EXPLAIN FORMAT=TRADITIONAL UPDATE clubs SET actif_club=? WHERE num_club=?" });
+  assert.match(explain.sql, /^EXPLAIN UPDATE/);
+  for (const untouched of ["SELECT 1", "EXPLAIN FORMAT=JSON SELECT 1", "EXPLAIN ANALYZE SELECT 1", "SELECT 'EXPLAIN SELECT 1'"]) {
+    assert.equal(traditionalExplainQuery(untouched), untouched);
+  }
   const test = { GCLOUD_PROJECT: "livepalmes-test" };
   const production = { GCLOUD_PROJECT: "livepalmes" };
   const recipe = { scope: "livepalmes-test", host: "recipe.example.invalid", port: 3306,

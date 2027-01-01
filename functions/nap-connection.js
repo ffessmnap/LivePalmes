@@ -45,8 +45,29 @@ function runtimeNapPoolOptions(secret, env = process.env) {
   return { ...legacy, host: recipe.host.trim(), port: recipe.port, database, user };
 }
 
-function createNapPool(password) {
-  return mysql.createPool(runtimeNapPoolOptions(password));
+// The indexed-write guards consume the tabular EXPLAIN output. MySQL 9
+// defaults to TREE, so request the compatible format for every bare EXPLAIN.
+function traditionalExplainQuery(query) {
+  const sql = typeof query === "string" ? query : query?.sql;
+  if (typeof sql !== "string") return query;
+  const formatted = sql.replace(/^(\s*EXPLAIN\s+)(?=(?:SELECT|INSERT|UPDATE|DELETE|REPLACE|WITH)\b)/i, "$1FORMAT=TRADITIONAL ");
+  if (formatted === sql) return query;
+  return typeof query === "string" ? formatted : { ...query, sql: formatted };
 }
 
-module.exports = { napPoolOptions, runtimeNapPoolOptions, createNapPool };
+function useTraditionalExplain(client) {
+  for (const method of ["query", "execute"]) {
+    const original = client[method].bind(client);
+    client[method] = (query, ...values) => original(traditionalExplainQuery(query), ...values);
+  }
+  return client;
+}
+
+function createNapPool(password) {
+  const pool = useTraditionalExplain(mysql.createPool(runtimeNapPoolOptions(password)));
+  const getConnection = pool.getConnection.bind(pool);
+  pool.getConnection = async () => useTraditionalExplain(await getConnection());
+  return pool;
+}
+
+module.exports = { napPoolOptions, runtimeNapPoolOptions, createNapPool, traditionalExplainQuery };

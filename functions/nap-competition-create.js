@@ -7,6 +7,12 @@ const {isDeepStrictEqual}=require("node:util");
 const contract=require("./nap-competition-create-schema.json");
 const schema=require("./nap-approved-portal-schema");
 const {nativeEqual}=require("./nap-native-compare");
+// MySQL 8+ no longer reports the legacy INT display width in SHOW CREATE.
+// Keep every other column attribute, index and table option in the contract.
+function normalizedDefinition(value) {
+  return value.replace(/AUTO_INCREMENT=\d+/,"AUTO_INCREMENT=0")
+    .replace(/^(  `[^`]+` int)\(11\)(?= )/gm,"$1");
+}
 function planCreation(input) {
   if(typeof input.actorUid!=="string" || !input.actorUid || input.actorUid.length>128 || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(input.creationId || "")) throw new TypeError("Identifiant de creation requis.");
   const event=input.event;
@@ -57,7 +63,7 @@ async function createCompetition(pool,input,audit,authorize) {
     if(saved?.phase==="complete") {await audit.complete(operation,{competitionId:saved.nativeId,verified:true});return {ok:true,source:"nap",competitionId:`legacy-nap-${saved.nativeId}`,resumed:true};}
     for(const table of ["competitions","compet_parametres"]) {
       const rows=await query(`SHOW CREATE TABLE \`${table}\``);
-      if(rows.length!==1 || rows[0]["Create Table"].replace(/AUTO_INCREMENT=\d+/,"AUTO_INCREMENT=0")!==contract[table]) throw new TypeError("Structure NAP modifiee : creation a verifier.");
+      if(rows.length!==1 || normalizedDefinition(rows[0]["Create Table"])!==normalizedDefinition(contract[table])) throw new TypeError("Structure NAP modifiee : creation a verifier.");
     }
     const metadata=await schema.inspect(connection);
     const hasEventType=metadata.columns.some(c=>c.TABLE_NAME==="livepalmes_competition_options" && c.COLUMN_NAME==="event_type");

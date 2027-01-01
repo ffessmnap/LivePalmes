@@ -13,6 +13,7 @@ function fixture() {
     if(sql.startsWith("SHOW CREATE")){
       const table=sql.match(/`([^`]+)`/)[1];
       let definition=contract[table].replace("AUTO_INCREMENT=0","AUTO_INCREMENT=5233");
+      if(s.modernMysql) definition=definition.replace(/^(  `[^`]+` int)\(11\)(?= )/gm,"$1");
       if(table==="competitions" && s.indexDrift) definition=definition.replace("KEY `livepalmes_enddate_id` (`enddate`,`id`)",s.indexDrift);
       return [[{"Create Table":definition+(s.drift?" altered":"")}]];
     }
@@ -66,6 +67,8 @@ function fixture() {
     s=fixture();s.eventType=true;await s.run(data);assert.equal(s.competition.ld,kind);assert.equal(s.competition.type,kind);assert.equal(s.competition.typecnc,0);assert.equal(s.options.event_type,competitionType);assert.equal(s.parameters.actif,0);assert.ok(s.queries<=26);assert.equal(s.calendarDetails.competition_id,99);
   }
   s=fixture();await s.run();assert.equal(s.writes,3);assert.ok(s.queries<=17);assert.ok(s.done&&s.released);await s.run();assert.equal(s.writes,3,"completed retry does not duplicate");
+  s=fixture();s.modernMysql=true;await s.run();assert.equal(s.writes,3,"MySQL 9.7 display widths are equivalent");
+  s=fixture();s.modernMysql=true;s.indexDrift="KEY `livepalmes_enddate_id` (`date`,`id`)";await assert.rejects(s.run(),/Structure NAP modifiee/);assert.equal(s.writes,0);
   assert.ok(contract.competitions.includes("KEY `livepalmes_enddate_id` (`enddate`,`id`)"),"approved home end-date index is part of the creation contract");
   for(const indexDrift of ["KEY `livepalmes_enddate_id` (`date`,`id`)","KEY `unexpected_index` (`enddate`,`id`)"]){
     s=fixture();s.indexDrift=indexDrift;await assert.rejects(s.run(),/Structure NAP modifiee/);assert.equal(s.writes,0);assert.equal(s.saved,null);
