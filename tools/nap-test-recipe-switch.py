@@ -27,7 +27,8 @@ DEPLOYER = 'github-livepalmes-test-backend@livepalmes-test.iam.gserviceaccount.c
 WORKFLOW = 'ffessmnap/LivePalmes/.github/workflows/livepalmes-test-nap-recipe.yml@refs/heads/main'
 MODULE = 'nap-connection.js'
 COMPATIBILITY_MODULES = ('nap-competition-create.js', 'nap-course-addition.js', 'nap-open-water-reference-addition.js',
-                         'nap-direct-store.js', 'nap-team-leader-state.js', 'nap-team-leader-create.js', 'nap-team-leader-change.js')
+                         'nap-direct-store.js', 'nap-team-leader-state.js', 'nap-team-leader-create.js', 'nap-team-leader-change.js',
+                         'nap-dtn-source-stamp.js')
 RECIPE_BASELINE = '8a4fcdf9e446abdb423fa5b92c214e801b7a2032'
 MAX_ARCHIVE = 64 * 1024**2
 # This exporter has a separately deployed application revision. Keep its

@@ -24,5 +24,6 @@ function fixture(extra={}) {
   }
   await assert.rejects(()=>sourceStamp(fixture({changed:105}).pool,{settled:true}),/quelques secondes/);
   const modern=fixture({version:"8.0.42"});await sourceStamp(modern.pool);assert.equal(modern.state.queries[1],"SET SESSION information_schema_stats_expiry=0");assert.equal(modern.state.queries.length,4);
+  const federal=fixture({version:"9.7.4"});await sourceStamp(federal.pool);assert.equal(federal.state.queries[1],"SET SESSION information_schema_stats_expiry=0");assert.equal(federal.state.queries.length,4);
   console.log("DTN source tracking: fixed metadata, platform/engine guards, settled timestamp precision, change detection and MySQL 8 session cache verified.");
 })().catch(e=>{console.error(e);process.exitCode=1;});

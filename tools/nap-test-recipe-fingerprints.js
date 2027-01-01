@@ -11,7 +11,8 @@ const current = engine.snapshot(process.cwd(), candidate);
 const recipeBaseline = "8a4fcdf9e446abdb423fa5b92c214e801b7a2032";
 const modulePath = "functions/nap-connection.js";
 const compatibilityPaths = ["functions/nap-competition-create.js", "functions/nap-course-addition.js", "functions/nap-open-water-reference-addition.js",
-  "functions/nap-direct-store.js", "functions/nap-team-leader-state.js", "functions/nap-team-leader-create.js", "functions/nap-team-leader-change.js"];
+  "functions/nap-direct-store.js", "functions/nap-team-leader-state.js", "functions/nap-team-leader-create.js", "functions/nap-team-leader-change.js",
+  "functions/nap-dtn-source-stamp.js"];
 const dedicated = new Set(history.historyIdentityTestFunctions);
 const historySourcePaths = ["tools/history-identities-test-entry.js", "tools/prepare-history-identities-test-functions.js"];
 const git = args => execFileSync("git", args, { encoding: "utf8" }).trim();
