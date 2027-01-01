@@ -99,6 +99,24 @@ def prior(cycle, directory, *, skip):
             'message': f"LivePalmes {c['productionCommit']} run {c['productionRun']}"}}
 
 
+def verify_test_proof(proof, c):
+    state = {r['name']: r for r in proof['state']['functions']}
+    receipts = {r['identity']['name']: r for r in proof['functions']}
+    prefix = 'projects/livepalmes-test/locations/europe-west1/functions/'
+    require(proof['candidate'] == c['candidate'] and proof['project'] == 'livepalmes-test' and
+            proof['productionTouched'] is False and proof['otherFunctionsUnchanged'] is True
+            and proof['allNapAliasesOnRecipe'] is True and len(state) == len(proof['state']['functions']) == 123
+            and len(receipts) == len(proof['functions']) == 103, 'Preuve TEST fédérale incomplète')
+    for name in c['selected']:
+        full = prefix + name
+        row = receipts.get(full, {})
+        alias = name != 'syncNapClubAccountEmails'  # deliberately neutralized in TEST
+        require(row.get('identity') == state.get(full) and state.get(full, {}).get('state') == 'ACTIVE'
+                and row.get('candidateEquivalent') is True and row.get('alias') is alias
+                and (not alias or row.get('newSecret') == 'LIVEPALMES_NAP_RECIPE_CONFIG'
+                     and row.get('version') == proof['secretVersion']), 'Source TEST exacte non attestée : '+name)
+
+
 def prepare(directory, raw):
     context(os.environ)
     c = policy.contract()
@@ -111,13 +129,10 @@ def prepare(directory, raw):
             'CI du candidat fédéral absente')
     proof_dir = directory / 'test'
     # Exact official TEST source receipt, including the 123 active functions.
-    cycle.artifact(c['testRun'], 'nap-recipe-test-proof', proof_dir, '.github/workflows/livepalmes-test-nap-recipe.yml')
+    test_run = cycle.artifact(c['testRun'], 'nap-recipe-test-proof', proof_dir, '.github/workflows/livepalmes-test-nap-recipe.yml')
+    require(test_run['head_sha'] == c['candidate'], 'Run TEST différent du candidat gelé')
     proof = read(proof_dir / 'recipe-switch-proof.json')
-    require(proof['candidate'] == c['candidate'] and proof['project'] == 'livepalmes-test' and
-            proof['productionTouched'] is False and proof['otherFunctionsUnchanged'] is True
-            and proof['allNapAliasesOnRecipe'] is True and len(proof['state']['functions']) == 123
-            and set(c['selected']) <= {r['name'].split('/')[-1] for r in proof['state']['functions'] if r['state'] == 'ACTIVE'},
-            'Preuve TEST fédérale incomplète')
+    verify_test_proof(proof, c)
     before = prior(cycle, directory / 'reference', skip=int(os.environ['GITHUB_RUN_ID']))
     discovery = directory/'discovery'
     cycle.artifact(c['qualificationRun'], 'production-discovery-backend', discovery,

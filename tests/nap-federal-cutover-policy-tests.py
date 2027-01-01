@@ -197,6 +197,25 @@ class CutoverTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 CONTROLLER.inputs(json.dumps({**value, key: bad}))
 
+    def test_controller_checks_each_exact_test_source(self):
+        names = self.contract['selected'] + ['extraFixture0', 'extraFixture1', 'extraFixture2']
+        states, receipts = [], []
+        for name in names:
+            state = {'name': 'projects/livepalmes-test/locations/europe-west1/functions/'+name, 'state': 'ACTIVE'}
+            alias = name != 'syncNapClubAccountEmails'
+            states.append(state)
+            receipts.append({'identity': state, 'candidateEquivalent': True, 'alias': alias,
+                             'newSecret': 'LIVEPALMES_NAP_RECIPE_CONFIG' if alias else None, 'version': '2' if alias else None})
+        states.extend({'name': 'projects/livepalmes-test/locations/europe-west1/functions/testRetained'+str(i), 'state': 'ACTIVE'}
+                      for i in range(20))
+        proof = {'candidate': self.contract['candidate'], 'project': 'livepalmes-test', 'productionTouched': False,
+                 'otherFunctionsUnchanged': True, 'allNapAliasesOnRecipe': True, 'secretVersion': '2',
+                 'state': {'functions': states}, 'functions': receipts}
+        CONTROLLER.verify_test_proof(proof, self.contract)
+        proof['functions'][0]['candidateEquivalent'] = False
+        with self.assertRaises(ValueError):
+            CONTROLLER.verify_test_proof(proof, self.contract)
+
     def test_workflow_federal_mode_is_separate_and_backup_precedes_transport(self):
         text = (POLICY.ROOT / CONTROLLER.WORKFLOW).read_text(encoding='utf-8')
         ordinary, federal = text.split('\n  nap_federal_cutover:', 1)
