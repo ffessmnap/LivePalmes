@@ -8,6 +8,7 @@ const history = require("./prepare-history-identities-test-functions");
 const candidate = process.argv[2];
 const inventory = JSON.parse(fs.readFileSync(0, "utf8"));
 const current = engine.snapshot(process.cwd(), candidate);
+const recipeBaseline = "8a4fcdf9e446abdb423fa5b92c214e801b7a2032";
 const modulePath = "functions/nap-connection.js";
 const compatibilityPaths = ["functions/nap-competition-create.js", "functions/nap-course-addition.js", "functions/nap-open-water-reference-addition.js",
   "functions/nap-direct-store.js", "functions/nap-team-leader-state.js", "functions/nap-team-leader-create.js", "functions/nap-team-leader-change.js"];
@@ -32,6 +33,19 @@ for (const item of inventory) {
     const analyses = [analyse(old, isDedicated), analyse(connectionPatched, isDedicated)];
     let patched = connectionPatched;
     for (const file of compatibilityPaths) {
+      // Older retained archives can predate unrelated modules imported by the
+      // candidate. Probe the actual dependency of every deployed function in
+      // this origin using the old source and a changed digest before patching.
+      if (item.commit !== recipeBaseline && item.commit !== candidate) {
+        const previous = patched.files[file];
+        if (!previous) { analyses.push(analyses.at(-1)); continue; }
+        const probe = { ...patched, files: { ...patched.files, [file]: { ...previous, sha: "recipe-dependency-probe:" + previous.sha } } };
+        const probeAnalysis = analyse(probe, isDedicated);
+        const group = inventory.filter(row => row.commit === item.commit && dedicated.has(row.name) === isDedicated);
+        if (!group.some(row => probeAnalysis.functions[row.name] !== analyses.at(-1).functions[row.name])) {
+          analyses.push(analyses.at(-1)); continue;
+        }
+      }
       patched = { ...patched, files: { ...patched.files, [file]: current.files[file] } };
       analyses.push(analyse(patched, isDedicated));
     }
