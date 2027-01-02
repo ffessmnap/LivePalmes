@@ -257,6 +257,135 @@ def snapshot_identity(state):
             for r in state['functions']],key=lambda r:r['name'])}
 
 
+
+# Sources-only transitions after the authenticated installation of both TEST services.
+SOURCES_WORKFLOW = '.github/workflows/livepalmes-multisport-test-sources-update.yml'
+SOURCES_ROOT_RUN = 53275709899
+SOURCES_ROOT_HOSTING = 53278992233
+SOURCE_NAMES = {'reader': NAME, 'admin': ADMIN_NAME}
+
+
+def sources_artifact(kind):
+    require(kind in SOURCE_NAMES, 'Cible Multisport inconnue')
+    return 'multisport-test-' + kind + '-sources-proof'
+
+
+def sources_contract(kind):
+    require(kind in SOURCE_NAMES, 'Cible Multisport inconnue')
+    return {'schema': 1, 'operation': 'sources-labels', 'project': PROJECT, 'service': SOURCE_NAMES[kind],
+            'region': REGION, 'runtime': contract()['runtime'], 'runtimeAccount': contract()['runtimeAccount'],
+            'secret': SECRET, 'secretVersion': contract()['secretVersion'], 'recipeTargetDigest': contract()['recipeTargetDigest'],
+            'inventoryCount': contract()['existingFunctions'] + 2, 'rootRun': SOURCES_ROOT_RUN,
+            'updateMask': 'build_config.source,labels', 'productionTouched': False}
+
+
+def check_source_archive(archive):
+    require(set(archive) == {'generation', 'files', 'archiveSha256'} and str(archive['generation']).isdigit()
+            and set(archive['files']) == FILES and all(SHA.fullmatch(v) for v in archive['files'].values())
+            and SHA.fullmatch(archive['archiveSha256']), 'Preuve archive Multisport invalide')
+
+
+def target_record(state, kind):
+    return next(row for row in state['backend']['functions'] if row['name'] == PREFIX + SOURCE_NAMES[kind])
+
+
+def sources_root(chain):
+    original, reader, admin, hosting = (chain[k] for k in ('original', 'reader', 'admin', 'hosting'))
+    receipt_target(original, {'id': original['run'], 'head_sha': original['candidate']})
+    reader_update_target(reader, {'id': reader['run'], 'head_sha': reader['candidate']}, original)
+    admin_target(admin, {'id': SOURCES_ROOT_RUN, 'head_sha': admin['candidate']}, reader)
+    require(hosting['schema'] == 1 and hosting['project'] == PROJECT and hosting['site'] == 'livepalmes-test-multisport'
+            and hosting['productionTouched'] is False and hosting['before'] == hosting['after']
+            and hosting['after']['backend'] == admin['after'] and SHA.fullmatch(hosting['after']['authSha256'])
+            and set(hosting['after']['invocationSha256']) == set(SOURCE_NAMES.values())
+            and all(SHA.fullmatch(v) for v in hosting['after']['invocationSha256'].values()), 'Reference Hosting TEST incompatible')
+    return hosting['after']
+
+
+def verify_sources_transition(receipt, previous_state, previous_run, previous_kind, previous_archive):
+    kind = receipt['kind']; name = SOURCE_NAMES.get(kind)
+    prior = target_record(previous_state, kind)
+    require(receipt['schema'] == 1 and receipt['operation'] == 'sources-labels' and receipt['project'] == PROJECT
+            and name and receipt['service'] == name and type(receipt['run']) is int and receipt['run'] > 0
+            and COMMIT.fullmatch(receipt['candidate']) and receipt['previousRun'] == previous_run
+            and receipt['previousKind'] == previous_kind and receipt['before'] == previous_state
+            and receipt['previousTarget'] == prior and receipt['beforeArchive'] == previous_archive
+            and receipt['contractSha256'] == sha(canonical(sources_contract(kind)))
+            and SHA.fullmatch(receipt['sourceSha256']) and SHA.fullmatch(receipt['configurationSha256'])
+            and receipt['productionTouched'] is False and receipt['dataMutationByWorkflow'] is False
+            and receipt['refusals'] == ([401,401,403] if kind == 'reader' else [401,401,403,401,401,403]), 'Recu sources TEST invalide')
+    check_source_archive(receipt['beforeArchive']);check_source_archive(receipt['archive'])
+    require(receipt['archive']['files'] != previous_archive['files'] and receipt['archive']['generation'] != previous_archive['generation'], 'Source ou generation non modifiee')
+    after = receipt['after']; old = previous_state['backend']; new = after['backend']
+    old_rows = {r['name']: r for r in old['functions']}; new_rows = {r['name']: r for r in new['functions']}
+    target = target_record(after, kind)
+    count = contract()['existingFunctions'] + 2
+    require(len(old_rows) == len(old['functions']) == len(new_rows) == len(new['functions']) == count
+            and set(old_rows) == set(new_rows) and all(new_rows[n] == row for n,row in old_rows.items() if n != target['name'])
+            and after['authSha256'] == previous_state['authSha256'] and after['invocationSha256'] == previous_state['invocationSha256']
+            and old['rules'] == new['rules'] and old['hosting'] == new['hosting']
+            and receipt['target'] == target and target['state'] == 'ACTIVE' and target['commit'] == receipt['candidate']
+            and target['revision'] != prior['revision'] and target['updateTime'] != prior['updateTime'], 'Derive ou revision Multisport hors contrat')
+    return after
+
+
+def sources_chain_state(chain):
+    state = sources_root(chain)
+    packages = {'reader': chain['reader'], 'admin': chain['admin']}
+    previous_run, previous_kind = SOURCES_ROOT_RUN, 'root'
+    seen = {previous_run}
+    for receipt in chain['steps']:
+        require(receipt['run'] not in seen and receipt['kind'] in packages, 'Chaine sources cyclique ou inconnue')
+        kind = receipt['kind']
+        state = verify_sources_transition(receipt, state, previous_run, previous_kind, packages[kind]['archive'])
+        seen.add(receipt['run']);packages[kind] = receipt
+        previous_run, previous_kind = receipt['run'], kind
+    return state, packages, previous_run, previous_kind
+
+
+def authenticate_sources_chain(run, kind, destination, cycle):
+    require(kind in ('root', *SOURCE_NAMES) and type(run) is int and run > 0, 'Reference sources invalide')
+    destination = Path(destination);destination.mkdir(parents=True, exist_ok=True)
+    steps = [];seen = set()
+    while kind != 'root':
+        require(run not in seen and len(seen) < 100 and kind in SOURCE_NAMES, 'Chaine sources invalide')
+        seen.add(run);name = sources_artifact(kind);folder = destination / str(run)
+        info = cycle.artifact(run, name, folder, SOURCES_WORKFLOW)
+        receipt = read(folder / 'sources-proof.json')
+        require(receipt['run'] == info['id'] == run and receipt['candidate'] == info['head_sha'] and receipt['kind'] == kind, 'Recu hors run ou cible')
+        steps.append(receipt);run,kind = receipt['previousRun'],receipt['previousKind']
+    require(run == SOURCES_ROOT_RUN, 'Ancrage sources TEST interdit')
+    root = destination / 'root';admin,_,reader = authenticate_admin_receipt(run, root, cycle)
+    original = read(root/'reader-update/original-install/multisport-test-service-proof.json')
+    hosting_info=cycle.artifact(SOURCES_ROOT_HOSTING, 'multisport-permanent-hosting-proof', root/'hosting', '.github/workflows/livepalmes-multisport-test-hosting.yml')
+    hosting = read(root/'hosting/permanent-test-hosting-proof.json')
+    require(hosting['candidate']==hosting_info['head_sha'],'Preuve Hosting hors candidat')
+    chain = {'admin':admin,'reader':reader,'original':original,'hosting':hosting,'steps':list(reversed(steps))}
+    sources_chain_state(chain)
+    return chain
+
+
+def reconcile_sources_snapshot(expected, observed, destination, cycle):
+    new = {r['name']: r for r in observed['functions']}
+    for kind,name in SOURCE_NAMES.items():
+        row = new.get(PREFIX + name)
+        if not row:
+            continue
+        run = find_receipt(row.get('commit'), SOURCES_WORKFLOW, sources_artifact(kind), cycle)
+        if run is None:
+            continue
+        chain = authenticate_sources_chain(run,kind,destination/kind,cycle)
+        state,_,_,_ = sources_chain_state(chain)
+        if snapshot_identity(state['backend']) != observed:
+            continue
+        prior = [chain['original']['before'],chain['original']['after'],chain['reader']['after'],chain['admin']['after']]
+        prior += [r['after']['backend'] for r in chain['steps']]
+        require(any(snapshot_identity(s) == expected for s in prior), 'Reference TEST non atteste dans la chaine sources')
+        last=chain['steps'][-1]
+        return {'run':run,'candidate':last['candidate'],'target':row,'sourceSha256':last['sourceSha256'],'sourceRuns':[r['run'] for r in chain['steps']]}
+    return None
+
+
 def reconcile_test_snapshot(expected, observed, destination, cycle):
     if expected.get('hosting')!=observed.get('hosting'):return None
     old={r['name']:r for r in expected['functions']};new={r['name']:r for r in observed['functions']}
@@ -266,13 +395,15 @@ def reconcile_test_snapshot(expected, observed, destination, cycle):
     # Admin creation can accompany the already attested source update, but only through the two receipts.
     if ADMIN_TARGET in new and ADMIN_TARGET not in old:
         run=find_receipt(new[ADMIN_TARGET].get('commit'),ADMIN_WORKFLOW,'multisport-test-admin-service-proof',cycle)
-        require(run is not None,'Recu authentique admin TEST absent')
-        receipt,proven,reader=authenticate_admin_receipt(run,destination,cycle)
-        require(snapshot_identity(receipt['after'])==observed and proven==new[ADMIN_TARGET], 'Inventaire admin TEST non atteste')
-        prior=snapshot_identity(reader['before'])['functions'];previous=next(r for r in prior if r['name']==TARGET)
-        require(old.get(TARGET) in (None,previous,new[TARGET]),'Ancienne revision lecteur non atteste')
-        return {'run':run,'candidate':receipt['candidate'],'target':proven,'sourceSha256':receipt['sourceSha256'],'readerUpdateRun':reader['run']}
-    if ADMIN_TARGET in new or ADMIN_TARGET in old:return None
+        if run is not None:
+            receipt,proven,reader=authenticate_admin_receipt(run,destination,cycle)
+            if snapshot_identity(receipt['after'])==observed:
+                require(proven==new[ADMIN_TARGET], 'Inventaire admin TEST non atteste')
+                prior=snapshot_identity(reader['before'])['functions'];previous=next(r for r in prior if r['name']==TARGET)
+                require(old.get(TARGET) in (None,previous,new[TARGET]),'Ancienne revision lecteur non atteste')
+                return {'run':run,'candidate':receipt['candidate'],'target':proven,'sourceSha256':receipt['sourceSha256'],'readerUpdateRun':reader['run']}
+    if ADMIN_TARGET in new or ADMIN_TARGET in old:
+        return reconcile_sources_snapshot(expected,observed,destination,cycle)
     target=new.get(TARGET)
     if not target or target==old.get(TARGET):return None
     install=find_receipt(target.get('commit'),WORKFLOW,'multisport-test-service-proof',cycle)

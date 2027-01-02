@@ -24,6 +24,23 @@ on:
         required: true
         type: string
         default: '0'
+      release_kind:
+        description: Creation/correction historique ou mise à jour applicative du site existant
+        required: true
+        type: choice
+        options: [historical, access]
+        default: historical
+      sources_run:
+        description: Dernier reçu sources TEST authentifié, 0 pour parcours historique
+        required: true
+        type: string
+        default: '0'
+      sources_kind:
+        description: Type du dernier reçu sources
+        required: true
+        type: choice
+        options: [admin, reader]
+        default: admin
       readiness_run:
         description: Run readiness de ce candidat, 0 en lecture seule
         required: true
@@ -58,10 +75,17 @@ jobs:
           MODE: ${{ inputs.mode }}
           ADMIN_RUN: ${{ inputs.admin_run }}
           PREVIOUS_RUN: ${{ inputs.previous_run }}
+          RELEASE_KIND: ${{ inputs.release_kind }}
+          SOURCES_RUN: ${{ inputs.sources_run }}
+          SOURCES_KIND: ${{ inputs.sources_kind }}
           READINESS_RUN: ${{ inputs.readiness_run }}
         run: |
           [[ "$ADMIN_RUN" =~ ^[1-9][0-9]*$ ]]
           [[ "$PREVIOUS_RUN" =~ ^(0|[1-9][0-9]*)$ ]]
+          [[ "$SOURCES_RUN" =~ ^(0|[1-9][0-9]*)$ ]]
+          [[ "$SOURCES_KIND" =~ ^(reader|admin)$ ]]
+          if [ "$RELEASE_KIND" = access ]; then test "$PREVIOUS_RUN" != 0; test "$SOURCES_RUN" != 0; test "$ADMIN_RUN" = 53275709899
+          else test "$RELEASE_KIND" = historical; test "$SOURCES_RUN" = 0; fi
           if [ "$MODE" = readiness ]; then test "$READINESS_RUN" = 0
           else test "$MODE" = publish; [[ "$READINESS_RUN" =~ ^[1-9][0-9]*$ ]]; fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -77,13 +101,22 @@ jobs:
           VERIFIED: ${{ steps.ci.outputs.verified }}
           ADMIN_RUN: ${{ inputs.admin_run }}
           PREVIOUS_RUN: ${{ inputs.previous_run }}
+          RELEASE_KIND: ${{ inputs.release_kind }}
+          SOURCES_RUN: ${{ inputs.sources_run }}
+          SOURCES_KIND: ${{ inputs.sources_kind }}
         run: |
           test "$VERIFIED" = true
           npm ci --prefix tools/multisport --no-audit --no-fund
           npm --prefix tools/multisport run build -w @livepalmes/contracts
           npm --prefix tools/multisport run build -w @livepalmes/core
           npm --prefix tools/multisport run build:admin -w @livepalmes/portal
-          python tools/multisport-test-hosting.py prepare "$RUNNER_TEMP/ms-permanent" "$GITHUB_SHA" "$ADMIN_RUN" tools/multisport/.local/portal-admin-dist "$PREVIOUS_RUN"
+          if [ "$RELEASE_KIND" = access ]; then
+            npm --prefix tools/multisport run build -w @livepalmes/multisport-server
+            npm --prefix tools/multisport run build:admin -w @livepalmes/multisport-server
+            python tools/multisport-test-hosting.py prepare-access "$RUNNER_TEMP/ms-permanent" "$GITHUB_SHA" tools/multisport/.local/portal-admin-dist "$PREVIOUS_RUN" "$SOURCES_RUN" "$SOURCES_KIND" tools/multisport/.local/server-connected-dist tools/multisport/.local/server-admin-dist
+          else
+            python tools/multisport-test-hosting.py prepare "$RUNNER_TEMP/ms-permanent" "$GITHUB_SHA" "$ADMIN_RUN" tools/multisport/.local/portal-admin-dist "$PREVIOUS_RUN"
+          fi
       - name: Reprendre le preflight du meme paquet
         if: inputs.mode == 'publish'
         env:
