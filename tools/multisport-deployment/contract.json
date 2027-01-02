@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "project": "livepalmes-test",
+  "region": "europe-west1",
+  "service": "multisportReadTest",
+  "codebase": "multisport-test",
+  "runtime": "nodejs22",
+  "existingFunctions": 123,
+  "runtimeReference": "manageNapHistoryIdentity",
+  "runtimeAccount": "206080168534-compute@developer.gserviceaccount.com",
+  "secret": "LIVEPALMES_NAP_RECIPE_CONFIG",
+  "secretVersion": "1",
+  "recipeTargetDigest": "392985859bb844d70ee0a6ab71efa20e515af2588c74fa3ea2beb8674af7f9f1",
+  "capability": "admin.full",
+  "readOnly": true,
+  "methods": ["GET"],
+  "apiPaths": ["/api/multisport/directory", "/api/multisport/disciplines"],
+  "hostingRoute": "/multisport-test/"
+}

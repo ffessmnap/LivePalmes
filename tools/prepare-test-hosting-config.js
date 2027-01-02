@@ -1,5 +1,6 @@
 "use strict";
 const fs = require("node:fs"), path = require("node:path"), crypto = require("node:crypto");
+const {assertOrdinaryPreviewAbsent} = require("./check-hosting-payload");
 const PROJECT = "livepalmes-test", DIRECTORY = "tmp/firebase-test-hosting";
 function configuration(source, project, root) {
   if (project !== PROJECT) throw Error("Configuration Hosting réservée à livepalmes-test");
@@ -18,6 +19,7 @@ function configuration(source, project, root) {
 function prepare(root, project) {
   if (project !== PROJECT) throw Error("Configuration Hosting réservée à livepalmes-test");
   root = fs.realpathSync(root);
+  assertOrdinaryPreviewAbsent(root);
   const raw = fs.readFileSync(path.join(root, "firebase.json"));
   const config = configuration(JSON.parse(raw), project, root);
   const temporary = path.join(root, "tmp"), destination = path.join(root, DIRECTORY);

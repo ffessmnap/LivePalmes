@@ -235,7 +235,7 @@ class SimplificationTests(unittest.TestCase):
         reused = next(i for i, step in enumerate(steps) if step.get('id') == 'reused')
         self.assertLess(candidate, reused)
         self.assertEqual(jobs['verification']['if'], 'always()')
-        self.assertEqual(jobs['apercu']['needs'], 'verification')
+        self.assertEqual(set(jobs['apercu']['needs']), {'verification', 'multisport_preview_build'})
         inventory = json.loads((ROOT/'tools/verification-tests.json').read_text(encoding='utf-8'))
         # Historical duplicates remain protected by application, once per common CI.
         commands = next(s['run'] for s in jobs['publication']['steps'] if s.get('name') == 'Tester le circuit de publication sans acces Firebase')

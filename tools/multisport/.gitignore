@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.local/
+apps/portal/src/demo-data.generated.json
+apps/portal/src/generated-r03/

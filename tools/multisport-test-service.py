@@ -1,0 +1,462 @@
+"""Closed, creation-only TEST service. No SQL or PROD requests."""
+import hashlib
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+from datetime import datetime, timezone
+
+ROOT = Path(__file__).resolve().parents[1]
+CONTRACT_FILE = ROOT / 'tools/multisport-deployment/contract.json'
+PROJECT, REGION, NAME = 'livepalmes-test', 'europe-west1', 'multisportReadTest'
+PROJECT_NUMBER = '206080168534'
+PREFIX = f'projects/{PROJECT}/locations/{REGION}/functions/'
+API = 'https://cloudfunctions.googleapis.com/v2/'
+TARGET = PREFIX + NAME
+WORKFLOW = '.github/workflows/livepalmes-multisport-test-service.yml'
+SHA = re.compile(r'[a-f0-9]{64}')
+COMMIT = re.compile(r'[a-f0-9]{40}')
+FILES = {'index.cjs', 'package.json', 'package-lock.json'}
+SECRET = 'LIVEPALMES_NAP_RECIPE_CONFIG'
+PERMISSIONS = ['cloudfunctions.functions.create', 'cloudfunctions.functions.get', 'cloudfunctions.functions.list',
+               'cloudfunctions.functions.sourceCodeGet', 'cloudfunctions.functions.sourceCodeSet',
+               'cloudfunctions.operations.get', 'run.services.getIamPolicy', 'run.services.setIamPolicy']
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def read(path):
+    return json.loads(Path(path).read_bytes())
+
+
+def write(path, value):
+    Path(path).write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
+
+
+def contract():
+    c = read(CONTRACT_FILE)
+    require(c == {'schema': 1, 'project': PROJECT, 'region': REGION, 'service': NAME,
+                   'codebase': 'multisport-test', 'runtime': 'nodejs22', 'existingFunctions': 123,
+                   'runtimeReference': 'manageNapHistoryIdentity', 'runtimeAccount': '206080168534-compute@developer.gserviceaccount.com',
+                   'secret': SECRET, 'secretVersion': '1',
+                   'recipeTargetDigest': '392985859bb844d70ee0a6ab71efa20e515af2588c74fa3ea2beb8674af7f9f1',
+                   'capability': 'admin.full', 'readOnly': True, 'methods': ['GET'],
+                   'apiPaths': ['/api/multisport/directory', '/api/multisport/disciplines'],
+                   'hostingRoute': '/multisport-test/'}, 'Contrat TEST modifie ou elargi')
+    return c
+
+
+def archive_files(data):
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        infos = archive.infolist()
+        require(len(infos) == len(FILES) and {i.filename for i in infos} == FILES
+                and sum(i.file_size for i in infos) < 10 * 1024**2
+                and all(not i.is_dir() for i in infos), 'Archive de service hors contrat')
+        return {name: sha(archive.read(name)) for name in sorted(FILES)}
+
+
+def pack(package, output, candidate):
+    require(COMMIT.fullmatch(candidate), 'Commit exact requis')
+    require({p.name for p in package.iterdir()} == FILES and all(
+        p.is_file() and not p.is_symlink() for p in package.iterdir()), 'Paquet de service hors contrat')
+    package_info, lock = read(package / 'package.json'), read(package / 'package-lock.json')
+    expected_deps = {'firebase-admin': '14.5.1', 'firebase-functions': '7.3.2', 'mysql2': '3.15.3'}
+    require(package_info.get('main') == 'index.cjs' and package_info.get('engines') == {'node': '22'}
+            and package_info.get('dependencies') == expected_deps and not package_info.get('scripts')
+            and not package_info.get('workspaces') and lock['packages']['']['dependencies'] == expected_deps,
+            'Dependances du service hors verrouillage')
+    output.mkdir(parents=True, exist_ok=False)
+    archive_path = output / 'service.zip'
+    with zipfile.ZipFile(archive_path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+        for name in sorted(FILES):
+            item = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+            item.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(item, (package / name).read_bytes())
+    archive = archive_path.read_bytes()
+    manifest = {'schema': 1, 'candidate': candidate, 'project': PROJECT, 'service': NAME,
+                'contractSha256': sha(canonical(contract())), 'sourceSha256': sha(archive),
+                'files': archive_files(archive)}
+    write(output / 'source-manifest.json', manifest)
+    return manifest
+
+
+def check_package(directory, candidate=None):
+    m = read(directory / 'source-manifest.json')
+    require(set(m) == {'schema', 'candidate', 'project', 'service', 'contractSha256', 'sourceSha256', 'files'}
+            and m['schema'] == 1 and m['project'] == PROJECT and m['service'] == NAME
+            and COMMIT.fullmatch(m['candidate']) and (candidate is None or m['candidate'] == candidate)
+            and m['contractSha256'] == sha(canonical(contract())), 'Manifeste hors contrat ou candidat')
+    data = (directory / 'service.zip').read_bytes()
+    require(sha(data) == m['sourceSha256'] and archive_files(data) == m['files'], 'Archive de service alteree')
+    return m, data
+
+
+def identity(row):
+    return {'name': row['name'], 'state': row['state'], 'revision': row['serviceConfig']['revision'],
+            'updateTime': row['updateTime'], 'commit': row.get('labels', {}).get('livepalmes-commit')}
+
+
+def function_record(row):
+    return identity(row) | {'configurationSha256': sha(canonical(row))}
+
+
+def verify_transition(before, after):
+    require(set(before) == set(after) == {'functions', 'hosting', 'rules'}, 'Snapshot invalide')
+    prior = {r['name']: r for r in before['functions']}
+    current = {r['name']: r for r in after['functions']}
+    require(len(prior) == len(before['functions']) == contract()['existingFunctions']
+            and len(current) == len(after['functions']) == len(prior) + 1 and TARGET not in prior
+            and set(current) == set(prior) | {TARGET}, 'Inventaire apres creation inattendu')
+    require(all(current[n] == row for n, row in prior.items()) and after['hosting'] == before['hosting']
+            and after['rules'] == before['rules'], 'Derive NAP, Hosting commun ou Rules')
+    return current[TARGET]
+
+
+def receipt_target(receipt, info):
+    target = verify_transition(receipt['before'], receipt['after'])
+    require(receipt.get('schema') == 1 and receipt['project'] == PROJECT and receipt['service'] == NAME
+            and receipt['candidate'] == info['head_sha'] and receipt['run'] == info['id']
+            and receipt['contractSha256'] == sha(canonical(contract())) and SHA.fullmatch(receipt['sourceSha256'])
+            and receipt['target'] == target and target['commit'] == receipt['candidate'] and target['state'] == 'ACTIVE'
+            and receipt['noSessionStatus'] == 401 and receipt['readOnly'] is True and receipt['productionTouched'] is False
+            and receipt['invocation'] == {'role': 'roles/run.invoker', 'members': ['allUsers']}
+            and set(receipt['archive']['files']) == FILES and all(SHA.fullmatch(v) for v in receipt['archive']['files'].values()),
+            'Recu Multisport TEST invalide')
+    return {k: target[k] for k in ('name', 'state', 'revision', 'updateTime', 'commit')}
+
+
+def authenticate_receipt(run_id, destination, cycle):
+    info = cycle.artifact(run_id, 'multisport-test-service-proof', destination, WORKFLOW)
+    receipt = read(destination / 'multisport-test-service-proof.json')
+    return receipt, receipt_target(receipt, info)
+
+
+def added_service(expected, observed):
+    # No generic exception for unknown TEST drift or for changes in NAP.
+    if expected.get('hosting') != observed.get('hosting'):
+        return None
+    old = {r['name']: r for r in expected['functions']}
+    new = {r['name']: r for r in observed['functions']}
+    if len(old) != len(expected['functions']) or len(new) != len(observed['functions']):
+        return None
+    if TARGET in old or set(new) != set(old) | {TARGET} or any(new[n] != row for n, row in old.items()):
+        return None
+    return new[TARGET]
+
+
+def reconcile_test_snapshot(expected, observed, destination, cycle):
+    target = added_service(expected, observed)
+    if target is None:
+        return None
+    require(COMMIT.fullmatch(target.get('commit') or ''), 'Origine du lecteur Multisport absente')
+    repo = os.environ['GITHUB_REPOSITORY']
+    require(repo == 'ffessmnap/LivePalmes', 'Depot interdit')
+    runs = cycle.gh(f'repos/{repo}/actions/workflows/{Path(WORKFLOW).name}/runs?branch=main&head_sha={target["commit"]}&per_page=30')['workflow_runs']
+    candidates = []
+    for run in runs:
+        if run.get('conclusion') != 'success' or run.get('head_sha') != target['commit'] or run.get('run_attempt') != 1:
+            continue
+        artifacts = cycle.gh(f'repos/{repo}/actions/runs/{run["id"]}/artifacts?per_page=100')['artifacts']
+        if any(a['name'] == 'multisport-test-service-proof' and not a['expired'] for a in artifacts):
+            candidates.append(run['id'])
+    require(len(candidates) == 1, 'Recu authentique du lecteur Multisport absent ou ambigu')
+    receipt, proven = authenticate_receipt(candidates[0], destination, cycle)
+    require(proven == target, 'Revision Multisport TEST non attestee')
+    return {'run': candidates[0], 'candidate': receipt['candidate'], 'target': proven,
+            'sourceSha256': receipt['sourceSha256']}
+
+
+def preview_backend(request, package, destination, cycle):
+    require(set(request) == {'schema', 'backendRun'} and request['schema'] == 1
+            and type(request['backendRun']) is int and request['backendRun'] > 0, 'Recu backend TEST explicit requis')
+    manifest, _ = check_package(package)
+    receipt, target = authenticate_receipt(request['backendRun'], destination, cycle)
+    require(receipt['sourceSha256'] == manifest['sourceSha256'], 'Source du serveur PR differente de la source TEST attestee')
+    proof = {'schema': 1, 'project': PROJECT, 'service': NAME, 'candidate': manifest['candidate'],
+             'backendRun': receipt['run'], 'backendCandidate': receipt['candidate'], 'target': target,
+             'sourceSha256': receipt['sourceSha256'], 'contractSha256': receipt['contractSha256']}
+    write(destination / 'preview-backend.json', proof)
+    return proof
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def allowed_api(url, method):
+    u = urllib.parse.urlsplit(url)
+    if u.scheme != 'https' or u.username or u.password or u.port not in (None, 443):
+        return False
+    p = urllib.parse.unquote(u.path)
+    if u.hostname == 'cloudfunctions.googleapis.com':
+        if method == 'GET':
+            return p in {f'/v2/projects/{PROJECT}/locations/-/functions', '/v2/' + TARGET} or bool(re.fullmatch(
+                rf'/v2/projects/(?:{PROJECT}|{PROJECT_NUMBER})/locations/{REGION}/operations/[A-Za-z0-9_-]+', p))
+        return method == 'POST' and p in {'/v2/' + PREFIX.rstrip('/') + ':generateUploadUrl',
+                                           '/v2/' + PREFIX.rstrip('/'), '/v2/' + TARGET + ':generateDownloadUrl'} and (
+            p != '/v2/' + PREFIX.rstrip('/') or urllib.parse.parse_qs(u.query) == {'functionId': [NAME]})
+    if u.hostname == 'firebasehosting.googleapis.com':
+        return method == 'GET' and p == f'/v1beta1/sites/{PROJECT}/releases'
+    if u.hostname == 'firebaserules.googleapis.com':
+        return method == 'GET' and p in {f'/v1/projects/{PROJECT}/releases/cloud.firestore',
+                                         f'/v1/projects/{PROJECT}/releases/firebase.storage/{PROJECT}.firebasestorage.app'}
+    if u.hostname == 'cloudresourcemanager.googleapis.com':
+        return method == 'POST' and p == f'/v1/projects/{PROJECT}:testIamPermissions'
+    if u.hostname == 'iam.googleapis.com':
+        return method == 'POST' and bool(re.fullmatch(rf'/v1/projects/{PROJECT}/serviceAccounts/[^/]+:testIamPermissions', p))
+    if u.hostname == 'secretmanager.googleapis.com':
+        return method == 'GET' and p == f'/v1/projects/{PROJECT}/secrets/{SECRET}/versions/1'
+    if u.hostname == 'run.googleapis.com':
+        match = re.fullmatch(rf'/v2/projects/(?:{PROJECT}|{PROJECT_NUMBER})/locations/{REGION}/services/{NAME.lower()}:(getIamPolicy|setIamPolicy)', p)
+        return bool(match) and method == ('GET' if match[1] == 'getIamPolicy' else 'POST')
+    return False
+
+
+class Google:
+    def __init__(self):
+        credentials = read(os.environ['GOOGLE_APPLICATION_CREDENTIALS'])
+        require(credentials.get('project_id') == PROJECT, 'Identite de deploiement hors TEST')
+        self.token = subprocess.check_output(['gcloud', 'auth', 'application-default', 'print-access-token'],
+                                             text=True, stderr=subprocess.DEVNULL).strip()
+        self.opener = urllib.request.build_opener(NoRedirect())
+
+    def request(self, url, method='GET', body=None):
+        require(allowed_api(url, method), 'API hors contrat TEST')
+        data = canonical(body) if body is not None else None
+        request = urllib.request.Request(url, data=data, method=method,
+            headers={'Authorization': 'Bearer ' + self.token, 'Content-Type': 'application/json'})
+        try:
+            with self.opener.open(request, timeout=60) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            raise ValueError('API TEST HTTP ' + str(error.code)) from None
+
+    def inventory(self):
+        rows, page = [], None
+        for _ in range(10):
+            url = API + f'projects/{PROJECT}/locations/-/functions?pageSize=100'
+            if page:
+                url += '&pageToken=' + urllib.parse.quote(page, safe='')
+            value = self.request(url)
+            require(not value.get('unreachable'), 'Inventaire incomplet')
+            rows.extend(value.get('functions', []))
+            page = value.get('nextPageToken')
+            if not page:
+                break
+        require(not page and all(r['name'].startswith(f'projects/{PROJECT}/locations/') for r in rows), 'Inventaire incomplet ou hors projet')
+        return rows
+
+    def snapshot(self):
+        rows = self.inventory()
+        release = self.request(f'https://firebasehosting.googleapis.com/v1beta1/sites/{PROJECT}/releases?pageSize=1')['releases'][0]
+        rules = {key: self.request(f'https://firebaserules.googleapis.com/v1/projects/{PROJECT}/releases/{suffix}')['rulesetName']
+                 for key, suffix in [('firestore', 'cloud.firestore'), ('storage', f'firebase.storage/{PROJECT}.firebasestorage.app')]}
+        state = {'functions': sorted([function_record(r) for r in rows], key=lambda r: r['name']),
+                 'hosting': {'name': release['name'], 'version': release['version']['name'], 'message': release.get('message', '')},
+                 'rules': rules}
+        return rows, state
+
+    def permissions(self, account):
+        result = self.request(f'https://cloudresourcemanager.googleapis.com/v1/projects/{PROJECT}:testIamPermissions', 'POST', {'permissions': PERMISSIONS})
+        require(set(PERMISSIONS) <= set(result.get('permissions', [])), 'Permissions de creation ou verification TEST manquantes')
+        iam = self.request(f'https://iam.googleapis.com/v1/projects/{PROJECT}/serviceAccounts/{urllib.parse.quote(account, safe="@.")}:testIamPermissions', 'POST', {'permissions': ['iam.serviceAccounts.actAs']})
+        require('iam.serviceAccounts.actAs' in iam.get('permissions', []), 'Identite execution TEST non utilisable')
+        version = self.request(f'https://secretmanager.googleapis.com/v1/projects/{PROJECT}/secrets/{SECRET}/versions/1')
+        require(version.get('state') == 'ENABLED', 'Recette v1 indisponible')
+
+    def upload(self, data):
+        upload = self.request(API + PREFIX.rstrip('/') + ':generateUploadUrl', 'POST', {})
+        url = urllib.parse.urlsplit(upload['uploadUrl'])
+        require(url.scheme == 'https' and url.hostname and (url.hostname == 'storage.googleapis.com' or url.hostname.endswith('.storage.googleapis.com')), 'Destination upload interdite')
+        require('storageSource' in upload, 'Origine source absente')
+        with self.opener.open(urllib.request.Request(upload['uploadUrl'], data=data, method='PUT', headers={'Content-Type': 'application/zip'}), timeout=120):
+            pass
+        return upload['storageSource']
+
+    def wait(self, operation):
+        for _ in range(180):
+            if operation.get('done'):
+                require('error' not in operation, 'Creation du service TEST en echec')
+                return
+            time.sleep(5)
+            operation = self.request(API + operation['name'])
+        raise ValueError('Operation TEST encore indeterminee ; examiner le service sans relancer')
+
+    def attest_archive(self, row, expected):
+        source = row['buildConfig']['source']['storageSource']
+        require(source['bucket'] == f'gcf-v2-sources-{PROJECT_NUMBER}-{REGION}'
+                and source['object'] == NAME + '/function-source.zip' and str(source.get('generation', '')).isdigit(),
+                'Archive geree hors TEST ou generation absente')
+        signed = self.request(API + TARGET + ':generateDownloadUrl', 'POST', {})['downloadUrl']
+        url = urllib.parse.urlsplit(signed)
+        require(url.scheme == 'https' and url.hostname == 'storage.googleapis.com'
+                and urllib.parse.unquote(url.path).lstrip('/') == source['bucket'] + '/' + source['object'], 'Archive hors service')
+        with self.opener.open(signed, timeout=60) as response:
+            require(response.headers.get('x-goog-generation') == str(source['generation']), 'Generation archive differente')
+            data = response.read(10 * 1024**2 + 1)
+        require(len(data) <= 10 * 1024**2 and archive_files(data) == expected, 'Archive installee hors candidat')
+        return {'generation': str(source['generation']), 'files': expected}
+
+    def no_session(self):
+        url = f'https://{REGION}-{PROJECT}.cloudfunctions.net/{NAME}/api/multisport/directory'
+        try:
+            with self.opener.open(url, timeout=30):
+                raise ValueError('Requete sans session acceptee')
+        except urllib.error.HTTPError as error:
+            require(error.code == 401, 'Refus sans session non confirme')
+        return 401
+
+
+def donor(rows):
+    found = {row['name']: row for row in rows}
+    require(len(rows) == contract()['existingFunctions'] == len(found) and TARGET not in found
+            and all(r['state'] == 'ACTIVE' for r in rows), 'Inventaire initial TEST different')
+    reference = found[PREFIX + contract()['runtimeReference']]['serviceConfig']
+    account = reference['serviceAccountEmail']
+    require(any(b.get('secret') == SECRET and b.get('version') == '1' for b in reference['secretEnvironmentVariables'])
+            and account == contract()['runtimeAccount'] == found[PREFIX + 'getCurrentAccessUser']['serviceConfig']['serviceAccountEmail'], 'Identite recette/Auth non equivalente')
+    return account
+
+
+def readiness(directory, candidate, google):
+    manifest, _ = check_package(directory, candidate)
+    rows, before = google.snapshot()
+    account = donor(rows)
+    google.permissions(account)
+    plan = {'schema': 1, 'ready': True, 'project': PROJECT, 'candidate': candidate,
+            'observedAtUtc': datetime.now(timezone.utc).isoformat(), 'manifest': manifest,
+            'runtimeAccount': account, 'before': before}
+    write(directory / 'plan.json', plan)
+    return plan
+
+
+def service_config(account):
+    return {'serviceAccountEmail': account, 'secretEnvironmentVariables': [
+            {'key': SECRET, 'projectId': PROJECT, 'secret': SECRET, 'version': '1'}],
+            'environmentVariables': {'LP_MS_TEST_TARGET_DIGEST': contract()['recipeTargetDigest'],
+                                     'LP_MS_TEST_RUNTIME_SA': account, 'GCLOUD_PROJECT': PROJECT,
+                                     'FIREBASE_CONFIG': json.dumps({'projectId': PROJECT}, separators=(',', ':'))},
+            'timeoutSeconds': 20, 'maxInstanceRequestConcurrency': 8, 'maxInstanceCount': 2,
+            'availableMemory': '256Mi', 'availableCpu': '1', 'ingressSettings': 'ALLOW_ALL'}
+
+
+def install(directory, candidate, google):
+    m, data = check_package(directory, candidate)
+    plan = read(directory / 'plan.json')
+    require(plan.get('ready') is True and plan['project'] == PROJECT and plan['candidate'] == candidate
+            and plan['manifest'] == m, 'Preflight hors candidat')
+    age = (datetime.now(timezone.utc) - datetime.fromisoformat(plan['observedAtUtc'])).total_seconds()
+    require(0 <= age <= 3600, 'Preflight perime')
+    rows, before = google.snapshot()
+    account = donor(rows)
+    require(before == plan['before'] and account == plan['runtimeAccount'], 'Derive TEST avant installation')
+    google.permissions(account)
+    service = service_config(account)
+    source = google.upload(data)
+    build = {'runtime': 'nodejs22', 'entryPoint': NAME, 'source': {'storageSource': source}}
+    labels = {'livepalmes-commit': candidate, 'firebase-functions-codebase': contract()['codebase'], 'multisport-test-only': 'true'}
+    operation = google.request(API + PREFIX.rstrip('/') + '?functionId=' + NAME, 'POST', {
+        'name': TARGET, 'environment': 'GEN_2', 'buildConfig': build, 'serviceConfig': service, 'labels': labels})
+    write(directory / 'progress.json', {'candidate': candidate, 'service': TARGET, 'stage': 'create-requested'})
+    google.wait(operation)
+    row = google.request(API + TARGET)
+    write(directory / 'progress.json', {'candidate': candidate, 'target': identity(row), 'stage': 'created-private'})
+    actual = row['serviceConfig']
+    require(row['name'] == TARGET and row['environment'] == 'GEN_2' and row['state'] == 'ACTIVE' and not row.get('eventTrigger')
+            and all(row['labels'].get(k) == v for k, v in labels.items())
+            and all(row['buildConfig'].get(k) == build[k] for k in ('runtime', 'entryPoint'))
+            and all(actual.get(k) == v for k, v in service.items() if k not in ('secretEnvironmentVariables', 'environmentVariables'))
+            and all(actual['environmentVariables'].get(k) == v for k, v in service['environmentVariables'].items())
+            and len(actual['secretEnvironmentVariables']) == 1
+            and all(actual['secretEnvironmentVariables'][0].get(k) == v for k, v in service['secretEnvironmentVariables'][0].items() if k != 'projectId')
+            and actual['secretEnvironmentVariables'][0].get('projectId') in (PROJECT, PROJECT_NUMBER)
+            and not actual.get('secretVolumes') and not actual.get('vpcConnector') and not actual.get('directVpcNetworkInterface'), 'Service cree hors contrat')
+    archive = google.attest_archive(row, m['files'])
+    _, private_after = google.snapshot()
+    verify_transition(before, private_after)
+    url = 'https://run.googleapis.com/v2/' + actual['service']
+    policy = google.request(url + ':getIamPolicy')
+    require(not policy.get('bindings') and policy.get('etag'), 'Politique initiale du service inattendue')
+    binding = {'role': 'roles/run.invoker', 'members': ['allUsers']}
+    google.request(url + ':setIamPolicy', 'POST', {'policy': {**policy, 'bindings': [binding]}, 'updateMask': 'bindings,etag'})
+    require(google.request(url + ':getIamPolicy').get('bindings') == [binding], 'Invocation hors contrat')
+    write(directory / 'progress.json', {'candidate': candidate, 'target': identity(row), 'stage': 'invocation-bound'})
+    denied = google.no_session()
+    _, after = google.snapshot()
+    target = verify_transition(before, after)
+    require(target == function_record(row), 'Revision du nouveau service modifiee en cours de verification')
+    receipt = {'schema': 1, 'project': PROJECT, 'candidate': candidate, 'run': int(os.environ['GITHUB_RUN_ID']),
+               'service': NAME, 'contractSha256': m['contractSha256'], 'sourceSha256': m['sourceSha256'],
+               'archive': archive, 'before': before, 'after': after, 'target': target, 'noSessionStatus': denied,
+               'invocation': binding, 'readOnly': True, 'productionTouched': False}
+    write(directory / 'multisport-test-service-proof.json', receipt)
+    return receipt
+
+
+def workflow_context(candidate):
+    require(os.environ.get('GITHUB_REPOSITORY') == 'ffessmnap/LivePalmes' and os.environ.get('GITHUB_REF') == 'refs/heads/main'
+            and os.environ.get('GITHUB_WORKFLOW_REF') == 'ffessmnap/LivePalmes/' + WORKFLOW + '@refs/heads/main'
+            and os.environ.get('GITHUB_RUN_ATTEMPT') == '1' and os.environ.get('GITHUB_SHA') == candidate
+            and os.environ.get('CONFIRMATION') == 'livepalmes-test-multisport-read-only', 'Workflow ou confirmation hors contrat')
+
+
+def load_cycle():
+    spec = importlib.util.spec_from_file_location('release_cycle', ROOT / 'tools/release-cycle.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def main():
+    mode, *args = sys.argv[1:]
+    if mode == 'pack':
+        package, output, candidate = args
+        print(json.dumps(pack(Path(package), Path(output), candidate)))
+    elif mode == 'check':
+        directory, candidate = args
+        check_package(Path(directory), candidate)
+    elif mode == 'preview-backend':
+        request, package, destination = map(Path, args)
+        print(json.dumps(preview_backend(read(request), package, destination, load_cycle())))
+    elif mode == 'download-readiness':
+        run, directory, candidate = args
+        workflow_context(candidate)
+        require(run.isdigit() and int(run) > 0, 'Run de preflight requis')
+        info = load_cycle().artifact(run, 'multisport-test-readiness', directory, WORKFLOW)
+        require(info['head_sha'] == candidate, 'Preflight hors main exact')
+        check_package(Path(directory), candidate)
+    elif mode in ('readiness', 'install'):
+        directory, candidate = args
+        workflow_context(candidate)
+        require(os.environ.get('EXPECTED_MODE') == mode, 'Mode non confirme')
+        if mode == 'install':
+            require(os.environ.get('INVOCATION_CONFIRMED') == 'true', 'Invocation HTTPS du service non autorisee')
+        result = (readiness if mode == 'readiness' else install)(Path(directory), candidate, Google())
+        print(json.dumps({'project': PROJECT, 'service': NAME, 'candidate': candidate, 'mode': mode, 'success': bool(result)}))
+    else:
+        raise ValueError('Mode interdit')
+
+
+if __name__ == '__main__':
+    main()

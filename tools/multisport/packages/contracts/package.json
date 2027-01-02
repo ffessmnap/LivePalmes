@@ -1,0 +1,16 @@
+{
+  "name": "@livepalmes/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/esm/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    }
+  },
+  "scripts": { "build": "node ../../build-package.mjs" },
+  "dependencies": { "zod": "4.1.12" }
+}
