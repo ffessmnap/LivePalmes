@@ -1,0 +1,172 @@
+name: Actualiser les sources du lecteur Multisport TEST
+on:
+  workflow_dispatch:
+    inputs:
+      expected_commit:
+        description: SHA main exact avec CI réussie
+        required: true
+        type: string
+      confirmation:
+        description: livepalmes-test-multisport-reader-sources
+        required: true
+        type: string
+      mode:
+        description: Qualification en lecture seule ou update sources/labels du seul lecteur
+        required: true
+        type: choice
+        options: [readiness, update]
+      readiness_run:
+        description: Run readiness de ce candidat, 0 en lecture seule
+        required: true
+        type: string
+        default: '0'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: livepalmes-test-backend
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.expected_commit == github.sha && inputs.confirmation == 'livepalmes-test-multisport-reader-sources'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CONFIRMATION: ${{ inputs.confirmation }}
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
+      manifest_sha: ${{ steps.integrity.outputs.manifest_sha }}
+      prior_sha: ${{ steps.integrity.outputs.prior_sha }}
+      plan_sha: ${{ steps.integrity.outputs.plan_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exiger le parcours ferme
+        env:
+          MODE: ${{ inputs.mode }}
+          READINESS_RUN: ${{ inputs.readiness_run }}
+        run: |
+          if [ "$MODE" = readiness ]; then test "$READINESS_RUN" = 0
+          else test "$MODE" = update; [[ "$READINESS_RUN" =~ ^[1-9][0-9]*$ ]]; fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        timeout-minutes: 3
+        with:
+          node-version: '22.23.5'
+          check-latest: false
+      - name: Authentifier la preuve de CI main exacte
+        id: ci
+        run: python tools/test-verification-evidence.py reuse-publication "$RUNNER_TEMP/multisport-reader-ci"
+      - name: Exiger la CI verte
+        env:
+          VERIFIED: ${{ steps.ci.outputs.verified }}
+        run: test "$VERIFIED" = true
+      - name: Construire le lecteur seul et verifier le paquet autonome
+        if: inputs.mode == 'readiness'
+        run: |
+          npm ci --prefix tools/multisport --no-audit --no-fund
+          npm test --prefix tools/multisport
+          npm --prefix tools/multisport run build -w @livepalmes/multisport-server
+          python tools/multisport-test-reader-update.py prepare "$RUNNER_TEMP/ms-reader-update" "$GITHUB_SHA" tools/multisport/.local/server-connected-dist
+          mkdir "$RUNNER_TEMP/multisport-reader-independent"
+          cp tools/multisport/.local/server-connected-dist/{index.cjs,package.json,package-lock.json} "$RUNNER_TEMP/multisport-reader-independent/"
+          cd "$RUNNER_TEMP/multisport-reader-independent"
+          npm ci --ignore-scripts --workspaces=false --no-audit --no-fund
+          node -e "require('node:assert/strict').deepEqual(Object.keys(require('./index.cjs')),['multisportReadTest'])"
+      - name: Reprendre uniquement le preflight et la sauvegarde authentifies
+        if: inputs.mode == 'update'
+        env:
+          READINESS_RUN: ${{ inputs.readiness_run }}
+        run: python tools/multisport-test-reader-update.py download-plan "$RUNNER_TEMP/ms-reader-update" "$GITHUB_SHA" "$READINESS_RUN"
+      - name: Lier les empreintes exactes au run
+        id: integrity
+        run: |
+          echo "manifest_sha=$(sha256sum "$RUNNER_TEMP/ms-reader-update/source-manifest.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "prior_sha=$(sha256sum "$RUNNER_TEMP/ms-reader-update/multisport-test-service-proof.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          if [ -f "$RUNNER_TEMP/ms-reader-update/reader-plan.json" ]; then
+            echo "plan_sha=$(sha256sum "$RUNNER_TEMP/ms-reader-update/reader-plan.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        id: upload
+        with:
+          name: multisport-reader-update-package
+          path: ${{ runner.temp }}/ms-reader-update
+          if-no-files-found: error
+          retention-days: 7
+  protected_test:
+    needs: package
+    if: needs.package.result == 'success' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.expected_commit == github.sha && inputs.confirmation == 'livepalmes-test-multisport-reader-sources'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: firebase-test
+    env:
+      CONFIRMATION: ${{ inputs.confirmation }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Authentifier l'archive du meme run
+        env:
+          ARTIFACT_ID: ${{ needs.package.outputs.artifact_id }}
+          ARTIFACT_DIGEST: ${{ needs.package.outputs.artifact_digest }}
+        run: |
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$ARTIFACT_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" | jq -e --arg run "$GITHUB_RUN_ID" --arg digest "sha256:$ARTIFACT_DIGEST" --arg id "$ARTIFACT_ID" '(.id|tostring)==$id and (.workflow_run.id|tostring)==$run and .name=="multisport-reader-update-package" and .digest==$digest and .expired==false'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+          path: ${{ runner.temp }}/ms-reader-update
+          merge-multiple: true
+      - name: Verifier les empreintes avant Google
+        env:
+          MANIFEST_SHA: ${{ needs.package.outputs.manifest_sha }}
+          PRIOR_SHA: ${{ needs.package.outputs.prior_sha }}
+          PLAN_SHA: ${{ needs.package.outputs.plan_sha }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          test "$(sha256sum "$RUNNER_TEMP/ms-reader-update/source-manifest.json" | cut -d' ' -f1)" = "$MANIFEST_SHA"
+          test "$(sha256sum "$RUNNER_TEMP/ms-reader-update/multisport-test-service-proof.json" | cut -d' ' -f1)" = "$PRIOR_SHA"
+          if [ "$MODE" = update ]; then
+            test "$(sha256sum "$RUNNER_TEMP/ms-reader-update/reader-plan.json" | cut -d' ' -f1)" = "$PLAN_SHA"
+          fi
+          python tools/multisport-test-reader-update.py check "$RUNNER_TEMP/ms-reader-update" "$GITHUB_SHA" "$MODE"
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIVEPALMES_TEST_BACKEND }}
+          project_id: livepalmes-test
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      - name: Qualifier ou actualiser uniquement le lecteur TEST
+        env:
+          MODE: ${{ inputs.mode }}
+        run: python tools/multisport-test-reader-update.py "$MODE" "$RUNNER_TEMP/ms-reader-update" "$GITHUB_SHA"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.mode == 'readiness'
+        with:
+          name: multisport-reader-update-readiness
+          path: |
+            ${{ runner.temp }}/ms-reader-update/reader-plan.json
+            ${{ runner.temp }}/ms-reader-update/reader-before.zip
+            ${{ runner.temp }}/ms-reader-update/source-manifest.json
+            ${{ runner.temp }}/ms-reader-update/service.zip
+            ${{ runner.temp }}/ms-reader-update/multisport-test-service-proof.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.mode == 'update'
+        with:
+          name: multisport-test-reader-update-proof
+          path: ${{ runner.temp }}/ms-reader-update/multisport-test-reader-update-proof.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && inputs.mode == 'update'
+        with:
+          name: multisport-test-reader-update-progress
+          path: ${{ runner.temp }}/ms-reader-update/reader-progress.json
+          if-no-files-found: warn
+          retention-days: 90

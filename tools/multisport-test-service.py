@@ -23,6 +23,7 @@ PREFIX = f'projects/{PROJECT}/locations/{REGION}/functions/'
 API = 'https://cloudfunctions.googleapis.com/v2/'
 TARGET = PREFIX + NAME
 WORKFLOW = '.github/workflows/livepalmes-multisport-test-service.yml'
+READER_UPDATE_WORKFLOW = '.github/workflows/livepalmes-multisport-reader-test-update.yml'
 SHA = re.compile(r'[a-f0-9]{64}')
 COMMIT = re.compile(r'[a-f0-9]{40}')
 FILES = {'index.cjs', 'package.json', 'package-lock.json'}
@@ -157,6 +158,37 @@ def authenticate_receipt(run_id, destination, cycle):
     return receipt, receipt_target(receipt, info)
 
 
+def reader_update_target(receipt, info, prior):
+    require(receipt.get('schema') == 1 and receipt['operation'] == 'reader-sources-labels'
+            and receipt['project'] == PROJECT and receipt['service'] == NAME and receipt['run'] == info['id']
+            and receipt['candidate'] == info['head_sha'] and receipt['originalInstallRun'] == prior['run']
+            and receipt['before'] == prior['after'] and receipt['previousTarget'] == prior['target']
+            and receipt['contractSha256'] == sha(canonical(contract())) and SHA.fullmatch(receipt['sourceSha256'])
+            and receipt['beforeArchive']['generation'] == prior['archive']['generation']
+            and receipt['beforeArchive']['files'] == prior['archive']['files']
+            and SHA.fullmatch(receipt['beforeArchive']['archiveSha256'])
+            and set(receipt['archive']['files']) == FILES and all(SHA.fullmatch(v) for v in receipt['archive']['files'].values())
+            and SHA.fullmatch(receipt['archive']['archiveSha256']) and SHA.fullmatch(receipt['configurationSha256'])
+            and SHA.fullmatch(receipt['invocationSha256']) and receipt['noSessionStatus'] == 401
+            and receipt['readOnly'] is True and receipt['productionTouched'] is False, 'Recu reprise lecteur TEST invalide')
+    old = {r['name']: r for r in receipt['before']['functions']}
+    new = {r['name']: r for r in receipt['after']['functions']}
+    require(len(old) == len(receipt['before']['functions']) == len(new) == len(receipt['after']['functions']) == contract()['existingFunctions'] + 1
+            and set(old) == set(new) and all(new[n] == row for n, row in old.items() if n != TARGET)
+            and receipt['after']['hosting'] == receipt['before']['hosting'] and receipt['after']['rules'] == receipt['before']['rules']
+            and new[TARGET] == receipt['target'] and new[TARGET]['state'] == 'ACTIVE' and new[TARGET]['commit'] == receipt['candidate']
+            and new[TARGET]['revision'] != old[TARGET]['revision'] and new[TARGET]['updateTime'] != old[TARGET]['updateTime'],
+            'Reprise lecteur ou fonctions NAP hors contrat')
+    return {k: new[TARGET][k] for k in ('name', 'state', 'revision', 'updateTime', 'commit')}
+
+
+def authenticate_reader_update(run_id, destination, cycle):
+    info = cycle.artifact(run_id, 'multisport-test-reader-update-proof', destination, READER_UPDATE_WORKFLOW)
+    receipt = read(destination / 'multisport-test-reader-update-proof.json')
+    prior, _ = authenticate_receipt(receipt['originalInstallRun'], destination / 'original-install', cycle)
+    return receipt, reader_update_target(receipt, info, prior)
+
+
 def added_service(expected, observed):
     # No generic exception for unknown TEST drift or for changes in NAP.
     if expected.get('hosting') != observed.get('hosting'):
@@ -177,18 +209,22 @@ def reconcile_test_snapshot(expected, observed, destination, cycle):
     require(COMMIT.fullmatch(target.get('commit') or ''), 'Origine du lecteur Multisport absente')
     repo = os.environ['GITHUB_REPOSITORY']
     require(repo == 'ffessmnap/LivePalmes', 'Depot interdit')
-    runs = cycle.gh(f'repos/{repo}/actions/workflows/{Path(WORKFLOW).name}/runs?branch=main&head_sha={target["commit"]}&per_page=30')['workflow_runs']
     candidates = []
-    for run in runs:
-        if run.get('conclusion') != 'success' or run.get('head_sha') != target['commit'] or run.get('run_attempt') != 1:
-            continue
-        artifacts = cycle.gh(f'repos/{repo}/actions/runs/{run["id"]}/artifacts?per_page=100')['artifacts']
-        if any(a['name'] == 'multisport-test-service-proof' and not a['expired'] for a in artifacts):
-            candidates.append(run['id'])
+    for workflow, artifact_name, authenticate in (
+            (WORKFLOW, 'multisport-test-service-proof', authenticate_receipt),
+            (READER_UPDATE_WORKFLOW, 'multisport-test-reader-update-proof', authenticate_reader_update)):
+        runs = cycle.gh(f'repos/{repo}/actions/workflows/{Path(workflow).name}/runs?branch=main&head_sha={target["commit"]}&per_page=30')['workflow_runs']
+        for run in runs:
+            if run.get('conclusion') != 'success' or run.get('head_sha') != target['commit'] or run.get('run_attempt') != 1:
+                continue
+            artifacts = cycle.gh(f'repos/{repo}/actions/runs/{run["id"]}/artifacts?per_page=100')['artifacts']
+            if any(a['name'] == artifact_name and not a['expired'] for a in artifacts):
+                candidates.append((run['id'], authenticate))
     require(len(candidates) == 1, 'Recu authentique du lecteur Multisport absent ou ambigu')
-    receipt, proven = authenticate_receipt(candidates[0], destination, cycle)
+    run_id, authenticate = candidates[0]
+    receipt, proven = authenticate(run_id, destination, cycle)
     require(proven == target, 'Revision Multisport TEST non attestee')
-    return {'run': candidates[0], 'candidate': receipt['candidate'], 'target': proven,
+    return {'run': run_id, 'candidate': receipt['candidate'], 'target': proven,
             'sourceSha256': receipt['sourceSha256']}
 
 
