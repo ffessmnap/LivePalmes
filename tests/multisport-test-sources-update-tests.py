@@ -230,6 +230,32 @@ class Tests(unittest.TestCase):
             tampered=copy.deepcopy(fifth);tampered['steps'][-1]['refusals']=tampered['steps'][-1]['refusals'][:-1]
             with self.assertRaises(ValueError):m.ms.sources_chain_state(tampered)
 
+    def test_people_schema_readiness_keeps_old_routes_and_requires_club_release(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);chain,rows,contents=root_chain(root);g=FakeSources(rows,contents,chain)
+            first,_=apply(root/'access-reader',chain,g,'reader',CANDIDATE,101);second,_=apply(root/'access-admin',first,g,'admin',CANDIDATE,102)
+            with patch.object(m.ms,'source_release_kind',return_value='workflows'):
+                third,_=apply(root/'workflow-reader',second,g,'reader','f'*40,103);fourth,_=apply(root/'workflow-admin',third,g,'admin','f'*40,104)
+            with patch.object(m.ms,'source_release_kind',return_value=m.ms.PEOPLE_READY_RELEASE):
+                premature=package(root/'people-too-early',fourth,'reader','a'*40)
+                with self.assertRaises(ValueError):m.qualify(premature,'a'*40,'reader',g)
+            with patch.object(m.ms,'source_release_kind',return_value=m.ms.CLUB_SPACE_RELEASE):
+                fifth,_=apply(root/'club-reader',fourth,g,'reader','c'*40,105);sixth,_=apply(root/'club-admin',fifth,g,'admin','c'*40,106)
+            with patch.object(m.ms,'source_release_kind',return_value=m.ms.PEOPLE_READY_RELEASE):
+                seventh,_=apply(root/'people-reader',sixth,g,'reader','a'*40,107);eighth,_=apply(root/'people-admin',seventh,g,'admin','a'*40,108)
+            state,packages,run,kind=m.ms.sources_chain_state(eighth)
+            self.assertEqual((run,kind),(108,'admin'))
+            self.assertEqual(len(state['backend']['functions']),125)
+            self.assertEqual([packages[k]['releaseKind'] for k in ('reader','admin')],[m.ms.PEOPLE_READY_RELEASE]*2)
+            self.assertEqual(len(packages['admin']['refusals']),57)
+            self.assertEqual(m.ms.source_probe_paths('admin',m.ms.PEOPLE_READY_RELEASE),m.ms.source_probe_paths('admin',m.ms.CLUB_SPACE_RELEASE))
+            self.assertNotIn(m.ms.PEOPLE_READY_RELEASE,h.RELEASE_SCHEMA)
+            self.assertEqual(m.ms.sources_contract('admin',m.ms.PEOPLE_READY_RELEASE)['migration'],m.ms.PEOPLE_MIGRATION)
+            self.assertFalse(m.ms.sources_contract('admin',m.ms.PEOPLE_READY_RELEASE)['peopleEndpointsEnabled'])
+            with patch.object(m.ms,'source_release_kind',return_value=m.ms.CLUB_SPACE_RELEASE):
+                downgrade=package(root/'people-downgrade',eighth,'admin','b'*40)
+                with self.assertRaises(ValueError):m.qualify(downgrade,'b'*40,'admin',g)
+
     def test_workflow_hosting_requires_005_and_006_and_refuses_unauthenticated_routes(self):
         import io
         with tempfile.TemporaryDirectory() as name:

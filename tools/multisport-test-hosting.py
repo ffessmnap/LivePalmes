@@ -258,6 +258,7 @@ def release_packages_compatible(packages,release_kind):
 def prepare_access(directory,candidate,cycle,build,previous_run,sources_run,sources_kind,reader_build,admin_build,release_kind='access'):
     context(candidate);directory.mkdir(parents=True,exist_ok=False)
     require(release_kind==service.source_release_kind(),'Type de livraison incompatible avec le schema du candidat')
+    require(release_kind in RELEASE_SCHEMA,'Profil de preparation sources uniquement ; publication Hosting interdite')
     schema=RELEASE_SCHEMA[release_kind]
     chain=service.authenticate_sources_chain(sources_run,sources_kind,directory/'sources-receipts',cycle)
     state,packages,_,_=service.sources_chain_state(chain)

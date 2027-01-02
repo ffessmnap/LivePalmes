@@ -292,15 +292,22 @@ CLUB_SPACE_PROBES = (
     ('GET','/api/multisport/admin/club-territories/1'),
     ('POST','/api/multisport/admin/club-territories/1'),
 )
-SOURCE_RELEASE_RANK = {'access':0, 'workflows':1, CLUB_SPACE_RELEASE:2}
+PEOPLE_MIGRATION = '007-r16-people'
+PEOPLE_READY_RELEASE = 'people-ready'
+SOURCE_RELEASE_RANK = {'access':0, 'workflows':1, CLUB_SPACE_RELEASE:2, PEOPLE_READY_RELEASE:3}
 
 
 def source_release_kind():
-    known={'001-r10','002-r11-preview','003-r12-preview','004-r13-discipline-admin','005-r15-access-admin',WORKFLOWS_MIGRATION}
+    known={'001-r10','002-r11-preview','003-r12-preview','004-r13-discipline-admin','005-r15-access-admin',WORKFLOWS_MIGRATION,PEOPLE_MIGRATION}
     found={p.name.removesuffix('.up.sql') for p in (ROOT/'tools/multisport/migrations').glob('*.up.sql')}
     require(found<=known,'Migration sans parcours de publication TEST qualifie')
     club_space=ROOT/'tools/multisport/apps/server/club-space.mjs'
     club_territories=ROOT/'tools/multisport/apps/server/club-territory-admin.mjs'
+    if PEOPLE_MIGRATION in found:
+        require(WORKFLOWS_SQL.is_file() and club_space.is_file() and club_territories.is_file()
+                and (ROOT/'tools/multisport/apps/server/people.mjs').is_file(),
+                'Preparation personnes incomplete')
+        return PEOPLE_READY_RELEASE
     if club_space.is_file() or club_territories.is_file():
         require(WORKFLOWS_SQL.is_file() and club_space.is_file() and club_territories.is_file(),
                 'Livraison espace club et territoire incomplete')
@@ -313,7 +320,7 @@ def source_probe_paths(kind,release_kind='access'):
     if kind=='reader':return [('GET','/api/multisport/directory')]
     result=[('GET','/api/multisport/admin/catalog'),('GET','/api/multisport/admin/access/me')]
     if release_kind!='access':result.extend(WORKFLOW_PROBES)
-    if release_kind==CLUB_SPACE_RELEASE:result.extend(CLUB_SPACE_PROBES)
+    if release_kind in (CLUB_SPACE_RELEASE,PEOPLE_READY_RELEASE):result.extend(CLUB_SPACE_PROBES)
     return result
 
 
@@ -358,6 +365,8 @@ def sources_contract(kind,release_kind='access'):
            'updateMask': 'build_config.source,labels', 'productionTouched': False}
     if release_kind!='access':
         value.update({'releaseKind':release_kind,'migration':WORKFLOWS_MIGRATION,'probes':source_probe_paths(kind,release_kind),'signupPolicyReadOnly':True})
+    if release_kind==PEOPLE_READY_RELEASE:
+        value.update({'migration':PEOPLE_MIGRATION,'peopleEndpointsEnabled':False,'ddlExecutedByWorkflow':False})
     return value
 
 
