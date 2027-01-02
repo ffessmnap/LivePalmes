@@ -37,3 +37,15 @@ test('target grant requires both an active NAP profile and an existing enabled F
  await assert.rejects(x.service.target('bad/uid'),e=>e.code==='INVALID_UID');
  const detailed=await x.service.detail('fixture-00',{detail:async uid=>({uid,msStatus:'unregistered',revision:null,grants:[]})});assert.equal(detailed.msStatus,'unregistered');assert.equal(detailed.legacyGeneral,true);assert.deepEqual(detailed.grants,[]);
 });
+
+test('a deleted Firebase identity can be found by exact UID to revoke stored Multisport rights only', async()=>{
+ const x=fixture();
+ const uid='fixture-00';x.profiles.delete(uid);x.authUsers.delete(uid);
+ const access={summaries:async uids=>uids.map(value=>({uid:value,msStatus:value===uid?'active':'unregistered'})),detail:async value=>({uid:value,msStatus:'active',revision:'1',grants:[]})};
+ const page=await x.service.list(new URLSearchParams({search:uid}),access);
+ assert.deepEqual(page.accounts,[{uid,email:null,displayName:null,firebaseStatus:'unknown',legacyGeneral:false}]);
+ assert.equal((await x.service.list(new URLSearchParams({search:'absent'}),access)).accounts.length,0);
+ const target=await x.service.target(uid,access);assert.equal(target.targetActive,false);
+ const detail=await x.service.detail(uid,access);assert.equal(detail.msStatus,'active');assert.equal(detail.firebaseStatus,'unknown');assert.deepEqual(detail.legacyCapabilities,[]);
+ await assert.rejects(x.service.target('absent',access),error=>error.code==='ACCOUNT_NOT_FOUND');
+});

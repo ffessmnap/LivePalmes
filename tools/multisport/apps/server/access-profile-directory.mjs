@@ -45,13 +45,18 @@ export function createAccessProfileDirectory({db,auth,documentId=FieldPath.docum
   const users=db.collection('users');
   async function profileFor(uid){const snapshot=await users.doc(uid).get();return snapshot.exists?snapshot.data()||{}:null;}
   async function authFor(uid){try{return await auth.getUser(uid);}catch(error){if(isMissingAuth(error))return null;throw error;}}
-  async function target(rawUid){
+  async function wasRegistered(uid,access){
+    if(!access)return false;
+    const [summary]=await access.summaries([uid]);
+    return summary?.uid===uid&&['active','suspended'].includes(summary.msStatus);
+  }
+  async function target(rawUid,access){
     const uid=uidValue(rawUid);
     const [profile,authUser]=await Promise.all([profileFor(uid),authFor(uid)]);
-    if(!profile&&!authUser)reject(404,'ACCOUNT_NOT_FOUND','Compte Firebase TEST introuvable.');
+    if(!profile&&!authUser&&!(await wasRegistered(uid,access)))reject(404,'ACCOUNT_NOT_FOUND','Compte Firebase TEST introuvable.');
     return {account:row(uid,profile,authUser),targetActive:profile?.status==='active'&&authUser!==null&&authUser.disabled!==true,legacyCapabilities:profileCapabilities(profile)};
   }
-  async function list(params){
+  async function list(params,access){
     const {search,cursor}=directoryQuery(params);
     if(search){
       if(search.includes('@')){
@@ -66,7 +71,12 @@ export function createAccessProfileDirectory({db,auth,documentId=FieldPath.docum
         if(!AccessDirectoryUid.safeParse(search).success)return AccessDirectoryPage.parse({accounts:[],nextCursor:null});
       }
       const uid=uidValue(search);const profile=await profileFor(uid);
-      if(!profile)return AccessDirectoryPage.parse({accounts:[],nextCursor:null});
+      if(!profile){
+        // A NAP account can have been deleted from Auth and Firestore while its
+        // historical Multisport grants still exist. Exact UID lookup permits cleanup.
+        if(!(await wasRegistered(uid,access)))return AccessDirectoryPage.parse({accounts:[],nextCursor:null});
+        return AccessDirectoryPage.parse({accounts:[row(uid,null,await authFor(uid))],nextCursor:null});
+      }
       return AccessDirectoryPage.parse({accounts:[row(uid,profile,undefined)],nextCursor:null});
     }
     let query=users.orderBy(documentId());
@@ -76,7 +86,7 @@ export function createAccessProfileDirectory({db,auth,documentId=FieldPath.docum
     return AccessDirectoryPage.parse({accounts:page.map(doc=>row(uidValue(doc.id),doc.data()||{},undefined)),nextCursor:snapshot.docs.length>pageSize&&last?Buffer.from(JSON.stringify({uid:last.id})).toString('base64url'):null});
   }
   async function detail(rawUid,access){
-    const {account,legacyCapabilities}=await target(rawUid);
+    const {account,legacyCapabilities}=await target(rawUid,access);
     const stored=await access.detail(account.uid);
     if(stored.uid!==account.uid)throw Error('UID mismatch');
     return AccessDirectoryAccount.parse({...account,msStatus:stored.msStatus,revision:stored.revision,grants:stored.grants,legacyCapabilities});

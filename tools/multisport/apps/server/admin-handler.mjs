@@ -63,14 +63,14 @@ export function createAuthenticatedAdminHandler({projectId,verifyToken,readProfi
         switch (route.type) {
           case 'access-options': return reply(200,await access.options());
           case 'access-list': {
-            const page = await accessProfiles.list(url.searchParams);
+            const page = await accessProfiles.list(url.searchParams,access);
             const summaries = page.accounts.length ? await access.summaries(page.accounts.map(account=>account.uid)) : [];
             const byUid = new Map(summaries.map(summary=>[summary.uid,summary]));
             return reply(200,{...page,accounts:page.accounts.map(account=>{const summary=byUid.get(account.uid);return summary?{...account,msStatus:summary.msStatus,grantCount:summary.grantCount}:account;})});
           }
           case 'access-detail': return reply(200,await accessProfiles.detail(route.uid,access));
           case 'access-change': {
-            const target = await accessProfiles.target(route.uid);
+            const target = await accessProfiles.target(route.uid,access);
             return reply(200,await access.mutate(target.account.uid,request.body,{uid:token.uid,legacyGeneral,targetActive:target.targetActive}));
           }
           default: return reply(404,{error:'Service introuvable.'});

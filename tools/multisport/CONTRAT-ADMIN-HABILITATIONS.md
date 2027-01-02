@@ -16,12 +16,12 @@ Une lecture bornée du registre SQL sur chaque nouvelle route vérifie que 005 r
 | Route | Autorité | Budget de lecture externe |
 | --- | --- | --- |
 | GET `me` | Compte Firebase actif, son UID uniquement | Vérification du jeton et du profil ; compte MySQL et habilitations regroupées, aucune requête par ligne. |
-| GET `accounts` | Admin général Firebase actif | 26 profils Firestore maximum par page, ou recherche exacte email/UID ; synthèse des habilitations MySQL en lot de 25. |
+| GET `accounts` | Admin général Firebase actif | 26 profils Firestore maximum par page, ou recherche exacte email/UID ; synthèse des habilitations MySQL en lot de 25. Une recherche par UID sans profil peut vérifier en plus le compte MySQL existant. |
 | GET `accounts/{uid}` | Admin général Firebase actif | Un profil Firebase et une lecture Auth cible ; compte et habilitations MySQL regroupés. |
 | GET `options` | Admin général Firebase actif | Catalogue fixe de rôles, disciplines bornées à 64 et régions bornées à 256. Clubs recherchés via annuaire existant. |
 | POST `accounts/{uid}` | Admin général Firebase actif, réévalué côté service | Cible Firebase vérifiée ; contrôle des références et droits dans la transaction MySQL, journal atomique. |
 
-Le statut affiché dans la liste est celui du profil NAP ; le statut réel Firebase Auth est vérifié lors de l'ouverture d'une fiche ou avant une attribution. Une absence de profil actif ou un compte Auth désactivé empêche l'attribution. Le retrait d'un droit existant, pour un compte retrouvé, reste possible sous réserve des protections du serveur. Le compte MySQL ne remplace ni le profil de connexion ni son statut. La recherche d'email utilise l'identité Auth existante ; aucun annuaire ne synchronise les adresses vers MySQL.
+Le statut affiché dans la liste est celui du profil NAP ; le statut réel Firebase Auth est vérifié lors de l'ouverture d'une fiche ou avant une attribution. Une absence de profil actif ou un compte Auth désactivé empêche l'attribution. Le retrait d'un droit existant reste possible sous réserve des protections du serveur. Si l'identité Firebase et son profil ont été supprimés, une recherche exacte de l'ancien UID permet encore de consulter les droits MySQL et de les retirer. Le compte MySQL ne remplace ni le profil de connexion ni son statut. La recherche d'email utilise l'identité Auth existante ; aucun annuaire ne synchronise les adresses vers MySQL.
 
 ## Transition de données et vérification
 
@@ -34,4 +34,4 @@ Scénarios de recette : un compte sans droit ne voit que sa propre fiche ; un an
 1. Qualifier les territoires rattachés aux clubs et le choix des destinataires des demandes selon le rôle régional, national puis général. Définir l'accès d'un compte exclusivement Multisport sans profil NAP artificiel.
 2. Adapter les demandes d'accès et leur suivi depuis les briques NAP existantes. Ajouter un dossier versionné, des décisions et des notifications dédoublonnées ; les tests n'envoient pas de messages réels.
 3. Créer le parcours d'invitation et de rattachement à un compte Firebase existant ou nouveau, avec reprise en cas d'interruption entre Firebase et MySQL. Un compte existant conserve ses autres habilitations.
-4. Finaliser les remplacements d'administrateurs de club, la suspension, la réactivation et les journaux filtrés par périmètre. Les opérations Firebase de NAP actuelles réécrivent leurs profils et claims ; les réutiliser seulement après adaptation et validation du périmètre Multisport.
+4. Finaliser les remplacements d'administrateurs de club, la suspension, la réactivation et les journaux filtrés par périmètre. Le contrôle du remplacement vérifie actuellement la présence d'un autre administrateur durable actif dans MySQL. Avant les usages réels, vérifier également son état Firebase effectif et coordonner les suppressions de compte. Les opérations Firebase de NAP actuelles réécrivent leurs profils et claims ; les réutiliser seulement après adaptation et validation du périmètre Multisport.
