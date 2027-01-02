@@ -9,7 +9,7 @@ import { createDisciplineAdminService, DisciplineAdminError } from './discipline
 import { createClubAdminService, ClubAdminError } from './club-admin.mjs';
 import { createAccessAdminService, AccessAdminError } from './access-admin.mjs';
 import { createAccessProfileDirectory, AccessDirectoryError } from './access-profile-directory.mjs';
-import { configuredProject, createQualifiedRecipePool, TEST_PROJECT } from './test-recipe.mjs';
+import { assertAccessRecipeSchema, configuredProject, createQualifiedRecipePool, TEST_PROJECT } from './test-recipe.mjs';
 
 const recipeSecret = defineSecret('LIVEPALMES_NAP_RECIPE_CONFIG');
 let servicesPromise = null;
@@ -25,12 +25,15 @@ function loadServices() {
     .catch(error=>{servicesPromise=null;throw error;});
   return servicesPromise;
 }
-function loadAccessServices() {
+async function loadAccessServices() {
   configuredProject();
   if (!accessPromise) accessPromise = createQualifiedRecipePool(()=>recipeSecret.value(), {admin:true,access:true})
-    .then(pool=>createAccessAdminService(pool))
+    .then(pool=>({pool,service:createAccessAdminService(pool)}))
     .catch(error=>{accessPromise=null;throw error;});
-  return accessPromise;
+  const {pool,service}=await accessPromise;
+  // Only new account routes depend on 005; a warm service rechecks it as well.
+  await assertAccessRecipeSchema(pool);
+  return service;
 }
 export const multisportAdminTest = onRequest({region:'europe-west1',serviceAccount:'206080168534-compute@developer.gserviceaccount.com',secrets:[recipeSecret],invoker:'public',memory:'256MiB',concurrency:8,maxInstances:2,timeoutSeconds:20}, async (req,res) => {
   try {

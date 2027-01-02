@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createAuthenticatedAdminHandler } from '../apps/server/admin-handler.mjs';
-import { checkRecipeMigrations, configuredProject, createQualifiedRecipePool, TEST_PROJECT } from '../apps/server/test-recipe.mjs';
+import { assertAccessRecipeSchema, checkRecipeMigrations, configuredProject, createQualifiedRecipePool, TEST_PROJECT } from '../apps/server/test-recipe.mjs';
 
 const origin = 'https://livepalmes-test-multisport.web.app';
 const auth = {authorization:'Bearer valid.token',origin};
@@ -97,4 +97,16 @@ test('qualified database must be RECETTE, TLS and an exact server identity',asyn
   await assert.rejects(createQualifiedRecipePool(()=>JSON.stringify(recipe),{env,admin:true,createPool:makePool(true,recipe.productionDatabase)}));
   await createQualifiedRecipePool(()=>JSON.stringify(recipe),{env,admin:true,createPool:makePool()});
   assert.deepEqual([opened,released,ended],[3,3,2]);
+});
+
+test('a warm account service must recheck the migration state for every account request',async()=>{
+  const rows=['001-r10','002-r11-preview','004-r13-discipline-admin','005-r15-access-admin'].map(id=>({id,state:'applied'}));
+  let queries=0;
+  const pool={query:async sql=>{assert.equal(sql,'SELECT id,state FROM ms_schema_migrations ORDER BY id');queries++;return [rows];}};
+  await assertAccessRecipeSchema(pool);
+  rows.at(-1).state='applying';
+  await assert.rejects(assertAccessRecipeSchema(pool),/Unexpected Multisport schema/);
+  rows.at(-1).state='applied';
+  await assertAccessRecipeSchema(pool);
+  assert.equal(queries,3);
 });

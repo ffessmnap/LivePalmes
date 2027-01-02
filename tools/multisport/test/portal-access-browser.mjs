@@ -13,7 +13,8 @@ const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css' }
 const now = Math.floor(Date.now()/1000), b64 = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
 const adminUid = 'fixture-admin', memberUid = 'fixture-member';
 const token = uid => `${b64({alg:'none',typ:'JWT'})}.${b64({aud:'livepalmes-test',iss:'https://securetoken.google.com/livepalmes-test',sub:uid,user_id:uid,iat:now,exp:now+3600,auth_time:now,email:`${uid}@example.invalid`,email_verified:true,firebase:{sign_in_provider:'password'}})}.fixture`;
-const profile = uid => ({uid,email:`${uid}@example.invalid`,displayName:uid===adminUid?'Gestionnaire fictif':'Membre fictif',firebaseStatus:'active',legacyGeneral:uid===adminUid});
+let memberStatus='active';
+const profile = uid => ({uid,email:`${uid}@example.invalid`,displayName:uid===adminUid?'Gestionnaire fictif':'Membre fictif',firebaseStatus:uid===memberUid?memberStatus:'active',legacyGeneral:uid===adminUid});
 const grants = [], operations = [];
 const roles = [{code:'national',label:'Administrateur national',scopeType:'national',capabilities:['ms.discipline.manage'],version:'1'}];
 const disciplines = [{id:'1',code:'NAP',name:'Nage avec palmes',status:'pilote'},{id:'2',code:'PSP',name:'Plongée sportive en piscine',status:'pilote'}];
@@ -73,6 +74,15 @@ try {
   await m.getByRole('heading',{name:'Mes habilitations'}).waitFor();await m.getByText('Plongée sportive en piscine (PSP)').waitFor();
   assert.equal(await m.getByRole('button',{name:'Comptes et habilitations'}).count(),0);
   assert.deepEqual(member.requests,['GET /api/multisport/admin/access/me']);
+  memberStatus='inactive';
+  await a.getByRole('button',{name:'Actualiser la fiche'}).click();
+  await a.getByText('Le compte Firebase doit être actif', {exact:false}).waitFor();
+  assert(await a.getByRole('button',{name:'Ajouter une habilitation'}).isDisabled());
+  assert(await a.getByRole('button',{name:/Retirer Administrateur national/}).isEnabled());
+  memberStatus='active';
+  await a.getByRole('button',{name:'Actualiser la fiche'}).click();
+  await a.getByRole('button',{name:'Ajouter une habilitation'}).waitFor();
+  await a.getByText('Le compte Firebase doit être actif', {exact:false}).waitFor({state:'hidden'});
   await a.getByRole('button',{name:/Retirer Administrateur national/}).click();assert.equal(operations.length,1);
   await a.getByRole('button',{name:'Confirmer le retrait'}).click();await a.getByText('Habilitation Multisport retirée.').waitFor();assert.equal(operations.length,2);
   await m.getByRole('button',{name:'Actualiser mes droits'}).click();await m.getByText('Aucune habilitation Multisport effective.').waitFor();

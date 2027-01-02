@@ -25,6 +25,11 @@ export function checkRecipeMigrations(rows, { admin = false, access = false } = 
   }
 }
 
+export async function assertAccessRecipeSchema(pool) {
+  const [rows] = await pool.query('SELECT id,state FROM ms_schema_migrations ORDER BY id');
+  checkRecipeMigrations(rows, {admin:true,access:true});
+}
+
 export async function createQualifiedRecipePool(readRecipe, { admin = false, access = false, env = process.env, createPool = mysql.createPool } = {}) {
   const project = configuredProject(env);
   let recipe = JSON.parse(readRecipe());
