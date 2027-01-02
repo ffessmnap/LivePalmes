@@ -1,0 +1,181 @@
+name: Publier le site Multisport TEST permanent
+on:
+  workflow_dispatch:
+    inputs:
+      expected_commit:
+        description: SHA main exact avec CI réussie
+        required: true
+        type: string
+      confirmation:
+        description: livepalmes-test--multisport
+        required: true
+        type: string
+      mode:
+        description: Qualification en lecture seule ou creation du site permanent
+        required: true
+        type: choice
+        options: [readiness, publish]
+      preview_run:
+        description: Run apercu connecte TEST publie et authentifie
+        required: true
+        type: string
+      readiness_run:
+        description: Run readiness de ce candidat, 0 en lecture seule
+        required: true
+        type: string
+        default: '0'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: livepalmes-test-backend
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.expected_commit == github.sha && inputs.confirmation == 'livepalmes-test--multisport'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CONFIRMATION: ${{ inputs.confirmation }}
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
+      package_sha: ${{ steps.integrity.outputs.package_sha }}
+      plan_sha: ${{ steps.integrity.outputs.plan_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exiger le parcours ferme
+        env:
+          MODE: ${{ inputs.mode }}
+          PREVIEW_RUN: ${{ inputs.preview_run }}
+          READINESS_RUN: ${{ inputs.readiness_run }}
+        run: |
+          [[ "$PREVIEW_RUN" =~ ^[1-9][0-9]*$ ]]
+          if [ "$MODE" = readiness ]; then test "$READINESS_RUN" = 0
+          else test "$MODE" = publish; [[ "$READINESS_RUN" =~ ^[1-9][0-9]*$ ]]; fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        timeout-minutes: 3
+        with:
+          node-version: '22.23.5'
+          check-latest: false
+      - name: Authentifier la preuve de CI main exacte
+        id: ci
+        run: python tools/test-verification-evidence.py reuse-publication "$RUNNER_TEMP/multisport-hosting-ci"
+      - name: Exiger la CI verte et preparer le paquet exact
+        env:
+          VERIFIED: ${{ steps.ci.outputs.verified }}
+          PREVIEW_RUN: ${{ inputs.preview_run }}
+        run: |
+          test "$VERIFIED" = true
+          python tools/multisport-test-hosting.py prepare "$RUNNER_TEMP/ms-permanent" "$GITHUB_SHA" "$PREVIEW_RUN"
+      - name: Reprendre le preflight du meme paquet
+        if: inputs.mode == 'publish'
+        env:
+          READINESS_RUN: ${{ inputs.readiness_run }}
+        run: python tools/multisport-test-hosting.py download-plan "$RUNNER_TEMP/ms-permanent" "$GITHUB_SHA" "$READINESS_RUN"
+      - name: Lier les empreintes exactes au run
+        id: integrity
+        run: |
+          echo "package_sha=$(python tools/multisport-test-hosting.py hash "$RUNNER_TEMP/ms-permanent" "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+          if [ -f "$RUNNER_TEMP/ms-permanent/permanent-hosting-plan.json" ]; then
+            echo "plan_sha=$(sha256sum "$RUNNER_TEMP/ms-permanent/permanent-hosting-plan.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        id: upload
+        with:
+          name: multisport-permanent-package
+          path: ${{ runner.temp }}/ms-permanent
+          if-no-files-found: error
+          retention-days: 7
+  protected_test:
+    needs: package
+    if: needs.package.result == 'success' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.expected_commit == github.sha && inputs.confirmation == 'livepalmes-test--multisport'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: firebase-test
+    env:
+      CONFIRMATION: ${{ inputs.confirmation }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        timeout-minutes: 3
+        with:
+          node-version: '22.23.5'
+          check-latest: false
+      - name: Authentifier l'archive du meme run
+        env:
+          ARTIFACT_ID: ${{ needs.package.outputs.artifact_id }}
+          ARTIFACT_DIGEST: ${{ needs.package.outputs.artifact_digest }}
+        run: |
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$ARTIFACT_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" | jq -e --arg run "$GITHUB_RUN_ID" --arg digest "sha256:$ARTIFACT_DIGEST" --arg id "$ARTIFACT_ID" '(.id|tostring)==$id and (.workflow_run.id|tostring)==$run and .name=="multisport-permanent-package" and .digest==$digest and .expired==false'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+          path: ${{ runner.temp }}/ms-permanent
+          merge-multiple: true
+      - name: Controler les empreintes avant identites cloud
+        env:
+          PACKAGE_SHA: ${{ needs.package.outputs.package_sha }}
+          PLAN_SHA: ${{ needs.package.outputs.plan_sha }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          python tools/multisport-test-hosting.py check "$RUNNER_TEMP/ms-permanent" "$GITHUB_SHA" "$PACKAGE_SHA"
+          if [ "$MODE" = publish ]; then
+            test "$(sha256sum "$RUNNER_TEMP/ms-permanent/permanent-hosting-plan.json" | cut -d' ' -f1)" = "$PLAN_SHA"
+          fi
+      - name: Installer la CLI Hosting verrouillee avant authentification
+        if: inputs.mode == 'publish'
+        run: npm ci --prefix tests/firestore-rules --ignore-scripts --no-audit --no-fund
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIVEPALMES_TEST_BACKEND }}
+          project_id: livepalmes-test
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      - name: Relire le lecteur, les fonctions NAP, le Hosting commun, les Rules et Auth
+        run: python tools/multisport-test-hosting.py backend-before "$RUNNER_TEMP/ms-permanent" "$GITHUB_SHA"
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIVEPALMES_TEST }}
+          project_id: livepalmes-test
+      - name: Qualifier ou publier uniquement le site permanent TEST
+        env:
+          MODE: ${{ inputs.mode }}
+        run: python tools/multisport-test-hosting.py "$MODE" "$RUNNER_TEMP/ms-permanent" "$GITHUB_SHA"
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        if: inputs.mode == 'publish'
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIVEPALMES_TEST_BACKEND }}
+          project_id: livepalmes-test
+      - name: Attester la conservation du TEST commun et d'Auth
+        if: inputs.mode == 'publish'
+        run: python tools/multisport-test-hosting.py finish "$RUNNER_TEMP/ms-permanent" "$GITHUB_SHA"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.mode == 'readiness'
+        with:
+          name: multisport-permanent-readiness
+          path: ${{ runner.temp }}/ms-permanent/permanent-hosting-plan.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.mode == 'publish'
+        with:
+          name: multisport-permanent-hosting-proof
+          path: ${{ runner.temp }}/ms-permanent/permanent-test-hosting-proof.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && inputs.mode == 'publish'
+        with:
+          name: multisport-permanent-progress
+          path: ${{ runner.temp }}/ms-permanent/progress.json
+          if-no-files-found: warn
+          retention-days: 90
