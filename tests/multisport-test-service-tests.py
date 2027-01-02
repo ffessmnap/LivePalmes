@@ -118,6 +118,29 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError): m.receipt_target(bad,{'head_sha':CANDIDATE,'id':42})
             with self.assertRaises(ValueError): m.install(directory,CANDIDATE,google)
             self.assertEqual(google.created,1)
+            observed = m.verify_installed(directory,CANDIDATE,google)
+            self.assertEqual(observed['observed'],receipt['after'])
+            google.rows[0]['updateTime']='unexpected'
+            with self.assertRaises(ValueError): m.verify_installed(directory,CANDIDATE,google)
+            self.assertEqual(google.created,1)
+
+    def test_event_filter_order_is_not_configuration_drift(self):
+        row = inventory()[0]
+        row['eventTrigger'] = {'eventType': 'fixture.event', 'eventFilters': [
+            {'attribute': 'database', 'value': '(default)'},
+            {'attribute': 'document', 'value': 'clubs/{id}'},
+            {'attribute': 'namespace', 'value': '(default)'},
+        ]}
+        reordered = copy.deepcopy(row)
+        reordered['eventTrigger']['eventFilters'].reverse()
+        self.assertEqual(m.function_record(row), m.function_record(reordered))
+        changed = copy.deepcopy(reordered)
+        changed['eventTrigger']['eventFilters'][0]['value'] = 'another'
+        self.assertNotEqual(m.function_record(row), m.function_record(changed))
+        changed = copy.deepcopy(row)
+        changed['eventTrigger']['eventFilters'].append(copy.deepcopy(changed['eventTrigger']['eventFilters'][0]))
+        self.assertNotEqual(m.function_record(row), m.function_record(changed))
+        self.assertEqual(len(row['eventTrigger']['eventFilters']), 3)
 
     def test_drift_and_tampered_package_block_creation(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'GITHUB_RUN_ID':'42'}):
