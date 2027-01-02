@@ -88,6 +88,19 @@ test('existing reader accepts only known additive schema while administration re
   checkRecipeMigrations(addingPeople);checkRecipeMigrations(addingPeople,{workflows:true});assert.throws(()=>checkRecipeMigrations(addingPeople,{people:true}));
   assert.throws(()=>checkRecipeMigrations([...addingWorkflows,people.at(-1)]));
   assert.throws(()=>checkRecipeMigrations([...people,{id:'008-unknown',state:'applied'}]));
+  // Late 003 is only compatible with the complete existing 007 sequence.
+  const projection={id:'003-r12-preview',state:'applied'};
+  const projectionReady=[...base,projection,...people.slice(base.length)];
+  checkRecipeMigrations(projectionReady);
+  checkRecipeMigrations(projectionReady,{admin:true,access:true,workflows:true,people:true,clubProjection:true});
+  assert.throws(()=>checkRecipeMigrations(people,{clubProjection:true}));
+  assert.throws(()=>checkRecipeMigrations([...base,projection,...workflows.slice(base.length)]));
+  assert.throws(()=>checkRecipeMigrations([...people,projection]));
+  const projectionApplying=projectionReady.map(row=>row.id===projection.id?{...row,state:'applying'}:row);
+  checkRecipeMigrations(projectionApplying,{admin:true,access:true,workflows:true,people:true});
+  assert.throws(()=>checkRecipeMigrations(projectionApplying,{clubProjection:true}));
+  assert.throws(()=>checkRecipeMigrations(projectionReady.map(row=>row.id==='007-r16-people'?{...row,state:'applying'}:row)));
+  assert.throws(()=>checkRecipeMigrations(projectionReady.map(row=>row.id===projection.id?{...row,state:'rolling_back'}:row)));
   assert.throws(()=>checkRecipeMigrations([...base,{id:'005-r15-access-admin',state:'applied'}]));
   assert.throws(()=>configuredProject({GCLOUD_PROJECT:'livepalmes',GOOGLE_CLOUD_PROJECT:TEST_PROJECT}));
 });

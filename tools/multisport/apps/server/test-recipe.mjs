@@ -7,6 +7,7 @@ const adminMigration = '004-r13-discipline-admin';
 const accessMigration = '005-r15-access-admin';
 const workflowMigration = '006-r15-access-workflows';
 const peopleMigration = '007-r16-people';
+const projectionMigration = '003-r12-preview';
 
 export function configuredProject(env = process.env) {
   const ids = [env.GCLOUD_PROJECT, env.GOOGLE_CLOUD_PROJECT].filter(Boolean);
@@ -14,15 +15,20 @@ export function configuredProject(env = process.env) {
   return TEST_PROJECT;
 }
 
-export function checkRecipeMigrations(rows, { admin = false, access = false, workflows = false, people = false } = {}) {
+export function checkRecipeMigrations(rows, { admin = false, access = false, workflows = false, people = false, clubProjection = false } = {}) {
   const ids = rows.map(row => row.id);
   const workflowSequence = [...baseMigrations, adminMigration, accessMigration, workflowMigration];
-  const valid = [baseMigrations, [...baseMigrations, adminMigration], [...baseMigrations, adminMigration, accessMigration], workflowSequence, [...workflowSequence, peopleMigration]];
+  const peopleSequence = [...workflowSequence, peopleMigration];
+  // 003 was deliberately deferred when 004–007 were applied on RECETTE.
+  // The SQL ledger is ordered by id, so the late additive table appears between 002 and 004.
+  const projectionSequence = [...baseMigrations, projectionMigration, ...peopleSequence.slice(baseMigrations.length)];
+  const valid = [baseMigrations, [...baseMigrations, adminMigration], [...baseMigrations, adminMigration, accessMigration], workflowSequence, peopleSequence, projectionSequence];
   // Journal additions are independent of previous readers. Allow a known
   // additive journal to be applying only when its own features are not used.
-  const invalidState = rows.some(row => row.state !== 'applied' && !(row.state === 'applying' &&
-    ((row.id === adminMigration && !admin && !access && !workflows && !people && !ids.includes(accessMigration)) || (row.id === accessMigration && !access && !workflows && !people && !ids.includes(workflowMigration)) || (row.id === workflowMigration && !workflows && !people && !ids.includes(peopleMigration)) || (row.id === peopleMigration && !people))));
-  if (invalidState || !valid.some(known => JSON.stringify(ids) === JSON.stringify(known)) ||
+  const projectionPresent = ids.includes(projectionMigration);
+  const invalidState = (projectionPresent && rows.some(row => row.id !== projectionMigration && row.state !== 'applied')) || rows.some(row => row.state !== 'applied' && !(row.state === 'applying' &&
+    ((row.id === adminMigration && !admin && !access && !workflows && !people && !ids.includes(accessMigration)) || (row.id === accessMigration && !access && !workflows && !people && !ids.includes(workflowMigration)) || (row.id === workflowMigration && !workflows && !people && !ids.includes(peopleMigration)) || (row.id === peopleMigration && !people) || (row.id === projectionMigration && !clubProjection))));
+  if (invalidState || (clubProjection && !projectionPresent) || !valid.some(known => JSON.stringify(ids) === JSON.stringify(known)) ||
     ((admin || access || workflows || people) && !ids.includes(adminMigration)) || ((access || workflows || people) && !ids.includes(accessMigration)) || ((workflows || people) && !ids.includes(workflowMigration)) || (people && !ids.includes(peopleMigration))) {
     throw new Error('Unexpected Multisport schema.');
   }

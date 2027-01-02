@@ -1,6 +1,11 @@
 # Évolutions LivePalmes
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
+## Multisport · préparation de la projection des clubs NAP sur TEST · 2 janvier 2027
+
+- Antoine a demandé de préparer le transfert fonctionnel des clubs sur TEST, puis des personnes et des licences, en maintenant les parcours NAP. La comparaison de la base RECETTE en lecture seule retrouve 647 clubs natifs, 643 références natives reliées au commun et 1 967 clubs communs. Quatre clubs ont des données de ville et code postal déjà concordantes parmi 65 candidats à une lecture comparée. Les états d'activité sportive et le champ natif `actif_club` sont distincts. Les écarts d'identité, de numéro fédéral, de territoire et de données de coordonnées sont conservés pour qualification.
+- Préparation technique de `003-r12-preview` après `007-r16-people` : compatibilité des lecteurs avec le registre complet, refus d'utiliser la projection lorsque sa migration n'est pas appliquée, répétition sur MySQL 9.7.4 isolé avec les données fictives de clubs, personnes et licences préservées, rejeu vide et vérification des empreintes. Le DDL 003 reste inchangé. Voir le [registre physique](../../tools/multisport/REGISTRE-PHYSIQUE.md#003-r12-preview--proposition-de-projection).
+- La RECETTE réelle conserve 88 tables NAP et 40 tables MS ; `ms_nap_club_projection` est encore absente. La lecture comparée des personnes retrouve 15 309 fiches centrales, 8 349 licences uniques, 826 contrôles courants dont le numéro concorde (814 contrôles issus de l'import, 12 décisions manuelles propres à NAP). Les 30 bilans de contrôle courant et 66 historiques sont toujours dans NAP. Les cas non rattachés, les contrôles fédéraux et les écritures conjointes restent à qualifier. Aucun transfert d'autorité, aucune modification de données TEST, aucune ouverture d'endpoint personnes ni intervention PROD. Publication des sources compatibles et recette intégrée à coordonner avec Infra.
 
 ## Multisport · préparation du référentiel personnes et schéma 007 sur TEST · 2 janvier 2027
 

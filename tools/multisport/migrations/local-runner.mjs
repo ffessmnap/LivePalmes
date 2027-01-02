@@ -63,6 +63,19 @@ async function ledger(connection, selected) {
   return rows;
 }
 
+async function applyMigration(connection, migration) {
+  const placeholders = migration.tables.map(() => '?').join(',');
+  const [collision] = await connection.execute(
+    'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (' + placeholders + ')',
+    migration.tables);
+  assert.equal(collision.length, 0, 'Collision avec un objet existant');
+  await connection.execute('INSERT INTO ms_schema_migrations (id, checksum, stage, state) VALUES (?,?,?,?)',
+    [migration.id, migration.hash, migration.stage, 'applying']);
+  for (const sql of migration.create) await connection.query(sql);
+  await connection.execute('UPDATE ms_schema_migrations SET state = ?, schema_hash = ?, completed_at = UTC_TIMESTAMP(3) WHERE id = ?',
+    ['applied', await signatures(connection, migration), migration.id]);
+}
+
 export async function applyLocal(connection, identity, options = {}) {
   return locked(connection, identity, async () => {
     const selected = selection(options);
@@ -70,19 +83,30 @@ export async function applyLocal(connection, identity, options = {}) {
     assert(rows.length <= selected.length, 'Prévisualisations présentes : sélection incohérente');
     const applied = [];
     for (const migration of selected.slice(rows.length)) {
-      const placeholders = migration.tables.map(() => '?').join(',');
-      const [collision] = await connection.execute(
-        'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (' + placeholders + ')',
-        migration.tables);
-      assert.equal(collision.length, 0, 'Collision avec un objet existant');
-      await connection.execute('INSERT INTO ms_schema_migrations (id, checksum, stage, state) VALUES (?,?,?,?)',
-        [migration.id, migration.hash, migration.stage, 'applying']);
-      for (const sql of migration.create) await connection.query(sql);
-      await connection.execute('UPDATE ms_schema_migrations SET state = ?, schema_hash = ?, completed_at = UTC_TIMESTAMP(3) WHERE id = ?',
-        ['applied', await signatures(connection, migration), migration.id]);
+      await applyMigration(connection, migration);
       applied.push(migration.id);
     }
     return applied;
+  });
+}
+
+// Rehearse the exact RECETTE order: 001+002+004+005+006+007, then 003.
+// This remains restricted to an identified disposable MySQL fixture.
+export async function applyDeferredClubProjectionLocal(connection, identity) {
+  return locked(connection, identity, async () => {
+    const projection = migrations.find(migration => migration.id === '003-r12-preview');
+    const withoutProjection = selection({previews:true,adminWithoutProjection:true});
+    const [existing] = await connection.query('SELECT id FROM ms_schema_migrations ORDER BY id');
+    if (existing.some(row => row.id === projection.id)) {
+      const verified = await ledger(connection, migrations);
+      assert.equal(verified.length, migrations.length, 'Prévisualisations incomplètes');
+      return [];
+    }
+    const verified = await ledger(connection, withoutProjection);
+    assert.equal(verified.length, withoutProjection.length, 'Prévisualisations RECETTE incomplètes');
+    await applyMigration(connection, projection);
+    assert.equal((await ledger(connection, migrations)).length, migrations.length);
+    return [projection.id];
   });
 }
 
