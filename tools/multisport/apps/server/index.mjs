@@ -41,7 +41,7 @@ async function loadDirectory(){
  })().catch(error=>{directoryPromise=null;throw error;});
  return directoryPromise;
 }
-export const multisportReadTest=onRequest({region:'europe-west1',secrets:[recipeSecret],invoker:'public',memory:'256MiB',concurrency:8,maxInstances:2,timeoutSeconds:20},async(req,res)=>{
+export const multisportReadTest=onRequest({region:'europe-west1',serviceAccount:'206080168534-compute@developer.gserviceaccount.com',secrets:[recipeSecret],invoker:'public',memory:'256MiB',concurrency:8,maxInstances:2,timeoutSeconds:20},async(req,res)=>{
  try{
   configuredProject();
   const app=getApps().find(a=>a.name==='[DEFAULT]')??initializeApp({projectId:TEST_PROJECT});
