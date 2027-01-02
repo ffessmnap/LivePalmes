@@ -79,6 +79,12 @@ function sourceScope(profile, capability, role) {
   return { scopeType, scopeId, notes: !explicit && scopeType !== 'national' ? ['legacy_profile_scope_fallback'] : [] };
 }
 
+export function legacyNapRegionalScope(profile) {
+  if(profile?.status!=='active'||profile.capabilities?.['engagements.region.manage']!==true)return null;
+  const source=sourceScope(profile,'engagements.region.manage','regional');
+  return source.error?null:source.scopeId;
+}
+
 function corroborateGrant(grantsByCapability, capability, scope) {
   if (!grantsByCapability) return 'grant_projection_unavailable';
   const matches = grantsByCapability.get(capability) || [];

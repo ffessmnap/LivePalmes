@@ -42,7 +42,7 @@ def root_chain(root):
 
 class FakeSources(a.fixtures.fixtures.FakeGoogle):
     def __init__(self,rows,contents,chain):
-        super().__init__();self.rows=copy.deepcopy(rows);self.contents=copy.deepcopy(contents);self.state=chain['hosting']['after'];self.kind='reader';self.writes=[]
+        super().__init__();self.rows=copy.deepcopy(rows);self.contents=copy.deepcopy(contents);self.state=chain['hosting']['after'];self.kind='reader';self.writes=[];self.policy={'emailEnabled':True,'passwordRequired':True,'disabledUserSignup':False,'disabledUserDeletion':False,'dedicatedDomainAuthorized':False,'defaultAuthDomainAuthorized':True}
     def qualify(self): pass
     def observation(self):
         state=copy.deepcopy(self.state);_,state['backend']=self.snapshot();return copy.deepcopy(self.rows),state
@@ -61,7 +61,8 @@ class FakeSources(a.fixtures.fixtures.FakeGoogle):
             return {'done':True}
         if url==m.ms.API+m.ms.ADMIN_TARGET:return copy.deepcopy(next(r for r in self.rows if r['name']==m.ms.ADMIN_TARGET))
         return super().request(url,method,body)
-    def refusals(self):return [401,401,403] if self.kind=='reader' else [401,401,403,401,401,403]
+    def signup_policy(self):return copy.deepcopy(self.policy)
+    def refusals(self):return [401,401,403]*len(m.ms.source_probe_paths(self.kind,m.ms.source_release_kind()))
 
 
 def package(root,chain,kind,candidate):
@@ -79,6 +80,12 @@ def apply(root,chain,google,kind,candidate,run):
 
 
 class Tests(unittest.TestCase):
+    def setUp(self):
+        # The historical fixtures deliberately model a 005 candidate even when
+        # the checkout already contains 006. New tests opt into the new profile.
+        for module in (m.ms,h.service):
+            mock=patch.object(module,'source_release_kind',return_value='access')
+            mock.start();self.addCleanup(mock.stop)
     def test_exact_target_and_no_create_or_iam(self):
         g=object.__new__(m.Google);g.kind='reader';g.name=m.ms.NAME;g.target=m.ms.TARGET
         for url,method in ((m.ms.API+m.ms.ADMIN_TARGET+'?updateMask=build_config.source,labels','PATCH'),
@@ -154,6 +161,109 @@ class Tests(unittest.TestCase):
                 with patch.object(hosting,'qualify') as qualify,patch.object(h,'hosting_config',return_value=h.hosting_config()),patch.object(h.subprocess,'run',side_effect=release):
                     h.qualify(folder,CANDIDATE,hosting);h.publish(folder,CANDIDATE,hosting)
                     self.assertEqual(hosting.created,0);self.assertTrue(all(call.args==(True,) for call in qualify.call_args_list))
+
+    def test_workflow_probes_and_signup_policy(self):
+        wanted=m.ms.WORKFLOW_PROBES
+        self.assertEqual(len(wanted),10)
+        for method,path in wanted:
+            requests=list(m.ms.probe_requests(m.ms.PERMANENT_ORIGIN+path,method))
+            self.assertEqual([status for _,status in requests],[401,401,403])
+            self.assertIsNone(requests[0][0].get_header('Authorization'))
+            self.assertEqual(requests[1][0].get_header('Authorization'),'Bearer invalid-token')
+            self.assertEqual(requests[2][0].get_header('Origin'),'https://example.invalid')
+            self.assertEqual(requests[0][0].data,b'{}' if method=='POST' else None)
+            if method=='POST':self.assertEqual(requests[0][0].get_header('Origin'),m.ms.PERMANENT_ORIGIN)
+        config={'name':'projects/livepalmes-test/config','authorizedDomains':['livepalmes-test.firebaseapp.com'],'signIn':{'email':{'enabled':True,'passwordRequired':True}},'client':{'permissions':{'disabledUserSignup':False}}}
+        policy=m.ms.signup_policy(config);m.ms.check_signup_policy(policy);self.assertFalse(policy['dedicatedDomainAuthorized']);self.assertTrue(policy['defaultAuthDomainAuthorized'])
+        config['client']['permissions']['disabledUserSignup']=True
+        with self.assertRaises(ValueError):m.ms.signup_policy(config)
+        config['client']['permissions']['disabledUserSignup']=False;config['name']='projects/livepalmes/config'
+        with self.assertRaises(ValueError):m.ms.signup_policy(config)
+
+    def test_workflow_source_chain_policy_drift_and_rollback(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);chain,rows,contents=root_chain(root);g=FakeSources(rows,contents,chain)
+            first,_=apply(root/'access-reader',chain,g,'reader',CANDIDATE,101);second,_=apply(root/'access-admin',first,g,'admin',CANDIDATE,102)
+            with patch.object(m.ms,'source_release_kind',return_value='workflows'):
+                third,d=apply(root/'workflows-reader',second,g,'reader','f'*40,103)
+                self.assertEqual(third['steps'][-1]['releaseKind'],'workflows');self.assertEqual(third['steps'][-1]['signupPolicy'],g.policy)
+                google=g;google.kind='admin';directory=package(root/'admin-workflows',third,'admin','f'*40);m.qualify(directory,'f'*40,'admin',google)
+                google.policy['disabledUserSignup']=True
+                with self.assertRaises(ValueError):m.update(directory,'f'*40,'admin',google)
+                self.assertEqual(google.writes,['reader','admin','reader']);google.policy['disabledUserSignup']=False
+                with patch.dict(os.environ,{'GITHUB_RUN_ID':'104'}):admin=m.update(directory,'f'*40,'admin',google)
+                fourth=copy.deepcopy(third);fourth['steps'].append(admin);self.assertEqual(len(admin['refusals']),36)
+                m.ms.sources_chain_state(fourth)
+                fallback,_=apply(root/'workflow-rollback',fourth,g,'admin','e'*40,105)
+                self.assertEqual(m.ms.sources_chain_state(fallback)[2],105)
+                self.assertEqual(g.writes,['reader','admin','reader','admin','admin'])
+                bad=copy.deepcopy(fourth);bad['steps'][-1]['signupPolicy']['passwordRequired']=False
+                with self.assertRaises(ValueError):m.ms.sources_chain_state(bad)
+                bad=copy.deepcopy(fourth);bad['steps'][-1]['refusals']=bad['steps'][-1]['refusals'][:-1]
+                with self.assertRaises(ValueError):m.ms.sources_chain_state(bad)
+
+    def test_workflow_hosting_requires_005_and_006_and_refuses_unauthenticated_routes(self):
+        import io
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);chain,rows,contents=root_chain(root);g=FakeSources(rows,contents,chain)
+            first,_=apply(root/'access-reader',chain,g,'reader',CANDIDATE,101);second,_=apply(root/'access-admin',first,g,'admin',CANDIDATE,102)
+            with patch.object(m.ms,'source_release_kind',return_value='workflows'):
+                third,_=apply(root/'workflow-reader',second,g,'reader','f'*40,103);fourth,_=apply(root/'workflow-admin',third,g,'admin','f'*40,104)
+            state,packages,_,_=m.ms.sources_chain_state(fourth)
+            sql=root/'005.sql';sql.write_text('fixture 005');sql006=root/'006.sql';sql006.write_text('fixture 006')
+            previous_migration={'schema':1,'project':h.PROJECT,'passed':True,'productionTouched':False,'targetDigest':m.ms.contract()['recipeTargetDigest'],'applicationProofSha256':'a'*64,
+                'readerRun':101,'adminRun':102,'migrationSha256':h.sha(sql.read_bytes()),'initialMigrations':['001-r10','002-r11-preview','004-r13-discipline-admin'],'finalMigrations':['001-r10','002-r11-preview','004-r13-discipline-admin',h.ACCESS_MIGRATION],
+                'createdTables':['ms_access_audit_events'],'initialMsTables':24,'finalMsTables':25,'nativeComparison':{'equal':True,'referenceTables':88,'candidateTables':88,'differences':[]},'nativeUnchanged':True,'accessTablesUnchanged':True,'otherMsTablesUnchanged':True,
+                'clubsBefore':1965,'clubsAfter':1965,'journalRows':0,'seed':{'regionsBefore':0,'regionsAfter':15,'referencesBefore':0,'referencesAfter':30,'conflicts':0},'schemaScopedRW':True,'tlsConfirmed':True,'completedAtUtc':'2027-01-02T00:05:30Z'}
+            workflow={'schema':1,'project':h.PROJECT,'passed':True,'productionTouched':False,'targetDigest':m.ms.contract()['recipeTargetDigest'],'applicationProofSha256':'c'*64,'previousMigrationProofSha256':h.sha(h.canonical(previous_migration)),
+                'readerRun':103,'adminRun':104,'migrationSha256':h.sha(sql006.read_bytes()),'initialMigrations':previous_migration['finalMigrations'],'finalMigrations':previous_migration['finalMigrations']+[h.service.WORKFLOWS_MIGRATION],
+                'createdTables':h.WORKFLOW_TABLES,'initialMsTables':25,'finalMsTables':28,'nativeComparison':{'equal':True,'referenceTables':88,'candidateTables':88,'differences':[]},'nativeUnchanged':True,'accessTablesUnchanged':True,'priorMsTablesUnchanged':True,
+                'clubsBefore':1965,'clubsAfter':1965,'newTableRows':{k:0 for k in h.WORKFLOW_TABLES},'territoriesBefore':15,'territoriesAfter':15,'territoryReferencesBefore':30,'territoryReferencesAfter':30,'schemaScopedRW':True,'tlsConfirmed':True,'completedAtUtc':'2027-01-02T00:08:00Z'}
+            m.write(root/'migration.json',previous_migration);m.write(root/'workflow.json',workflow)
+            folder=root/'site';folder.mkdir();(folder/'previous-hosting').mkdir()
+            prior=copy.deepcopy(chain['hosting']);prior['before']=prior['after']=second['steps'][-1]['after']
+            m.write(folder/'previous-hosting/permanent-test-hosting-proof.json',prior);m.write(folder/'previous-site-release.json',prior);m.write(folder/'previous-site-config.json',h.hosting_config());m.write(folder/'sources-chain.json',fourth);m.write(folder/'migration-005-test.json',previous_migration);m.write(folder/'migration-006-test.json',workflow);m.write(folder/'firebase.json',h.hosting_config());m.write(folder/'backend-before.json',state)
+            entries=[];payloads={h.ROUTE:b'<html>',h.ROUTE+'assets/app-abc123.js':b'js'}
+            for path,data in {'index.html':payloads[h.ROUTE],'assets/app-abc123.js':payloads[h.ROUTE+'assets/app-abc123.js']}.items():
+                f=folder/'public'/h.ROUTE.strip('/')/path;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(data);entries.append({'name':path,'bytes':len(data),'sha256':h.sha(data)})
+            candidate='f'*40
+            manifest={'schema':4,'project':h.PROJECT,'candidate':candidate,'route':h.ROUTE,'app':entries,'backend':{k:{'run':packages[k]['run'],'sourceSha256':packages[k]['sourceSha256'],'target':packages[k]['target']} for k in m.ms.SOURCE_NAMES}}
+            evidence={'schema':4,'project':h.PROJECT,'candidate':candidate,'site':h.SITE,'previousRun':53289648175,'sourcesRun':104,'sourcesKind':'admin'}
+            m.write(folder/'manifest.json',manifest);m.write(folder/'evidence.json',evidence)
+            with patch.object(h,'ACCESS_SQL',sql),patch.object(h,'ACCESS_PROOF',root/'migration.json'),patch.object(h,'WORKFLOW_PROOF',root/'workflow.json'),patch.object(h.service,'WORKFLOWS_SQL',sql006),patch.object(h.service,'source_release_kind',return_value='workflows'):
+                self.assertEqual(len(h.package_hash(folder,candidate)),64)
+                modified=copy.deepcopy(workflow);modified['newTableRows']['ms_access_case_notifications']=1
+                with self.assertRaises(ValueError):h.workflow_migration(modified,fourth,previous_migration)
+                modified=copy.deepcopy(workflow);modified['previousMigrationProofSha256']='d'*64
+                with self.assertRaises(ValueError):h.workflow_migration(modified,fourth,previous_migration)
+                (folder/'migration-006-test.json').unlink()
+                with self.assertRaises(FileNotFoundError):h.package_hash(folder,candidate)
+                m.write(folder/'migration-006-test.json',workflow)
+                m.write(folder/'evidence.json',evidence|{'schema':3});m.write(folder/'manifest.json',manifest|{'schema':3})
+                with self.assertRaises(ValueError):h.package_hash(folder,candidate)
+                m.write(folder/'evidence.json',evidence);m.write(folder/'manifest.json',manifest)
+                # Run all served-file and refusal probes through an offline opener.
+                headers={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'"}
+                class Response:
+                    status=200
+                    def __init__(self,data):self.data=data;self.headers=headers
+                    def __enter__(self):return self
+                    def __exit__(self,*args):pass
+                    def read(self):return self.data
+                class Opener:
+                    def open(self,request,timeout):
+                        path=request.full_url[len(h.URL):]
+                        if path in payloads:return Response(payloads[path])
+                        if path=='/':raise h.urllib.error.HTTPError(request.full_url,302,'found',{'Location':h.ROUTE},io.BytesIO())
+                        status=403 if request.get_header('Origin')=='https://example.invalid' else 401
+                        self.assert_probe(request,path)
+                        raise h.urllib.error.HTTPError(request.full_url,status,'denied',headers,io.BytesIO())
+                    def assert_probe(self,request,path):
+                        if request.get_method()=='POST':assert request.data==b'{}' and request.get_header('Authorization') in (None,'Bearer invalid-token')
+                with patch.object(h.urllib.request,'build_opener',return_value=Opener()):
+                    served=h.served_check(folder)
+                self.assertEqual(len(served),len(entries)+3+30)
+                self.assertEqual(sum(r.get('method')=='POST' for r in served),15)
 
 
 if __name__=='__main__':unittest.main()

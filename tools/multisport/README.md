@@ -118,3 +118,17 @@ node test/portal-access-browser.mjs
 ```
 
 La publication de cette tranche nécessite la mise à jour des deux services existants vers un lecteur compatible 004/005, puis le passage de 005 sur la base RECETTE identifiée et enfin la publication du site permanent TEST. Le contrôle navigateur utilise exclusivement des identités et des opérations fictives.
+
+## Accès clubs et administrateurs par région — vague 4 TEST
+
+Le nouvel espace présente les administrateurs régionaux par discipline et région, les demandes d’accès et invitations. Le routage isole les disciplines, les rôles NAP historiques restent lisibles sans attribution implicite, et les décisions approuvées créent une habilitation commune de club. Les invitations sont liées à une adresse vérifiée, valables sept jours et traçables. Les courriels de notification sont préparés sans envoi automatique dans le pilote. Voir [le contrat des accès clubs](CONTRAT-ACCES-CLUBS-MULTISPORT.md).
+
+```powershell
+npm test
+npm run test:mysql
+npm run build:admin -w @livepalmes/multisport-server
+npm run build:admin -w @livepalmes/portal
+node test/portal-workflows-browser.mjs
+```
+
+La migration 006 ajoute trois tables. Le circuit TEST actualise les lecteurs compatibles avant la DDL puis le site dédié, sans changer les fonctions NAP ni les droits historiques. Les essais utilisent exclusivement les fixtures de la recette locale.

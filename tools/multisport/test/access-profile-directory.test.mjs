@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAccessProfileDirectory, AccessDirectoryError } from '../apps/server/access-profile-directory.mjs';
 
-function fixture(){
+function fixture(allowMultisportOnly=async()=>false){
   const profiles=new Map(Array.from({length:28},(_,index)=>{
     const uid='fixture-'+String(index).padStart(2,'0');
     return [uid,{email:uid+'@example.invalid',firstName:'Compte',lastName:String(index),status:index===0?'active':'inactive',capabilities:{'admin.full':index===0,'engagements.club.manage':index===1,unknown:false}}];
@@ -12,7 +12,7 @@ function fixture(){
   const snapshot=(uid)=>({id:uid,exists:profiles.has(uid),data:()=>profiles.get(uid)});
   const db={collection(name){assert.equal(name,'users');return {doc(uid){return {async get(){calls.push(['profile',uid]);return snapshot(uid);}};},orderBy(key){assert.equal(key,'fixture-document-id');let after=null,max=0;return {startAfter(uid){after=uid;return this;},limit(n){max=n;return this;},async get(){calls.push(['page',after,max]);return {docs:[...profiles.keys()].filter(uid=>after===null||uid>after).slice(0,max).map(snapshot)};}};}};}};
   const auth={async getUser(uid){calls.push(['auth-uid',uid]);if(!authUsers.has(uid))throw Object.assign(Error(),{code:'auth/user-not-found'});return authUsers.get(uid);},async getUserByEmail(email){calls.push(['auth-email',email]);const user=[...authUsers.values()].find(user=>user.email===email);if(!user)throw Object.assign(Error(),{code:'auth/user-not-found'});return user;}};
-  return {service:createAccessProfileDirectory({db,auth,documentId:()=> 'fixture-document-id'}),profiles,authUsers,calls};
+  return {service:createAccessProfileDirectory({db,auth,documentId:()=> 'fixture-document-id',allowMultisportOnly}),profiles,authUsers,calls};
 }
 
 test('account directory is bounded, uses existing profile documents and exact Firebase UID',async()=>{
@@ -48,4 +48,12 @@ test('a deleted Firebase identity can be found by exact UID to revoke stored Mul
  const target=await x.service.target(uid,access);assert.equal(target.targetActive,false);
  const detail=await x.service.detail(uid,access);assert.equal(detail.msStatus,'active');assert.equal(detail.firebaseStatus,'unknown');assert.deepEqual(detail.legacyCapabilities,[]);
  await assert.rejects(x.service.target('absent',access),error=>error.code==='ACCOUNT_NOT_FOUND');
+});
+
+test('a verified Firebase identity without NAP profile is assignable only after workflow schema readiness',async()=>{
+ let ready=false;const x=fixture(async()=>ready),uid='fixture-03';x.profiles.delete(uid);x.authUsers.get(uid).emailVerified=true;
+ assert.equal((await x.service.target(uid)).targetActive,false);
+ ready=true;assert.equal((await x.service.target(uid)).targetActive,true);
+ assert.equal((await x.service.list(new URLSearchParams({search:uid}))).accounts[0].firebaseStatus,'active');
+ x.authUsers.get(uid).disabled=true;assert.equal((await x.service.target(uid)).targetActive,false);
 });

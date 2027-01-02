@@ -76,6 +76,11 @@ test('existing reader accepts only known additive schema while administration re
   assert.throws(()=>checkRecipeMigrations(next,{access:true}));
   const addingRights=[...next,{id:'005-r15-access-admin',state:'applying'}];
   checkRecipeMigrations(addingRights);checkRecipeMigrations(addingRights,{admin:true});assert.throws(()=>checkRecipeMigrations(addingRights,{access:true}));
+  const workflows=[...rights,{id:'006-r15-access-workflows',state:'applied'}];
+  checkRecipeMigrations(workflows);checkRecipeMigrations(workflows,{access:true});checkRecipeMigrations(workflows,{workflows:true});
+  const addingWorkflows=[...rights,{id:'006-r15-access-workflows',state:'applying'}];
+  checkRecipeMigrations(addingWorkflows);checkRecipeMigrations(addingWorkflows,{access:true});assert.throws(()=>checkRecipeMigrations(addingWorkflows,{workflows:true}));
+  assert.throws(()=>checkRecipeMigrations(rights,{workflows:true}));
   assert.throws(()=>checkRecipeMigrations([...base,{id:'005-r15-access-admin',state:'applied'}]));
   assert.throws(()=>configuredProject({GCLOUD_PROJECT:'livepalmes',GOOGLE_CLOUD_PROJECT:TEST_PROJECT}));
 });

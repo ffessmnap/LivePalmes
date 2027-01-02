@@ -101,9 +101,10 @@ test('mêmes exports et résultat CommonJS et ESM, famille NAP statique inchang�
 test('catalogue ordonné, namespacing et inverses', () => {
   assert.deepEqual(initialMigrations.map(item => item.id), ['001-r10']);
   const tables = migrations.flatMap(item => item.tables);
-  assert.equal(tables.length, 25);
-  assert.deepEqual(migrations.at(-2).tables, ['ms_discipline_changes']);
-  assert.deepEqual(migrations.at(-1).tables, ['ms_access_audit_events']);
+  assert.equal(tables.length, 28);
+  assert.deepEqual(migrations.at(-3).tables, ['ms_discipline_changes']);
+  assert.deepEqual(migrations.at(-2).tables, ['ms_access_audit_events']);
+  assert.deepEqual(migrations.at(-1).tables, ['ms_access_cases','ms_access_case_events','ms_access_case_notifications']);
   assert.equal(new Set(tables).size, tables.length);
   assert(tables.every(name => name.startsWith('ms_')));
 });

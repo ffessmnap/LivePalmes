@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { initializeApp } from 'firebase/app';
-import { browserSessionPersistence, getAuth, getMultiFactorResolver, onAuthStateChanged, setPersistence, signInWithEmailAndPassword, signOut, TotpMultiFactorGenerator, type MultiFactorError, type MultiFactorResolver, type User } from 'firebase/auth';
+import { browserSessionPersistence, createUserWithEmailAndPassword, getAuth, getMultiFactorResolver, onAuthStateChanged, reload, sendEmailVerification, setPersistence, signInWithEmailAndPassword, signOut, TotpMultiFactorGenerator, updateProfile, type MultiFactorError, type MultiFactorResolver, type User } from 'firebase/auth';
 import LiveApp from './LiveApp.vue';
 import AccessHome from './AccessHome.vue';
-import { AccessDirectoryUid, AccessSelf, type AccessSelf as AccessContext } from '@livepalmes/contracts';
+import { AccessDirectoryUid, AccessSelf, WorkflowContext, type AccessSelf as AccessContext, type WorkflowContext as Workflow } from '@livepalmes/contracts';
 const app=initializeApp({
   apiKey:'AIzaSyAFOL4tPzNm3NwDaEJ-tdNoBOer69TrrkY',
   authDomain:'livepalmes-test.firebaseapp.com',
@@ -17,7 +17,10 @@ const auth=getAuth(app);
 const adminEnabled=import.meta.env.MODE === 'admin';
 const user=shallowRef<User|null>(null), resolver=shallowRef<MultiFactorResolver|null>(null);
 const accessContext=shallowRef<AccessContext|null>(null);
+const workflow=shallowRef<Workflow|null>(null);
+const invitation=shallowRef<{caseId:string;token:string}|null>(null);
 const email=ref(''), password=ref(''), code=ref(''), factor=ref(''), busy=ref(true), authorized=ref(false), message=ref('');
+const signup=ref(false),signupName=ref(''),verificationMessage=ref('');
 let unsubscribe:(()=>void)|null=null;
 let sequence=0;
 function errorCode(e:unknown){return typeof e==='object'&&e!==null&&'code' in e?String(e.code):'';}
@@ -44,31 +47,39 @@ function mutate(path:string,command:unknown):Promise<unknown>{
  if(account && accessContext.value?.managementAllowed){
   try{accountAllowed=AccessDirectoryUid.safeParse(decodeURIComponent(account[1]!)).success;}catch{accountAllowed=false;}
  }
- if(!adminEnabled || (!standard&&!accountAllowed))throw new Error('Modification TEST indisponible.');
+ const workflowAllowed=Boolean(workflow.value&&/^\/api\/multisport\/admin\/workflows\/(?:requests|invitations|invitations\/accept|requests\/[0-9a-f-]{36}\/decision|invitations\/[0-9a-f-]{36}\/revoke)$/.test(path));
+ if(!adminEnabled || (!standard&&!accountAllowed&&!workflowAllowed))throw new Error('Modification TEST indisponible.');
  return authenticatedRequest(path,undefined,command);
 }
 async function checkAccess(current:User|null){
  const stamp=++sequence;
- user.value=current;authorized.value=false;accessContext.value=null;message.value='';busy.value=true;
+ user.value=current;authorized.value=false;accessContext.value=null;workflow.value=null;message.value='';busy.value=true;
  try{
   if(current){
-   const context=adminEnabled?AccessSelf.parse(await request('/api/multisport/admin/access/me')):null;
+   let context:AccessContext|null=null,nextWorkflow:Workflow|null=null;
+   if(adminEnabled){
+    try {nextWorkflow=WorkflowContext.parse(await request('/api/multisport/admin/workflows/context'));context=nextWorkflow.access;}
+    catch(reason){const status=(reason as {status?:number})?.status;if(status!==404&&status!==503)throw reason;context=AccessSelf.parse(await request('/api/multisport/admin/access/me'));}
+   }
    if(!adminEnabled)await request('/api/multisport/disciplines');
-   if(stamp===sequence){accessContext.value=context;authorized.value=true;}
+   if(stamp===sequence){workflow.value=nextWorkflow;accessContext.value=context;authorized.value=true;}
   }
  }catch(e){if(stamp===sequence)message.value=e instanceof Error?e.message:'Accès TEST indisponible.';}
  finally{if(stamp===sequence)busy.value=false;}
 }
 async function login(){
  busy.value=true;message.value='';
- try{await signInWithEmailAndPassword(auth,email.value.trim(),password.value);}
+ try{
+  if(signup.value&&adminEnabled){if(!signupName.value.trim())throw new Error('Nom requis');const credentials=await createUserWithEmailAndPassword(auth,email.value.trim(),password.value);await updateProfile(credentials.user,{displayName:signupName.value.trim()});await sendEmailVerification(credentials.user);verificationMessage.value='Un lien de vérification a été envoyé à votre adresse.';signup.value=false;}
+  else await signInWithEmailAndPassword(auth,email.value.trim(),password.value);
+ }
  catch(e){
   if(errorCode(e)==='auth/multi-factor-auth-required'){
    const challenge=getMultiFactorResolver(auth,e as MultiFactorError);
    const hints=challenge.hints.filter(h=>h.factorId==='totp');
    if(hints.length){resolver.value=challenge;factor.value=hints[0]!.uid;message.value='';}
    else message.value='Méthode de double vérification indisponible. Contactez le responsable LivePalmes.';
-  }else message.value='Connexion refusée. Vérifiez vos identifiants TEST.';
+  }else message.value=signup.value?'Création impossible. Si vous avez déjà un compte, connectez-vous avec celui-ci.':'Connexion refusée. Vérifiez vos identifiants TEST.';
  }finally{password.value='';busy.value=false;}
 }
 async function verifyFactor(){
@@ -79,17 +90,23 @@ async function verifyFactor(){
  catch{message.value='Code incorrect ou expiré. Réessayez.';}
  finally{code.value='';busy.value=false;}
 }
-async function logout(){resolver.value=null;authorized.value=false;accessContext.value=null;message.value='';try{await signOut(auth);}catch{message.value='Déconnexion impossible. Rechargez la page.';}}
+async function logout(){resolver.value=null;authorized.value=false;accessContext.value=null;workflow.value=null;message.value='';verificationMessage.value='';try{await signOut(auth);}catch{message.value='Déconnexion impossible. Rechargez la page.';}}
+async function refreshWorkflow(){if(!auth.currentUser)return;try{const next=WorkflowContext.parse(await request('/api/multisport/admin/workflows/context'));workflow.value=next;accessContext.value=next.access;}catch(reason){verificationMessage.value=reason instanceof Error?reason.message:'Actualisation indisponible.';}}
+async function verifyEmailAgain(){const current=auth.currentUser;if(!current)return;try{await reload(current);await current.getIdToken(true);await refreshWorkflow();verificationMessage.value=current.emailVerified?'Adresse e-mail vérifiée.':'Adresse e-mail encore en attente de vérification.';}catch{verificationMessage.value='Actualisation impossible.';}}
+async function sendVerification(){const current=auth.currentUser;if(!current)return;try{await sendEmailVerification(current);verificationMessage.value='Un lien de vérification a été envoyé.';}catch{verificationMessage.value='Envoi momentanément indisponible.';}}
+function readInvitation(){const match=/^#invitation=([0-9a-f-]{36})\.([0-9a-f]{64})$/.exec(location.hash);invitation.value=match?{caseId:match[1]!,token:match[2]!}:null;}
+function consumeInvitation(){invitation.value=null;history.replaceState(null,'',location.pathname+location.search);void refreshWorkflow();}
 onMounted(async()=>{
+ readInvitation();window.addEventListener('hashchange',readInvitation);
  try{await setPersistence(auth,browserSessionPersistence);unsubscribe=onAuthStateChanged(auth,current=>{void checkAccess(current);});}
  catch{message.value='La connexion Firebase TEST est indisponible.';busy.value=false;}
 });
-onUnmounted(()=>{unsubscribe?.();});
+onUnmounted(()=>{unsubscribe?.();window.removeEventListener('hashchange',readInvitation);});
 </script>
 
 <template>
-  <LiveApp v-if="authorized && user && (!adminEnabled || accessContext?.legacyGeneral)" :key="user.uid" :request="request" :admin-mutate="adminEnabled ? mutate : undefined" :access-management="adminEnabled && accessContext?.managementAllowed===true" remote><template #session><button type="button" class="session-button" @click="logout">Se déconnecter</button></template></LiveApp>
-  <AccessHome v-else-if="authorized && user && adminEnabled && accessContext" :key="user.uid" :context="accessContext" :request="request"><template #session><button type="button" class="session-button" @click="logout">Se déconnecter</button></template></AccessHome>
+  <LiveApp v-if="authorized && user && (!adminEnabled || accessContext?.legacyGeneral)" :key="user.uid" :request="request" :admin-mutate="adminEnabled ? mutate : undefined" :access-management="adminEnabled && accessContext?.managementAllowed===true" :workflow="workflow" :invitation="invitation" @workflow-changed="refreshWorkflow" @invitation-consumed="consumeInvitation" remote><template #session><template v-if="workflow&&!workflow.emailVerified"><button type="button" class="session-button" @click="sendVerification">Vérifier mon e-mail</button><button type="button" class="session-button" @click="verifyEmailAgain">J’ai vérifié mon e-mail</button></template><button type="button" class="session-button" @click="logout">Se déconnecter</button></template></LiveApp>
+  <AccessHome v-else-if="authorized && user && adminEnabled && accessContext" :key="user.uid" :context="accessContext" :request="request" :workflow="workflow" :mutate="mutate" :invitation="invitation" @workflow-changed="refreshWorkflow" @invitation-consumed="consumeInvitation"><template #session><template v-if="workflow&&!workflow.emailVerified"><button type="button" class="session-button" @click="sendVerification">Vérifier mon e-mail</button><button type="button" class="session-button" @click="verifyEmailAgain">J’ai vérifié mon e-mail</button></template><button type="button" class="session-button" @click="logout">Se déconnecter</button></template></AccessHome>
   <template v-else>
     <header class="site-header"><div class="header-inner"><span class="brand"><span class="brand-mark" aria-hidden="true">LP</span><span>LivePalmes <strong>Multisport</strong></span></span><span class="test-tag">TEST</span></div></header>
     <main class="auth-main">
@@ -106,13 +123,16 @@ onUnmounted(()=>{unsubscribe?.();});
           <button class="primary" type="submit" :disabled="busy">Valider</button><button class="text-button" type="button" @click="resolver=null;code='';message=''">Annuler</button>
         </form>
         <form v-else class="auth-form" @submit.prevent="login">
+          <div v-if="signup"><label for="signup-name">Nom et prénom</label><input id="signup-name" v-model="signupName" maxlength="180" autocomplete="name" required></div>
           <div><label for="admin-email">Adresse e-mail</label><input id="admin-email" v-model="email" type="email" autocomplete="username" required></div>
-          <div><label for="admin-password">Mot de passe</label><input id="admin-password" v-model="password" type="password" autocomplete="current-password" required></div>
-          <button class="primary" type="submit" :disabled="busy">{{ busy?'Connexion…':'Se connecter' }}</button>
+          <div><label for="admin-password">Mot de passe</label><input id="admin-password" v-model="password" type="password" :autocomplete="signup?'new-password':'current-password'" :minlength="signup?8:undefined" required></div>
+          <button class="primary" type="submit" :disabled="busy">{{ busy?'Patientez…':signup?'Créer mon compte':'Se connecter' }}</button>
+          <button v-if="adminEnabled" class="secondary" type="button" :disabled="busy" @click="signup=!signup;message='';password=''">{{ signup?'J’ai déjà un compte':'Créer un compte' }}</button>
         </form>
       </section>
     </main>
   </template>
+  <p v-if="verificationMessage" class="verification-message" role="status">{{ verificationMessage }}</p>
 </template>
 <style src="./demo.css"></style>
 <style>
@@ -122,4 +142,5 @@ onUnmounted(()=>{unsubscribe?.();});
 .auth-form{display:grid;gap:1rem}
 .auth-form button{width:100%}
 .session-button{min-height:44px;background:white;color:#103c58;padding:.45rem .8rem;border:1px solid #d6e0e6}
+.verification-message{position:fixed;bottom:1rem;left:1rem;right:1rem;z-index:30;background:#e8f4ec;border:1px solid #9bbda7;padding:.7rem;border-radius:.5rem;max-width:600px;margin:auto}
 </style>

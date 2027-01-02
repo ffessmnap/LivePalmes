@@ -1,0 +1,75 @@
+CREATE TABLE ms_access_cases (
+  id CHAR(36) COLLATE utf8mb4_0900_bin NOT NULL PRIMARY KEY,
+  kind VARCHAR(16) COLLATE utf8mb4_0900_bin NOT NULL,
+  state VARCHAR(16) COLLATE utf8mb4_0900_bin NOT NULL DEFAULT 'pending',
+  creator_uid VARCHAR(128) COLLATE utf8mb4_0900_bin NOT NULL,
+  applicant_uid VARCHAR(128) COLLATE utf8mb4_0900_bin NULL,
+  contact_email VARCHAR(254) COLLATE utf8mb4_0900_bin NOT NULL,
+  contact_name VARCHAR(180) NULL,
+  club_id BIGINT UNSIGNED NOT NULL,
+  discipline_id BIGINT UNSIGNED NULL,
+  territory_id BIGINT UNSIGNED NULL,
+  routing_level VARCHAR(16) COLLATE utf8mb4_0900_bin NULL,
+  message VARCHAR(500) NULL,
+  token_hash CHAR(64) COLLATE utf8mb4_0900_bin NULL,
+  expires_at DATETIME(3) NULL,
+  decision_uid VARCHAR(128) COLLATE utf8mb4_0900_bin NULL,
+  decision_reason VARCHAR(500) NULL,
+  decision_at DATETIME(3) NULL,
+  resulting_grant_id BIGINT UNSIGNED NULL,
+  version BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  pending_request_key VARCHAR(180) COLLATE utf8mb4_0900_bin GENERATED ALWAYS AS
+    (CASE WHEN kind='request' AND state='pending' THEN CONCAT(applicant_uid,':',club_id) ELSE NULL END) STORED,
+  pending_invitation_key VARCHAR(280) COLLATE utf8mb4_0900_bin GENERATED ALWAYS AS
+    (CASE WHEN kind='invitation' AND state='pending' THEN CONCAT(contact_email,':',club_id) ELSE NULL END) STORED,
+  UNIQUE (pending_request_key), UNIQUE (pending_invitation_key), UNIQUE (token_hash),
+  FOREIGN KEY (club_id) REFERENCES ms_clubs(id) ON DELETE RESTRICT,
+  FOREIGN KEY (discipline_id) REFERENCES ms_disciplines(id) ON DELETE RESTRICT,
+  FOREIGN KEY (territory_id) REFERENCES ms_territories(id) ON DELETE RESTRICT,
+  FOREIGN KEY (resulting_grant_id) REFERENCES ms_access_grants(id) ON DELETE RESTRICT,
+  KEY ms_access_cases_review (kind,state,discipline_id,territory_id,created_at,id),
+  KEY ms_access_cases_applicant (applicant_uid,created_at,id),
+  KEY ms_access_cases_creator (creator_uid,created_at,id),
+  KEY ms_access_cases_invited (contact_email,kind,created_at,id),
+  CHECK (kind IN ('request','invitation')),
+  CHECK (state IN ('pending','approved','rejected','accepted','revoked','expired')),
+  CHECK ((kind='request' AND applicant_uid IS NOT NULL AND applicant_uid=creator_uid AND discipline_id IS NOT NULL AND token_hash IS NULL AND expires_at IS NULL AND routing_level IS NOT NULL AND routing_level IN ('regional','national','general') AND state IN ('pending','approved','rejected'))
+    OR (kind='invitation' AND discipline_id IS NULL AND territory_id IS NULL AND routing_level IS NULL AND token_hash IS NOT NULL AND expires_at IS NOT NULL AND state IN ('pending','accepted','revoked','expired'))),
+  CHECK ((state IN ('approved','accepted')) = (resulting_grant_id IS NOT NULL)),
+  CHECK ((state='pending') = (decision_at IS NULL)),
+  CHECK (version>0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE ms_access_case_events (
+  operation_id CHAR(36) COLLATE utf8mb4_0900_bin NOT NULL PRIMARY KEY,
+  case_id CHAR(36) COLLATE utf8mb4_0900_bin NOT NULL,
+  actor_uid VARCHAR(128) COLLATE utf8mb4_0900_bin NOT NULL,
+  action VARCHAR(24) COLLATE utf8mb4_0900_bin NOT NULL,
+  request_hash CHAR(64) COLLATE utf8mb4_0900_bin NOT NULL,
+  case_version BIGINT UNSIGNED NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  FOREIGN KEY (case_id) REFERENCES ms_access_cases(id) ON DELETE RESTRICT,
+  KEY ms_access_case_events_history (case_id,created_at,operation_id),
+  CHECK (action IN ('request','approve','reject','invite','accept','revoke','expire')),
+  CHECK (case_version>0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE ms_access_case_notifications (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  event_id CHAR(36) COLLATE utf8mb4_0900_bin NOT NULL,
+  recipient_uid VARCHAR(128) COLLATE utf8mb4_0900_bin NULL,
+  recipient_email VARCHAR(254) COLLATE utf8mb4_0900_bin NOT NULL,
+  recipient_key CHAR(64) COLLATE utf8mb4_0900_bin NOT NULL,
+  kind VARCHAR(24) COLLATE utf8mb4_0900_bin NOT NULL,
+  subject VARCHAR(180) NOT NULL,
+  body_text TEXT NOT NULL,
+  state VARCHAR(16) COLLATE utf8mb4_0900_bin NOT NULL DEFAULT 'pending',
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  UNIQUE (event_id,recipient_key),
+  FOREIGN KEY (event_id) REFERENCES ms_access_case_events(operation_id) ON DELETE RESTRICT,
+  KEY ms_access_case_notification_state (state,created_at,id),
+  CHECK (kind IN ('request','approved','rejected','invitation')),
+  CHECK (state IN ('pending','manual','sent','failed'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

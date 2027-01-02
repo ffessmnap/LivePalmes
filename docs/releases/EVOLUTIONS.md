@@ -2,6 +2,12 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Multisport · annuaire régional, demandes et invitations · 2 janvier 2027
+
+- Antoine valide l’annuaire des administrateurs par discipline et région, les demandes d’accès des clubs et les invitations, avec publication limitée à TEST. Les droits NAP historiques sont visibles dans leur périmètre, sans reprise automatique. Les demandes sont orientées vers les administrateurs Multisport régionaux, nationaux puis généraux selon le territoire et les habilitations effectives. Le demandeur peut utiliser un compte Firebase TEST existant ou en créer un avec vérification d’adresse.
+- Contrats TypeScript, contrôle serveur, interface Vue et migration additive 006 préparés. Le droit club commun est attribué dans la même transaction que la validation ou l’acceptation d’une invitation. L’invitation est valable sept jours et liée à l’adresse vérifiée. Les messages sont préparés, leur envoi automatique est différé et le lien d’invitation peut être copié. Le territoire inconnu fait l’objet d’un relais national puis général. Les anciennes routes NAP restent distinctes.
+- Les 57 tests Node, les scénarios MySQL 9.7.4 isolés et les parcours navigateur lecteur, administration, comptes et nouveaux accès sont réussis. Les 14 contrôles publics NAP sont réussis avant publication. La publication sur la RECETTE fédérale et les attestations Infra seront ajoutées après exécution du circuit protégé. [Contrat détaillé](../../tools/multisport/CONTRAT-ACCES-CLUBS-MULTISPORT.md).
+
 ## Multisport · comptes et habilitations (première tranche) · 2 janvier 2027
 
 - Développement TEST demandé par Antoine, en conservant la connexion Firebase NAP, son autorité existante et la séparation PROD/RECETTE. Une même personne peut cumuler des habilitations générales, nationales par discipline, régionales par discipline et région, club toutes disciplines du club et validation du référentiel. La consultation personnelle est limitée à l’identité de session. Seuls les administrateurs généraux Firebase actuels gèrent les habilitations dans ce pilote. Les anciens accès NAP restent distincts et les délégations/automatisations sont différées.

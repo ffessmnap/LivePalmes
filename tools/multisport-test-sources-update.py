@@ -36,15 +36,19 @@ def context(candidate):
 
 def pack(package, directory, candidate, kind):
     manifest = ms.pack(package,directory,candidate)
-    manifest['service'] = ms.SOURCE_NAMES[kind];manifest['contractSha256'] = sha(canonical(ms.sources_contract(kind)))
+    release_kind=ms.source_release_kind()
+    manifest['service'] = ms.SOURCE_NAMES[kind];manifest['contractSha256'] = sha(canonical(ms.sources_contract(kind,release_kind)))
+    if release_kind=='workflows':manifest['releaseKind']=release_kind
     write(directory/'source-manifest.json',manifest);return manifest
 
 
 def check_package(directory,candidate,kind):
     manifest = read(directory/'source-manifest.json');data = (directory/'service.zip').read_bytes()
-    require(set(manifest) == {'schema','candidate','project','service','contractSha256','sourceSha256','files'}
+    release_kind=ms.source_release_kind();keys={'schema','candidate','project','service','contractSha256','sourceSha256','files'}
+    if release_kind=='workflows':keys.add('releaseKind')
+    require(set(manifest)==keys and manifest.get('releaseKind','access')==release_kind
             and manifest['schema']==1 and manifest['candidate']==candidate and manifest['project']==ms.PROJECT
-            and manifest['service']==ms.SOURCE_NAMES[kind] and manifest['contractSha256']==sha(canonical(ms.sources_contract(kind)))
+            and manifest['service']==ms.SOURCE_NAMES[kind] and manifest['contractSha256']==sha(canonical(ms.sources_contract(kind,release_kind)))
             and manifest['sourceSha256']==sha(data) and manifest['files']==ms.archive_files(data), 'Paquet sources TEST hors contrat')
     chain = read(directory/'chain.json');state,packages,previous_run,previous_kind = ms.sources_chain_state(chain)
     require(manifest['files'] != packages[kind]['archive']['files'], 'Archive deja installee ; aucune mise a jour necessaire')
@@ -69,7 +73,7 @@ class Google(ms.Google):
                       for project in (ms.PROJECT,ms.PROJECT_NUMBER) for n in ms.SOURCE_NAMES.values()}
         account=urllib.parse.quote(ms.contract()['runtimeAccount'],safe='@.')
         act_as=f'https://iam.googleapis.com/v1/projects/{ms.PROJECT}/serviceAccounts/{account}:testIamPermissions'
-        allowed=(method=='GET' and (url==AUTH or url in run_policies or url==ms.API+self.target or ms.allowed_api(url,method))) or (
+        allowed=(method=='GET' and (url in (AUTH,ms.SIGNUP_CONFIG) or url in run_policies or url==ms.API+self.target or ms.allowed_api(url,method))) or (
             method=='POST' and url in (ms.API+self.target+':generateDownloadUrl',ms.API+ms.PREFIX.rstrip('/')+':generateUploadUrl',
                        f'https://cloudresourcemanager.googleapis.com/v1/projects/{ms.PROJECT}:testIamPermissions',act_as))
         if method=='PATCH':
@@ -115,18 +119,29 @@ class Google(ms.Google):
         require(len(data)<=10*1024**2 and ms.archive_files(data)==expected,'Archive source hors preuve')
         return data,{'generation':str(source['generation']),'files':expected,'archiveSha256':sha(data)}
 
+    def signup_policy(self):
+        return ms.signup_policy(self.request(ms.SIGNUP_CONFIG))
+
     def refusals(self):
-        paths=['/api/multisport/directory'] if self.kind=='reader' else ['/api/multisport/admin/catalog','/api/multisport/admin/access/me']
         statuses=[]
-        for path in paths:
-            for headers,expected in (({},401),({'Authorization':'Bearer invalid-token'},401),({'Origin':'https://example.invalid'},403)):
-                url=f'https://{ms.REGION}-{ms.PROJECT}.cloudfunctions.net/{self.name}'+path
+        for method,path in ms.source_probe_paths(self.kind,ms.source_release_kind()):
+            url=f'https://{ms.REGION}-{ms.PROJECT}.cloudfunctions.net/{self.name}'+path
+            for request,expected in ms.probe_requests(url,method):
                 try:
-                    with self.opener.open(urllib.request.Request(url,headers=headers),timeout=30):raise ValueError('Acces sans autorisation accepte')
+                    with self.opener.open(request,timeout=30):raise ValueError('Acces sans autorisation accepte')
                 except urllib.error.HTTPError as error:
-                    require(error.code==expected and 'no-store' in error.headers.get('Cache-Control',''),'Refus HTTP de la source non confirme');statuses.append(error.code)
+                    with error:
+                        require(error.code==expected and 'no-store' in error.headers.get('Cache-Control',''),'Refus HTTP de la source non confirme');statuses.append(error.code)
         return statuses
 
+
+def signup_witness(directory,manifest,google):
+    if manifest.get('releaseKind','access')!='workflows':return {}
+    policy=google.signup_policy();ms.check_signup_policy(policy)
+    previous=read(directory/'chain.json')['steps']
+    if previous and previous[-1].get('releaseKind','access')=='workflows':
+        require(policy==previous[-1]['signupPolicy'],'Politique inscription a derive depuis dernier recu')
+    return {'signupPolicy':policy}
 
 def current(directory,candidate,kind,google):
     manifest,data,chain,expected,prior,previous_run,previous_kind=check_package(directory,candidate,kind)
@@ -143,6 +158,7 @@ def qualify(directory,candidate,kind,google):
     plan={'schema':1,'ready':True,'project':ms.PROJECT,'kind':kind,'candidate':candidate,'previousRun':previous_run,'previousKind':previous_kind,
           'chainSha256':sha(canonical(read(directory/'chain.json'))),'manifest':manifest,'before':before,'beforeArchive':archive,
           'configurationSha256':sha(canonical(configuration(row))),'observedAtUtc':datetime.now(timezone.utc).isoformat()}
+    plan.update(signup_witness(directory,manifest,google))
     write(directory/'plan.json',plan);return plan
 
 
@@ -153,6 +169,8 @@ def check_plan(directory,candidate,kind):
             and plan['previousRun']==previous_run and plan['previousKind']==previous_kind and plan['chainSha256']==sha(canonical(chain))
             and plan['manifest']==manifest and plan['before']==state and plan['beforeArchive']==prior['archive']
             and sha(backup)==plan['beforeArchive']['archiveSha256'] and ms.archive_files(backup)==plan['beforeArchive']['files'], 'Preflight ou sauvegarde sources hors contrat')
+    if manifest.get('releaseKind','access')=='workflows':ms.check_signup_policy(plan['signupPolicy'])
+    else:require('signupPolicy' not in plan,'Temoin inscription hors livraison')
     return plan
 
 
@@ -161,6 +179,8 @@ def update(directory,candidate,kind,google):
     require(0<=age<=3600,'Preflight sources TEST expire')
     manifest,data,prior,previous_run,previous_kind,row,before=current(directory,candidate,kind,google)
     require(sha(canonical(configuration(row)))==plan['configurationSha256'],'Configuration a derive')
+    policy=signup_witness(directory,manifest,google)
+    require(policy==({'signupPolicy':plan['signupPolicy']} if 'signupPolicy' in plan else {}),'Politique Auth inscription a derive')
     _,old_archive=google.archive(row,prior['archive']['files']);require(old_archive==plan['beforeArchive'],'Archive source a derive')
     source=google.upload(data);target=ms.PREFIX+ms.SOURCE_NAMES[kind]
     body={'name':target,'buildConfig':{'source':{'storageSource':source}},'labels':row['labels']|{'livepalmes-commit':candidate}}
@@ -175,6 +195,9 @@ def update(directory,candidate,kind,google):
            'contractSha256':manifest['contractSha256'],'sourceSha256':manifest['sourceSha256'],'before':before,'after':after,
            'previousTarget':ms.function_record(row),'target':ms.function_record(updated),'beforeArchive':old_archive,'archive':archive,
            'configurationSha256':plan['configurationSha256'],'refusals':refusals,'productionTouched':False,'dataMutationByWorkflow':False}
+    if policy:
+        require(signup_witness(directory,manifest,google)==policy,'Politique Auth inscription apres sources differente')
+        proof.update(policy|{'releaseKind':'workflows'})
     ms.verify_sources_transition(proof,before,previous_run,previous_kind,prior['archive'])
     write(directory/'sources-proof.json',proof);return proof
 

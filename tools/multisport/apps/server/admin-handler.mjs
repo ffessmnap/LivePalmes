@@ -9,6 +9,14 @@ const testOrigin = origin => origin === 'https://livepalmes-test-multisport.web.
 function classifyRoute(method, url) {
   if (!url.pathname.startsWith(adminPrefix)) return null;
   const tail = url.pathname.slice(adminPrefix.length);
+  if(tail.startsWith('workflows/')) {
+    const leaf=tail.slice('workflows/'.length);
+    if(['context','options','roster','clubs','cases'].includes(leaf))return {type:method==='GET'?'workflow-'+leaf:'method-not-allowed'};
+    if(['requests','invitations','invitations/accept'].includes(leaf))return {type:method==='POST'?({requests:'workflow-request',invitations:'workflow-invite','invitations/accept':'workflow-accept'})[leaf]:'method-not-allowed'};
+    const action=/^(requests|invitations)\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/(decision|revoke)$/.exec(leaf);
+    if(action&&((action[1]==='requests'&&action[3]==='decision')||(action[1]==='invitations'&&action[3]==='revoke')))return {type:method==='POST'?action[3]==='decision'?'workflow-decide':'workflow-revoke':'method-not-allowed',id:action[2]};
+    return null;
+  }
   if (tail === 'access/me' && method === 'GET') return {type:'access-self'};
   if (tail === 'access/options' && method === 'GET') return {type:'access-options'};
   if (tail === 'access/accounts' && method === 'GET') return {type:'access-list'};
@@ -26,14 +34,14 @@ function classifyRoute(method, url) {
   return null;
 }
 
-export function createAuthenticatedAdminHandler({projectId,verifyToken,readProfile,getServices,getAccessServices,accessProfiles,mutationErrorClasses=[]}) {
+export function createAuthenticatedAdminHandler({projectId,verifyToken,readProfile,getServices,getAccessServices,accessProfiles,getWorkflows,verifyClubSuccessors,mutationErrorClasses=[]}) {
   if (projectId !== TEST_PROJECT) throw new Error('Multisport administration is TEST-only.');
   return async request => {
     const url = new URL(request.url, 'https://multisport.invalid');
     const route = classifyRoute(request.method, url);
     if (!route) return reply(404, {error:'Service introuvable.'});
     if (route.type === 'method-not-allowed') return reply(405, {error:'Méthode indisponible.'});
-    if (!['directory','access-list'].includes(route.type) && url.search) return reply(400, {error:'Paramètre inconnu.'});
+    if (!['directory','access-list','workflow-clubs','workflow-cases'].includes(route.type) && url.search) return reply(400, {error:'Paramètre inconnu.'});
     const origin = request.headers.origin;
     if (origin && (typeof origin !== 'string' || !testOrigin(origin))) return reply(403, {error:'Origine TEST requise.'});
     if (request.method === 'POST' && (!origin || !testOrigin(origin))) return reply(403, {error:'Origine TEST requise.'});
@@ -50,10 +58,31 @@ export function createAuthenticatedAdminHandler({projectId,verifyToken,readProfi
     if (token?.aud !== TEST_PROJECT || token?.iss !== 'https://securetoken.google.com/'+TEST_PROJECT || typeof token.uid !== 'string' || !token.uid || token.uid.length > 128) return reply(401, {error:'Connexion Firebase TEST requise.'});
     let profile;
     try { profile = await readProfile(token.uid); } catch { return reply(503, {error:'Vérification des droits indisponible.'}); }
-    if (profile?.status !== 'active') return reply(403, {error:route.type.startsWith('access-')?'Compte LivePalmes désactivé ou absent.':'Accès réservé aux administrateurs généraux.'});
-    const legacyGeneral = profile.capabilities?.['admin.full'] === true;
-    if (route.type !== 'access-self' && !legacyGeneral) return reply(403, {error:'Accès réservé aux administrateurs généraux.'});
+    const workflowRoute=route.type.startsWith('workflow-');
+    if (profile?.status !== 'active' && (!workflowRoute || profile)) return reply(403, {error:route.type.startsWith('access-')||workflowRoute?'Compte LivePalmes désactivé ou absent.':'Accès réservé aux administrateurs généraux.'});
+    const legacyGeneral = profile?.capabilities?.['admin.full'] === true;
+    if (!workflowRoute && route.type !== 'access-self' && !legacyGeneral) return reply(403, {error:'Accès réservé aux administrateurs généraux.'});
     try {
+      if(workflowRoute){
+        if(!getWorkflows)return reply(503,{error:'Les demandes et invitations TEST sont indisponibles.'});
+        const workflows=await getWorkflows(),actor={uid:token.uid,email:token.email??null,emailVerified:token.email_verified===true,profile};
+        switch(route.type){
+          case 'workflow-context':return reply(200,await workflows.context(actor));
+          case 'workflow-options':return reply(200,await workflows.options(actor));
+          case 'workflow-roster':return reply(200,await workflows.roster(actor));
+          case 'workflow-clubs':return reply(200,await workflows.clubs(actor,url.searchParams));
+          case 'workflow-cases':{
+            if([...url.searchParams.keys()].some(key=>!['view','page'].includes(key))||url.searchParams.getAll('view').length!==1||url.searchParams.getAll('page').length>1)return reply(400,{error:'Vue inconnue.'});
+            const page=url.searchParams.get('page')??'0';if(!/^(0|[1-9][0-9]{0,2})$/.test(page))return reply(400,{error:'Page inconnue.'});
+            return reply(200,await workflows.cases(actor,url.searchParams.get('view'),Number(page)));
+          }
+          case 'workflow-request':return reply(200,await workflows.request(actor,request.body));
+          case 'workflow-decide':return reply(200,await workflows.decide(actor,route.id,request.body));
+          case 'workflow-invite':return reply(200,await workflows.invite(actor,request.body));
+          case 'workflow-accept':return reply(200,await workflows.accept(actor,request.body));
+          case 'workflow-revoke':return reply(200,await workflows.revoke(actor,route.id,request.body));
+        }
+      }
       if (route.type.startsWith('access-')) {
         if (!getAccessServices || !accessProfiles) return reply(503, {error:'Le référentiel des habilitations TEST est indisponible.'});
         const access = await getAccessServices();
@@ -71,7 +100,7 @@ export function createAuthenticatedAdminHandler({projectId,verifyToken,readProfi
           case 'access-detail': return reply(200,await accessProfiles.detail(route.uid,access));
           case 'access-change': {
             const target = await accessProfiles.target(route.uid,access);
-            return reply(200,await access.mutate(target.account.uid,request.body,{uid:token.uid,legacyGeneral,targetActive:target.targetActive}));
+            return reply(200,await access.mutate(target.account.uid,request.body,{uid:token.uid,legacyGeneral,targetActive:target.targetActive,...(verifyClubSuccessors?{verifyClubSuccessors}:{})}));
           }
           default: return reply(404,{error:'Service introuvable.'});
         }

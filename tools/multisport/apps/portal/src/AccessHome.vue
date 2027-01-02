@@ -1,12 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { AccessSelf, type AccessSelf as AccessContext } from '@livepalmes/contracts';
+import { AccessSelf, WorkflowContext, type AccessSelf as AccessContext, type WorkflowContext as Workflow } from '@livepalmes/contracts';
 import { accountStatusLabel, displayDate, grantStatus, roleLabels } from './access-presentation';
+import RegionalAdministrators from './RegionalAdministrators.vue';
+import AccessCases from './AccessCases.vue';
 
 const props = defineProps<{
   request: (path: string, signal?: AbortSignal) => Promise<unknown>;
   context?: AccessContext | null | undefined;
+  workflow?:Workflow|null;
+  mutate?:((path:string,command:unknown)=>Promise<unknown>)|undefined;
+  invitation?:{caseId:string;token:string}|null;
 }>();
+const emit=defineEmits<{workflowChanged:[];invitationConsumed:[]}>();
+const view=ref<'rights'|'regional'|'workflows'>(props.invitation||props.workflow&&props.workflow.access.msStatus==='unregistered'?'workflows':'rights');
 const current = ref<AccessContext | null>(null);
 const busy = ref(false);
 const error = ref('');
@@ -26,7 +33,7 @@ async function load() {
   const stamp = ++sequence;
   busy.value = true; error.value = '';
   try {
-    const result = AccessSelf.parse(await props.request('/api/multisport/admin/access/me', active.signal));
+    const result = props.workflow?WorkflowContext.parse(await props.request('/api/multisport/admin/workflows/context',active.signal)).access:AccessSelf.parse(await props.request('/api/multisport/admin/access/me', active.signal));
     if (stamp === sequence) current.value = result;
   } catch (reason) {
     if (stamp === sequence && !active.signal.aborted) {
@@ -44,7 +51,10 @@ onUnmounted(() => { sequence++; controller?.abort(); });
   <header class="site-header"><div class="header-inner"><span class="brand"><span class="brand-mark" aria-hidden="true">LP</span><span>LivePalmes <strong>Multisport</strong></span></span><span class="test-tag">TEST</span><slot name="session"/></div></header>
   <main class="access-home">
     <div class="intro"><div><h1>Mes habilitations</h1><p class="subtitle">Retrouvez vos rôles et les périmètres qui vous sont attribués.</p></div><button class="secondary" type="button" :disabled="busy" @click="load">Actualiser mes droits</button></div>
-    <section v-if="error" class="directory access-home-message" aria-label="Erreur de chargement"><p class="feedback blocked" role="alert">{{ error }}</p><button class="secondary" type="button" @click="load">Réessayer</button></section>
+    <nav v-if="workflow" class="access-home-nav" aria-label="Espace Multisport"><button class="secondary" @click="view='rights'">Mes droits</button><button v-if="workflow.canRoster" class="secondary" @click="view='regional'">Administrateurs par région</button><button class="secondary" @click="view='workflows'">Demandes et invitations</button></nav>
+    <RegionalAdministrators v-if="view==='regional'&&workflow?.canRoster" :request="request" />
+    <AccessCases v-else-if="view==='workflows'&&workflow&&mutate" :request="request" :mutate="mutate" :context="workflow" :invitation="invitation??null" @changed="emit('workflowChanged')" @consumed="emit('invitationConsumed')" />
+    <section v-else-if="error" class="directory access-home-message" aria-label="Erreur de chargement"><p class="feedback blocked" role="alert">{{ error }}</p><button class="secondary" type="button" @click="load">Réessayer</button></section>
     <p v-else-if="busy" class="directory empty" role="status">Vérification de vos habilitations…</p>
     <template v-else-if="current">
       <section class="directory access-home-panel" aria-label="Votre compte Multisport">
@@ -72,6 +82,7 @@ onUnmounted(() => { sequence++; controller?.abort(); });
 
 <style src="./demo.css"></style>
 <style scoped>
+.access-home-nav{display:flex;flex-wrap:wrap;gap:.5rem}
 .access-home{display:grid;gap:1rem}
 .access-home .intro{padding-bottom:.3rem}
 .access-home-message,.access-home-panel{padding:1rem;display:grid;gap:.8rem;min-width:0}
