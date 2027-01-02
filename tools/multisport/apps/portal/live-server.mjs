@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import mysql from 'mysql2/promise';
 import { createDirectoryService, DirectoryInputError } from './directory-server.mjs';
+import { checkRecipeMigrations } from '../server/test-recipe.mjs';
 
 const port = Number(process.env.LP_MS_PORT || 8765);
 assert(Number.isInteger(port) && port > 1024 && port <= 65535);
@@ -32,7 +33,7 @@ try {
   assert.equal(identity.db,database);assert.equal(digest,expectedTarget);assert.match(identity.version,/^9\.7\./);
   const [[ssl]]=await connection.query("SHOW SESSION STATUS LIKE 'Ssl_cipher'");assert(ssl.Value,'TLS required.');
   const [migrations]=await connection.query('SELECT id,state FROM ms_schema_migrations ORDER BY id');
-  assert.deepEqual(migrations.map(r=>[r.id,r.state]),[['001-r10','applied'],['002-r11-preview','applied']]);
+  checkRecipeMigrations(migrations);
 } catch(e) { if(connection)connection.release();await pool.end();throw new Error('TEST identity or Multisport schema not confirmed.'); }
 connection.release();
 
