@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "readerUpdateRun": 53274282434,
+  "applicationProofSha256": "9fd14ca7c85ee6e132c432a89549f1d6d7a665e7d5e0660dd22e273e4e55edb0",
+  "migrationSha256": "51a0699ba5eb426e10f5425b7d8128bcad21a3f17f1fff08cb1164c4a675ee33",
+  "project": "livepalmes-test",
+  "targetDigest": "392985859bb844d70ee0a6ab71efa20e515af2588c74fa3ea2beb8674af7f9f1",
+  "passed": true,
+  "mode": "apply",
+  "initialMigrations": [
+    "001-r10",
+    "002-r11-preview"
+  ],
+  "finalMigrations": [
+    "001-r10",
+    "002-r11-preview",
+    "004-r13-discipline-admin"
+  ],
+  "createdTables": [
+    "ms_discipline_changes"
+  ],
+  "initialMsTables": 23,
+  "finalMsTables": 24,
+  "nativeBefore": {
+    "tables": 88,
+    "rows": 1401513,
+    "sha256": "0a5ae6f56ac8cb63fa36f5e92aa6ffc330d6dd7f7373b047d6d7efaf92a6cf65"
+  },
+  "nativeComparison": {
+    "equal": true,
+    "referenceTables": 88,
+    "candidateTables": 88,
+    "differences": []
+  },
+  "nativeUnchanged": true,
+  "clubsBefore": 1965,
+  "clubsAfter": 1965,
+  "schemaScopedRW": true,
+  "tlsConfirmed": true,
+  "productionTouched": false,
+  "completedAtUtc": "2027-01-02T08:52:22.435Z"
+}
