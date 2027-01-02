@@ -19,11 +19,10 @@ spec = importlib.util.spec_from_file_location('ms_service', ROOT / 'tools/multis
 service = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(service)
 PROJECT = service.PROJECT
-SITE = 'livepalmes-test--multisport'
+SITE = 'livepalmes-test-multisport'
 URL = 'https://' + SITE + '.web.app'
 ROUTE = '/multisport-test/'
 WORKFLOW = '.github/workflows/livepalmes-multisport-test-hosting.yml'
-PREVIEW = '.github/workflows/livepalmes-verification-preview.yml'
 HOSTING = 'https://firebasehosting.googleapis.com/v1beta1/'
 AUTH = ('https://identitytoolkit.googleapis.com/admin/v2/projects/livepalmes-test/config'
         '?fields=name,subtype,authorizedDomains,mfa(state,enabledProviders,providerConfigs(state,totpProviderConfig(adjacentIntervals)))')
@@ -46,7 +45,8 @@ def hosting_config():
     return {'hosting': {'site': SITE, 'public': 'public', 'ignore': [],
             'redirects': [{'source': '/', 'destination': ROUTE, 'type': 302},
                           {'source': '/multisport-test', 'destination': ROUTE, 'type': 302}],
-            'rewrites': [{'source': '/api/multisport/**', 'function': {'functionId': service.NAME, 'region': service.REGION}}],
+            'rewrites': [{'source': '/api/multisport/admin/**', 'function': {'functionId': service.ADMIN_NAME, 'region': service.REGION}},
+                         {'source': '/api/multisport/**', 'function': {'functionId': service.NAME, 'region': service.REGION}}],
             'headers': [{'source': p, 'headers': [{'key': k, 'value': v} for k, v in headers.items()]}
                         for p in (ROUTE.rstrip('/'), ROUTE + '**')] + [{'source': '/api/multisport/**', 'headers': [
                             {'key': 'Cache-Control', 'value': 'private, no-store'},
@@ -67,88 +67,75 @@ def app_entries(manifest):
     return entries
 
 
-def prepare(preview_run, directory, candidate, cycle):
+def prepare(admin_run, directory, candidate, cycle, build):
     context(candidate)
-    require(type(preview_run) is int and preview_run > 0, 'Run apercu exact requis')
-    repo = os.environ['GITHUB_REPOSITORY']
-    info = cycle.gh(f'repos/{repo}/actions/runs/{preview_run}')
-    require(info['path'] == PREVIEW and info['event'] == 'pull_request' and info['status'] == 'completed'
-            and info['conclusion'] == 'success' and info['run_attempt'] == 1, 'Apercu non publie ou ambigu')
-    jobs = cycle.gh(f'repos/{repo}/actions/runs/{preview_run}/jobs?per_page=100')['jobs']
-    require(sum(j['name'] == 'Creer un apercu isole' and j['conclusion'] == 'success' for j in jobs) == 1,
-            'Publication du canal non attestee')
-    artifacts = [a for a in cycle.gh(f'repos/{repo}/actions/runs/{preview_run}/artifacts?per_page=100')['artifacts']
-                 if a['name'].startswith('multisport-connected-preview-') and not a['expired']]
-    require(len(artifacts) == 1, 'Artefact connecte absent ou ambigu')
-    a = cycle.gh(f'repos/{repo}/actions/artifacts/{artifacts[0]["id"]}')
-    require(a['workflow_run']['id'] == preview_run and re.fullmatch(r'sha256:[a-f0-9]{64}', a['digest']), 'Artefact hors run')
-    data = subprocess.check_output(['gh','api',f'repos/{repo}/actions/artifacts/{a["id"]}/zip'])
-    require('sha256:' + sha(data) == a['digest'], 'Archive apercu alteree')
+    require(type(admin_run) is int and admin_run > 0, 'Run admin exact requis')
     directory.mkdir(parents=True, exist_ok=False)
-    with zipfile.ZipFile(io.BytesIO(data)) as z:
-        manifest = json.loads(z.read('manifest.json'))
-        m = manifest['candidate']
-        require(manifest['schema'] == 1 and manifest['project'] == PROJECT and manifest['route'] == ROUTE
-                and service.COMMIT.fullmatch(m) and a['name'] == f'multisport-connected-preview-{m}-1', 'Manifeste hors apercu TEST')
-        entries = app_entries(manifest)
-        names = ['manifest.json'] + [ROUTE.strip('/') + '/' + e['name'] for e in entries]
-        require(sorted(z.namelist()) == sorted(names) and sum(x.file_size for x in z.infolist()) < 50 * 1024**2,
-                'Contenu non admissible dans le site permanent')
-        for e in entries:
-            name = ROUTE.strip('/') + '/' + e['name']; content = z.read(name)
-            require(len(content) == e['bytes'] and sha(content) == e['sha256'], 'Ressource apercu alteree')
-            path = directory / 'public' / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(content)
-    # The released preview merge includes its request only. Its exact application tree must still match main.
-    commit = cycle.gh(f'repos/{repo}/git/commits/{m}')
-    require(info['head_sha'] in {p['sha'] for p in commit['parents']}, 'Commit fusion hors PR')
-    subprocess.run(['git','fetch','--no-tags','origin',m], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
-    require(subprocess.run(['git','diff','--quiet',m,candidate,'--','tools/multisport','tools/multisport-deployment/contract.json'],cwd=ROOT).returncode == 0,
-            'Code applicatif depuis apercu different de main')
-    backend = manifest['backend']
-    receipt, target = service.authenticate_receipt(backend['backendRun'], directory / 'backend-receipt', cycle)
-    require(backend['candidate'] == m and backend['project'] == PROJECT and backend['service'] == service.NAME
-            and backend['target'] == target and backend['backendCandidate'] == receipt['candidate']
-            and backend['sourceSha256'] == receipt['sourceSha256'] and backend['contractSha256'] == receipt['contractSha256'],
-            'Backend de l apercu non atteste')
-    write(directory/'manifest.json',manifest)
-    write(directory/'firebase.json',hosting_config())
-    write(directory/'evidence.json',{'schema':1,'project':PROJECT,'site':SITE,'candidate':candidate,'previewRun':preview_run,
-          'previewArtifact':a['id'],'previewDigest':a['digest'],'previewCandidate':m,'backendRun':receipt['run']})
-    # Reuse the index validation of the connected preview; it rejects unlisted or remote assets.
+    admin,target,reader=service.authenticate_admin_receipt(admin_run,directory/'admin-receipt',cycle)
+    require(subprocess.run(['git','diff','--quiet',admin['candidate'],candidate,'--','tools/multisport'],cwd=ROOT).returncode==0,
+            'Code applicatif depuis installation admin different de main')
+    files=sorted(p.relative_to(build).as_posix() for p in build.rglob('*') if p.is_file())
+    require('connected.html' in files and all(n=='connected.html' or ASSET.fullmatch(n) for n in files)
+            and all(not p.is_symlink() for p in build.rglob('*')),'Build permanent hors format')
+    entries=[]
+    for name in files:
+        data=(build/name).read_bytes();name='index.html' if name=='connected.html' else name
+        out=directory/'public'/ROUTE.strip('/')/name;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(data)
+        entries.append({'name':name,'bytes':len(data),'sha256':sha(data)})
+    manifest={'schema':2,'project':PROJECT,'candidate':candidate,'route':ROUTE,'app':entries,
+              'backend':{'adminRun':admin_run,'adminTarget':target,'adminSourceSha256':admin['sourceSha256'],
+                         'readerRun':reader['run'],'readerTarget':reader['target'],'readerSourceSha256':reader['sourceSha256']}}
+    app_entries(manifest)
+    write(directory/'manifest.json',manifest);write(directory/'firebase.json',hosting_config())
+    write(directory/'evidence.json',{'schema':2,'project':PROJECT,'site':SITE,'candidate':candidate,
+                                     'adminRun':admin_run,'adminCandidate':admin['candidate'],'readerRun':reader['run']})
     subprocess.run(['node','-e',"const p=require('node:path'),f=require('node:fs');const d=process.argv[1];require('./tools/multisport-preview-hosting').validateIndex(p.join(d,'public','multisport-test'),JSON.parse(f.readFileSync(p.join(d,'manifest.json'))).app)", str(directory)],cwd=ROOT,check=True)
-    return package_hash(directory, candidate)
+    return package_hash(directory,candidate)
 
 
-def package_hash(directory, candidate):
-    evidence = read(directory/'evidence.json'); manifest = read(directory/'manifest.json'); receipt=read(directory/'backend-receipt/multisport-test-service-proof.json')
-    require(evidence['project']==PROJECT and evidence['site']==SITE and evidence['candidate']==candidate
-            and evidence['previewCandidate']==manifest['candidate'] and evidence['backendRun']==receipt['run']
-            and manifest['project']==PROJECT and manifest['route']==ROUTE and read(directory/'firebase.json')==hosting_config(), 'Paquet permanent hors contrat')
-    target=service.receipt_target(receipt,{'head_sha':receipt['candidate'],'id':receipt['run']})
-    require(manifest['backend']['target']==target and manifest['backend']['sourceSha256']==receipt['sourceSha256']
-            and manifest['backend']['contractSha256']==receipt['contractSha256'], 'Recu backend incompatible')
-    entries=app_entries(manifest)
-    public=directory/'public'; expected={ROUTE.strip('/')+'/'+e['name'] for e in entries}
+def receipts(directory):
+    root=directory/'admin-receipt';admin=read(root/'multisport-test-admin-service-proof.json')
+    reader=read(root/'reader-update/multisport-test-reader-update-proof.json')
+    prior=read(root/'reader-update/original-install/multisport-test-service-proof.json')
+    service.receipt_target(prior,{'head_sha':prior['candidate'],'id':prior['run']})
+    service.reader_update_target(reader,{'head_sha':reader['candidate'],'id':reader['run']},prior)
+    target=service.admin_target(admin,{'head_sha':admin['candidate'],'id':admin['run']},reader)
+    return admin,reader,prior,target
+
+
+def package_hash(directory,candidate):
+    evidence=read(directory/'evidence.json');manifest=read(directory/'manifest.json');admin,reader,prior,target=receipts(directory)
+    require(evidence['schema']==2 and evidence['project']==PROJECT and evidence['site']==SITE and evidence['candidate']==candidate
+            and evidence['adminCandidate']==admin['candidate'] and evidence['adminRun']==admin['run'] and evidence['readerRun']==reader['run']
+            and manifest['schema']==2 and manifest['candidate']==candidate and manifest['project']==PROJECT and manifest['route']==ROUTE
+            and read(directory/'firebase.json')==hosting_config(),'Paquet permanent hors contrat')
+    require(manifest['backend']=={'adminRun':admin['run'],'adminTarget':target,'adminSourceSha256':admin['sourceSha256'],
+            'readerRun':reader['run'],'readerTarget':reader['target'],'readerSourceSha256':reader['sourceSha256']}, 'Receipts backend incompatibles')
+    entries=app_entries(manifest);public=directory/'public';expected={ROUTE.strip('/')+'/'+e['name'] for e in entries}
     files={p.relative_to(public).as_posix() for p in public.rglob('*') if p.is_file()}
-    require(files==expected and all(not p.is_symlink() for p in public.rglob('*')), 'Racine publique hors inventaire')
+    require(files==expected and all(not p.is_symlink() for p in public.rglob('*')),'Racine publique hors inventaire')
     for e in entries:
-        content=(public/ROUTE.strip('/')/e['name']).read_bytes()
-        require(len(content)==e['bytes'] and sha(content)==e['sha256'], 'Ressource connectee modifiee')
-    return sha(canonical({'evidence':evidence,'manifest':manifest,'backendReceipt':receipt,'config':hosting_config()}))
+        content=(public/ROUTE.strip('/')/e['name']).read_bytes();require(len(content)==e['bytes'] and sha(content)==e['sha256'],'Ressource connectee modifiee')
+    return sha(canonical({'evidence':evidence,'manifest':manifest,'adminReceipt':admin,'readerReceipt':reader,'originalReceipt':prior,'config':hosting_config()}))
 
 
-def backend_state(directory, google):
-    receipt=read(directory/'backend-receipt/multisport-test-service-proof.json')
-    _, observed=google.snapshot()
-    require(observed==receipt['after'], 'Derive du backend TEST ou Hosting commun')
-    with google.opener.open(urllib.request.Request(AUTH,headers={'Authorization':'Bearer '+google.token}),timeout=30) as resp:
-        auth=json.load(resp)
-    require(auth.get('name') in (f'projects/{PROJECT}/config',f'projects/{service.PROJECT_NUMBER}/config'), 'Auth hors TEST')
+def backend_state(directory,google):
+    admin,reader,prior,_=receipts(directory);_,observed=google.snapshot()
+    require(observed==admin['after'],'Derive du backend TEST ou Hosting commun')
+    with google.opener.open(urllib.request.Request(AUTH,headers={'Authorization':'Bearer '+google.token}),timeout=30) as resp:auth=json.load(resp)
+    require(auth.get('name') in (f'projects/{PROJECT}/config',f'projects/{service.PROJECT_NUMBER}/config'),'Auth hors TEST')
     auth['authorizedDomains']=sorted(auth.get('authorizedDomains',[]))
-    policy=google.request('https://run.googleapis.com/v2/projects/'+PROJECT+'/locations/'+service.REGION+'/services/'+service.NAME.lower()+':getIamPolicy')
-    require(policy.get('bindings') == [receipt['invocation']], 'Droit invocation du lecteur modifie')
-    require(google.no_session()==401, 'Refus sans session non confirme')
-    return {'backend':observed,'authSha256':sha(canonical(auth)),'invocationSha256':sha(canonical(policy))}
+    policies={}
+    for name,expected in ((service.NAME,prior['invocation']),(service.ADMIN_NAME,admin['invocation'])):
+        url=f'https://run.googleapis.com/v2/projects/{PROJECT}/locations/{service.REGION}/services/{name.lower()}:getIamPolicy'
+        with google.opener.open(urllib.request.Request(url,headers={'Authorization':'Bearer '+google.token}),timeout=30) as resp:policy=json.load(resp)
+        require(policy.get('bindings')==[expected],'Droit invocation modifie : '+name);policies[name]=sha(canonical(policy))
+    require(google.no_session()==401,'Refus lecteur non confirme')
+    url=f'https://{service.REGION}-{PROJECT}.cloudfunctions.net/{service.ADMIN_NAME}/api/multisport/admin/catalog'
+    try:
+        with google.opener.open(url,timeout=30):raise ValueError('Acces admin sans session accepte')
+    except urllib.error.HTTPError as error:require(error.code==401,'Refus admin sans session non confirme')
+    return {'backend':observed,'authSha256':sha(canonical(auth)),'invocationSha256':policies}
 
 
 class Hosting:
@@ -258,7 +245,7 @@ def finish(directory,candidate,google):
 
 def main():
     mode, location, candidate, *extra = sys.argv[1:];directory=Path(location);context(candidate)
-    if mode=='prepare':prepare(int(extra[0]),directory,candidate,service.load_cycle())
+    if mode=='prepare':prepare(int(extra[0]),directory,candidate,service.load_cycle(),Path(extra[1]))
     elif mode=='check':
         require(package_hash(directory,candidate)==extra[0],'Empreinte paquet permanente differente')
     elif mode=='hash':print(package_hash(directory,candidate))

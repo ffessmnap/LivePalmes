@@ -65,6 +65,9 @@ def check_package(directory,candidate):
     ms.reader_update_target(update,{'head_sha':update['candidate'],'id':update['run']},prior)
     migration=read(directory/'migration-004-test.json');validate_migration(migration,update['run'])
     require(migration==read(MIGRATION_FILE),'Preuve migration hors main exact')
+    completed=datetime.fromisoformat(migration['completedAtUtc'].replace('Z','+00:00'))
+    updated=datetime.fromisoformat(update['target']['updateTime'].replace('Z','+00:00'))
+    require(updated<=completed<=datetime.now(timezone.utc),'Chronologie lecteur puis migration non confirmee')
     return manifest,data,update,migration
 
 
@@ -89,6 +92,12 @@ class Google(ms.Google):
         admin=method=='POST' and url==ms.API+ms.PREFIX.rstrip('/')+'?functionId='+NAME or method=='GET' and url==ms.API+TARGET or method=='POST' and url==ms.API+TARGET+':generateDownloadUrl'
         admin=admin or any(url==r+':getIamPolicy' and method=='GET' or url==r+':setIamPolicy' and method=='POST' for r in (runbase,runnumber))
         if admin:
+            if method=='POST' and url.endswith(':setIamPolicy'):
+                require(body.get('updateMask')=='bindings,etag' and body['policy'].get('etag')
+                        and body['policy'].get('bindings')==[{'role':'roles/run.invoker','members':['allUsers']}], 'Politique admin hors contrat')
+            if method=='POST' and '?functionId=' in url:
+                require(body.get('name')==TARGET and body.get('environment')=='GEN_2' and body['buildConfig'].get('entryPoint')==NAME
+                        and body['serviceConfig']==ms.service_config(contract()['runtimeAccount']) and not body.get('eventTrigger'), 'Creation admin hors contrat')
             request=urllib.request.Request(url,data=canonical(body) if body is not None else None,method=method,headers={'Authorization':'Bearer '+self.token,'Content-Type':'application/json'})
             with self.opener.open(request,timeout=60) as response:return json.load(response)
         require(not (method=='PATCH' or method=='POST' and ('?functionId=' in url or url.endswith(':setIamPolicy'))),'Ecriture hors seul service administration TEST')

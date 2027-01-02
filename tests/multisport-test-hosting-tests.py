@@ -27,27 +27,31 @@ class Tests(unittest.TestCase):
     def test_isolated_config(self):
         config=m.hosting_config();self.assertEqual(set(config),{'hosting'})
         h=config['hosting'];self.assertEqual(h['site'],m.SITE);self.assertNotEqual(h['site'],m.PROJECT)
-        self.assertEqual(h['public'],'public');self.assertEqual(h['rewrites'],[{'source':'/api/multisport/**','function':{'functionId':'multisportReadTest','region':'europe-west1'}}])
+        self.assertEqual(h['public'],'public');self.assertEqual(h['rewrites'],[{'source':'/api/multisport/admin/**','function':{'functionId':'multisportAdminTest','region':'europe-west1'}},{'source':'/api/multisport/**','function':{'functionId':'multisportReadTest','region':'europe-west1'}}])
         self.assertEqual(h['redirects'][0]['destination'],m.ROUTE)
         self.assertNotIn('pinTag',str(h));self.assertIn('no-store',str(h));self.assertIn('noindex',str(h))
 
     def package(self,folder):
-        target={'name':'test-target'};receipt={'run':42,'candidate':SHA,'sourceSha256':'b'*64,'contractSha256':'c'*64}
-        p=folder/'backend-receipt';p.mkdir();m.write(p/'multisport-test-service-proof.json',receipt)
+        target={'name':'admin-test-target'}
+        admin={'run':43,'candidate':SHA,'sourceSha256':'b'*64}
+        reader={'run':42,'target':{'name':'reader-test-target'},'sourceSha256':'c'*64}
+        prior={'run':41}
+        backend={'adminRun':43,'adminTarget':target,'adminSourceSha256':admin['sourceSha256'],
+                 'readerRun':42,'readerTarget':reader['target'],'readerSourceSha256':reader['sourceSha256']}
         files={'index.html':b'<script type="module" src="./assets/app-abc123.js"></script>','assets/app-abc123.js':b'console.log(1)'}
         entries=[]
         for name,data in files.items():
             path=folder/'public'/m.ROUTE.strip('/')/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(data)
             entries.append({'name':name,'bytes':len(data),'sha256':m.sha(data)})
-        m.write(folder/'manifest.json',{'project':m.PROJECT,'candidate':SHA,'route':m.ROUTE,'app':entries,'backend':{'target':target,'sourceSha256':receipt['sourceSha256'],'contractSha256':receipt['contractSha256']}})
-        m.write(folder/'evidence.json',{'project':m.PROJECT,'site':m.SITE,'candidate':SHA,'previewCandidate':SHA,'backendRun':42})
+        m.write(folder/'manifest.json',{'schema':2,'project':m.PROJECT,'candidate':SHA,'route':m.ROUTE,'app':entries,'backend':backend})
+        m.write(folder/'evidence.json',{'schema':2,'project':m.PROJECT,'site':m.SITE,'candidate':SHA,'adminCandidate':SHA,'adminRun':43,'readerRun':42})
         m.write(folder/'firebase.json',m.hosting_config());m.write(folder/'backend-before.json',{'observed':'original'})
-        return target
+        return admin,reader,prior,target
 
     def test_package_rejects_nap_payload_and_config_tampering(self):
         with tempfile.TemporaryDirectory() as name:
             folder=Path(name);target=self.package(folder)
-            with patch.object(m.service,'receipt_target',return_value=target):
+            with patch.object(m,'receipts',return_value=target):
                 self.assertEqual(len(m.package_hash(folder,SHA)),64)
                 extra=folder/'public'/'index.html';extra.write_text('NAP')
                 with self.assertRaises(ValueError):m.package_hash(folder,SHA)
@@ -58,7 +62,7 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             folder=Path(name);target=self.package(folder);hosting=FakeHosting()
             config=m.hosting_config()
-            with patch.object(m.service,'receipt_target',return_value=target),patch.object(m,'hosting_config',return_value=config),patch.object(m.subprocess,'run') as cli:
+            with patch.object(m,'receipts',return_value=target),patch.object(m,'hosting_config',return_value=config),patch.object(m.subprocess,'run') as cli:
                 plan=m.qualify(folder,SHA,hosting);self.assertTrue(plan['ready']);self.assertEqual(hosting.created,0)
                 hosting.current[m.PROJECT]['live']['version']='drift'
                 with self.assertRaises(ValueError):m.publish(folder,SHA,hosting)
