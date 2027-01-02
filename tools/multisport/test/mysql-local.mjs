@@ -7,7 +7,8 @@ import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import mysql from 'mysql2/promise';
-import { applyLocal, rollbackLocal } from '../migrations/local-runner.mjs';
+import { applyDeferredClubProjectionLocal, applyLocal, rollbackLocal } from '../migrations/local-runner.mjs';
+import { checkRecipeMigrations } from '../apps/server/test-recipe.mjs';
 import { exerciseDisciplineAdmin } from './discipline-admin-mysql.mjs';
 import { exerciseClubAdminFixture } from './club-admin-fixture.mjs';
 import { exerciseAccessAdminFixture } from './access-admin-fixture.mjs';
@@ -20,8 +21,10 @@ const local = fileURLToPath(new URL('../.local/', import.meta.url));
 const basedir = process.env.LP_MS_LOCAL_MYSQL_BASEDIR || join(local, 'mysql-9.7.4-winx64');
 const binary = join(basedir, 'bin', 'mysqld.exe');
 assert(existsSync(binary), 'Installer le binaire MySQL 9.7.4 dans .local/mysql-9.7.4-winx64');
-mkdirSync(local, { recursive: true });
-const datadir = mkdtempSync(join(local, 'fixture-'));
+// A local Windows temporary root avoids database files being held by synced folders.
+const fixtureRoot = resolve(process.env.LP_MS_LOCAL_MYSQL_FIXTURE_ROOT || local);
+mkdirSync(fixtureRoot, { recursive: true });
+const datadir = mkdtempSync(join(fixtureRoot, 'fixture-'));
 const database = 'lp_ms_fixture_' + randomUUID().replaceAll('-', '');
 const socket = createServer();
 await new Promise((resolve, reject) => {
@@ -143,14 +146,35 @@ try {
   const after = await q("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()");
   assert.deepEqual(after.map(row => row.TABLE_NAME), ['clubs']);
   assert.deepEqual(await applyLocal(db,identity),['001-r10']);
+  await assert.rejects(applyDeferredClubProjectionLocal(db,identity), /incomplètes/);
   const targeted={previews:true,adminWithoutProjection:true};
   assert.deepEqual(await applyLocal(db,identity,targeted),['002-r11-preview','004-r13-discipline-admin','005-r15-access-admin','006-r15-access-workflows','007-r16-people']);
   assert.deepEqual(await applyLocal(db,identity,targeted),[]);
   const [targetedRows]=await db.query('SELECT id FROM ms_schema_migrations ORDER BY id');
   assert.deepEqual(targetedRows.map(row=>row.id),['001-r10','002-r11-preview','004-r13-discipline-admin','005-r15-access-admin','006-r15-access-workflows','007-r16-people']);
   assert.equal((await q("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ms_nap_club_projection'")).length,0);
-  await rollbackLocal(db,identity,{adminWithoutProjection:true});
-  console.log('Ordre RECETTE 001+002+004+005+006+007 sans projection 003 : vérifié.');
+  // Rehearse a populated 007 database, rather than only the empty tables.
+  await q("INSERT INTO ms_clubs(id,official_name,short_name) VALUES (19,'Club test projection','CTP')");
+  await q("INSERT INTO ms_club_source_ids(club_id,source_system,source_entity,source_id,confirmed_at) VALUES (19,'NAP','clubs','587',UTC_TIMESTAMP(3))");
+  await q("INSERT INTO ms_people(id,public_id,first_name,last_name,identity_status) VALUES (21,'ad457b09-8852-4840-811e-1de3c0e8a511','Prénom fictif','Nom fictif','incomplete')");
+  await q("INSERT INTO ms_federal_licenses(person_id,license_number_raw,license_number_normalized) VALUES (21,'Z-99-987654321','Z-99-987654321')");
+  const [beforeLate]=await db.query('SELECT id,checksum,state,schema_hash FROM ms_schema_migrations ORDER BY id');
+  const beforeCommonLate={clubs:await q('SELECT * FROM ms_clubs ORDER BY id'),sources:await q('SELECT * FROM ms_club_source_ids ORDER BY id'),people:await q('SELECT * FROM ms_people ORDER BY id'),licenses:await q('SELECT * FROM ms_federal_licenses ORDER BY person_id')};
+  const [nativeBeforeLate]=await db.query('SELECT * FROM clubs ORDER BY num_club');
+  assert.deepEqual(await applyDeferredClubProjectionLocal(db,identity),['003-r12-preview']);
+  assert.deepEqual(await applyDeferredClubProjectionLocal(db,identity),[]);
+  const [afterLate]=await db.query('SELECT id,checksum,state,schema_hash FROM ms_schema_migrations ORDER BY id');
+  assert.deepEqual(afterLate.filter(row=>row.id!=='003-r12-preview'),beforeLate);
+  checkRecipeMigrations(afterLate,{admin:true,access:true,workflows:true,people:true,clubProjection:true});
+  assert.deepEqual(await q('SELECT * FROM ms_nap_club_projection'),[]);
+  assert.deepEqual(await q('SELECT * FROM ms_clubs ORDER BY id'),beforeCommonLate.clubs);
+  assert.deepEqual(await q('SELECT * FROM ms_club_source_ids ORDER BY id'),beforeCommonLate.sources);
+  assert.deepEqual(await q('SELECT * FROM ms_people ORDER BY id'),beforeCommonLate.people);
+  assert.deepEqual(await q('SELECT * FROM ms_federal_licenses ORDER BY person_id'),beforeCommonLate.licenses);
+  assert.deepEqual(await q('SELECT * FROM clubs ORDER BY num_club'),nativeBeforeLate);
+  await rollbackLocal(db,identity);
+  assert.deepEqual(await q('SELECT * FROM clubs ORDER BY num_club'),nativeBeforeLate);
+  console.log('Ordre RECETTE 001+002+004+005+006+007 puis 003 : ajout à vide, empreintes et rejeu vérifiés.');
   await q('CREATE TABLE ms_disciplines (collision INT)');
   await assert.rejects(applyLocal(db, identity), /Collision/);
   await q('DROP TABLE ms_disciplines');
@@ -181,7 +205,7 @@ try {
       await exited;
     }
   }
-  assert(resolve(datadir).startsWith(resolve(local) + sep) && resolve(datadir).split(sep).at(-1).startsWith('fixture-'));
+  assert(resolve(datadir).startsWith(fixtureRoot + sep) && resolve(datadir).split(sep).at(-1).startsWith('fixture-'));
   try {
     rmSync(datadir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
   } catch (error) {

@@ -51,6 +51,9 @@ Propriétaire Socle pour schéma et versionnement, Clubs/Historique pour les cas
 | nap_club_projection | ms_nap_club_projection | club_id / native_reference_id nullable | clubs et référence native du même club, unique ; FK composite vérifie le système NAP et l'entité clubs ; état, dernière révision/empreinte confirmées, diagnostic. |
 
 Schéma sous responsabilité Socle, raccordement sous responsabilité NAP, accord de transfert par famille requis. Cette table de métadonnées n'écrit pas dans `clubs`, n'autorise aucun engagement et n'est pas créée dans 001. La requête native et la conversion contrôlée de num_club relèvent de l'adaptateur R12. Le référentiel NAP actuel demeure maître des champs NAP jusqu'à transfert validé.
+L'ordre constaté sur TEST est `001 + 002 + 004 + 005 + 006 + 007` ; `003` n'y a pas été appliquée. La préparation R12 autorise dans les lecteurs TEST uniquement cet ensemble complet plus `003`, avec tous les autres reçus au statut `applied`. Une lecture qui ne dépend pas de la projection peut continuer pendant l'état `applying` de `003`. Un consommateur qui exige la projection doit vérifier `clubProjection: true` et refuser tant que `003` n'est pas appliquée.
+
+La répétition locale `applyDeferredClubProjectionLocal` vérifie les empreintes des six migrations existantes, applique le DDL `003` inchangé après `007`, vérifie l'absence de mutation native et la réexécution vide sur une base fictive qualifiée. La préparation ne raccorde aucun écrivain, n'active aucune projection et ne lance aucune DDL sur TEST. Avant la création distante de la table vide, les deux services TEST compatibles doivent être publiés et attestés par Infra. Le transfert d'autorité, la population de la projection et la mise en service des adaptateurs suivent leurs recettes et accords propres.
 
 ## 004-r13-discipline-admin — journal du catalogue
 
