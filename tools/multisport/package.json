@@ -6,6 +6,7 @@
   "engines": {
     "node": ">=22.12 <23"
   },
+  "overrides": { "firebase-admin": { "@firebase/database-compat": "2.1.5", "@firebase/database-types": "1.0.21" } },
   "workspaces": [
     "packages/*",
     "apps/*"

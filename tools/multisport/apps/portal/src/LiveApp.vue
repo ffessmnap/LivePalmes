@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { DirectoryCatalog, DirectoryPage, DisciplineIdentity, type DirectoryCatalog as Catalog, type DirectoryPage as Page, type DisciplineIdentity as Identity } from '@livepalmes/contracts';
 
+const props = defineProps<{ request?: (path: string, signal?: AbortSignal) => Promise<unknown>; remote?: boolean }>();
 const catalog = ref<Catalog | null>(null);
 const page = ref<Page>({ clubs: [], nextCursor: null });
 const view = ref<'directory' | 'disciplines'>('directory');
@@ -30,6 +31,7 @@ const firstResult = computed(() => (cursors.value.length - 1) * 25 + 1);
 const lastResult = computed(() => firstResult.value + page.value.clubs.length - 1);
 
 async function get(path: string, signal?: AbortSignal): Promise<unknown> {
+  if (props.request) return props.request(path, signal);
   const response = await fetch(path, { cache: 'no-store', ...(signal ? {signal} : {}) });
   if (!response.ok) {
     const body = await response.json().catch(() => null) as {error?: string} | null;
@@ -104,10 +106,10 @@ onUnmounted(() => { request?.abort(); if (debounce) clearTimeout(debounce); });
 <template>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="/" aria-label="LivePalmes Multisport">
+      <a class="brand" :href="remote ? '/multisport-test/' : '/'" aria-label="LivePalmes Multisport">
         <span class="brand-mark" aria-hidden="true">LP</span><span>LivePalmes <strong>Multisport</strong></span>
       </a>
-      <span class="test-tag">RECETTE · données réelles</span>
+      <span class="test-tag">RECETTE · données réelles</span><slot name="session"/>
     </div>
   </header>
   <main>
@@ -200,7 +202,7 @@ onUnmounted(() => { request?.abort(); if (debounce) clearTimeout(debounce); });
       <p class="hint">Les états réels restent ceux de la base TEST. Les changements de clubs actifs devront vérifier les engagements.</p>
       <ul><li v-for="d in pendingCatalog" :key="d.code">{{ d.code }} · {{ d.name }} · {{ lifecycleLabels[d.status] }}</li><li v-for="d in pendingClub" :key="d.clubId+d.code">{{ d.clubName }} · {{ d.code }} · {{ d.target==='active'?'Activation':'Mise en sommeil' }}</li></ul>
     </section>
-    <footer>Connexion locale au référentiel RECETTE en lecture seule. Les brouillons restent dans cette session.</footer>
+    <footer>{{ remote ? 'Référentiel RECETTE en lecture seule.' : 'Connexion locale au référentiel RECETTE en lecture seule.' }} Les brouillons restent dans cette session.</footer>
   </main>
 </template>
 

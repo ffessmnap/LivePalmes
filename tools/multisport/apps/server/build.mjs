@@ -1,0 +1,16 @@
+import { build } from 'esbuild';
+import { mkdir,readFile,writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+const output=new URL('../../.local/server-connected-dist/',import.meta.url);
+await mkdir(output,{recursive:true});
+await build({entryPoints:[fileURLToPath(new URL('./index.mjs',import.meta.url))],outfile:fileURLToPath(new URL('index.cjs',output)),bundle:true,platform:'node',target:'node22',format:'cjs',external:['firebase-admin','firebase-admin/*','firebase-functions','firebase-functions/*','mysql2','mysql2/*'],legalComments:'none'});
+const pkg=JSON.parse(await readFile(new URL('./package.json',import.meta.url),'utf8'));
+const dependencies={...pkg.dependencies};delete dependencies['@livepalmes/contracts'];
+const profile={name:'livepalmes-multisport-test',version:'0.1.0',private:true,main:'index.cjs',engines:{node:'22'},dependencies,overrides:{'firebase-admin':{'@firebase/database-compat':'2.1.5','@firebase/database-types':'1.0.21'}}};
+await writeFile(new URL('package.json',output),JSON.stringify(profile,null,2)+'\n');
+const lockUrl=new URL('./deployment-package-lock.json',import.meta.url);
+const lock=JSON.parse(await readFile(lockUrl,'utf8'));
+assert.deepEqual(lock.packages[''].dependencies,profile.dependencies);
+await writeFile(new URL('package-lock.json',output),JSON.stringify(lock,null,2)+'\n');
+console.log('Multisport TEST server artifact: '+fileURLToPath(output));
