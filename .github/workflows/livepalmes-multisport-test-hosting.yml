@@ -72,6 +72,8 @@ jobs:
         run: |
           test "$VERIFIED" = true
           npm ci --prefix tools/multisport --no-audit --no-fund
+          npm --prefix tools/multisport run build -w @livepalmes/contracts
+          npm --prefix tools/multisport run build -w @livepalmes/core
           npm --prefix tools/multisport run build:admin -w @livepalmes/portal
           python tools/multisport-test-hosting.py prepare "$RUNNER_TEMP/ms-permanent" "$GITHUB_SHA" "$ADMIN_RUN" tools/multisport/.local/portal-admin-dist
       - name: Reprendre le preflight du meme paquet
