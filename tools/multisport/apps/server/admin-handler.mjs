@@ -9,6 +9,8 @@ const testOrigin = origin => origin === 'https://livepalmes-test-multisport.web.
 function classifyRoute(method, url) {
   if (!url.pathname.startsWith(adminPrefix)) return null;
   const tail = url.pathname.slice(adminPrefix.length);
+  const territoryClub = /^club-territories\/([1-9][0-9]{0,19})$/.exec(tail);
+  if(territoryClub) return {type:method==='GET'?'club-territory-detail':method==='POST'?'club-territory-change':'method-not-allowed',id:territoryClub[1]};
   if (tail === 'club-space') return {type:method==='GET'?'club-space-list':'method-not-allowed'};
   const scopedClub = /^club-space\/([1-9][0-9]{0,19})(?:\/(responsibles|invitations))?$/.exec(tail);
   if (scopedClub) {
@@ -41,7 +43,7 @@ function classifyRoute(method, url) {
   return null;
 }
 
-export function createAuthenticatedAdminHandler({projectId,verifyToken,readProfile,getServices,getAccessServices,accessProfiles,getWorkflows,getClubSpace,verifyClubSuccessors,mutationErrorClasses=[]}) {
+export function createAuthenticatedAdminHandler({projectId,verifyToken,readProfile,getServices,getAccessServices,accessProfiles,getWorkflows,getClubSpace,getClubTerritory,verifyClubSuccessors,mutationErrorClasses=[]}) {
   if (projectId !== TEST_PROJECT) throw new Error('Multisport administration is TEST-only.');
   return async request => {
     const url = new URL(request.url, 'https://multisport.invalid');
@@ -67,10 +69,16 @@ export function createAuthenticatedAdminHandler({projectId,verifyToken,readProfi
     try { profile = await readProfile(token.uid); } catch { return reply(503, {error:'Vérification des droits indisponible.'}); }
     const workflowRoute=route.type.startsWith('workflow-');
     const clubSpaceRoute=route.type.startsWith('club-space-');
-    if (profile?.status !== 'active' && (!(workflowRoute||clubSpaceRoute) || profile)) return reply(403, {error:route.type.startsWith('access-')||workflowRoute||clubSpaceRoute?'Compte LivePalmes désactivé ou absent.':'Accès réservé aux administrateurs généraux.'});
+    const territoryRoute=route.type.startsWith('club-territory-');
+    if (profile?.status !== 'active' && (!(workflowRoute||clubSpaceRoute||territoryRoute) || profile)) return reply(403, {error:route.type.startsWith('access-')||workflowRoute||clubSpaceRoute||territoryRoute?'Compte LivePalmes désactivé ou absent.':'Accès réservé aux administrateurs généraux.'});
     const legacyGeneral = profile?.capabilities?.['admin.full'] === true;
-    if (!workflowRoute && !clubSpaceRoute && route.type !== 'access-self' && !legacyGeneral) return reply(403, {error:'Accès réservé aux administrateurs généraux.'});
+    if (!workflowRoute && !clubSpaceRoute && !territoryRoute && route.type !== 'access-self' && !legacyGeneral) return reply(403, {error:'Accès réservé aux administrateurs généraux.'});
     try {
+      if(territoryRoute){
+        if(!getClubTerritory)return reply(503,{error:'La correction territoriale TEST est indisponible.'});
+        const service=await getClubTerritory(),actor={uid:token.uid,profile};
+        return route.type==='club-territory-detail'?reply(200,await service.detail(route.id,actor)):reply(200,await service.mutate(route.id,request.body,actor));
+      }
       if(clubSpaceRoute){
         if(!getClubSpace)return reply(503,{error:'L’espace club TEST est indisponible.'});
         const space=await getClubSpace();

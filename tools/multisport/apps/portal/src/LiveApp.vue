@@ -6,17 +6,20 @@ import AccessAdmin from './AccessAdmin.vue';
 import RegionalAdministrators from './RegionalAdministrators.vue';
 import AccessCases from './AccessCases.vue';
 import ClubSpace from './ClubSpace.vue';
+import ClubTerritoryAdmin from './ClubTerritoryAdmin.vue';
+import { canValidateClubTerritory } from './access-presentation';
 import { DirectoryCatalog, DirectoryPage, DisciplineIdentity, type DirectoryCatalog as Catalog, type DirectoryPage as Page, type DisciplineIdentity as Identity, type WorkflowContext } from '@livepalmes/contracts';
 
 const props = defineProps<{ request?: (path: string, signal?: AbortSignal) => Promise<unknown>; remote?: boolean; accessManagement?: boolean; clubAccess?:boolean; adminMutate?: ((path: string, command: unknown) => Promise<unknown>) | undefined; workflow?:WorkflowContext|null; invitation?:{caseId:string;token:string}|null }>();
 const emit=defineEmits<{workflowChanged:[];invitationConsumed:[]}>();
 const adminEnabled = computed(() => Boolean(props.adminMutate));
+const hasTerritories = computed(()=>Boolean(props.workflow&&canValidateClubTerritory(props.workflow.access)));
 const selectedClubId = ref<string | null>(null);
 const activeMutations = ref(0);
 const clubDirectoryDirty=ref(false);
 const catalog = ref<Catalog | null>(null);
 const page = ref<Page>({ clubs: [], nextCursor: null });
-type View='directory'|'disciplines'|'accounts'|'regional'|'workflows'|'club-space';
+type View='directory'|'disciplines'|'accounts'|'regional'|'workflows'|'club-space'|'territories';
 const view = ref<View>(props.invitation&&props.workflow?'workflows':'directory');
 const search = ref('');
 const filter = ref('');
@@ -115,6 +118,7 @@ function selectView(next:View) {
   if(clubDirectoryDirty.value&&(next==='directory'||next==='disciplines')){clubDirectoryDirty.value=false;void load(true,true);}
 }
 watch(()=>props.clubAccess,allowed=>{if(!allowed&&view.value==='club-space')selectView('directory');});
+watch(hasTerritories,allowed=>{if(!allowed&&view.value==='territories')selectView('directory');});
 async function submitMutation(path:string, command:unknown):Promise<unknown> {
   if (!props.adminMutate) throw new Error('Modification TEST indisponible.');
   activeMutations.value++;
@@ -148,6 +152,7 @@ onUnmounted(() => { request?.abort(); if (debounce) clearTimeout(debounce); });
       <button type="button" :class="{selected:view==='disciplines'}" :disabled="activeMutations>0" @click="selectView('disciplines')">Gestion des disciplines</button>
       <button v-if="accessManagement" type="button" :class="{selected:view==='accounts'}" :disabled="activeMutations>0" @click="selectView('accounts')">Comptes et habilitations</button>
       <button v-if="clubAccess" type="button" :class="{selected:view==='club-space'}" :disabled="activeMutations>0" @click="selectView('club-space')">Mes clubs</button>
+      <button v-if="hasTerritories" type="button" :class="{selected:view==='territories'}" :disabled="activeMutations>0" @click="selectView('territories')">Territoires des clubs</button>
       <button v-if="workflow?.canRoster" type="button" :class="{selected:view==='regional'}" :disabled="activeMutations>0" @click="selectView('regional')">Administrateurs par région</button>
       <button v-if="workflow" type="button" :class="{selected:view==='workflows'}" :disabled="activeMutations>0" @click="selectView('workflows')">Demandes et invitations</button>
     </nav>
@@ -159,6 +164,7 @@ onUnmounted(() => { request?.abort(); if (debounce) clearTimeout(debounce); });
     </div>
     <AccessAdmin v-if="view==='accounts' && accessManagement" :request="get" :mutate="submitMutation" />
     <ClubSpace v-else-if="view==='club-space'&&clubAccess" :request="get" :mutate="submitMutation" :workflow-available="Boolean(workflow)" @show-workflow="selectView('workflows')" @changed="clubDirectoryDirty=true" />
+    <ClubTerritoryAdmin v-else-if="view==='territories'&&hasTerritories" :request="get" :mutate="submitMutation" />
     <RegionalAdministrators v-else-if="view==='regional' && workflow?.canRoster" :request="get" />
     <AccessCases v-else-if="view==='workflows' && workflow" :request="get" :mutate="submitMutation" :context="workflow" :invitation="invitation??null" @changed="emit('workflowChanged')" @consumed="emit('invitationConsumed')" />
     <ClubAdmin v-else-if="adminEnabled && selectedClubId && view==='directory'" :key="selectedClubId" :club-id="selectedClubId" :request="get" :mutate="submitMutation" @close="selectedClubId=null" @changed="refreshAfterChange" />

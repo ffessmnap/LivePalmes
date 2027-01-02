@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { AccessUid, CentralId, Revision, OperationId } from '@livepalmes/contracts';
+import { AccessUid, CentralId, ClubTerritoryCorrection } from '@livepalmes/contracts';
 import { accessTransaction, workflowAccessContext, evaluateAccess } from './access-admin.mjs';
 
 const journalSchema='club-territory-change/v1';
@@ -11,15 +11,14 @@ export class ClubTerritoryAdminError extends Error {
 const fail=(status,code,message)=>{throw new ClubTerritoryAdminError(status,code,message);};
 const denied=()=>fail(403,'territory_access_denied','Validation du référentiel commun requise.');
 const parse=(schema,value)=>{const checked=schema.safeParse(value);if(!checked.success)fail(400,'territory_input_invalid','Informations de territoire invalides.');return checked.data;};
-const nullableId=value=>value===null?null:parse(CentralId,value);
-const text=(value,max)=>typeof value==='string'&&value.trim()===value&&value.length>0&&value.length<=max&&!/[\p{Cc}]/u.test(value);
 const requestHash=(clubId,input)=>createHash('sha256').update(JSON.stringify([clubId,input.operationId,input.expectedVersion,input.territoryId,input.reason,input.evidenceRef])).digest('hex');
 const isArchived=row=>row.structure_status==='archived'||row.archived_at!==null;
 const nextVersion=value=>{const version=BigInt(value);if(version>=maxRevision)fail(409,'version_exhausted','Version maximale atteinte.');return String(version+1n);};
 
 export function parseClubTerritoryCorrection(input){
-  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).sort().join(',')!=='evidenceRef,expectedVersion,operationId,reason,territoryId'||!text(input.reason,600)||!text(input.evidenceRef,255))fail(400,'territory_input_invalid','Le motif et la preuve de correction sont obligatoires.');
-  return {operationId:parse(OperationId,input.operationId),expectedVersion:parse(Revision,input.expectedVersion),territoryId:nullableId(input.territoryId),reason:input.reason,evidenceRef:input.evidenceRef};
+  const checked=ClubTerritoryCorrection.safeParse(input);
+  if(!checked.success)fail(400,'territory_input_invalid','Le motif et la preuve de correction sont obligatoires.');
+  return checked.data;
 }
 export function canValidateClubTerritory(context,actor,at=new Date()){
   const validProfile=!actor?.profile||actor.profile.status==='active';

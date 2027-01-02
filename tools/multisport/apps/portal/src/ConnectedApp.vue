@@ -4,6 +4,7 @@ import { initializeApp } from 'firebase/app';
 import { browserSessionPersistence, createUserWithEmailAndPassword, getAuth, getMultiFactorResolver, onAuthStateChanged, reload, sendEmailVerification, setPersistence, signInWithEmailAndPassword, signOut, TotpMultiFactorGenerator, updateProfile, type MultiFactorError, type MultiFactorResolver, type User } from 'firebase/auth';
 import LiveApp from './LiveApp.vue';
 import AccessHome from './AccessHome.vue';
+import { canValidateClubTerritory } from './access-presentation';
 import { AccessDirectoryUid, AccessSelf, WorkflowContext, type AccessSelf as AccessContext, type WorkflowContext as Workflow } from '@livepalmes/contracts';
 const app=initializeApp({
   apiKey:'AIzaSyAFOL4tPzNm3NwDaEJ-tdNoBOer69TrrkY',
@@ -50,7 +51,8 @@ function mutate(path:string,command:unknown):Promise<unknown>{
  const workflowAllowed=Boolean(workflow.value&&/^\/api\/multisport\/admin\/workflows\/(?:requests|invitations|invitations\/accept|requests\/[0-9a-f-]{36}\/decision|invitations\/[0-9a-f-]{36}\/revoke)$/.test(path));
  const clubSpace=/^\/api\/multisport\/admin\/club-space\/([1-9][0-9]{0,19})$/.exec(path);
  const clubAllowed=Boolean(clubSpace&&accessContext.value?.grants.some(grant=>grant.effective&&grant.roleCode==='club'&&grant.scope.type==='club'&&grant.scope.clubId===clubSpace[1]));
- if(!adminEnabled || (!standard&&!accountAllowed&&!workflowAllowed&&!clubAllowed))throw new Error('Modification TEST indisponible.');
+ const territoryAllowed=canValidateClubTerritory(accessContext.value)&&/^\/api\/multisport\/admin\/club-territories\/[1-9][0-9]{0,19}$/.test(path);
+ if(!adminEnabled || (!standard&&!accountAllowed&&!workflowAllowed&&!clubAllowed&&!territoryAllowed))throw new Error('Modification TEST indisponible.');
  return authenticatedRequest(path,undefined,command);
 }
 async function checkAccess(current:User|null){
