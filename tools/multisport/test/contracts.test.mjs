@@ -101,10 +101,11 @@ test('mêmes exports et résultat CommonJS et ESM, famille NAP statique inchang�
 test('catalogue ordonné, namespacing et inverses', () => {
   assert.deepEqual(initialMigrations.map(item => item.id), ['001-r10']);
   const tables = migrations.flatMap(item => item.tables);
-  assert.equal(tables.length, 28);
-  assert.deepEqual(migrations.at(-3).tables, ['ms_discipline_changes']);
-  assert.deepEqual(migrations.at(-2).tables, ['ms_access_audit_events']);
-  assert.deepEqual(migrations.at(-1).tables, ['ms_access_cases','ms_access_case_events','ms_access_case_notifications']);
+  assert.equal(tables.length, 40);
+  assert.deepEqual(migrations.find(item=>item.id==='004-r13-discipline-admin').tables, ['ms_discipline_changes']);
+  assert.deepEqual(migrations.find(item=>item.id==='005-r15-access-admin').tables, ['ms_access_audit_events']);
+  assert.deepEqual(migrations.find(item=>item.id==='006-r15-access-workflows').tables, ['ms_access_cases','ms_access_case_events','ms_access_case_notifications']);
+  assert.deepEqual(migrations.find(item=>item.id==='007-r16-people').tables, ['ms_people','ms_person_source_ids','ms_person_merges','ms_federal_licenses','ms_current_license_checks','ms_current_discipline_license_decisions','ms_sport_memberships_current','ms_sport_membership_history','ms_sport_role_catalog','ms_sport_functions','ms_person_review_requests','ms_person_changes']);
   assert.equal(new Set(tables).size, tables.length);
   assert(tables.every(name => name.startsWith('ms_')));
 });
