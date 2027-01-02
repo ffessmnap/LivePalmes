@@ -1,0 +1,12 @@
+DROP TABLE ms_person_changes;
+DROP TABLE ms_person_review_requests;
+DROP TABLE ms_sport_functions;
+DROP TABLE ms_sport_role_catalog;
+DROP TABLE ms_sport_membership_history;
+DROP TABLE ms_sport_memberships_current;
+DROP TABLE ms_current_discipline_license_decisions;
+DROP TABLE ms_current_license_checks;
+DROP TABLE ms_federal_licenses;
+DROP TABLE ms_person_merges;
+DROP TABLE ms_person_source_ids;
+DROP TABLE ms_people;
