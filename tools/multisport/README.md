@@ -87,7 +87,7 @@ Les sorties ignorées par Git sont `.local/server-connected-dist/` (paquet serve
 
 ## Administration Multisport TEST — disciplines et clubs
 
-Le build d’administration utilise un paquet serveur distinct exportant uniquement `multisportAdminTest`, et un build Vue distinct. Les comptes existants doivent avoir `admin.full` actif dans Firebase TEST. L’API de gestion réserve les données privées et les mutations à ces comptes, maintient la vérification de révocation et exige une requête JSON de même origine TEST pour les écritures. Les identifiants des acteurs proviennent du jeton Firebase.
+Le build d’administration utilise un paquet serveur distinct exportant uniquement `multisportAdminTest`, et un build Vue distinct. Les comptes existants doivent avoir `admin.full` actif dans Firebase TEST. L’API de gestion réserve les données privées et les mutations à ces comptes, maintient la vérification de révocation et exige une requête JSON depuis le site TEST permanent `livepalmes-test-multisport.web.app` pour les écritures. Les identifiants des acteurs proviennent du jeton Firebase.
 
 - Le catalogue autorise la création et la modification du nom et du statut de module. Le code est immuable, aucune suppression. Les versions et le journal `ms_discipline_changes` garantissent les confirmations concurrentes et répétées.
 - Les coordonnées et leur visibilité sont modifiables dans le référentiel commun, avec provenance, version et journal existants. L’identité fédérale reste protégée par le futur circuit national.

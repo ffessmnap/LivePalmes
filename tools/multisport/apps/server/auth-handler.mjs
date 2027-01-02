@@ -9,7 +9,7 @@ export function createAuthenticatedDirectoryHandler({projectId,verifyToken,readP
     const url=new URL(request.url,'https://multisport.invalid');
     if(!['/api/multisport/directory','/api/multisport/disciplines'].includes(url.pathname))return reply(404,{error:'Service introuvable.'});
     const origin=request.headers.origin;
-    if(origin && !/^https:\/\/livepalmes-test(?:--[a-z0-9-]+)?\.web\.app$/.test(origin))return reply(403,{error:'Origine TEST requise.'});
+    if(origin && origin!=='https://livepalmes-test-multisport.web.app' && !/^https:\/\/livepalmes-test(?:--[a-z0-9-]+)?\.web\.app$/.test(origin))return reply(403,{error:'Origine TEST requise.'});
     const authorization=request.headers.authorization;
     if(typeof authorization!=='string'||authorization.length>8192||!/^Bearer [A-Za-z0-9_.-]+$/.test(authorization))return reply(401,{error:'Connexion Firebase TEST requise.'});
     let token;

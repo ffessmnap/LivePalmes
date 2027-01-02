@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { createAuthenticatedAdminHandler } from '../apps/server/admin-handler.mjs';
 import { checkRecipeMigrations, configuredProject, createQualifiedRecipePool, TEST_PROJECT } from '../apps/server/test-recipe.mjs';
 
-const origin = 'https://livepalmes-test--multisport.web.app';
+const origin = 'https://livepalmes-test-multisport.web.app';
 const auth = {authorization:'Bearer valid.token',origin};
 const prefix = '/api/multisport/admin/';
 const req = (path, method='GET', headers=auth, body=undefined, bodyBytes=undefined) => ({url:prefix+path,method,headers,body,bodyBytes});

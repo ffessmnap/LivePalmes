@@ -8,7 +8,7 @@ import { createAuthenticatedAdminHandler } from '../apps/server/admin-handler.mj
 import connectedHosting from '../../multisport-connected-preview.js';
 
 const root = fileURLToPath(new URL('../.local/portal-admin-dist/',import.meta.url));
-const origin = 'https://livepalmes-test--multisport.web.app';
+const origin = 'https://livepalmes-test-multisport.web.app';
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css'};
 const now = Math.floor(Date.now()/1000);
 const b64 = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');

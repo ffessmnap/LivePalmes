@@ -29,3 +29,9 @@ test('only active general administrator receives read-only data, no cache',async
  const response=await x.handler(request({authorization:'Bearer valid.token',origin:'https://livepalmes-test--connected-test.web.app'},'GET','/api/multisport/disciplines'));
  assert.equal(response.status,200);assert.equal(response.body.totalClubs,1);assert.equal(response.headers['Cache-Control'],'private, no-store');assert.deepEqual(x.counts(),{profiles:1,services:1,reads:1,revocations:1});
 });
+
+test('permanent TEST site and existing preview origins are allowed while other sites are refused',async()=>{
+ const x=setup();
+ for(const origin of ['https://livepalmes-test-multisport.web.app','https://livepalmes-test--connected-test.web.app'])assert.equal((await x.handler(request({authorization:'Bearer valid.token',origin}))).status,200);
+ assert.equal((await x.handler(request({authorization:'Bearer valid.token',origin:'https://livepalmes-multisport.web.app'}))).status,403);
+});
