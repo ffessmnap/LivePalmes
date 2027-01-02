@@ -1,0 +1,495 @@
+{
+  "schema": "nap-territories-proposal/v1",
+  "status": "proposal-only",
+  "environment": "TEST",
+  "scope": "Régions administratrices existantes du portail NAP, sans routage automatique ni mutation club.",
+  "sources": {
+    "portal": "functions/index.js:CLUB_REFERENCE_REGION_LABELS et functions/nap-competition-regions.js:REGIONS",
+    "native": "functions/nap-club-values.js:CLUB_REGIONS et portalRegion, contrôlé par les agrégats RECETTE clubs.comite_club",
+    "competitions": "RECETTE competitions.comite est un espace historique distinct; aucun rattachement compétition proposé"
+  },
+  "inventory": {
+    "napClubs": 647,
+    "centralClubSourceLinks": 641,
+    "clubsInProposedRegions": 612,
+    "linkedClubsInProposedRegions": 606,
+    "territoriesBefore": 0
+  },
+  "territories": [
+    {
+      "code": "FFESSM-R01",
+      "name": "Grand Est",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "1",
+          "rawLabel": "Grand Est",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "1",
+          "rawLabel": "Grand Est",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 57,
+        "linkedClubs": 57
+      }
+    },
+    {
+      "code": "FFESSM-R02",
+      "name": "Nouvelle Aquitaine",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "2",
+          "rawLabel": "Nouvelle Aquitaine",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "2",
+          "rawLabel": "Nouvelle Aquitaine",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 85,
+        "linkedClubs": 84
+      }
+    },
+    {
+      "code": "FFESSM-R03",
+      "name": "Ile de France",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "3",
+          "rawLabel": "Ile de France",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "3",
+          "rawLabel": "Ile de France",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 87,
+        "linkedClubs": 85
+      }
+    },
+    {
+      "code": "FFESSM-R06",
+      "name": "Bretagne Pays de la Loire",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "6",
+          "rawLabel": "Bretagne Pays de la Loire",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "6",
+          "rawLabel": "Bretagne Pays de la Loire",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 69,
+        "linkedClubs": 69
+      }
+    },
+    {
+      "code": "FFESSM-R08",
+      "name": "Centre",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "8",
+          "rawLabel": "Centre",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "8",
+          "rawLabel": "Centre",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 44,
+        "linkedClubs": 43
+      }
+    },
+    {
+      "code": "FFESSM-R09",
+      "name": "Guadeloupe",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "9",
+          "rawLabel": "Guadeloupe",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "9",
+          "rawLabel": "Guadeloupe",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 8,
+        "linkedClubs": 8
+      }
+    },
+    {
+      "code": "FFESSM-R10",
+      "name": "Pyrénées Méditerranée Occitanie",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "10",
+          "rawLabel": "Pyrénées Méditerranée Occitanie",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "10",
+          "rawLabel": "Pyrénées Méditerranée Occitanie",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 54,
+        "linkedClubs": 54
+      }
+    },
+    {
+      "code": "FFESSM-R11",
+      "name": "Martinique Guyane",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "11",
+          "rawLabel": "Martinique Guyane",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "11",
+          "rawLabel": "Martinique Guyane",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 10,
+        "linkedClubs": 10
+      }
+    },
+    {
+      "code": "FFESSM-R12",
+      "name": "Corse",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "12",
+          "rawLabel": "Corse",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "23",
+          "rawLabel": "Corse",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 0,
+        "linkedClubs": 0
+      }
+    },
+    {
+      "code": "FFESSM-R13",
+      "name": "Hauts de France",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "13",
+          "rawLabel": "Hauts de France",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "13",
+          "rawLabel": "Hauts de France",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 52,
+        "linkedClubs": 51
+      }
+    },
+    {
+      "code": "FFESSM-R15",
+      "name": "Normandie",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "15",
+          "rawLabel": "Normandie",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "15",
+          "rawLabel": "Normandie",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 38,
+        "linkedClubs": 38
+      }
+    },
+    {
+      "code": "FFESSM-R16",
+      "name": "Sud",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "16",
+          "rawLabel": "Sud",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "16",
+          "rawLabel": "Sud",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 29,
+        "linkedClubs": 29
+      }
+    },
+    {
+      "code": "FFESSM-R17",
+      "name": "Auvergne Rhône Alpes",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "17",
+          "rawLabel": "Auvergne Rhône Alpes",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "17",
+          "rawLabel": "Auvergne Rhône Alpes",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 62,
+        "linkedClubs": 62
+      }
+    },
+    {
+      "code": "FFESSM-R18",
+      "name": "Réunion",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "18",
+          "rawLabel": "Réunion",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "18",
+          "rawLabel": "Réunion",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 2,
+        "linkedClubs": 2
+      }
+    },
+    {
+      "code": "FFESSM-R22",
+      "name": "Bourgogne Franche Comté",
+      "countryCode": "FR",
+      "type": "region",
+      "active": true,
+      "references": [
+        {
+          "sourceSystem": "NAP_PORTAL",
+          "sourceCode": "22",
+          "rawLabel": "Bourgogne Franche Comté",
+          "evidenceRef": "functions/index.js:CLUB_REFERENCE_REGION_LABELS"
+        },
+        {
+          "sourceSystem": "NAP_NATIVE",
+          "sourceCode": "22",
+          "rawLabel": "Bourgogne Franche Comté",
+          "evidenceRef": "functions/nap-club-values.js:CLUB_REGIONS/portalRegion"
+        }
+      ],
+      "testObservation": {
+        "napClubs": 15,
+        "linkedClubs": 14
+      }
+    }
+  ],
+  "unresolvedNativeClubCodes": [
+    {
+      "nativeCode": "0",
+      "portalCode": null,
+      "name": null,
+      "reason": "Code natif sans libellé dans le dictionnaire NAP",
+      "testObservation": {
+        "napClubs": 1,
+        "linkedClubs": 1
+      }
+    },
+    {
+      "nativeCode": "4",
+      "portalCode": "nap-4",
+      "name": "CNNP",
+      "reason": "Hors régions administratrices du portail NAP",
+      "testObservation": {
+        "napClubs": 4,
+        "linkedClubs": 4
+      }
+    },
+    {
+      "nativeCode": "5",
+      "portalCode": "5",
+      "name": "CMAS",
+      "reason": "Périmètre étranger exclu du rôle régional NAP",
+      "testObservation": {
+        "napClubs": 24,
+        "linkedClubs": 24
+      }
+    },
+    {
+      "nativeCode": "12",
+      "portalCode": "nap-12",
+      "name": "Nouvelle Calédonie",
+      "reason": "Distinct de la Corse (portail 12, natif 23), routage non confirmé",
+      "testObservation": {
+        "napClubs": 1,
+        "linkedClubs": 1
+      }
+    },
+    {
+      "nativeCode": "14",
+      "portalCode": "nap-14",
+      "name": "Polynésie",
+      "reason": "Hors régions administratrices du portail NAP, routage non confirmé",
+      "testObservation": {
+        "napClubs": 0,
+        "linkedClubs": 0
+      }
+    },
+    {
+      "nativeCode": "19",
+      "portalCode": "nap-19",
+      "name": "OPEN",
+      "reason": "Périmètre ouvert hors compétence régionale",
+      "testObservation": {
+        "napClubs": 4,
+        "linkedClubs": 4
+      }
+    },
+    {
+      "nativeCode": "20",
+      "portalCode": "nap-20",
+      "name": "CD13",
+      "reason": "Comité départemental, rattachement non décidé",
+      "testObservation": {
+        "napClubs": 0,
+        "linkedClubs": 0
+      }
+    },
+    {
+      "nativeCode": "21",
+      "portalCode": "nap-21",
+      "name": "CD62",
+      "reason": "Comité départemental, rattachement non décidé",
+      "testObservation": {
+        "napClubs": 1,
+        "linkedClubs": 1
+      }
+    },
+    {
+      "nativeCode": "24",
+      "portalCode": "nap-24",
+      "name": "Mayotte",
+      "reason": "Hors régions administratrices du portail NAP, routage non confirmé",
+      "testObservation": {
+        "napClubs": 0,
+        "linkedClubs": 0
+      }
+    }
+  ],
+  "noWrites": [
+    "ms_clubs",
+    "ms_club_disciplines",
+    "ms_accounts",
+    "ms_access_grants",
+    "NAP",
+    "Firebase"
+  ]
+}
