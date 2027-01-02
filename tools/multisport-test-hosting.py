@@ -43,8 +43,7 @@ def hosting_config():
     headers = json.loads(subprocess.check_output(['node', '-p',
         "JSON.stringify(require('./tools/multisport-connected-preview').HEADERS)"], cwd=ROOT, text=True))
     return {'hosting': {'site': SITE, 'public': 'public', 'ignore': [],
-            'redirects': [{'source': '/', 'destination': ROUTE, 'type': 302},
-                          {'source': '/multisport-test', 'destination': ROUTE, 'type': 302}],
+            'redirects': [{'source': '/', 'destination': ROUTE, 'type': 302}],
             'rewrites': [{'source': '/api/multisport/admin/**', 'function': {'functionId': service.ADMIN_NAME, 'region': service.REGION}},
                          {'source': '/api/multisport/**', 'function': {'functionId': service.NAME, 'region': service.REGION}}],
             'headers': [{'source': p, 'headers': [{'key': k, 'value': v} for k, v in headers.items()]}
@@ -67,7 +66,7 @@ def app_entries(manifest):
     return entries
 
 
-def prepare(admin_run, directory, candidate, cycle, build):
+def prepare(admin_run, directory, candidate, cycle, build, previous_run=0):
     context(candidate)
     require(type(admin_run) is int and admin_run > 0, 'Run admin exact requis')
     directory.mkdir(parents=True, exist_ok=False)
@@ -87,10 +86,50 @@ def prepare(admin_run, directory, candidate, cycle, build):
                          'readerRun':reader['run'],'readerTarget':reader['target'],'readerSourceSha256':reader['sourceSha256']}}
     app_entries(manifest)
     write(directory/'manifest.json',manifest);write(directory/'firebase.json',hosting_config())
+    if previous_run:
+        previous_site(previous_run,directory,cycle,manifest)
     write(directory/'evidence.json',{'schema':2,'project':PROJECT,'site':SITE,'candidate':candidate,
-                                     'adminRun':admin_run,'adminCandidate':admin['candidate'],'readerRun':reader['run']})
+                                     'adminRun':admin_run,'adminCandidate':admin['candidate'],'readerRun':reader['run'],
+                                     'previousRun':previous_run})
     subprocess.run(['node','-e',"const p=require('node:path'),f=require('node:fs');const d=process.argv[1];require('./tools/multisport-preview-hosting').validateIndex(p.join(d,'public','multisport-test'),JSON.parse(f.readFileSync(p.join(d,'manifest.json'))).app)", str(directory)],cwd=ROOT,check=True)
     return package_hash(directory,candidate)
+
+
+def previous_site(run,directory,cycle,manifest):
+    info=cycle.artifact(run,'multisport-permanent-hosting-proof',directory/'previous-hosting',WORKFLOW)
+    previous=read(directory/'previous-hosting/permanent-test-hosting-proof.json')
+    require(previous['schema']==1 and previous['project']==PROJECT and previous['site']==SITE
+            and previous['candidate']==info['head_sha'] and previous['url']==URL+ROUTE
+            and previous['before']==previous['after'] and previous['productionTouched'] is False
+            and SITE in previous['sitesAfter'] and SITE not in previous['sitesBefore'], 'Recu de creation du site absent ou incompatible')
+    repo=os.environ['GITHUB_REPOSITORY']
+    artifacts=[a for a in cycle.gh(f'repos/{repo}/actions/runs/{run}/artifacts?per_page=100')['artifacts']
+               if a['name']=='multisport-permanent-package' and not a['expired']]
+    require(len(artifacts)==1,'Paquet de la publication initiale absent ou ambigu')
+    a=cycle.gh(f'repos/{repo}/actions/artifacts/{artifacts[0]["id"]}')
+    require(a['workflow_run']['id']==run and re.fullmatch(r'sha256:[a-f0-9]{64}',a['digest']),'Paquet precedent hors run')
+    data=subprocess.check_output(['gh','api',f'repos/{repo}/actions/artifacts/{a["id"]}/zip'])
+    require('sha256:'+sha(data)==a['digest'],'Paquet precedent altere')
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        old_manifest=json.loads(z.read('manifest.json'));old_config=json.loads(z.read('firebase.json'))
+        evidence=json.loads(z.read('evidence.json'))
+        admin=json.loads(z.read('admin-receipt/multisport-test-admin-service-proof.json'))
+        reader=json.loads(z.read('admin-receipt/reader-update/multisport-test-reader-update-proof.json'))
+        original=json.loads(z.read('admin-receipt/reader-update/original-install/multisport-test-service-proof.json'))
+    require(sha(canonical({'evidence':evidence,'manifest':old_manifest,'adminReceipt':admin,'readerReceipt':reader,'originalReceipt':original,'config':old_config}))==previous['packageSha256'],'Paquet initial different du recu publie')
+    expected=hosting_config();expected['hosting']['redirects'].append({'source':'/multisport-test','destination':ROUTE,'type':302})
+    require(old_config==expected and old_manifest['app']==manifest['app'] and old_manifest['backend']==manifest['backend'], 'Correction hors suppression de la redirection redondante')
+    write(directory/'previous-site.json',{'run':run,'receipt':previous,'manifest':old_manifest,'config':old_config,'artifactDigest':a['digest']})
+
+
+def previous_proof(directory,evidence,manifest):
+    run=evidence.get('previousRun',0)
+    if not run:return None
+    proof=read(directory/'previous-site.json');record=read(directory/'previous-hosting/permanent-test-hosting-proof.json')
+    expected=hosting_config();expected['hosting']['redirects'].append({'source':'/multisport-test','destination':ROUTE,'type':302})
+    require(proof['run']==run and proof['receipt']==record and record['site']==SITE and record['project']==PROJECT
+            and proof['config']==expected and proof['manifest']['app']==manifest['app'] and proof['manifest']['backend']==manifest['backend'], 'Preuve correction Hosting non conforme')
+    return proof
 
 
 def receipts(directory):
@@ -116,7 +155,7 @@ def package_hash(directory,candidate):
     require(files==expected and all(not p.is_symlink() for p in public.rglob('*')),'Racine publique hors inventaire')
     for e in entries:
         content=(public/ROUTE.strip('/')/e['name']).read_bytes();require(len(content)==e['bytes'] and sha(content)==e['sha256'],'Ressource connectee modifiee')
-    return sha(canonical({'evidence':evidence,'manifest':manifest,'adminReceipt':admin,'readerReceipt':reader,'originalReceipt':prior,'config':hosting_config()}))
+    return sha(canonical({'evidence':evidence,'manifest':manifest,'adminReceipt':admin,'readerReceipt':reader,'originalReceipt':prior,'config':hosting_config(),'previous':previous_proof(directory,evidence,manifest)}))
 
 
 def backend_state(directory,google):
@@ -185,10 +224,15 @@ class Hosting:
 
 
 def qualify(directory, candidate, hosting):
-    sites=hosting.sites();require(SITE not in sites,'Site permanent existe deja : examiner son recu avant toute publication')
-    hosting.qualify(False)
+    sites=hosting.sites();evidence=read(directory/'evidence.json');previous=previous_proof(directory,evidence,read(directory/'manifest.json'))
+    backend=read(directory/'backend-before.json')
+    if previous:
+        require(sites==previous['receipt']['sitesAfter'] and backend==previous['receipt']['after'], 'Derive depuis publication precedente')
+    else:
+        require(SITE not in sites,'Site permanent existe deja : examiner son recu avant toute publication')
+    hosting.qualify(previous is not None)
     plan={'schema':1,'project':PROJECT,'site':SITE,'candidate':candidate,'packageSha256':package_hash(directory,candidate),
-          'observedAtUtc':datetime.now(timezone.utc).isoformat(),'before':read(directory/'backend-before.json'),'sitesBefore':sites,'ready':True}
+          'observedAtUtc':datetime.now(timezone.utc).isoformat(),'before':backend,'sitesBefore':sites,'ready':True,'previousRun':evidence.get('previousRun',0)}
     write(directory/'permanent-hosting-plan.json',plan);return plan
 
 
@@ -202,13 +246,16 @@ def wait_site(hosting, before, release_message=None):
                 raise
             time.sleep(10)
             continue
-        require(set(sites)-set(before) <= {SITE} and all(sites.get(n)==row for n,row in before.items()),
+        require(set(sites)-set(before) <= {SITE} and all(sites.get(n)==row for n,row in before.items() if n!=SITE),
                 'Derive des autres sites TEST')
         target=sites.get(SITE)
         if target is not None:
             require(target['type']=='USER_SITE' and target['defaultUrl']==URL, 'Site cree hors contrat')
+            if SITE in before:
+                require({k:v for k,v in target.items() if k!='live'}=={k:v for k,v in before[SITE].items() if k!='live'},'Metadonnees site permanent modifiees')
             if release_message is None or (target['live'] and target['live'].get('message')==release_message
-                    and target['live']['version'].startswith('sites/'+SITE+'/versions/')):
+                    and target['live']['version'].startswith('sites/'+SITE+'/versions/')
+                    and (SITE not in before or target['live']['version']!=before[SITE]['live']['version'])):
                 return sites
         time.sleep(10)
     raise ValueError('Site permanent pas encore atteste; examiner le dernier etat sans nouvelle creation')
@@ -220,10 +267,14 @@ def publish(directory, candidate, hosting):
             and plan['packageSha256']==package_hash(directory,candidate) and plan['before']==read(directory/'backend-before.json'), 'Preflight hors candidat ou derive')
     age=(datetime.now(timezone.utc)-datetime.fromisoformat(plan['observedAtUtc'])).total_seconds()
     require(0<=age<=3600,'Preflight Hosting TEST perime')
-    require(hosting.sites()==plan['sitesBefore'] and SITE not in plan['sitesBefore'],'Derive des sites TEST avant publication')
-    hosting.qualify(False);hosting.create()
-    write(directory/'progress.json',{'site':SITE,'stage':'created','candidate':candidate})
-    wait_site(hosting,plan['sitesBefore'])
+    require(hosting.sites()==plan['sitesBefore'],'Derive des sites TEST avant publication')
+    existing=SITE in plan['sitesBefore']
+    require(existing==bool(plan.get('previousRun',0)),'Creation ou mise a jour non autorisee')
+    hosting.qualify(existing)
+    if not existing:
+        hosting.create()
+        write(directory/'progress.json',{'site':SITE,'stage':'created','candidate':candidate})
+        wait_site(hosting,plan['sitesBefore'])
     message='Multisport TEST permanent '+candidate
     # The generated config contains only the explicitly named site; no .firebaserc or project-root config is used.
     subprocess.run([str(ROOT/'tests/firestore-rules/node_modules/.bin/firebase'),'deploy','--only','hosting','--project',PROJECT,
@@ -234,18 +285,46 @@ def publish(directory, candidate, hosting):
     return sites
 
 
+def served_check(directory):
+    manifest=read(directory/'manifest.json');opener=urllib.request.build_opener(service.NoRedirect())
+    def fetch(path):
+        req=urllib.request.Request(URL+path,headers={'Accept-Encoding':'identity'})
+        try:
+            with opener.open(req,timeout=30) as resp:return resp.status,resp.read(),resp.headers
+        except urllib.error.HTTPError as error:return error.code,b'',error.headers
+    results=[]
+    for e in manifest['app']:
+        path=ROUTE+('' if e['name']=='index.html' else e['name'])
+        status,body,headers=fetch(path)
+        if e['name']=='index.html':
+            for _ in range(6):
+                if status not in (404,502,503) and not (status in (301,302,307,308) and headers.get('Location') in (ROUTE,URL+ROUTE)):
+                    break
+                time.sleep(5);status,body,headers=fetch(path)
+        require(status==200 and len(body)==e['bytes'] and sha(body)==e['sha256'] and 'no-store' in headers.get('Cache-Control','')
+                and 'noindex' in headers.get('X-Robots-Tag','') and headers.get('X-Content-Type-Options')=='nosniff'
+                and headers.get('Content-Security-Policy'),'HTTP fichier permanent non confirme : '+path)
+        results.append({'path':path,'status':status,'sha256':e['sha256']})
+    status,_,headers=fetch('/')
+    require(status in (301,302,307,308) and headers.get('Location') in (ROUTE,URL+ROUTE),'Redirection racine invalide')
+    for path in ('/api/multisport/directory','/api/multisport/admin/catalog'):
+        status,_,headers=fetch(path);require(status==401 and 'no-store' in headers.get('Cache-Control',''),'Refus HTTP non confirme : '+path)
+        results.append({'path':path,'status':status})
+    return results
+
+
 def finish(directory,candidate,google):
     plan=read(directory/'permanent-hosting-plan.json');progress=read(directory/'progress.json');observed=backend_state(directory,google)
     require(progress['stage']=='deployed' and progress['candidate']==candidate and observed==plan['before'],'Derive backend, Auth, invocation ou Rules apres Hosting')
     proof={'schema':1,'project':PROJECT,'site':SITE,'url':URL+ROUTE,'candidate':candidate,'packageSha256':package_hash(directory,candidate),
            'preview':read(directory/'evidence.json'),'before':plan['before'],'after':observed,'sitesBefore':plan['sitesBefore'],
-           'sitesAfter':progress['sitesAfter'],'observedAtUtc':datetime.now(timezone.utc).isoformat(),'productionTouched':False}
+           'sitesAfter':progress['sitesAfter'],'served':served_check(directory),'observedAtUtc':datetime.now(timezone.utc).isoformat(),'productionTouched':False}
     write(directory/'permanent-test-hosting-proof.json',proof);return proof
 
 
 def main():
     mode, location, candidate, *extra = sys.argv[1:];directory=Path(location);context(candidate)
-    if mode=='prepare':prepare(int(extra[0]),directory,candidate,service.load_cycle(),Path(extra[1]))
+    if mode=='prepare':prepare(int(extra[0]),directory,candidate,service.load_cycle(),Path(extra[1]),int(extra[2]) if len(extra)>2 else 0)
     elif mode=='check':
         require(package_hash(directory,candidate)==extra[0],'Empreinte paquet permanente differente')
     elif mode=='hash':print(package_hash(directory,candidate))
