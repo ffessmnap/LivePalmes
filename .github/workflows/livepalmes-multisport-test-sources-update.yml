@@ -1,0 +1,187 @@
+name: Actualiser les sources Multisport TEST
+on:
+  workflow_dispatch:
+    inputs:
+      expected_commit:
+        description: SHA main exact avec CI réussie
+        required: true
+        type: string
+      confirmation:
+        description: livepalmes-test-multisport-sources
+        required: true
+        type: string
+      mode:
+        description: Qualification en lecture seule ou update sources et labels
+        required: true
+        type: choice
+        options: [readiness, update]
+      target:
+        description: Seul service existant à actualiser
+        required: true
+        type: choice
+        options: [reader, admin]
+      previous_kind:
+        description: Type du dernier reçu authentifié
+        required: true
+        type: choice
+        options: [root, reader, admin]
+      previous_run:
+        description: Dernier reçu sources ou installation admin de référence
+        required: true
+        type: string
+      readiness_run:
+        description: Run readiness de ce candidat, 0 en lecture seule
+        required: true
+        type: string
+        default: '0'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: livepalmes-test-backend
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.expected_commit == github.sha && inputs.confirmation == 'livepalmes-test-multisport-sources'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CONFIRMATION: ${{ inputs.confirmation }}
+      GH_TOKEN: ${{ github.token }}
+      TARGET: ${{ inputs.target }}
+      MODE: ${{ inputs.mode }}
+      PREVIOUS_RUN: ${{ inputs.previous_run }}
+      PREVIOUS_KIND: ${{ inputs.previous_kind }}
+      READINESS_RUN: ${{ inputs.readiness_run }}
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
+      package_sha: ${{ steps.integrity.outputs.package_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exiger le parcours ferme
+        run: |
+          [[ "$TARGET" =~ ^(reader|admin)$ ]]
+          [[ "$PREVIOUS_KIND" =~ ^(root|reader|admin)$ ]]
+          [[ "$PREVIOUS_RUN" =~ ^[1-9][0-9]*$ ]]
+          if [ "$MODE" = readiness ]; then test "$READINESS_RUN" = 0
+          else test "$MODE" = update; [[ "$READINESS_RUN" =~ ^[1-9][0-9]*$ ]]; fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        timeout-minutes: 3
+        with:
+          node-version: '22.23.5'
+          check-latest: false
+      - name: Authentifier la preuve de CI main exacte
+        id: ci
+        run: python tools/test-verification-evidence.py reuse-publication "$RUNNER_TEMP/multisport-sources-ci"
+      - name: Exiger la CI verte
+        env:
+          VERIFIED: ${{ steps.ci.outputs.verified }}
+        run: test "$VERIFIED" = true
+      - name: Construire le seul service selectionne et verifier le paquet autonome
+        if: inputs.mode == 'readiness'
+        run: |
+          npm ci --prefix tools/multisport --no-audit --no-fund
+          npm --prefix tools/multisport run build -w @livepalmes/contracts
+          if [ "$TARGET" = reader ]; then
+            npm --prefix tools/multisport run build -w @livepalmes/multisport-server
+            package=tools/multisport/.local/server-connected-dist
+            export_name=multisportReadTest
+          else
+            npm --prefix tools/multisport run build:admin -w @livepalmes/multisport-server
+            package=tools/multisport/.local/server-admin-dist
+            export_name=multisportAdminTest
+          fi
+          python tools/multisport-test-sources-update.py prepare "$RUNNER_TEMP/ms-sources" "$GITHUB_SHA" "$TARGET" "$package" "$PREVIOUS_RUN" "$PREVIOUS_KIND"
+          mkdir "$RUNNER_TEMP/ms-sources-independent"
+          cp "$package"/{index.cjs,package.json,package-lock.json} "$RUNNER_TEMP/ms-sources-independent/"
+          cd "$RUNNER_TEMP/ms-sources-independent"
+          npm ci --ignore-scripts --workspaces=false --no-audit --no-fund
+          node -e "require('node:assert/strict').deepEqual(Object.keys(require('./index.cjs')),[process.argv[1]])" "$export_name"
+      - name: Reprendre uniquement le preflight et la sauvegarde authentifies
+        if: inputs.mode == 'update'
+        run: python tools/multisport-test-sources-update.py download-plan "$RUNNER_TEMP/ms-sources" "$GITHUB_SHA" "$TARGET" "$READINESS_RUN" "$PREVIOUS_RUN" "$PREVIOUS_KIND"
+      - name: Lier les empreintes exactes au run
+        id: integrity
+        run: |
+          echo "package_sha=$(python tools/multisport-test-sources-update.py hash "$RUNNER_TEMP/ms-sources" "$GITHUB_SHA" "$TARGET" "$MODE")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        id: upload
+        with:
+          name: multisport-sources-package
+          path: |
+            ${{ runner.temp }}/ms-sources/source-manifest.json
+            ${{ runner.temp }}/ms-sources/service.zip
+            ${{ runner.temp }}/ms-sources/chain.json
+            ${{ runner.temp }}/ms-sources/plan.json
+            ${{ runner.temp }}/ms-sources/before.zip
+          if-no-files-found: error
+          retention-days: 7
+  protected_test:
+    needs: package
+    if: needs.package.result == 'success' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.expected_commit == github.sha && inputs.confirmation == 'livepalmes-test-multisport-sources'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: firebase-test
+    env:
+      CONFIRMATION: ${{ inputs.confirmation }}
+      GH_TOKEN: ${{ github.token }}
+      TARGET: ${{ inputs.target }}
+      MODE: ${{ inputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Authentifier le paquet du meme run
+        env:
+          ARTIFACT_ID: ${{ needs.package.outputs.artifact_id }}
+          ARTIFACT_DIGEST: ${{ needs.package.outputs.artifact_digest }}
+        run: |
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$ARTIFACT_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" | jq -e --arg run "$GITHUB_RUN_ID" --arg digest "sha256:$ARTIFACT_DIGEST" --arg id "$ARTIFACT_ID" '(.id|tostring)==$id and (.workflow_run.id|tostring)==$run and .name=="multisport-sources-package" and .digest==$digest and .expired==false'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+          path: ${{ runner.temp }}/ms-sources
+          merge-multiple: true
+      - name: Verifier les empreintes avant Google
+        env:
+          PACKAGE_SHA: ${{ needs.package.outputs.package_sha }}
+        run: python tools/multisport-test-sources-update.py check "$RUNNER_TEMP/ms-sources" "$GITHUB_SHA" "$TARGET" "$MODE" "$PACKAGE_SHA"
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIVEPALMES_TEST_BACKEND }}
+          project_id: livepalmes-test
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      - name: Qualifier ou actualiser uniquement le service TEST selectionne
+        run: python tools/multisport-test-sources-update.py "$MODE" "$RUNNER_TEMP/ms-sources" "$GITHUB_SHA" "$TARGET"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.mode == 'readiness'
+        with:
+          name: multisport-sources-readiness
+          path: |
+            ${{ runner.temp }}/ms-sources/plan.json
+            ${{ runner.temp }}/ms-sources/before.zip
+            ${{ runner.temp }}/ms-sources/service.zip
+            ${{ runner.temp }}/ms-sources/source-manifest.json
+            ${{ runner.temp }}/ms-sources/chain.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.mode == 'update'
+        with:
+          name: multisport-test-${{ inputs.target }}-sources-proof
+          path: ${{ runner.temp }}/ms-sources/sources-proof.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && inputs.mode == 'update'
+        with:
+          name: multisport-sources-progress
+          path: ${{ runner.temp }}/ms-sources/progress.json
+          if-no-files-found: warn
+          retention-days: 90
