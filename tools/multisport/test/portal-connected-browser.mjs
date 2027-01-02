@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { join,extname } from 'node:path';
 import connectedHosting from '../../multisport-connected-preview.js';
 const root=fileURLToPath(new URL('../.local/portal-connected-dist/',import.meta.url));
-const pilot='https://livepalmes-test--connected-fixture.web.app', blocked='https://livepalmes.web.app';
+const pilot='https://livepalmes-test--connected-fixture.web.app', permanent='https://livepalmes-test-multisport.web.app', blocked='https://livepalmes.web.app';
 const catalog={totalClubs:1,disciplines:[{code:'NAP',name:'Nage avec palmes',status:'pilote',version:'1',active:1,dormant:0,inactive:0}]};
 const directory={clubs:[{clubId:'1',version:'1',officialName:'Club fictif',shortName:'CF',city:null,countryCode:null,federalNumber:'01234567',napReferenced:true,disciplines:[{disciplineCode:'NAP',federalPractice:'unknown',operationalStatus:'active'}]}],nextCursor:null};
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
@@ -15,13 +15,14 @@ const idToken=b64({alg:'none',typ:'JWT'})+'.'+b64({aud:'livepalmes-test',iss:'ht
 const credential={localId:'test-fixture',email:'fixture@example.invalid',idToken,refreshToken:'fixture-refresh',expiresIn:'3600',registered:true};
 const browser=await chromium.launch({executablePath:process.env.LIVEPALMES_DEMO_BROWSER||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
 try{
- for(const mode of ['blocked-host','denied-profile','admin-profile']){
+ for(const mode of ['blocked-host','denied-profile','admin-profile','stable-admin-profile']){
+  const site=mode==='stable-admin-profile'?permanent:pilot;
   const context=await browser.newContext({serviceWorkers:'block'});const requests=[];
   await context.route('**/*',async route=>{
    const url=new URL(route.request().url());requests.push(url.origin+url.pathname);
-   if([pilot,blocked].includes(url.origin)){
+   if([site,blocked].includes(url.origin)){
     if(url.pathname.startsWith('/api/multisport/')){
-     assert.equal(mode==='admin-profile'||mode==='denied-profile',true);
+     assert.equal(mode!=='blocked-host',true);
      assert.equal((await route.request().allHeaders()).authorization,'Bearer '+idToken);
      await route.fulfill({status:mode==='denied-profile'?403:200,contentType:'application/json',body:JSON.stringify(mode==='denied-profile'?{error:'Accès réservé aux administrateurs généraux.'}:url.pathname.endsWith('/disciplines')?catalog:directory)});return;
     }
@@ -32,12 +33,12 @@ try{
    if(mode==='blocked-host')throw new Error('Rejected host initialized external services: '+url.origin);
    if(url.hostname==='identitytoolkit.googleapis.com'){
     const response=url.pathname.includes('accounts:lookup')?{users:[{localId:'test-fixture',email:'fixture@example.invalid',emailVerified:true,providerUserInfo:[{providerId:'password',email:'fixture@example.invalid',rawId:'fixture@example.invalid'}]}]}:credential;
-    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(response),headers:{'Access-Control-Allow-Origin':pilot}});return;
+    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(response),headers:{'Access-Control-Allow-Origin':site}});return;
    }
    await route.abort();
   });
   const page=await context.newPage();
-  const origin=mode==='blocked-host'?blocked:pilot;
+  const origin=mode==='blocked-host'?blocked:site;
   await page.goto(origin+'/multisport-test/',{waitUntil:'domcontentloaded'});
   if(mode==='blocked-host'){
    await page.getByText('Cette interface est réservée à LivePalmes TEST.').waitFor();
@@ -55,7 +56,7 @@ try{
     await page.getByRole('button',{name:'Gestion des disciplines'}).click();
     await page.getByRole('heading',{name:'Disciplines du référentiel'}).waitFor();
    }
-   assert(requests.some(x=>x.startsWith(pilot+'/api/multisport/disciplines')));
+   assert(requests.some(x=>x.startsWith(site+'/api/multisport/disciplines')));
   }
   await context.close();
   console.log(mode+' : OK');

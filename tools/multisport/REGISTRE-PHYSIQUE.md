@@ -52,6 +52,10 @@ Propriétaire Socle pour schéma et versionnement, Clubs/Historique pour les cas
 
 Schéma sous responsabilité Socle, raccordement sous responsabilité NAP, accord de transfert par famille requis. Cette table de métadonnées n'écrit pas dans `clubs`, n'autorise aucun engagement et n'est pas créée dans 001. La requête native et la conversion contrôlée de num_club relèvent de l'adaptateur R12. Le référentiel NAP actuel demeure maître des champs NAP jusqu'à transfert validé.
 
+## 004-r13-discipline-admin — journal du catalogue
+
+[DDL additive](migrations/004-r13-discipline-admin.up.sql) : une table `ms_discipline_changes`, avec UUID d’opération unique, discipline, acteur, empreinte de commande, action, indicateur de changement, données avant/après et date. La table de catalogue existante reste inchangée. Le journal et la modification de la discipline partagent la transaction. La création du journal en RECETTE est précédée d’une version du lecteur compatible avec 001+002 et 001+002+004. La projection 003 reste différée. Le script inverse est réservé aux fixtures locales.
+
 ## Conventions physiques communes
 
 - MySQL 9.7.4, InnoDB, `utf8mb4_0900_ai_ci` par défaut, exact `utf8mb4_0900_bin` pour codes/références/UID/états. Distinguer recherche par collation et identifiant exact. Longueurs VARCHAR du lot 1 conservées, limites d'import réelles à qualifier sans troncature. Pas de numéro officiel numérique.

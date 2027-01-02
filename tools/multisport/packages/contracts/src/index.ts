@@ -201,3 +201,6 @@ export const DirectoryPage = z.strictObject({
   nextCursor: z.string().max(1024).nullable(),
 });
 export type DirectoryPage = z.infer<typeof DirectoryPage>;
+
+export * from './discipline-admin.js';
+export * from './club-admin.js';

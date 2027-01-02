@@ -106,14 +106,21 @@ export function createDirectoryService(pool, { catalogTtlMs = 30000 } = {}) {
   }
   async function directory(params) {
     const query = readDirectoryQuery(params);
-    const currentCatalog = await catalog();
-    if (query.discipline) {
-      const discipline = currentCatalog.disciplines.find(d => d.code === query.discipline);
+    // The historic reader can reuse its short catalogue cache; the admin
+    // service requires fresh values after writes, without an aggregate per page.
+    if (query.discipline && catalogTtlMs > 0) {
+      const discipline = (await catalog()).disciplines.find(d => d.code === query.discipline);
       if (!discipline) invalid('Discipline inconnue.');
       if (discipline[query.status] === 0) return DirectoryPage.parse({clubs:[],nextCursor:null});
     }
     const statement = buildDirectoryStatement(query);
     return safeRead(pool, async conn => {
+      if (query.discipline && catalogTtlMs === 0) {
+        const [[discipline]] = await conn.execute(`SELECT d.id,EXISTS(SELECT 1 FROM ms_club_disciplines cd
+          WHERE cd.discipline_id=d.id AND cd.operational_status=?) AS has_status FROM ms_disciplines d WHERE d.code=?`,[query.status,query.discipline]);
+        if (!discipline) invalid('Discipline inconnue.');
+        if (query.status !== 'inactive' && !Number(discipline.has_status)) return DirectoryPage.parse({clubs:[],nextCursor:null});
+      }
       const [rows] = await conn.execute(statement.sql, statement.values);
       const clubs = rows.slice(0,pageSize);
       const byClub = new Map(clubs.map(c => [String(c.id),[]]));

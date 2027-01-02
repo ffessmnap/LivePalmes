@@ -12,19 +12,31 @@ const app=initializeApp({
   appId:'1:206080168534:web:70dad29434b9878ecea1f7',
 },'multisport-test');
 const auth=getAuth(app);
+const adminEnabled=import.meta.env.MODE === 'admin';
 const user=shallowRef<User|null>(null), resolver=shallowRef<MultiFactorResolver|null>(null);
 const email=ref(''), password=ref(''), code=ref(''), factor=ref(''), busy=ref(true), authorized=ref(false), message=ref('');
 let unsubscribe:(()=>void)|null=null;
 let sequence=0;
 function errorCode(e:unknown){return typeof e==='object'&&e!==null&&'code' in e?String(e.code):'';}
-async function request(path:string,signal?:AbortSignal):Promise<unknown>{
+async function authenticatedRequest(path:string,signal?:AbortSignal,command?:unknown):Promise<unknown>{
  const current=auth.currentUser;
  if(!current)throw new Error('Connexion TEST requise.');
  const token=await current.getIdToken();
- const response=await fetch(path,{headers:{Authorization:'Bearer '+token},cache:'no-store',...(signal?{signal}:{})});
- const body=await response.json().catch(()=>null) as {error?:string}|null;
- if(!response.ok)throw new Error(body?.error??'Le référentiel TEST est indisponible.');
+ const response=await fetch(path,{headers:{Authorization:'Bearer '+token,...(command!==undefined?{'Content-Type':'application/json'}:{})},cache:'no-store',...(signal?{signal}:{}),...(command!==undefined?{method:'POST',body:JSON.stringify(command)}:{})});
+ const body=await response.json().catch(()=>null) as {error?:string;code?:string;blockers?:unknown}|null;
+ if(!response.ok)throw Object.assign(new Error(body?.error??'Le référentiel TEST est indisponible.'),{status:response.status,code:body?.code,blockers:body?.blockers});
  return body;
+}
+function request(path:string,signal?:AbortSignal):Promise<unknown>{
+ if(adminEnabled){
+  if(path==='/api/multisport/disciplines')path='/api/multisport/admin/catalog';
+  else if(path.startsWith('/api/multisport/directory?'))path=path.replace('/api/multisport/directory?','/api/multisport/admin/directory?');
+ }
+ return authenticatedRequest(path,signal);
+}
+function mutate(path:string,command:unknown):Promise<unknown>{
+ if(!adminEnabled || !/^\/api\/multisport\/admin\/(?:disciplines|clubs\/[1-9][0-9]{0,19})$/.test(path))throw new Error('Modification TEST indisponible.');
+ return authenticatedRequest(path,undefined,command);
 }
 async function checkAccess(current:User|null){
  const stamp=++sequence;
@@ -63,7 +75,7 @@ onUnmounted(()=>{unsubscribe?.();});
 </script>
 
 <template>
-  <LiveApp v-if="authorized && user" :request="request" remote><template #session><button type="button" class="session-button" @click="logout">Se déconnecter</button></template></LiveApp>
+  <LiveApp v-if="authorized && user" :request="request" :admin-mutate="adminEnabled ? mutate : undefined" remote><template #session><button type="button" class="session-button" @click="logout">Se déconnecter</button></template></LiveApp>
   <template v-else>
     <header class="site-header"><div class="header-inner"><span class="brand"><span class="brand-mark" aria-hidden="true">LP</span><span>LivePalmes <strong>Multisport</strong></span></span><span class="test-tag">TEST</span></div></header>
     <main class="auth-main">

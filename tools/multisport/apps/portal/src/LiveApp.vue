@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import DisciplineAdmin from './DisciplineAdmin.vue';
+import ClubAdmin from './ClubAdmin.vue';
 import { DirectoryCatalog, DirectoryPage, DisciplineIdentity, type DirectoryCatalog as Catalog, type DirectoryPage as Page, type DisciplineIdentity as Identity } from '@livepalmes/contracts';
 
-const props = defineProps<{ request?: (path: string, signal?: AbortSignal) => Promise<unknown>; remote?: boolean }>();
+const props = defineProps<{ request?: (path: string, signal?: AbortSignal) => Promise<unknown>; remote?: boolean; adminMutate?: ((path: string, command: unknown) => Promise<unknown>) | undefined }>();
+const adminEnabled = computed(() => Boolean(props.adminMutate));
+const selectedClubId = ref<string | null>(null);
+const activeMutations = ref(0);
 const catalog = ref<Catalog | null>(null);
 const page = ref<Page>({ clubs: [], nextCursor: null });
 const view = ref<'directory' | 'disciplines'>('directory');
@@ -98,6 +103,13 @@ function saveDraft() {
   pendingCatalog.value=[...pendingCatalog.value.filter(d=>d.code!==item.code),item];
   newDiscipline();
 }
+function selectView(next: 'directory' | 'disciplines') { view.value=next; selectedClubId.value=null; }
+async function submitMutation(path:string, command:unknown):Promise<unknown> {
+  if (!props.adminMutate) throw new Error('Modification TEST indisponible.');
+  activeMutations.value++;
+  try { return await props.adminMutate(path, command); } finally { activeMutations.value--; }
+}
+function refreshAfterChange() { void load(true, true); }
 function resetDrafts() { pendingCatalog.value=[]; pendingClub.value=[]; newDiscipline(); }
 onMounted(() => { void load(true, true); });
 onUnmounted(() => { request?.abort(); if (debounce) clearTimeout(debounce); });
@@ -118,11 +130,11 @@ onUnmounted(() => { request?.abort(); if (debounce) clearTimeout(debounce); });
         <h1>Administration Multisport</h1>
         <p class="subtitle">Référentiel des clubs et des disciplines de la base TEST.</p>
       </div>
-      <button class="secondary" type="button" :disabled="busy" @click="load(true, true)">Actualiser</button>
+      <button class="secondary" type="button" :disabled="busy || activeMutations>0" @click="load(true, true)">Actualiser</button>
     </div>
     <nav aria-label="Administration" class="live-nav">
-      <button type="button" :class="{selected:view==='directory'}" @click="view='directory'">Annuaire des clubs</button>
-      <button type="button" :class="{selected:view==='disciplines'}" @click="view='disciplines'">Gestion des disciplines</button>
+      <button type="button" :class="{selected:view==='directory'}" :disabled="activeMutations>0" @click="selectView('directory')">Annuaire des clubs</button>
+      <button type="button" :class="{selected:view==='disciplines'}" :disabled="activeMutations>0" @click="selectView('disciplines')">Gestion des disciplines</button>
     </nav>
     <p v-if="error" class="feedback blocked" role="alert">{{ error }}</p>
     <p v-if="busy && !catalog" class="empty" role="status">Connexion à la base TEST…</p>
@@ -130,7 +142,8 @@ onUnmounted(() => { request?.abort(); if (debounce) clearTimeout(debounce); });
       <section class="stat"><span>Clubs référencés</span><strong>{{ number(catalog.totalClubs) }}</strong></section>
       <section v-for="d in disciplines" :key="d.code" class="stat"><span><span class="dot" :class="d.code.toLowerCase()"></span> {{ d.code }} actifs</span><strong>{{ number(d.active) }}</strong></section>
     </div>
-    <section v-if="view==='directory' && catalog" class="directory" aria-label="Annuaire des clubs">
+    <ClubAdmin v-if="adminEnabled && selectedClubId && view==='directory'" :key="selectedClubId" :club-id="selectedClubId" :request="get" :mutate="submitMutation" @close="selectedClubId=null" @changed="refreshAfterChange" />
+    <section v-else-if="view==='directory' && catalog" class="directory" aria-label="Annuaire des clubs">
       <div class="directory-controls">
         <div class="search-group">
           <label for="club-search">Rechercher un club</label>
@@ -162,12 +175,13 @@ onUnmounted(() => { request?.abort(); if (debounce) clearTimeout(debounce); });
           <p v-if="club.shortName || club.city">{{ [club.shortName,club.city].filter(Boolean).join(' · ') }}</p>
           <p class="club-number">N° fédéral <strong>{{ club.federalNumber ?? 'Non renseigné' }}</strong></p>
           <p v-if="club.napReferenced" class="native-note">Club historique NAP</p>
+          <button v-if="adminEnabled" type="button" class="secondary" :aria-label="'Gérer '+(club.officialName??'ce club')" @click="selectedClubId=club.clubId">Gérer le club</button>
         </div>
         <div class="live-disciplines">
           <div v-for="d in disciplines" :key="d.code" class="discipline-card" :class="d.code.toLowerCase()">
             <div class="discipline-top"><strong class="discipline-code">{{ d.code }}</strong><span class="state" :class="stateOf(club,d.code).operationalStatus">{{ statusLabels[stateOf(club,d.code).operationalStatus] }}</span></div>
             <p class="practice">Pratique fédérale · {{ practiceLabels[stateOf(club,d.code).federalPractice] }}</p>
-            <button type="button" class="secondary" :aria-label="'Préparer un changement '+d.code+' pour '+(club.officialName??'ce club')" @click="draftClub(club,d.code)">{{ stateOf(club,d.code).operationalStatus==='active'?'Préparer la mise en sommeil':'Préparer l’activation' }}</button>
+            <button v-if="!adminEnabled" type="button" class="secondary" :aria-label="'Préparer un changement '+d.code+' pour '+(club.officialName??'ce club')" @click="draftClub(club,d.code)">{{ stateOf(club,d.code).operationalStatus==='active'?'Préparer la mise en sommeil':'Préparer l’activation' }}</button>
             <p v-if="clubDraft(club.clubId,d.code)" class="draft-note" role="status">Brouillon · {{ clubDraft(club.clubId,d.code)?.target==='active'?'activation':'mise en sommeil' }}</p>
           </div>
         </div>
@@ -177,6 +191,7 @@ onUnmounted(() => { request?.abort(); if (debounce) clearTimeout(debounce); });
         <button type="button" class="secondary" :disabled="busy || !page.nextCursor" @click="nextPage">Suivant →</button>
       </nav>
     </section>
+    <DisciplineAdmin v-else-if="view==='disciplines' && catalog && adminEnabled" :disciplines="disciplines" :submit="command=>submitMutation('/api/multisport/admin/disciplines',command)" @saved="refreshAfterChange" />
     <section v-else-if="view==='disciplines' && catalog" class="management" aria-label="Gestion des disciplines">
       <div class="management-main">
         <div class="directory"><div class="management-title"><h2>Disciplines du référentiel</h2><button class="primary" type="button" @click="newDiscipline">Nouvelle discipline</button></div>
@@ -202,7 +217,8 @@ onUnmounted(() => { request?.abort(); if (debounce) clearTimeout(debounce); });
       <p class="hint">Les états réels restent ceux de la base TEST. Les changements de clubs actifs devront vérifier les engagements.</p>
       <ul><li v-for="d in pendingCatalog" :key="d.code">{{ d.code }} · {{ d.name }} · {{ lifecycleLabels[d.status] }}</li><li v-for="d in pendingClub" :key="d.clubId+d.code">{{ d.clubName }} · {{ d.code }} · {{ d.target==='active'?'Activation':'Mise en sommeil' }}</li></ul>
     </section>
-    <footer>{{ remote ? 'Référentiel RECETTE en lecture seule.' : 'Connexion locale au référentiel RECETTE en lecture seule.' }} Les brouillons restent dans cette session.</footer>
+    <footer v-if="adminEnabled">Administration du référentiel RECETTE. Les comptes et engagements NAP restent dans leur environnement de référence.</footer>
+    <footer v-else>{{ remote ? 'Référentiel RECETTE en lecture seule.' : 'Connexion locale au référentiel RECETTE en lecture seule.' }} Les brouillons restent dans cette session.</footer>
   </main>
 </template>
 
