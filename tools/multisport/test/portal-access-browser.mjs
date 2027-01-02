@@ -69,11 +69,11 @@ try {
   await a.getByRole('button',{name:'Ajouter une habilitation'}).click();
   await a.locator('#access-role').selectOption('national');await a.locator('#access-discipline').selectOption('2');
   await a.getByRole('button',{name:'Préparer l’attribution'}).click();assert.equal(operations.length,0);
-  await a.getByRole('button',{name:'Confirmer l’attribution'}).click();await a.getByText('Habilitation Multisport enregistrée.').waitFor();assert.equal(operations.length,1);
+  await a.getByRole('button',{name:'Confirmer l’attribution'}).click();await a.getByText('Habilitation Multisport enregistrée.',{exact:true}).waitFor();assert.equal(operations.length,1);
   const member=await session(memberUid), m=member.page;
   await m.getByRole('heading',{name:'Mes habilitations'}).waitFor();await m.getByText('Plongée sportive en piscine (PSP)').waitFor();
   assert.equal(await m.getByRole('button',{name:'Comptes et habilitations'}).count(),0);
-  assert.deepEqual(member.requests,['GET /api/multisport/admin/access/me']);
+  assert.deepEqual(member.requests,['GET /api/multisport/admin/workflows/context','GET /api/multisport/admin/access/me']);
   memberStatus='inactive';
   await a.getByRole('button',{name:'Actualiser la fiche'}).click();
   await a.getByText(/compte Firebase doit être actif/i).waitFor();
@@ -86,7 +86,7 @@ try {
   await a.getByRole('button',{name:/Retirer Administrateur national/}).click();assert.equal(operations.length,1);
   await a.getByRole('button',{name:'Confirmer le retrait'}).click();await a.getByText('Habilitation Multisport retirée.').waitFor();assert.equal(operations.length,2);
   await m.getByRole('button',{name:'Actualiser mes droits'}).click();await m.getByText('Aucune habilitation Multisport effective.').waitFor();
-  assert(member.requests.every(path=>path==='GET /api/multisport/admin/access/me'));
+  assert(member.requests.every(path=>['GET /api/multisport/admin/access/me','GET /api/multisport/admin/workflows/context'].includes(path)));
   for(const page of [a,m]){await page.setViewportSize({width:390,height:850});assert(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth+1));}
   assert.deepEqual(unexpected,[]);await member.context.close();await admin.context.close();
   console.log('Parcours comptes : attribution PSP, lecture personnelle isolée, retrait et rafraîchissement, mobile, aucun appel extérieur.');

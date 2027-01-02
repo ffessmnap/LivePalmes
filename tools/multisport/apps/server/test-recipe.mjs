@@ -5,6 +5,7 @@ export const TEST_PROJECT = 'livepalmes-test';
 const baseMigrations = ['001-r10', '002-r11-preview'];
 const adminMigration = '004-r13-discipline-admin';
 const accessMigration = '005-r15-access-admin';
+const workflowMigration = '006-r15-access-workflows';
 
 export function configuredProject(env = process.env) {
   const ids = [env.GCLOUD_PROJECT, env.GOOGLE_CLOUD_PROJECT].filter(Boolean);
@@ -12,15 +13,15 @@ export function configuredProject(env = process.env) {
   return TEST_PROJECT;
 }
 
-export function checkRecipeMigrations(rows, { admin = false, access = false } = {}) {
+export function checkRecipeMigrations(rows, { admin = false, access = false, workflows = false } = {}) {
   const ids = rows.map(row => row.id);
-  const valid = [baseMigrations, [...baseMigrations, adminMigration], [...baseMigrations, adminMigration, accessMigration]];
+  const valid = [baseMigrations, [...baseMigrations, adminMigration], [...baseMigrations, adminMigration, accessMigration], [...baseMigrations, adminMigration, accessMigration, workflowMigration]];
   // Journal additions are independent of previous readers. Allow a known
   // additive journal to be applying only when its own features are not used.
   const invalidState = rows.some(row => row.state !== 'applied' && !(row.state === 'applying' &&
-    ((row.id === adminMigration && !admin && !access && !ids.includes(accessMigration)) || (row.id === accessMigration && !access))));
+    ((row.id === adminMigration && !admin && !access && !workflows && !ids.includes(accessMigration)) || (row.id === accessMigration && !access && !workflows && !ids.includes(workflowMigration)) || (row.id === workflowMigration && !workflows))));
   if (invalidState || !valid.some(known => JSON.stringify(ids) === JSON.stringify(known)) ||
-    ((admin || access) && !ids.includes(adminMigration)) || (access && !ids.includes(accessMigration))) {
+    ((admin || access || workflows) && !ids.includes(adminMigration)) || ((access || workflows) && !ids.includes(accessMigration)) || (workflows && !ids.includes(workflowMigration))) {
     throw new Error('Unexpected Multisport schema.');
   }
 }
@@ -28,6 +29,11 @@ export function checkRecipeMigrations(rows, { admin = false, access = false } = 
 export async function assertAccessRecipeSchema(pool) {
   const [rows] = await pool.query('SELECT id,state FROM ms_schema_migrations ORDER BY id');
   checkRecipeMigrations(rows, {admin:true,access:true});
+}
+
+export async function assertWorkflowRecipeSchema(pool) {
+  const [rows] = await pool.query('SELECT id,state FROM ms_schema_migrations ORDER BY id');
+  checkRecipeMigrations(rows, {admin:true,access:true,workflows:true});
 }
 
 export async function createQualifiedRecipePool(readRecipe, { admin = false, access = false, env = process.env, createPool = mysql.createPool } = {}) {

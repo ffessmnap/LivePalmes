@@ -21,18 +21,19 @@ function directoryQuery(params){
   }
   return {search,cursor};
 }
-function profileStatus(profile,authUser){
+function profileStatus(profile,authUser,multisportOnly=false){
   if(authUser===null)return 'unknown';
   if(authUser?.disabled===true)return 'inactive';
   if(profile?.status==='active')return 'active';
+  if(multisportOnly&&!profile&&authUser?.emailVerified===true)return 'active';
   if(['inactive','suspended','archived','disabled'].includes(profile?.status))return 'inactive';
   if(profile?.status==='pending')return 'pending';
   return 'unknown';
 }
-function row(uid,profile,authUser){
+function row(uid,profile,authUser,multisportOnly=false){
   const firstName=boundedText(profile?.firstName,90),lastName=boundedText(profile?.lastName,90);
   return AccessDirectoryRow.parse({uid,email:boundedText(authUser?.email??profile?.email,254),
-    displayName:boundedText(authUser?.displayName??profile?.displayName,180)||boundedText([firstName,lastName].filter(Boolean).join(' '),180),firebaseStatus:profileStatus(profile,authUser),legacyGeneral:profile?.capabilities?.['admin.full']===true});
+    displayName:boundedText(authUser?.displayName??profile?.displayName,180)||boundedText([firstName,lastName].filter(Boolean).join(' '),180),firebaseStatus:profileStatus(profile,authUser,multisportOnly),legacyGeneral:profile?.capabilities?.['admin.full']===true});
 }
 const isMissingAuth=e=>e?.code==='auth/user-not-found';
 function profileCapabilities(profile){
@@ -41,7 +42,7 @@ function profileCapabilities(profile){
 
 // Reuse the NAP account profile collection and the Firebase account identity.
 // This adapter only reads Auth/Firestore and never updates claims or profiles.
-export function createAccessProfileDirectory({db,auth,documentId=FieldPath.documentId}){
+export function createAccessProfileDirectory({db,auth,documentId=FieldPath.documentId,allowMultisportOnly=async()=>false}){
   const users=db.collection('users');
   async function profileFor(uid){const snapshot=await users.doc(uid).get();return snapshot.exists?snapshot.data()||{}:null;}
   async function authFor(uid){try{return await auth.getUser(uid);}catch(error){if(isMissingAuth(error))return null;throw error;}}
@@ -54,7 +55,9 @@ export function createAccessProfileDirectory({db,auth,documentId=FieldPath.docum
     const uid=uidValue(rawUid);
     const [profile,authUser]=await Promise.all([profileFor(uid),authFor(uid)]);
     if(!profile&&!authUser&&!(await wasRegistered(uid,access)))reject(404,'ACCOUNT_NOT_FOUND','Compte Firebase TEST introuvable.');
-    return {account:row(uid,profile,authUser),targetActive:profile?.status==='active'&&authUser!==null&&authUser.disabled!==true,legacyCapabilities:profileCapabilities(profile)};
+    const multisportOnly=Boolean(!profile&&authUser?.emailVerified===true&&await allowMultisportOnly());
+    const targetActive=Boolean(authUser&&!authUser.disabled&&(profile?.status==='active'||multisportOnly));
+    return {account:row(uid,profile,authUser,multisportOnly),targetActive,legacyCapabilities:profileCapabilities(profile)};
   }
   async function list(params,access){
     const {search,cursor}=directoryQuery(params);
@@ -64,7 +67,8 @@ export function createAccessProfileDirectory({db,auth,documentId=FieldPath.docum
         try{user=await auth.getUserByEmail(search);}catch(error){if(!isMissingAuth(error))throw error;}
         if(user){
           const uid=uidValue(user.uid),profile=await profileFor(uid);
-          return AccessDirectoryPage.parse({accounts:[row(uid,profile,user)],nextCursor:null});
+          const multisportOnly=Boolean(!profile&&user.emailVerified===true&&await allowMultisportOnly());
+          return AccessDirectoryPage.parse({accounts:[row(uid,profile,user,multisportOnly)],nextCursor:null});
         }
         // A custom Firebase UID can itself contain an @; a missing email
         // must not hide an exact existing profile identifier.
@@ -74,8 +78,11 @@ export function createAccessProfileDirectory({db,auth,documentId=FieldPath.docum
       if(!profile){
         // A NAP account can have been deleted from Auth and Firestore while its
         // historical Multisport grants still exist. Exact UID lookup permits cleanup.
-        if(!(await wasRegistered(uid,access)))return AccessDirectoryPage.parse({accounts:[],nextCursor:null});
-        return AccessDirectoryPage.parse({accounts:[row(uid,null,await authFor(uid))],nextCursor:null});
+        const registered=await wasRegistered(uid,access),multisportOnly=await allowMultisportOnly();
+        if(!registered&&!multisportOnly)return AccessDirectoryPage.parse({accounts:[],nextCursor:null});
+        const authUser=await authFor(uid);
+        if(!registered&&!authUser)return AccessDirectoryPage.parse({accounts:[],nextCursor:null});
+        return AccessDirectoryPage.parse({accounts:[row(uid,null,authUser,multisportOnly)],nextCursor:null});
       }
       return AccessDirectoryPage.parse({accounts:[row(uid,profile,undefined)],nextCursor:null});
     }

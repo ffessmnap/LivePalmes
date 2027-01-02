@@ -223,16 +223,17 @@ async function advanceAccount(conn,row) {
   const [result]=await conn.execute('UPDATE ms_accounts SET version=?,updated_at=UTC_TIMESTAMP(3) WHERE firebase_uid=? AND version=?',[version,row.firebase_uid,String(row.version)]);
   if(result.affectedRows!==1)conflict();return {...row,version};
 }
-async function preserveLastClubAdmin(conn,row,now) {
+async function preserveLastClubAdmin(conn,row,now,verifySuccessors) {
   if(row.role_code!=='club'||row.status!=='active'||utc(row.effective_at)>now||(row.expires_at!==null&&utc(row.expires_at)<=now))return;
   // The shared catalogue-row lock excludes competing access writers. The club lock also protects against a concurrent scope change.
   await conn.execute('SELECT id FROM ms_clubs WHERE id=? FOR UPDATE',[String(row.club_id)]);
-  const [others]=await conn.execute(`SELECT g.id FROM ms_access_grants g JOIN ms_accounts a ON a.firebase_uid=g.account_uid
+  const [others]=await conn.execute(`SELECT g.account_uid FROM ms_access_grants g JOIN ms_accounts a ON a.firebase_uid=g.account_uid
     WHERE g.club_id=? AND g.role_code='club' AND g.id<>? AND g.status='active' AND g.revoked_at IS NULL AND a.status='active'
-      AND g.effective_at<=? AND g.expires_at IS NULL LIMIT 1`,[String(row.club_id),String(row.id),sqlTime(now)]);
+      AND g.effective_at<=? AND g.expires_at IS NULL LIMIT 101`,[String(row.club_id),String(row.id),sqlTime(now)]);
   if(!others.length)reject(409,'last_club_admin','Désignez d’abord un autre administrateur de ce club sans échéance.');
+  if(verifySuccessors&&!(await verifySuccessors(others.map(item=>item.account_uid))))reject(409,'last_club_admin','Désignez d’abord un autre administrateur actif de ce club sans échéance.');
 }
-async function grantMutation(conn,uid,input,actor,target,now) {
+async function grantMutation(conn,uid,input,actor,target,now,verifySuccessors) {
   const role=rolesByCode.get(input.roleCode),{club,discipline,territory,key}=scopeColumns(input.scope);
   if(!role||role.scopeType!==input.scope.type)reject(400,'invalid_scope','Ce rôle ne correspond pas au périmètre.');
   await validateScope(conn,input.scope);
@@ -252,18 +253,18 @@ async function grantMutation(conn,uid,input,actor,target,now) {
   const before=await grantById(conn,uid,String(row.id),target,now);
   const already=before.status==='active'&&before.effectiveAt<=now&&(before.expiresAt===null||before.expiresAt>now);
   if(already&&before.expiresAt===expiry)return{id:String(row.id),before,changed:false};
-  if(already&&before.expiresAt===null&&expiry!==null)await preserveLastClubAdmin(conn,row,now);
+  if(already&&before.expiresAt===null&&expiry!==null)await preserveLastClubAdmin(conn,row,now,verifySuccessors);
   const version=nextVersion(String(row.version));
   const [result]=await conn.execute(`UPDATE ms_access_grants SET role_version=?,status='active',effective_at=?,expires_at=?,revoked_at=NULL,version=?,actor_uid=?,source_ref=? WHERE id=? AND version=?`,[role.version,sqlTime(already?before.effectiveAt:now),sqlTime(expiry),version,actor,sourceRef,String(row.id),String(row.version)]);
   if(result.affectedRows!==1)conflict();return{id:String(row.id),before,changed:true};
 }
-async function revokeMutation(conn,uid,input,actor,target,now) {
+async function revokeMutation(conn,uid,input,actor,target,now,verifySuccessors) {
   const [[row]]=await conn.execute(`SELECT ${lockGrantColumns} FROM ms_access_grants WHERE id=? AND account_uid=? FOR UPDATE`,[input.grantId,uid]);
   if(!row)reject(404,'grant_not_found','Habilitation introuvable pour ce compte.');
   if(String(row.version)!==input.expectedVersion)conflict();
   const before=await grantById(conn,uid,String(row.id),target,now);
   if(row.status==='revoked')return{id:String(row.id),before,changed:false};
-  if(target.status==='active')await preserveLastClubAdmin(conn,row,now);
+  if(target.status==='active')await preserveLastClubAdmin(conn,row,now,verifySuccessors);
   const version=nextVersion(String(row.version));
   const [result]=await conn.execute("UPDATE ms_access_grants SET status='revoked',revoked_at=?,version=?,actor_uid=?,source_ref=? WHERE id=? AND version=?",[sqlTime(now),version,actor,sourceRef,String(row.id),String(row.version)]);
   if(result.affectedRows!==1)conflict();return{id:String(row.id),before,changed:true};
@@ -272,6 +273,37 @@ async function audit(conn,uid,input,actor,hash,result,accountRow,after) {
   const {club,discipline,territory}=scopeColumns(after.scope);
   await conn.execute(`INSERT INTO ms_access_audit_events(operation_id,actor_uid,target_uid,grant_id,action,request_hash,reason,scope_type,discipline_id,territory_id,club_id,changed,before_values,after_values,account_version)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,[input.operationId,actor,uid,result.id,input.action,hash,input.reason??null,after.scope.type,discipline,territory,club,Number(result.changed),json(result.before),json(after),String(accountRow.version)]);
+}
+
+// Workflow mutations share the catalogue lock and journal of direct grants.
+// These helpers are deliberately not routes and require the caller's transaction.
+export const accessTransaction = transaction;
+export async function workflowKnownRoles(conn,codes) { return [...(await catalog(conn,codes,false)).keys()]; }
+export async function workflowAccessContext(conn, rawUid, {legacyGeneral=false,lock=false}={}) {
+  const uid=exactUid(rawUid);
+  if(lock)await ensureCatalog(conn,uid);
+  const row=await account(conn,uid,lock);
+  const value=accountDetail(uid,row,await grantsFor(conn,uid,row,await dbNow(conn)));
+  return AccessSelf.parse({...value,legacyGeneral:legacyGeneral===true,managementAllowed:legacyGeneral===true&&value.msStatus!=='suspended'});
+}
+export async function grantClubForWorkflow(conn,{uid:rawUid,clubId,actorUid,operationId,reason}) {
+  const uid=exactUid(rawUid),actor=exactUid(actorUid);
+  const [[existingAudit]]=await conn.execute('SELECT operation_id FROM ms_access_audit_events WHERE operation_id=?',[operationId]);
+  if(existingAudit)reject(409,'operation_conflict','Cet identifiant d’opération est déjà utilisé.');
+  let target=await account(conn,uid,true);
+  if(!target){
+    await conn.execute("INSERT INTO ms_accounts(firebase_uid,status) VALUES (?,'active') ON DUPLICATE KEY UPDATE firebase_uid=ms_accounts.firebase_uid",[uid]);
+    target=await account(conn,uid,true);
+  }
+  if(!target||target.status!=='active')reject(409,'account_suspended','Ce compte Multisport est suspendu.');
+  const scope={type:'club',clubId};
+  const [[prior]]=await conn.execute('SELECT version FROM ms_access_grants WHERE account_uid=? AND role_code=\'club\' AND scope_key=? FOR UPDATE',[uid,scopeColumns(scope).key]);
+  const input=AccessAdminMutation.parse({action:'grant',operationId,roleCode:'club',scope,expectedVersion:prior?String(prior.version):null,reason});
+  const now=await dbNow(conn),result=await grantMutation(conn,uid,input,actor,target,now);
+  if(result.changed)target=await advanceAccount(conn,target);
+  const after=await grantById(conn,uid,result.id,target,now);
+  await audit(conn,uid,input,actor,hashRequest(uid,input),result,target,after);
+  return after.id;
 }
 
 export function createAccessAdminService(pool) {
@@ -327,7 +359,7 @@ export function createAccessAdminService(pool) {
         }
         if(input.action==='grant'&&target.status!=='active')reject(409,'account_suspended','Ce compte Multisport est suspendu.');
         const now=await dbNow(conn);
-        const result=input.action==='grant'?await grantMutation(conn,uid,input,actor,target,now):await revokeMutation(conn,uid,input,actor,target,now);
+        const result=input.action==='grant'?await grantMutation(conn,uid,input,actor,target,now,actorContext.verifyClubSuccessors):await revokeMutation(conn,uid,input,actor,target,now,actorContext.verifyClubSuccessors);
         if(result.changed)target=await advanceAccount(conn,target);
         const after=await grantById(conn,uid,result.id,target,now);
         await audit(conn,uid,input,actor,hash,result,target,after);

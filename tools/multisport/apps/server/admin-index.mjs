@@ -9,7 +9,9 @@ import { createDisciplineAdminService, DisciplineAdminError } from './discipline
 import { createClubAdminService, ClubAdminError } from './club-admin.mjs';
 import { createAccessAdminService, AccessAdminError } from './access-admin.mjs';
 import { createAccessProfileDirectory, AccessDirectoryError } from './access-profile-directory.mjs';
-import { assertAccessRecipeSchema, configuredProject, createQualifiedRecipePool, TEST_PROJECT } from './test-recipe.mjs';
+import { createAccessWorkflowService, WorkflowError } from './access-workflows.mjs';
+import { createWorkflowIdentities } from './access-workflow-identities.mjs';
+import { assertAccessRecipeSchema, assertWorkflowRecipeSchema, configuredProject, createQualifiedRecipePool, TEST_PROJECT } from './test-recipe.mjs';
 
 const recipeSecret = defineSecret('LIVEPALMES_NAP_RECIPE_CONFIG');
 let servicesPromise = null;
@@ -25,15 +27,26 @@ function loadServices() {
     .catch(error=>{servicesPromise=null;throw error;});
   return servicesPromise;
 }
-async function loadAccessServices() {
+async function loadAccessPool() {
   configuredProject();
   if (!accessPromise) accessPromise = createQualifiedRecipePool(()=>recipeSecret.value(), {admin:true,access:true})
     .then(pool=>({pool,service:createAccessAdminService(pool)}))
     .catch(error=>{accessPromise=null;throw error;});
-  const {pool,service}=await accessPromise;
+  return accessPromise;
+}
+async function loadAccessServices() {
+  const {pool,service}=await loadAccessPool();
   // Only new account routes depend on 005; a warm service rechecks it as well.
   await assertAccessRecipeSchema(pool);
   return service;
+}
+async function loadWorkflows(identities) {
+  const {pool}=await loadAccessPool();
+  await assertWorkflowRecipeSchema(pool);
+  return createAccessWorkflowService(pool,identities);
+}
+async function workflowSchemaReady(){
+  try {const {pool}=await loadAccessPool();await assertWorkflowRecipeSchema(pool);return true;}catch{return false;}
 }
 export const multisportAdminTest = onRequest({region:'europe-west1',serviceAccount:'206080168534-compute@developer.gserviceaccount.com',secrets:[recipeSecret],invoker:'public',memory:'256MiB',concurrency:8,maxInstances:2,timeoutSeconds:20}, async (req,res) => {
   try {
@@ -41,7 +54,8 @@ export const multisportAdminTest = onRequest({region:'europe-west1',serviceAccou
     const app = getApps().find(a=>a.name==='[DEFAULT]') ?? initializeApp({projectId:TEST_PROJECT});
     if (app.options.projectId !== TEST_PROJECT) throw new Error('Unexpected Firebase project.');
     const auth = getAuth(app), db = getFirestore(app);
-    const handler = createAuthenticatedAdminHandler({projectId:TEST_PROJECT,verifyToken:token=>auth.verifyIdToken(token,true),readProfile:async uid=>{const snapshot=await db.collection('users').doc(uid).get();return snapshot.exists?snapshot.data():null;},getServices:loadServices,getAccessServices:loadAccessServices,accessProfiles:createAccessProfileDirectory({db,auth}),mutationErrorClasses:[DisciplineAdminError,ClubAdminError,AccessAdminError,AccessDirectoryError]});
+    const identities=createWorkflowIdentities({db,auth});
+    const handler = createAuthenticatedAdminHandler({projectId:TEST_PROJECT,verifyToken:token=>auth.verifyIdToken(token,true),readProfile:async uid=>{const snapshot=await db.collection('users').doc(uid).get();return snapshot.exists?snapshot.data():null;},getServices:loadServices,getAccessServices:loadAccessServices,accessProfiles:createAccessProfileDirectory({db,auth,allowMultisportOnly:workflowSchemaReady}),getWorkflows:()=>loadWorkflows(identities),verifyClubSuccessors:async uids=>[...(await identities.many(uids)).values()].some(identity=>identity.usable),mutationErrorClasses:[DisciplineAdminError,ClubAdminError,AccessAdminError,AccessDirectoryError,WorkflowError]});
     const result = await handler({method:req.method,url:req.originalUrl||req.url,headers:req.headers,body:req.body,bodyBytes:req.rawBody?.length});
     for (const [key,value] of Object.entries(result.headers)) res.set(key,value);
     res.status(result.status).json(result.body);

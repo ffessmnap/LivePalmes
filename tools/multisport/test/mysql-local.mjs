@@ -11,6 +11,7 @@ import { applyLocal, rollbackLocal } from '../migrations/local-runner.mjs';
 import { exerciseDisciplineAdmin } from './discipline-admin-mysql.mjs';
 import { exerciseClubAdminFixture } from './club-admin-fixture.mjs';
 import { exerciseAccessAdminFixture } from './access-admin-fixture.mjs';
+import { exerciseAccessWorkflowsFixture } from './access-workflows-fixture.mjs';
 
 const local = fileURLToPath(new URL('../.local/', import.meta.url));
 const basedir = process.env.LP_MS_LOCAL_MYSQL_BASEDIR || join(local, 'mysql-9.7.4-winx64');
@@ -55,8 +56,8 @@ try {
   const q = async (sql, args = []) => (await db.execute(sql, args))[0];
   const rejects = (sql, args) => assert.rejects(() => q(sql, args), error => ['ER_DUP_ENTRY', 'ER_NO_REFERENCED_ROW_2', 'ER_ROW_IS_REFERENCED_2', 'ER_CHECK_CONSTRAINT_VIOLATED', 'ER_DATA_TOO_LONG'].includes(error.code));
 
-  await q('CREATE TABLE clubs (num_club INT PRIMARY KEY, nom_club VARCHAR(100)) ENGINE=InnoDB');
-  await q("INSERT INTO clubs VALUES (587, 'Club natif fictif')");
+  await q('CREATE TABLE clubs (num_club INT PRIMARY KEY, nom_club VARCHAR(100), comite_club INT) ENGINE=InnoDB');
+  await q("INSERT INTO clubs VALUES (587, 'Club natif fictif', 12)");
   await assert.rejects(applyLocal(db, { ...identity, database: 'nap_prod' }));
   assert.deepEqual(await applyLocal(db, identity), ['001-r10']);
   assert.deepEqual(await applyLocal(db, identity), []);
@@ -96,7 +97,7 @@ try {
   await rejects(operation, ['d3bc1502-3db6-4d05-ac85-12e4b8824d34', '18446744073709551616']);
   console.log('Identifiants, territoire source, saisons, unicités, FK, visibilité et portée de droit contrôlés.');
 
-  assert.deepEqual(await applyLocal(db, identity, { previews: true }), ['002-r11-preview','003-r12-preview','004-r13-discipline-admin','005-r15-access-admin']);
+  assert.deepEqual(await applyLocal(db, identity, { previews: true }), ['002-r11-preview','003-r12-preview','004-r13-discipline-admin','005-r15-access-admin','006-r15-access-workflows']);
   assert.deepEqual(await applyLocal(db, identity, { previews: true }), []);
   await q("INSERT INTO ms_club_disciplines (club_id,discipline_id,federal_practice,operational_status) VALUES (9007199254740994,2,'yes','active')");
   const batch = "INSERT INTO ms_federal_import_batches (id,source_system,source_ref,content_hash,format_version,status) VALUES (?,'FICTIF','fixture',REPEAT('a',64),'1','preview')";
@@ -117,6 +118,8 @@ try {
     const accessResult = await exerciseAccessAdminFixture(adminPool, identity);
     assert.equal(accessResult.nativeUnchanged,true);
     console.log('Administration habilitations MySQL : '+accessResult.operations+' opérations journalisées, table native inchangée.');
+    await exerciseAccessWorkflowsFixture(adminPool,identity);
+    console.log('Demandes, invitations et annuaire régional MySQL : étanchéité des périmètres et journalisation vérifiées.');
     const clubsResult = await exerciseClubAdminFixture(adminPool, identity);
     assert.equal(clubsResult.nativeUnchanged,true);
     console.log('Administration clubs MySQL : '+clubsResult.operations+' opérations journalisées, table native inchangée.');
@@ -131,13 +134,13 @@ try {
   assert.deepEqual(after.map(row => row.TABLE_NAME), ['clubs']);
   assert.deepEqual(await applyLocal(db,identity),['001-r10']);
   const targeted={previews:true,adminWithoutProjection:true};
-  assert.deepEqual(await applyLocal(db,identity,targeted),['002-r11-preview','004-r13-discipline-admin','005-r15-access-admin']);
+  assert.deepEqual(await applyLocal(db,identity,targeted),['002-r11-preview','004-r13-discipline-admin','005-r15-access-admin','006-r15-access-workflows']);
   assert.deepEqual(await applyLocal(db,identity,targeted),[]);
   const [targetedRows]=await db.query('SELECT id FROM ms_schema_migrations ORDER BY id');
-  assert.deepEqual(targetedRows.map(row=>row.id),['001-r10','002-r11-preview','004-r13-discipline-admin','005-r15-access-admin']);
+  assert.deepEqual(targetedRows.map(row=>row.id),['001-r10','002-r11-preview','004-r13-discipline-admin','005-r15-access-admin','006-r15-access-workflows']);
   assert.equal((await q("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ms_nap_club_projection'")).length,0);
   await rollbackLocal(db,identity,{adminWithoutProjection:true});
-  console.log('Ordre RECETTE 001+002+004+005 sans projection 003 : vérifié.');
+  console.log('Ordre RECETTE 001+002+004+005+006 sans projection 003 : vérifié.');
   await q('CREATE TABLE ms_disciplines (collision INT)');
   await assert.rejects(applyLocal(db, identity), /Collision/);
   await q('DROP TABLE ms_disciplines');
