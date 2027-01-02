@@ -65,7 +65,9 @@ let optionsSequence = 0;
 let clubSequence = 0;
 let disposed = false;
 const selectedRole = computed(() => options.value?.roles.find(role => role.code === roleCode.value));
-const canWrite = computed(() => Boolean(props.mutate && detail.value?.firebaseStatus === 'active' && detail.value.msStatus !== 'suspended' && detailFresh.value && !detailError.value && !saving.value && !detailBusy.value));
+const canRevoke = computed(() => Boolean(props.mutate && detail.value && detailFresh.value && !detailError.value && !saving.value && !detailBusy.value));
+const canGrant = computed(() => canRevoke.value && detail.value?.firebaseStatus === 'active' && detail.value.msStatus !== 'suspended');
+const canConfirm = computed(() => draft.value?.command.action === 'revoke' ? canRevoke.value : canGrant.value);
 const scope = computed<AccessScope | null>(() => {
   const type = selectedRole.value?.scopeType;
   if (type === 'general') return {type};
@@ -89,9 +91,9 @@ const scopeLabel = computed(() => {
 });
 const writeUnavailable = computed(() => {
   if (!props.mutate) return 'Les habilitations sont en consultation dans cet espace.';
-  if (detail.value?.firebaseStatus !== 'active') return 'Le compte Firebase doit être actif pour modifier ses habilitations.';
-  if (detail.value?.msStatus === 'suspended') return 'Le compte Multisport est suspendu. Ses habilitations ne peuvent pas être modifiées ici.';
   if (!detailFresh.value || detailError.value) return 'Actualisez la fiche avant toute modification.';
+  if (detail.value?.msStatus === 'suspended') return 'Le compte Multisport est suspendu. Vous pouvez retirer ses habilitations existantes. Pour en attribuer, le compte doit être réactivé.';
+  if (detail.value?.firebaseStatus !== 'active') return 'Vous pouvez retirer les habilitations existantes. Pour en attribuer, le compte Firebase doit être actif.';
   return '';
 });
 function errorMessage(reason: unknown, fallback: string) { return reason instanceof Error ? reason.message : fallback; }
@@ -186,7 +188,7 @@ async function loadOptions() {
   } finally { if (stamp === optionsSequence) optionsBusy.value = false; }
 }
 async function openForm() {
-  if (!canWrite.value || draft.value || formOpen.value) return;
+  if (!canGrant.value || draft.value || formOpen.value) return;
   feedback.value = ''; mutationError.value = ''; resetForm(); formOpen.value = true;
   // Refresh only when the administrator intentionally starts a new attribution.
   options.value = null; void focusSection(formHeading); await loadOptions();
@@ -214,7 +216,7 @@ function previousClubPage() { if (!clubBusy.value && clubCursors.value.length > 
 function chooseClub(club: ClubPage['clubs'][number]) { selectedClub.value = club; formError.value = ''; }
 function cancelForm() { if (!saving.value) { resetMutation(); } }
 function prepareGrant() {
-  if (!canWrite.value || !selectedRole.value || !scope.value || draft.value) return;
+  if (!canGrant.value || !selectedRole.value || !scope.value || draft.value) return;
   formError.value = ''; mutationError.value = '';
   let expiresAt: string | null = null;
   if (expiration.value) {
@@ -228,7 +230,7 @@ function prepareGrant() {
   attempted.value = false; conflict.value = false; void focusSection(draftHeading);
 }
 function prepareRevoke(grant: AccessGrant) {
-  if (!canWrite.value || draft.value || grant.status !== 'active') return;
+  if (!canRevoke.value || draft.value || grant.status !== 'active') return;
   resetMutation(); feedback.value = '';
   const command = AccessAdminMutation.safeParse({action:'revoke',operationId:crypto.randomUUID(),grantId:grant.id,expectedVersion:grant.version});
   if (!command.success) { mutationError.value = 'Le retrait de cette habilitation ne peut pas être préparé.'; return; }
@@ -244,7 +246,7 @@ function cancelDraft() {
   if (!keepForm) resetMutation();
 }
 async function confirmMutation() {
-  if (!canWrite.value || !draft.value || !props.mutate || !selectedUid.value || conflict.value) return;
+  if (!canConfirm.value || !draft.value || !props.mutate || !selectedUid.value || conflict.value) return;
   const uid = selectedUid.value;
   if (!attempted.value && draft.value.command.action === 'revoke') {
     const command = AccessAdminMutation.safeParse({...draft.value.command,...(revokeReason.value.trim()?{reason:revokeReason.value.trim()}:{})});
@@ -314,13 +316,13 @@ onUnmounted(() => { disposed = true; listSequence++; detailSequence++; optionsSe
             <p v-else class="hint">Aucune capacité NAP historique renseignée.</p>
           </section>
           <section class="access-card" aria-label="Habilitations Multisport">
-            <div class="access-card-heading"><div><h3>Habilitations Multisport</h3><p class="hint">Chaque droit est associé à son périmètre.</p></div><button v-if="props.mutate" class="primary" type="button" :disabled="!canWrite || formOpen || !!draft" @click="openForm">Ajouter une habilitation</button></div>
+            <div class="access-card-heading"><div><h3>Habilitations Multisport</h3><p class="hint">Chaque droit est associé à son périmètre.</p></div><button v-if="props.mutate" class="primary" type="button" :disabled="!canGrant || formOpen || !!draft" @click="openForm">Ajouter une habilitation</button></div>
             <p v-if="writeUnavailable" class="hint">{{ writeUnavailable }}</p>
             <p v-if="!detail.grants.length" class="hint">Aucune habilitation Multisport enregistrée.</p>
             <article v-for="grant in detail.grants" :key="grant.id" class="grant-row">
               <div><h4>{{ roleLabels[grant.roleCode] }}</h4><p class="scope-label">{{ grant.scopeLabel }}</p><p v-if="grant.scope.type === 'club'" class="hint">Toutes les disciplines actives du club ({{ grant.activeDisciplineIds.length }}).</p><p v-if="grant.expiresAt" class="hint">Échéance · {{ displayDate(grant.expiresAt) }}</p><p v-if="grant.revokedAt" class="hint">Retirée le {{ displayDate(grant.revokedAt) }}</p></div>
               <span class="state" :class="grantStatus(grant).style">{{ grantStatus(grant).label }}</span>
-              <button v-if="props.mutate && grant.status === 'active'" class="secondary" type="button" :disabled="!canWrite || formOpen || !!draft" :aria-label="'Retirer '+roleLabels[grant.roleCode]+' · '+grant.scopeLabel" @click="prepareRevoke(grant)">Retirer</button>
+              <button v-if="props.mutate && grant.status === 'active'" class="secondary" type="button" :disabled="!canRevoke || formOpen || !!draft" :aria-label="'Retirer '+roleLabels[grant.roleCode]+' · '+grant.scopeLabel" @click="prepareRevoke(grant)">Retirer</button>
             </article>
             <p v-if="detail.grants.length" class="hint">Ces habilitations sont enregistrées dans Multisport. L’accès aux espaces sportifs est activé avec leur mise en service.</p>
           </section>
@@ -347,7 +349,7 @@ onUnmounted(() => { disposed = true; listSequence++; detailSequence++; optionsSe
               </div>
               <p v-if="matched" class="hint">Cette habilitation existe déjà. Vous pouvez ajuster son échéance ou la réattribuer si elle n’est plus effective.</p>
               <p v-if="formError" class="feedback blocked" role="alert">{{ formError }}</p>
-              <button v-if="!draft" class="primary" type="button" :disabled="!canWrite || !scope || !selectedRole" @click="prepareGrant">Préparer l’attribution</button>
+              <button v-if="!draft" class="primary" type="button" :disabled="!canGrant || !scope || !selectedRole" @click="prepareGrant">Préparer l’attribution</button>
             </template>
           </section>
           <section v-if="draft" class="access-card draft-preview" aria-label="Confirmation de l’habilitation">
@@ -358,7 +360,7 @@ onUnmounted(() => { disposed = true; listSequence++; detailSequence++; optionsSe
             <p v-if="mutationError" class="feedback blocked" role="alert">{{ mutationError }}</p>
             <p v-if="conflict" class="hint">Actualisez le compte avant de préparer une nouvelle opération.</p>
             <p v-else-if="attempted && mutationError" class="hint">Le nouvel essai réutilise la même opération.</p>
-            <div class="access-actions"><button v-if="!conflict" class="primary" type="button" :disabled="!canWrite" @click="confirmMutation">{{ saving ? 'Enregistrement…' : draft.command.action === 'grant' ? 'Confirmer l’attribution' : 'Confirmer le retrait' }}</button><button class="secondary" type="button" :disabled="saving" @click="cancelDraft">{{ attempted ? 'Actualiser la fiche' : 'Annuler' }}</button></div>
+            <div class="access-actions"><button v-if="!conflict" class="primary" type="button" :disabled="!canConfirm" @click="confirmMutation">{{ saving ? 'Enregistrement…' : draft.command.action === 'grant' ? 'Confirmer l’attribution' : 'Confirmer le retrait' }}</button><button class="secondary" type="button" :disabled="saving" @click="cancelDraft">{{ attempted ? 'Actualiser la fiche' : 'Annuler' }}</button></div>
           </section>
           <p v-else-if="mutationError" class="feedback blocked" role="alert">{{ mutationError }}</p>
         </div>
