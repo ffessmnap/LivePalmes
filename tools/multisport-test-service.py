@@ -24,6 +24,10 @@ API = 'https://cloudfunctions.googleapis.com/v2/'
 TARGET = PREFIX + NAME
 WORKFLOW = '.github/workflows/livepalmes-multisport-test-service.yml'
 READER_UPDATE_WORKFLOW = '.github/workflows/livepalmes-multisport-reader-test-update.yml'
+ADMIN_NAME = 'multisportAdminTest'
+ADMIN_TARGET = PREFIX + ADMIN_NAME
+ADMIN_WORKFLOW = '.github/workflows/livepalmes-multisport-admin-test-service.yml'
+PERMANENT_ORIGIN = 'https://livepalmes-test-multisport.web.app'
 SHA = re.compile(r'[a-f0-9]{64}')
 COMMIT = re.compile(r'[a-f0-9]{40}')
 FILES = {'index.cjs', 'package.json', 'package-lock.json'}
@@ -189,6 +193,38 @@ def authenticate_reader_update(run_id, destination, cycle):
     return receipt, reader_update_target(receipt, info, prior)
 
 
+def admin_contract():
+    return {'schema':1,'project':PROJECT,'service':ADMIN_NAME,'region':REGION,'codebase':'multisport-test-admin',
+            'origin':PERMANENT_ORIGIN,'runtime':contract()['runtime'],'runtimeAccount':contract()['runtimeAccount'],
+            'secret':SECRET,'secretVersion':contract()['secretVersion'],'recipeTargetDigest':contract()['recipeTargetDigest'],
+            'migration':'004-r13-discipline-admin','role':'admin.full','route':'/api/multisport/admin/**','productionTouched':False}
+
+
+def admin_target(receipt, info, reader):
+    require(receipt.get('schema')==1 and receipt['project']==PROJECT and receipt['service']==ADMIN_NAME
+            and receipt['candidate']==info['head_sha'] and receipt['run']==info['id'] and receipt['readerUpdateRun']==reader['run']
+            and receipt['readerCandidate']==reader['candidate'] and receipt['before']==reader['after']
+            and receipt['contractSha256']==sha(canonical(admin_contract())) and SHA.fullmatch(receipt['sourceSha256'])
+            and SHA.fullmatch(receipt['migrationSha256']) and set(receipt['archive']['files'])==FILES
+            and all(SHA.fullmatch(v) for v in receipt['archive']['files'].values()) and SHA.fullmatch(receipt['archive']['archiveSha256'])
+            and receipt['invocation']=={'role':'roles/run.invoker','members':['allUsers']} and receipt['refusals']==[401,401,403]
+            and receipt['productionTouched'] is False and receipt['dataMutationByWorkflow'] is False, 'Recu administration TEST invalide')
+    old={r['name']:r for r in receipt['before']['functions']};new={r['name']:r for r in receipt['after']['functions']}
+    require(len(old)==len(receipt['before']['functions'])==contract()['existingFunctions']+1
+            and len(new)==len(receipt['after']['functions'])==len(old)+1 and set(new)==set(old)|{ADMIN_TARGET}
+            and all(new[n]==row for n,row in old.items()) and receipt['after']['hosting']==receipt['before']['hosting']
+            and receipt['after']['rules']==receipt['before']['rules'] and new[ADMIN_TARGET]==receipt['target']
+            and new[ADMIN_TARGET]['state']=='ACTIVE' and new[ADMIN_TARGET]['commit']==receipt['candidate'], 'Creation admin ou conservation NAP hors contrat')
+    return {k:new[ADMIN_TARGET][k] for k in ('name','state','revision','updateTime','commit')}
+
+
+def authenticate_admin_receipt(run_id,destination,cycle):
+    info=cycle.artifact(run_id,'multisport-test-admin-service-proof',destination,ADMIN_WORKFLOW)
+    receipt=read(destination/'multisport-test-admin-service-proof.json')
+    reader,_=authenticate_reader_update(receipt['readerUpdateRun'],destination/'reader-update',cycle)
+    return receipt,admin_target(receipt,info,reader),reader
+
+
 def added_service(expected, observed):
     # No generic exception for unknown TEST drift or for changes in NAP.
     if expected.get('hosting') != observed.get('hosting'):
@@ -202,30 +238,55 @@ def added_service(expected, observed):
     return new[TARGET]
 
 
+def find_receipt(candidate, workflow, artifact_name, cycle):
+    repo=os.environ['GITHUB_REPOSITORY'];require(repo=='ffessmnap/LivePalmes','Depot interdit')
+    require(COMMIT.fullmatch(candidate or ''),'Origine du service Multisport absente')
+    runs=cycle.gh(f'repos/{repo}/actions/workflows/{Path(workflow).name}/runs?branch=main&head_sha={candidate}&per_page=30')['workflow_runs']
+    found=[]
+    for run in runs:
+        if run.get('conclusion')!='success' or run.get('head_sha')!=candidate or run.get('run_attempt')!=1:
+            continue
+        artifacts=cycle.gh(f'repos/{repo}/actions/runs/{run["id"]}/artifacts?per_page=100')['artifacts']
+        if any(a['name']==artifact_name and not a['expired'] for a in artifacts):found.append(run['id'])
+    require(len(found)<=1,'Recu Multisport ambigu')
+    return found[0] if found else None
+
+
+def snapshot_identity(state):
+    return {'hosting':state['hosting'],'functions':sorted([{k:r[k] for k in ('name','state','revision','updateTime','commit')}
+            for r in state['functions']],key=lambda r:r['name'])}
+
+
 def reconcile_test_snapshot(expected, observed, destination, cycle):
-    target = added_service(expected, observed)
-    if target is None:
-        return None
-    require(COMMIT.fullmatch(target.get('commit') or ''), 'Origine du lecteur Multisport absente')
-    repo = os.environ['GITHUB_REPOSITORY']
-    require(repo == 'ffessmnap/LivePalmes', 'Depot interdit')
-    candidates = []
-    for workflow, artifact_name, authenticate in (
-            (WORKFLOW, 'multisport-test-service-proof', authenticate_receipt),
-            (READER_UPDATE_WORKFLOW, 'multisport-test-reader-update-proof', authenticate_reader_update)):
-        runs = cycle.gh(f'repos/{repo}/actions/workflows/{Path(workflow).name}/runs?branch=main&head_sha={target["commit"]}&per_page=30')['workflow_runs']
-        for run in runs:
-            if run.get('conclusion') != 'success' or run.get('head_sha') != target['commit'] or run.get('run_attempt') != 1:
-                continue
-            artifacts = cycle.gh(f'repos/{repo}/actions/runs/{run["id"]}/artifacts?per_page=100')['artifacts']
-            if any(a['name'] == artifact_name and not a['expired'] for a in artifacts):
-                candidates.append((run['id'], authenticate))
-    require(len(candidates) == 1, 'Recu authentique du lecteur Multisport absent ou ambigu')
-    run_id, authenticate = candidates[0]
-    receipt, proven = authenticate(run_id, destination, cycle)
-    require(proven == target, 'Revision Multisport TEST non attestee')
-    return {'run': run_id, 'candidate': receipt['candidate'], 'target': proven,
-            'sourceSha256': receipt['sourceSha256']}
+    if expected.get('hosting')!=observed.get('hosting'):return None
+    old={r['name']:r for r in expected['functions']};new={r['name']:r for r in observed['functions']}
+    if len(old)!=len(expected['functions']) or len(new)!=len(observed['functions']):return None
+    known={TARGET,ADMIN_TARGET}
+    if {n:r for n,r in old.items() if n not in known}!={n:r for n,r in new.items() if n not in known}:return None
+    # Admin creation can accompany the already attested source update, but only through the two receipts.
+    if ADMIN_TARGET in new and ADMIN_TARGET not in old:
+        run=find_receipt(new[ADMIN_TARGET].get('commit'),ADMIN_WORKFLOW,'multisport-test-admin-service-proof',cycle)
+        require(run is not None,'Recu authentique admin TEST absent')
+        receipt,proven,reader=authenticate_admin_receipt(run,destination,cycle)
+        require(snapshot_identity(receipt['after'])==observed and proven==new[ADMIN_TARGET], 'Inventaire admin TEST non atteste')
+        prior=snapshot_identity(reader['before'])['functions'];previous=next(r for r in prior if r['name']==TARGET)
+        require(old.get(TARGET) in (None,previous,new[TARGET]),'Ancienne revision lecteur non atteste')
+        return {'run':run,'candidate':receipt['candidate'],'target':proven,'sourceSha256':receipt['sourceSha256'],'readerUpdateRun':reader['run']}
+    if ADMIN_TARGET in new or ADMIN_TARGET in old:return None
+    target=new.get(TARGET)
+    if not target or target==old.get(TARGET):return None
+    install=find_receipt(target.get('commit'),WORKFLOW,'multisport-test-service-proof',cycle)
+    update=find_receipt(target.get('commit'),READER_UPDATE_WORKFLOW,'multisport-test-reader-update-proof',cycle)
+    require((install is not None)!=(update is not None),'Recu authentique du lecteur Multisport absent ou ambigu')
+    if install is not None:
+        require(TARGET not in old,'Installation ne prouve pas une modification du lecteur existant')
+        receipt,proven=authenticate_receipt(install,destination,cycle);run=install
+    else:
+        receipt,proven=authenticate_reader_update(update,destination,cycle);run=update
+        previous=snapshot_identity(receipt['before'])['functions'];previous_target=next(r for r in previous if r['name']==TARGET)
+        require(old.get(TARGET) in (None,previous_target),'Revision precedente du lecteur non attestee')
+    require(proven==target and snapshot_identity(receipt['after'])==observed,'Revision Multisport TEST non attestee')
+    return {'run':run,'candidate':receipt['candidate'],'target':proven,'sourceSha256':receipt['sourceSha256']}
 
 
 def preview_backend(request, package, destination, cycle):

@@ -1461,9 +1461,10 @@ def verify_test(directory, live=True):
         expected_live = evidence['state'] if common_bcc or not approved_bcc_functions(request) else evidence['currentTestState']
         observed = snapshot('livepalmes-test')
         multisport_observation = None
-        multisport_target = 'projects/livepalmes-test/locations/europe-west1/functions/multisportReadTest'
-        if (observed != expected_live and any(f['name'] == multisport_target for f in observed.get('functions', []))
-                and not any(f['name'] == multisport_target for f in expected_live.get('functions', []))):
+        multisport_targets = {'projects/livepalmes-test/locations/europe-west1/functions/multisportReadTest',
+                              'projects/livepalmes-test/locations/europe-west1/functions/multisportAdminTest'}
+        relevant = lambda state: {f['name']: f for f in state.get('functions', []) if f['name'] in multisport_targets}
+        if observed != expected_live and relevant(observed) != relevant(expected_live):
             multisport = standard_sources.load('multisport-test-service.py')
             multisport_observation = multisport.reconcile_test_snapshot(expected_live, observed, root / 'multisport-test-receipt',
                                                                        SimpleNamespace(**globals()))
