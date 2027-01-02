@@ -166,3 +166,38 @@ export const NapClubProjection = z.strictObject({
   }
 });
 export type NapClubProjection = z.infer<typeof NapClubProjection>;
+
+export const DisciplineLifecycle = z.enum(['preparation', 'pilote', 'ouverte', 'suspendue']);
+export const DisciplineIdentity = z.strictObject({
+  code: DisciplineCode,
+  name: text(120),
+  status: DisciplineLifecycle,
+});
+export type DisciplineIdentity = z.infer<typeof DisciplineIdentity>;
+export const DirectoryDiscipline = DisciplineIdentity.extend({
+  version: Revision,
+  active: z.number().int().nonnegative(),
+  dormant: z.number().int().nonnegative(),
+  inactive: z.number().int().nonnegative(),
+});
+export const DirectoryCatalog = z.strictObject({
+  totalClubs: z.number().int().nonnegative(),
+  disciplines: z.array(DirectoryDiscipline),
+});
+export type DirectoryCatalog = z.infer<typeof DirectoryCatalog>;
+export const DirectoryClub = z.strictObject({
+  clubId: CentralId,
+  version: Revision,
+  officialName: nullableText(200),
+  shortName: nullableText(64),
+  city: nullableText(120),
+  countryCode: z.string().regex(/^[A-Z]{2}$/).nullable(),
+  federalNumber: nullableText(80),
+  napReferenced: z.boolean(),
+  disciplines: z.array(ClubDiscipline),
+});
+export const DirectoryPage = z.strictObject({
+  clubs: z.array(DirectoryClub).max(25),
+  nextCursor: z.string().max(1024).nullable(),
+});
+export type DirectoryPage = z.infer<typeof DirectoryPage>;

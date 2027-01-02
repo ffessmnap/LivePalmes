@@ -55,3 +55,20 @@ Avant le déplacement vers l'arborescence cible apps/packages et avant intégrat
 Les scripts intégrés couvrent les identifiants au-delà de Number.MAX_SAFE_INTEGER, dates, références distinctes, numéros fédéraux textuels, confidentialité des champs, états indépendants, opérations et validation runtime. SQL couvre la création R10, les contraintes, l'ajout optionnel des structures de prévisualisation R11/R12, les réexécutions, la dérive, les collisions, l'interruption, la protection des références et le retour arrière local. Les scénarios R11/R12 ne lancent ni import réel ni projection réelle.
 
 Le test de lecture public actuel est unitaire. Le contrôle des droits à l'origine de la fiche, le choix des clubs publiables, les limites d'annuaire, le catalogue de rôles et l'adaptateur de production restent des dépendances du futur service. Les contrats et SQL proposés sont à revoir avant toute migration fédérale.
+
+## Portail connecté à la RECETTE (poste local)
+
+Le mode connecté est un second point d’entrée Vue, `apps/portal/live.html`, distinct de l’aperçu fictif. Il utilise un serveur Node local sur `127.0.0.1`, avec un client MySQL dont la cible est attestée par l’empreinte de qualification RECETTE. Aucun accès SQL direct depuis le navigateur, aucune donnée réelle dans les fichiers statiques. Le serveur lit l’enveloppe de configuration TEST sur stdin et exige `LP_MS_TEST_TARGET_DIGEST`, issu du contrôle d’identité autorisé. Il vérifie l’identité de la base, TLS, les migrations R10/R11 appliquées puis limite strictement les routes à deux GET. Les accès PROD sont exclus.
+
+Depuis `tools/multisport`, reconstruire les contrats et le portail connecté :
+
+```powershell
+npm run build -w @livepalmes/contracts
+npm run build:live -w @livepalmes/portal
+```
+
+Le résultat est placé dans `.local/portal-live-dist/`, hors dépôt et hors publication habituelle. Le service `apps/portal/live-server.mjs` consomme la configuration TEST uniquement en mémoire. Le lancement doit être effectué par la coordination avec la source d’accès TEST sécurisée et la preuve d’identité RECETTE existante. Ne pas transférer cette configuration au navigateur ou dans un fichier de build. Par défaut, le service est disponible uniquement à `http://127.0.0.1:8765/`.
+
+Le catalogue lit dynamiquement les disciplines, leurs états de module et les effectifs par état opérationnel. L'annuaire affiche des pages de 25 fiches (une 26e pour la pagination) et les états de discipline, y compris les associations sans activation. La recherche par début de nom, sigle, ville ou numéro fédéral utilise les index existants. Un appel de page exécute une requête d'identité et au maximum une requête groupée des disciplines; le catalogue est partagé et actualisé toutes les 30 secondes (une agrégation des identités et une agrégation indexée des disciplines). Un filtre dont le catalogue retourne zéro club est répondu sans requête d'annuaire. Les deux opérations s'exécutent en transaction de lecture seule. La gestion locale permet de préparer des brouillons de création, de changement d'état de module et d'activation/mise en sommeil pour un club, sans écriture métier; le contrôle des engagements, l'autorisation et la journalisation persistante restent à implémenter avant mutation. Les états réels continuent d'être affichés indépendamment des brouillons.
+
+Le test de lecture sur le référentiel RECETTE complet se lance pendant que le serveur local est actif : `node test/portal-live-browser.mjs`. Il vérifie pagination exhaustive, catalogue, recherches, filtres, brouillons sans persistance, refus HTTP des écritures et usage ordinateur/mobile. Les tests ordinaires `npm test` conservent le mode de démonstration isolé. Le portail connecté distant nécessite un service HTTPS TEST authentifié et un canal d’aperçu réservé, avec une sélection de publication et une preuve d’inventaire NAP compatibles. Le mode local ne publie aucune donnée ni interface Internet.
