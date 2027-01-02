@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: livepalmes-verification-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event.action != 'labeled' || github.event.label.name == 'apercu-test' || github.event.label.name == 'apercu-multisport' }}
+  cancel-in-progress: ${{ github.event.action != 'labeled' || github.event.label.name == 'apercu-test' || github.event.label.name == 'apercu-multisport' || github.event.label.name == 'apercu-multisport-connecte' }}
 
 env:
   npm_config_fetch_retries: '2'
@@ -454,7 +454,7 @@ jobs:
       always() && !cancelled() && needs.verification.result == 'success' &&
       github.event_name == 'pull_request' &&
       contains(github.event.pull_request.labels.*.name, 'apercu-test') &&
-      contains(github.event.pull_request.labels.*.name, 'apercu-multisport') &&
+      (contains(github.event.pull_request.labels.*.name, 'apercu-multisport') != contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       needs.verification.outputs.preview == 'true' &&
       vars.FIREBASE_TEST_ENABLED == 'true'
@@ -498,16 +498,33 @@ jobs:
           node tools/multisport-nap-compat/club-continuity-tests.js
           LIVEPALMES_DEMO_BROWSER="$LIVEPALMES_BROWSER_EXECUTABLE" npm run test:browser --prefix tools/multisport
 
+      - name: Construire et tester le mode connecte sans Firebase
+        if: contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte')
+        shell: python tools/ci-pinned-runtime.py shell {0}
+        run: |
+          npm --prefix tools/multisport run build -w @livepalmes/multisport-server
+          npm --prefix tools/multisport run build:connected -w @livepalmes/portal
+          LIVEPALMES_DEMO_BROWSER="$LIVEPALMES_BROWSER_EXECUTABLE" node tools/multisport/test/portal-connected-browser.mjs
+
       - name: Lier le build et les fichiers NAP au candidat exact
         id: pack
+        env:
+          CONNECTED: ${{ contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte') }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node tools/multisport-preview-hosting.js pack livepalmes-test "$GITHUB_SHA" "$RUNNER_TEMP/multisport-demo-artifact"
+          if [ "$CONNECTED" = true ]; then
+            python tools/multisport-test-service.py pack tools/multisport/.local/server-connected-dist "$RUNNER_TEMP/multisport-preview-service" "$GITHUB_SHA"
+            python tools/multisport-test-service.py preview-backend tools/multisport-deployment/connected-preview-request.json "$RUNNER_TEMP/multisport-preview-service" "$RUNNER_TEMP/multisport-backend-receipt"
+            node tools/multisport-connected-preview.js pack livepalmes-test "$GITHUB_SHA" "$RUNNER_TEMP/multisport-demo-artifact" "$RUNNER_TEMP/multisport-backend-receipt/preview-backend.json"
+          else
+            node tools/multisport-preview-hosting.js pack livepalmes-test "$GITHUB_SHA" "$RUNNER_TEMP/multisport-demo-artifact"
+          fi
           echo "manifest_sha256=$(sha256sum "$RUNNER_TEMP/multisport-demo-artifact/manifest.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         id: upload
         with:
-          name: multisport-preview-${{ github.sha }}-${{ github.run_attempt }}
+          name: ${{ contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte') && 'multisport-connected-preview' || 'multisport-preview' }}-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/multisport-demo-artifact
           if-no-files-found: error
           retention-days: 3
@@ -521,8 +538,8 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       needs.verification.outputs.preview == 'true' &&
       vars.FIREBASE_TEST_ENABLED == 'true' &&
-      ((contains(github.event.pull_request.labels.*.name, 'apercu-multisport') && needs.multisport_preview_build.result == 'success') ||
-       (!contains(github.event.pull_request.labels.*.name, 'apercu-multisport') && needs.multisport_preview_build.result == 'skipped'))
+      (((contains(github.event.pull_request.labels.*.name, 'apercu-multisport') != contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte')) && needs.multisport_preview_build.result == 'success') ||
+       (!contains(github.event.pull_request.labels.*.name, 'apercu-multisport') && !contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte') && needs.multisport_preview_build.result == 'skipped'))
     needs: [verification, multisport_preview_build]
     environment: firebase-preview
     runs-on: ubuntu-24.04
@@ -538,25 +555,48 @@ jobs:
           persist-credentials: false
 
       - name: Authentifier l'artefact du meme run
-        if: contains(github.event.pull_request.labels.*.name, 'apercu-multisport')
+        if: contains(github.event.pull_request.labels.*.name, 'apercu-multisport') || contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte')
         env:
           GH_TOKEN: ${{ github.token }}
+          CONNECTED: ${{ contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte') }}
           MULTISPORT_ARTIFACT_ID: ${{ needs.multisport_preview_build.outputs.artifact_id }}
           MULTISPORT_ARTIFACT_DIGEST: ${{ needs.multisport_preview_build.outputs.artifact_digest }}
-        run: node tools/multisport-preview-hosting.js verify-artifact
+        run: |
+          if [ "$CONNECTED" = true ]; then
+            node tools/multisport-connected-preview.js verify-artifact
+          else
+            node tools/multisport-preview-hosting.js verify-artifact
+          fi
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        if: contains(github.event.pull_request.labels.*.name, 'apercu-multisport')
+        if: contains(github.event.pull_request.labels.*.name, 'apercu-multisport') || contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte')
         with:
           artifact-ids: ${{ needs.multisport_preview_build.outputs.artifact_id }}
           path: ${{ runner.temp }}/multisport-demo-artifact
           merge-multiple: true
 
       - name: Reconstituer le paquet Hosting exact sans compiler
-        if: contains(github.event.pull_request.labels.*.name, 'apercu-multisport')
+        if: contains(github.event.pull_request.labels.*.name, 'apercu-multisport') || contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte')
         env:
           MANIFEST_SHA256: ${{ needs.multisport_preview_build.outputs.manifest_sha256 }}
-        run: node tools/multisport-preview-hosting.js stage livepalmes-test "$GITHUB_SHA" "$RUNNER_TEMP/multisport-demo-artifact" "$MANIFEST_SHA256"
+          CONNECTED: ${{ contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte') }}
+        run: |
+          if [ "$CONNECTED" = true ]; then
+            node tools/multisport-connected-preview.js stage livepalmes-test "$GITHUB_SHA" "$RUNNER_TEMP/multisport-demo-artifact" "$MANIFEST_SHA256"
+          else
+            node tools/multisport-preview-hosting.js stage livepalmes-test "$GITHUB_SHA" "$RUNNER_TEMP/multisport-demo-artifact" "$MANIFEST_SHA256"
+          fi
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        if: contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte')
+        timeout-minutes: 3
+        with:
+          node-version: '22.23.5'
+          check-latest: false
+
+      - name: Installer la CLI verrouillee avant identite Hosting
+        if: contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte')
+        run: npm ci --prefix tests/firestore-rules --ignore-scripts --no-audit --no-fund
 
       - name: Verifier la disponibilite du deploiement TEST
         id: firebase-test
@@ -572,11 +612,11 @@ jobs:
           fi
 
       - name: Preparer la non-indexation de l'apercu TEST
-        if: steps.firebase-test.outputs.enabled == 'true' && !contains(github.event.pull_request.labels.*.name, 'apercu-multisport')
+        if: steps.firebase-test.outputs.enabled == 'true' && !contains(github.event.pull_request.labels.*.name, 'apercu-multisport') && !contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte')
         run: node tools/prepare-test-hosting-config.js --project livepalmes-test
 
       - name: Publier un apercu de la PR
-        if: steps.firebase-test.outputs.enabled == 'true'
+        if: steps.firebase-test.outputs.enabled == 'true' && !contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte')
         uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
@@ -586,3 +626,18 @@ jobs:
           entryPoint: tmp/firebase-test-hosting
           channelId: pr-${{ github.event.pull_request.number }}
           expires: 3d
+
+      - name: Publier le canal connecte TEST sans modifier Auth
+        if: contains(github.event.pull_request.labels.*.name, 'apercu-multisport-connecte')
+        env:
+          FIREBASE_TEST_CREDENTIALS: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIVEPALMES_TEST }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          test -n "$FIREBASE_TEST_CREDENTIALS"
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          umask 077
+          credentials="$RUNNER_TEMP/multisport-connected-hosting.json"
+          trap 'rm -f "$credentials"' EXIT
+          node -e 'const fs=require("fs");const c=JSON.parse(process.env.FIREBASE_TEST_CREDENTIALS);if(c.project_id!=="livepalmes-test")throw Error("Compte Hosting hors TEST");fs.writeFileSync(process.argv[1],JSON.stringify(c),{mode:0o600,flag:"wx"});' "$credentials"
+          unset FIREBASE_TEST_CREDENTIALS
+          GOOGLE_APPLICATION_CREDENTIALS="$credentials" ./tests/firestore-rules/node_modules/.bin/firebase hosting:channel:deploy "multisport-pr-$PR_NUMBER" --project livepalmes-test --config tmp/firebase-test-hosting/firebase.json --expires 3d --no-authorized-domains --non-interactive --json

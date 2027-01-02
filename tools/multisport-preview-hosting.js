@@ -272,7 +272,9 @@ function verifyArtifactMetadata(metadata, { id, digest, candidate, attempt, run 
   return expectedName;
 }
 
-module.exports = { pack, stage, verifyArtifactMetadata, artifactName, validateFixtures, ROUTE, DIST, STAGE, DEMO_HEADERS };
+module.exports = { pack, stage, verifyArtifactMetadata, artifactName, validateFixtures, ROUTE, DIST, STAGE, DEMO_HEADERS,
+  projectAndCandidate, externalArtifact, regularBytes, fileRecord, copyRecord, regularFiles, validateEntries,
+  validateIndex, internalRepositoryPath, exactKeys, sha256, ASSET, SHA, COMMIT };
 
 if (require.main === module) {
   try {
