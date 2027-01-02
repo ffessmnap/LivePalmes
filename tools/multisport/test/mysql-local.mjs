@@ -8,9 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import mysql from 'mysql2/promise';
 import { applyLocal, rollbackLocal } from '../migrations/local-runner.mjs';
+import { exerciseDisciplineAdmin } from './discipline-admin-mysql.mjs';
 
 const local = fileURLToPath(new URL('../.local/', import.meta.url));
-const basedir = join(local, 'mysql-9.7.4-winx64');
+const basedir = process.env.LP_MS_LOCAL_MYSQL_BASEDIR || join(local, 'mysql-9.7.4-winx64');
 const binary = join(basedir, 'bin', 'mysqld.exe');
 assert(existsSync(binary), 'Installer le binaire MySQL 9.7.4 dans .local/mysql-9.7.4-winx64');
 mkdirSync(local, { recursive: true });
@@ -93,7 +94,7 @@ try {
   await rejects(operation, ['d3bc1502-3db6-4d05-ac85-12e4b8824d34', '18446744073709551616']);
   console.log('Identifiants, territoire source, saisons, unicités, FK, visibilité et portée de droit contrôlés.');
 
-  assert.deepEqual(await applyLocal(db, identity, { previews: true }), ['002-r11-preview','003-r12-preview']);
+  assert.deepEqual(await applyLocal(db, identity, { previews: true }), ['002-r11-preview','003-r12-preview','004-r13-discipline-admin']);
   assert.deepEqual(await applyLocal(db, identity, { previews: true }), []);
   await q("INSERT INTO ms_club_disciplines (club_id,discipline_id,federal_practice,operational_status) VALUES (9007199254740994,2,'yes','active')");
   const batch = "INSERT INTO ms_federal_import_batches (id,source_system,source_ref,content_hash,format_version,status) VALUES (?,'FICTIF','fixture',REPEAT('a',64),'1','preview')";
@@ -107,6 +108,9 @@ try {
   await rejects("INSERT INTO ms_nap_club_projection (club_id,native_reference_id) VALUES (9007199254740994,2)");
   await q("INSERT INTO ms_nap_club_projection (club_id,native_reference_id,last_confirmed_version,last_native_fingerprint,state,confirmed_at) VALUES (9007199254740993,1,1,REPEAT('a',64),'confirmed',UTC_TIMESTAMP(3))");
   console.log('Prévisualisations R11/R12 : activation PSP seule et projection native liée au bon club/source.');
+
+  const adminPool = mysql.createPool({...config,database,connectionLimit:4});
+  try { await exerciseDisciplineAdmin(adminPool); } finally { await adminPool.end(); }
 
   await q("ALTER TABLE ms_clubs ADD COLUMN fixture_drift INT NULL");
   await assert.rejects(applyLocal(db, identity, { previews: true }), /Dérive/);

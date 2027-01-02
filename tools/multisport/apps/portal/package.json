@@ -7,7 +7,8 @@
     "build": "node prepare-demo.mjs && vue-tsc --noEmit && vite build",
     "dev": "node prepare-demo.mjs && vite --host 127.0.0.1",
     "build:live": "node prepare-demo.mjs && vue-tsc --noEmit && vite build --config vite.live.config.ts",
-    "build:connected": "node prepare-demo.mjs && vue-tsc --noEmit && vite build --config vite.connected.config.ts"
+    "build:connected": "node prepare-demo.mjs && vue-tsc --noEmit && vite build --config vite.connected.config.ts",
+    "build:admin": "node prepare-demo.mjs && vue-tsc --noEmit && vite build --config vite.connected.config.ts --mode admin"
   },
   "dependencies": { "@livepalmes/contracts": "0.1.0", "@livepalmes/core": "0.1.0", "vue": "3.5.24", "firebase": "10.12.5" },
   "devDependencies": { "@vitejs/plugin-vue": "6.0.1", "vite": "7.2.2", "vue-tsc": "3.1.3" }

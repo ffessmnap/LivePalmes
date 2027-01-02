@@ -145,6 +145,21 @@ jobs:
           python tools/ci-pinned-runtime.py exec node tests/nap-direct-mysql-tests.js
           python tools/ci-pinned-runtime.py exec node tests/nap-history-mysql-tests.js
 
+      - name: Verifier le socle Multisport et les parcours administrateur isoles
+        if: steps.test-scope.outputs.documentation != 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null && git diff --quiet "$BASE_SHA" HEAD -- tools/multisport; then exit 0; fi
+          npm ci --prefix tools/multisport --no-audit --no-fund
+          npm test --prefix tools/multisport
+          npm --prefix tools/multisport run build -w @livepalmes/multisport-server
+          npm --prefix tools/multisport run build:admin -w @livepalmes/multisport-server
+          npm --prefix tools/multisport run build:connected -w @livepalmes/portal
+          npm --prefix tools/multisport run build:admin -w @livepalmes/portal
+          LIVEPALMES_DEMO_BROWSER="$LIVEPALMES_BROWSER_EXECUTABLE" node tools/multisport/test/portal-connected-browser.mjs
+          LIVEPALMES_DEMO_BROWSER="$LIVEPALMES_BROWSER_EXECUTABLE" node tools/multisport/test/portal-admin-browser.mjs
+
       - name: Enregistrer les preuves des suites applicatives
         if: steps.test-scope.outputs.documentation != 'true'
         env:

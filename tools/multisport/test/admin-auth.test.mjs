@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createAuthenticatedAdminHandler } from '../apps/server/admin-handler.mjs';
+import { checkRecipeMigrations, configuredProject, createQualifiedRecipePool, TEST_PROJECT } from '../apps/server/test-recipe.mjs';
+
+const origin = 'https://livepalmes-test--connected-test.web.app';
+const auth = {authorization:'Bearer valid.token',origin};
+const prefix = '/api/multisport/admin/';
+const req = (path, method='GET', headers=auth, body=undefined, bodyBytes=undefined) => ({url:prefix+path,method,headers,body,bodyBytes});
+const write = (path, body, headers=auth, bodyBytes=100) => req(path,'POST',{...headers,'content-type':'application/json'},body,bodyBytes);
+class MutationError extends Error { constructor(status,code,message){super(message);this.status=status;this.code=code;} }
+
+function fixture({profile={status:'active',capabilities:{'admin.full':true}},token={uid:'fixture-user',aud:TEST_PROJECT,iss:'https://securetoken.google.com/'+TEST_PROJECT},error=null}={}) {
+  const calls=[];
+  const handler=createAuthenticatedAdminHandler({projectId:TEST_PROJECT,verifyToken:async value=>{calls.push(['auth',value]);return token;},readProfile:async uid=>{calls.push(['profile',uid]);return profile;},getServices:async()=>{
+    calls.push(['services']);
+    return {directory:{catalog:async()=>({totalClubs:1,disciplines:[]}),directory:async params=>({search:params.get('search')})},disciplines:{mutate:async (command,uid)=>{calls.push(['discipline',command,uid]);if(error)throw error;return {code:command.code};}},clubs:{detail:async id=>({clubId:id}),mutate:async (id,command,uid)=>{calls.push(['club',id,command,uid]);if(error)throw error;return {clubId:id};}}};
+  },mutationErrorClasses:[MutationError]});
+  return {handler,calls};
+}
+
+test('admin routes are TEST-only and validate access before opening the database', async()=>{
+  assert.throws(()=>createAuthenticatedAdminHandler({projectId:'livepalmes'}));
+  const x=fixture();
+  assert.equal((await x.handler(req('catalog','GET',{}))).status,401);
+  assert.equal((await x.handler(req('directory','POST',auth))).status,405);
+  assert.equal((await x.handler(req('unknown'))).status,404);
+  assert.equal((await x.handler(req('catalog?unknown=1'))).status,400);
+  assert.equal((await x.handler(write('disciplines',{},{authorization:auth.authorization}))).status,403);
+  assert.equal((await x.handler(write('disciplines',{}, {...auth,origin:'https://livepalmes.web.app'}))).status,403);
+  assert.equal((await x.handler(req('disciplines','POST',auth,{},10))).status,415);
+  assert.equal((await x.handler(write('disciplines',{},auth,9000))).status,413);
+  assert.deepEqual(x.calls,[]);
+  for(const profile of [{status:'inactive',capabilities:{'admin.full':true}},{status:'active',capabilities:{'engagements.club.manage':true}}]){
+    const y=fixture({profile});
+    assert.equal((await y.handler(write('disciplines',{code:'PSP'}))).status,403);
+    assert.equal(y.calls.some(c=>c[0]==='services'),false);
+  }
+  const prod=fixture({token:{uid:'fixture-user',aud:'livepalmes',iss:'https://securetoken.google.com/livepalmes'}});
+  assert.equal((await prod.handler(req('catalog'))).status,401);
+  assert.equal(prod.calls.some(c=>c[0]==='profile'),false);
+});
+
+test('authenticated dispatch binds actor on server and separates read and write routes',async()=>{
+  const x=fixture();
+  assert.deepEqual((await x.handler(req('catalog'))).body,{totalClubs:1,disciplines:[]});
+  assert.deepEqual((await x.handler(req('directory?search=ABC'))).body,{search:'ABC'});
+  assert.deepEqual((await x.handler(req('clubs/123'))).body,{clubId:'123'});
+  const command={action:'create',code:'FIXTURE'};
+  const response=await x.handler(write('disciplines',command));
+  assert.equal(response.status,200);assert.equal(response.headers['Cache-Control'],'private, no-store');
+  assert.deepEqual(x.calls.at(-1),['discipline',command,'fixture-user']);
+  await x.handler(write('clubs/123',command));
+  assert.deepEqual(x.calls.at(-1),['club','123',command,'fixture-user']);
+  const y=fixture({error:new MutationError(409,'VERSION_CONFLICT','Club modifié.')});
+  assert.deepEqual((await y.handler(write('clubs/123',command))).body,{error:'Club modifié.',code:'VERSION_CONFLICT'});
+  const z=fixture({error:new Error('internal fixture detail')});
+  assert.equal((await z.handler(write('clubs/123',command))).status,503);
+  assert.doesNotMatch(JSON.stringify((await z.handler(write('clubs/123',command))).body),/internal/);
+});
+
+test('existing reader accepts only known additive schema while administration requires its journal',()=>{
+  const base=['001-r10','002-r11-preview'].map(id=>({id,state:'applied'}));
+  const next=[...base,{id:'004-r13-discipline-admin',state:'applied'}];
+  checkRecipeMigrations(base);checkRecipeMigrations(next);checkRecipeMigrations(next,{admin:true});
+  assert.throws(()=>checkRecipeMigrations(base,{admin:true}));
+  assert.throws(()=>checkRecipeMigrations([...base,{id:'003-r12-preview',state:'applied'}]));
+  const applying=[...base,{id:'004-r13-discipline-admin',state:'applying'}];
+  checkRecipeMigrations(applying);
+  assert.throws(()=>checkRecipeMigrations(applying,{admin:true}));
+  assert.throws(()=>checkRecipeMigrations([...base,{id:'004-r13-discipline-admin',state:'rolling_back'}]));
+  assert.throws(()=>configuredProject({GCLOUD_PROJECT:'livepalmes',GOOGLE_CLOUD_PROJECT:TEST_PROJECT}));
+});
+
+test('qualified database must be RECETTE, TLS and an exact server identity',async()=>{
+  const recipe={scope:TEST_PROJECT,host:'fixture.example',port:3306,database:'fixture_recette',productionDatabase:'fixture_prod',user:'fixture',password:'fixture-only'};
+  const uuid='fixture-server-uuid';
+  const digest=createHash('sha256').update(JSON.stringify([recipe.host,recipe.port,recipe.database,recipe.user,uuid])).digest('hex');
+  const env={GCLOUD_PROJECT:TEST_PROJECT,LP_MS_TEST_TARGET_DIGEST:digest};
+  let released=0,ended=0,opened=0;
+  const rows=['001-r10','002-r11-preview','004-r13-discipline-admin'].map(id=>({id,state:'applied'}));
+  const makePool=(tls=true, database=recipe.database)=>options=>{
+    opened++;assert.equal(options.multipleStatements,false);assert.equal(options.database,recipe.database);assert.ok(options.ssl);
+    return {getConnection:async()=>({query:async sql=>sql.startsWith('SELECT DATABASE')?[[{db:database,uuid,version:'9.7.4'}]]:sql.startsWith('SHOW SESSION')?[[{Value:tls?'TLS_AES':''}]]:[rows],release:()=>{released++;}}),end:async()=>{ended++;}};
+  };
+  await assert.rejects(createQualifiedRecipePool(()=>JSON.stringify({...recipe,database:recipe.productionDatabase}),{env,createPool:makePool()}));
+  assert.equal(opened,0);
+  await assert.rejects(createQualifiedRecipePool(()=>JSON.stringify(recipe),{env,admin:true,createPool:makePool(false)}));
+  await assert.rejects(createQualifiedRecipePool(()=>JSON.stringify(recipe),{env,admin:true,createPool:makePool(true,recipe.productionDatabase)}));
+  await createQualifiedRecipePool(()=>JSON.stringify(recipe),{env,admin:true,createPool:makePool()});
+  assert.deepEqual([opened,released,ended],[3,3,2]);
+});
