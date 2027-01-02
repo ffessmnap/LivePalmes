@@ -142,39 +142,161 @@ def receipts(directory):
     return admin,reader,prior,target
 
 
+
+ACCESS_MIGRATION = '005-r15-access-admin'
+ACCESS_SQL = ROOT/'tools/multisport/migrations'/f'{ACCESS_MIGRATION}.up.sql'
+ACCESS_PROOF = ROOT/'tools/multisport-deployment/evidence/migration-005-test.json'
+
+
+def access_migration(proof,chain):
+    by_run={r['run']:r for r in chain['steps']}
+    reader=by_run.get(proof['readerRun']);admin=by_run.get(proof['adminRun'])
+    require(reader and admin and reader['kind']=='reader' and admin['kind']=='admin' and admin['previousRun']==reader['run']
+            and proof['schema']==1 and proof['project']==PROJECT and proof['passed'] is True and proof['productionTouched'] is False
+            and proof['targetDigest']==service.contract()['recipeTargetDigest'] and service.SHA.fullmatch(proof['applicationProofSha256'])
+            and proof['migrationSha256']==sha(ACCESS_SQL.read_bytes())
+            and proof['initialMigrations']==['001-r10','002-r11-preview','004-r13-discipline-admin']
+            and proof['finalMigrations']==proof['initialMigrations']+[ACCESS_MIGRATION]
+            and proof['createdTables']==['ms_access_audit_events'] and proof['initialMsTables']==24 and proof['finalMsTables']==25
+            and proof['nativeComparison']=={'equal':True,'referenceTables':88,'candidateTables':88,'differences':[]}
+            and proof['nativeUnchanged'] is True and proof['accessTablesUnchanged'] is True and proof['otherMsTablesUnchanged'] is True
+            and proof['clubsBefore']==proof['clubsAfter']==1965 and proof['journalRows']==0
+            and proof['seed']=={'regionsBefore':0,'regionsAfter':15,'referencesBefore':0,'referencesAfter':30,'conflicts':0}
+            and proof['schemaScopedRW'] is True and proof['tlsConfirmed'] is True, 'Recu migration/regions 005 TEST non conforme')
+    when=datetime.fromisoformat(proof['completedAtUtc'].replace('Z','+00:00'))
+    updated=datetime.fromisoformat(admin['target']['updateTime'].replace('Z','+00:00'))
+    require(updated<=when<=datetime.now(timezone.utc),'Chronologie de migration 005 invalide')
+    return sha(canonical(proof))
+
+
+def source_files(build):
+    require({p.name for p in build.iterdir()}==service.FILES and all(p.is_file() and not p.is_symlink() for p in build.iterdir()),'Build serveur hors contrat')
+    return {p.name:sha(p.read_bytes()) for p in build.iterdir()}
+
+
+
+
+def attested_site_config(run,proof,cycle):
+    if 'hostingConfig' in proof:
+        return proof['hostingConfig']
+    # The first permanent site receipt predates the explicit config witness.
+    repo=os.environ['GITHUB_REPOSITORY']
+    artifacts=[a for a in cycle.gh(f'repos/{repo}/actions/runs/{run}/artifacts?per_page=100')['artifacts']
+               if a['name']=='multisport-permanent-package' and not a['expired']]
+    require(len(artifacts)==1,'Paquet Hosting precedent absent ou ambigu')
+    a=cycle.gh(f'repos/{repo}/actions/artifacts/{artifacts[0]["id"]}')
+    require(a['workflow_run']['id']==run and re.fullmatch(r'sha256:[a-f0-9]{64}',a['digest']),'Paquet precedent hors run')
+    data=subprocess.check_output(['gh','api',f'repos/{repo}/actions/artifacts/{a["id"]}/zip'])
+    require('sha256:'+sha(data)==a['digest'],'Paquet precedent altere')
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        config=json.loads(z.read('firebase.json'));evidence=json.loads(z.read('evidence.json'));manifest=json.loads(z.read('manifest.json'))
+        admin=json.loads(z.read('admin-receipt/multisport-test-admin-service-proof.json'))
+        reader=json.loads(z.read('admin-receipt/reader-update/multisport-test-reader-update-proof.json'))
+        original=json.loads(z.read('admin-receipt/reader-update/original-install/multisport-test-service-proof.json'))
+        previous=json.loads(z.read('previous-site.json')) if evidence.get('previousRun') else None
+    require(sha(canonical({'config':config,'evidence':evidence,'manifest':manifest,'adminReceipt':admin,'readerReceipt':reader,'originalReceipt':original,'previous':previous}))==proof['packageSha256'],'Configuration precedente non liee au recu')
+    return config
+
+
+def previous_app(run,directory,cycle,chain):
+    info=cycle.artifact(run,'multisport-permanent-hosting-proof',directory/'previous-hosting',WORKFLOW)
+    proof=read(directory/'previous-hosting/permanent-test-hosting-proof.json')
+    states=[service.sources_root(chain)]+[r['after'] for r in chain['steps']]
+    require(proof['schema']==1 and proof['project']==PROJECT and proof['site']==SITE and proof['url']==URL+ROUTE
+            and proof['candidate']==info['head_sha'] and proof['productionTouched'] is False and proof['before']==proof['after']
+            and proof['after'] in states and SITE in proof['sitesAfter'] and proof['sitesAfter'][SITE]['type']=='USER_SITE'
+            and proof['sitesAfter'][SITE]['defaultUrl']==URL and proof['sitesAfter'][SITE]['live'], 'Recu site existant non atteste')
+    config=attested_site_config(run,proof,cycle);require(config==hosting_config(),'Configuration Hosting precedente differente')
+    write(directory/'previous-site-release.json',proof);write(directory/'previous-site-config.json',config)
+    return proof
+
+
+def prepare_access(directory,candidate,cycle,build,previous_run,sources_run,sources_kind,reader_build,admin_build):
+    context(candidate);directory.mkdir(parents=True,exist_ok=False)
+    chain=service.authenticate_sources_chain(sources_run,sources_kind,directory/'sources-receipts',cycle)
+    state,packages,_,_=service.sources_chain_state(chain)
+    require(chain['steps'] and all(packages[k]['kind']==k for k in service.SOURCE_NAMES),'Deux mises a jour sources requises')
+    require(source_files(reader_build)==packages['reader']['archive']['files'] and source_files(admin_build)==packages['admin']['archive']['files'], 'Build backend different des sources attestees')
+    migration=read(ACCESS_PROOF);access_migration(migration,chain)
+    files=sorted(p.relative_to(build).as_posix() for p in build.rglob('*') if p.is_file())
+    require('connected.html' in files and all(n=='connected.html' or ASSET.fullmatch(n) for n in files)
+            and all(not p.is_symlink() for p in build.rglob('*')),'Build permanent hors format')
+    entries=[]
+    for name in files:
+        data=(build/name).read_bytes();name='index.html' if name=='connected.html' else name
+        out=directory/'public'/ROUTE.strip('/')/name;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(data)
+        entries.append({'name':name,'bytes':len(data),'sha256':sha(data)})
+    manifest={'schema':3,'project':PROJECT,'candidate':candidate,'route':ROUTE,'app':entries,
+              'backend':{k:{'run':packages[k]['run'],'sourceSha256':packages[k]['sourceSha256'],'target':packages[k]['target']} for k in service.SOURCE_NAMES}}
+    app_entries(manifest);previous_app(previous_run,directory,cycle,chain)
+    write(directory/'manifest.json',manifest);write(directory/'firebase.json',hosting_config());write(directory/'sources-chain.json',chain)
+    write(directory/'migration-005-test.json',migration)
+    write(directory/'evidence.json',{'schema':3,'project':PROJECT,'site':SITE,'candidate':candidate,'previousRun':previous_run,'sourcesRun':sources_run,'sourcesKind':sources_kind})
+    subprocess.run(['node','-e',"const p=require('node:path'),f=require('node:fs');const d=process.argv[1];require('./tools/multisport-preview-hosting').validateIndex(p.join(d,'public','multisport-test'),JSON.parse(f.readFileSync(p.join(d,'manifest.json'))).app)",str(directory)],cwd=ROOT,check=True)
+    return package_hash(directory,candidate)
+
+
+def access_package(directory,evidence,manifest):
+    chain=read(directory/'sources-chain.json');state,packages,run,kind=service.sources_chain_state(chain)
+    previous=read(directory/'previous-site-release.json');migration=read(directory/'migration-005-test.json')
+    require(evidence['sourcesRun']==run and evidence['sourcesKind']==kind and evidence['previousRun']>0
+            and previous==read(directory/'previous-hosting/permanent-test-hosting-proof.json')
+            and previous['after'] in [service.sources_root(chain)]+[r['after'] for r in chain['steps']]
+            and read(directory/'previous-site-config.json')==hosting_config()
+            and migration==read(ACCESS_PROOF),'Preuves Hosting comptes incompatibles')
+    require(manifest['backend']=={k:{'run':packages[k]['run'],'sourceSha256':packages[k]['sourceSha256'],'target':packages[k]['target']} for k in service.SOURCE_NAMES},'Recu backend comptes hors build')
+    access_migration(migration,chain)
+    return {'chain':chain,'previous':previous,'previousConfig':read(directory/'previous-site-config.json'),'migration':migration},state
+
+
 def package_hash(directory,candidate):
-    evidence=read(directory/'evidence.json');manifest=read(directory/'manifest.json');admin,reader,prior,target=receipts(directory)
-    require(evidence['schema']==2 and evidence['project']==PROJECT and evidence['site']==SITE and evidence['candidate']==candidate
-            and evidence['adminCandidate']==admin['candidate'] and evidence['adminRun']==admin['run'] and evidence['readerRun']==reader['run']
-            and manifest['schema']==2 and manifest['candidate']==candidate and manifest['project']==PROJECT and manifest['route']==ROUTE
+    evidence=read(directory/'evidence.json');manifest=read(directory/'manifest.json')
+    require(evidence['project']==PROJECT and evidence['site']==SITE and evidence['candidate']==candidate
+            and manifest['candidate']==candidate and manifest['project']==PROJECT and manifest['route']==ROUTE
             and read(directory/'firebase.json')==hosting_config(),'Paquet permanent hors contrat')
-    require(manifest['backend']=={'adminRun':admin['run'],'adminTarget':target,'adminSourceSha256':admin['sourceSha256'],
-            'readerRun':reader['run'],'readerTarget':reader['target'],'readerSourceSha256':reader['sourceSha256']}, 'Receipts backend incompatibles')
+    if evidence['schema']==3:
+        require(manifest['schema']==3,'Version de manifeste incompatible')
+        extra,_=access_package(directory,evidence,manifest)
+    else:
+        admin,reader,prior,target=receipts(directory)
+        require(evidence['schema']==2 and manifest['schema']==2 and evidence['adminCandidate']==admin['candidate']
+                and evidence['adminRun']==admin['run'] and evidence['readerRun']==reader['run'],'Recu historique incompatible')
+        require(manifest['backend']=={'adminRun':admin['run'],'adminTarget':target,'adminSourceSha256':admin['sourceSha256'],
+                'readerRun':reader['run'],'readerTarget':reader['target'],'readerSourceSha256':reader['sourceSha256']}, 'Receipts backend incompatibles')
+        extra={'adminReceipt':admin,'readerReceipt':reader,'originalReceipt':prior,'previous':previous_proof(directory,evidence,manifest)}
     entries=app_entries(manifest);public=directory/'public';expected={ROUTE.strip('/')+'/'+e['name'] for e in entries}
     files={p.relative_to(public).as_posix() for p in public.rglob('*') if p.is_file()}
     require(files==expected and all(not p.is_symlink() for p in public.rglob('*')),'Racine publique hors inventaire')
     for e in entries:
         content=(public/ROUTE.strip('/')/e['name']).read_bytes();require(len(content)==e['bytes'] and sha(content)==e['sha256'],'Ressource connectee modifiee')
-    return sha(canonical({'evidence':evidence,'manifest':manifest,'adminReceipt':admin,'readerReceipt':reader,'originalReceipt':prior,'config':hosting_config(),'previous':previous_proof(directory,evidence,manifest)}))
+    return sha(canonical({'evidence':evidence,'manifest':manifest,'config':hosting_config()}|extra))
 
 
 def backend_state(directory,google):
-    admin,reader,prior,_=receipts(directory);_,observed=google.snapshot()
-    require(observed==admin['after'],'Derive du backend TEST ou Hosting commun')
+    evidence=read(directory/'evidence.json')
+    if evidence['schema']==3:
+        chain=read(directory/'sources-chain.json');expected,_,_,_=service.sources_chain_state(chain)
+        admin,prior=chain['admin'],chain['original'];expected_backend=expected['backend']
+    else:
+        admin,reader,prior,_=receipts(directory);expected_backend=admin['after'];expected=None
+    _,observed=google.snapshot()
+    require(observed==expected_backend,'Derive du backend TEST ou Hosting commun')
     with google.opener.open(urllib.request.Request(AUTH,headers={'Authorization':'Bearer '+google.token}),timeout=30) as resp:auth=json.load(resp)
     require(auth.get('name') in (f'projects/{PROJECT}/config',f'projects/{service.PROJECT_NUMBER}/config'),'Auth hors TEST')
     auth['authorizedDomains']=sorted(auth.get('authorizedDomains',[]))
     policies={}
-    for name,expected in ((service.NAME,prior['invocation']),(service.ADMIN_NAME,admin['invocation'])):
+    for name,binding in ((service.NAME,prior['invocation']),(service.ADMIN_NAME,admin['invocation'])):
         url=f'https://run.googleapis.com/v2/projects/{PROJECT}/locations/{service.REGION}/services/{name.lower()}:getIamPolicy'
         with google.opener.open(urllib.request.Request(url,headers={'Authorization':'Bearer '+google.token}),timeout=30) as resp:policy=json.load(resp)
-        require(policy.get('bindings')==[expected],'Droit invocation modifie : '+name);policies[name]=sha(canonical(policy))
+        require(policy.get('bindings')==[binding],'Droit invocation modifie : '+name);policies[name]=sha(canonical(policy))
     require(google.no_session()==401,'Refus lecteur non confirme')
     url=f'https://{service.REGION}-{PROJECT}.cloudfunctions.net/{service.ADMIN_NAME}/api/multisport/admin/catalog'
     try:
         with google.opener.open(url,timeout=30):raise ValueError('Acces admin sans session accepte')
     except urllib.error.HTTPError as error:require(error.code==401,'Refus admin sans session non confirme')
-    return {'backend':observed,'authSha256':sha(canonical(auth)),'invocationSha256':policies}
+    result={'backend':observed,'authSha256':sha(canonical(auth)),'invocationSha256':policies}
+    if expected is not None:require(result==expected,'Derive Auth ou invocation apres sources')
+    return result
 
 
 class Hosting:
@@ -224,12 +346,15 @@ class Hosting:
 
 
 def qualify(directory, candidate, hosting):
-    sites=hosting.sites();evidence=read(directory/'evidence.json');previous=previous_proof(directory,evidence,read(directory/'manifest.json'))
+    sites=hosting.sites();evidence=read(directory/'evidence.json');manifest=read(directory/'manifest.json')
     backend=read(directory/'backend-before.json')
-    if previous:
-        require(sites==previous['receipt']['sitesAfter'] and backend==previous['receipt']['after'], 'Derive depuis publication precedente')
+    if evidence['schema']==3:
+        extra,expected=access_package(directory,evidence,manifest);previous=extra['previous']
+        require(sites==previous['sitesAfter'] and backend==expected,'Derive depuis les sources ou la publication precedente')
     else:
-        require(SITE not in sites,'Site permanent existe deja : examiner son recu avant toute publication')
+        previous=previous_proof(directory,evidence,manifest)
+        if previous:require(sites==previous['receipt']['sitesAfter'] and backend==previous['receipt']['after'], 'Derive depuis publication precedente')
+        else:require(SITE not in sites,'Site permanent existe deja : examiner son recu avant toute publication')
     hosting.qualify(previous is not None)
     plan={'schema':1,'project':PROJECT,'site':SITE,'candidate':candidate,'packageSha256':package_hash(directory,candidate),
           'observedAtUtc':datetime.now(timezone.utc).isoformat(),'before':backend,'sitesBefore':sites,'ready':True,'previousRun':evidence.get('previousRun',0)}
@@ -307,7 +432,9 @@ def served_check(directory):
         results.append({'path':path,'status':status,'sha256':e['sha256']})
     status,_,headers=fetch('/')
     require(status in (301,302,307,308) and headers.get('Location') in (ROUTE,URL+ROUTE),'Redirection racine invalide')
-    for path in ('/api/multisport/directory','/api/multisport/admin/catalog'):
+    paths=['/api/multisport/directory','/api/multisport/admin/catalog']
+    if manifest['schema']==3:paths.append('/api/multisport/admin/access/me')
+    for path in paths:
         status,_,headers=fetch(path);require(status==401 and 'no-store' in headers.get('Cache-Control',''),'Refus HTTP non confirme : '+path)
         results.append({'path':path,'status':status})
     return results
@@ -319,12 +446,14 @@ def finish(directory,candidate,google):
     proof={'schema':1,'project':PROJECT,'site':SITE,'url':URL+ROUTE,'candidate':candidate,'packageSha256':package_hash(directory,candidate),
            'preview':read(directory/'evidence.json'),'before':plan['before'],'after':observed,'sitesBefore':plan['sitesBefore'],
            'sitesAfter':progress['sitesAfter'],'served':served_check(directory),'observedAtUtc':datetime.now(timezone.utc).isoformat(),'productionTouched':False}
+    if read(directory/'evidence.json')['schema']==3:proof['hostingConfig']=hosting_config()
     write(directory/'permanent-test-hosting-proof.json',proof);return proof
 
 
 def main():
     mode, location, candidate, *extra = sys.argv[1:];directory=Path(location);context(candidate)
     if mode=='prepare':prepare(int(extra[0]),directory,candidate,service.load_cycle(),Path(extra[1]),int(extra[2]) if len(extra)>2 else 0)
+    elif mode=='prepare-access':prepare_access(directory,candidate,service.load_cycle(),Path(extra[0]),int(extra[1]),int(extra[2]),extra[3],Path(extra[4]),Path(extra[5]))
     elif mode=='check':
         require(package_hash(directory,candidate)==extra[0],'Empreinte paquet permanente differente')
     elif mode=='hash':print(package_hash(directory,candidate))
