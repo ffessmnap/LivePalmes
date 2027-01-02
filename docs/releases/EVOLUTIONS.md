@@ -2,6 +2,13 @@
 
 <!-- description: Registre commun des évolutions, déploiements TEST et validations utilisateur. -->
 
+## Multisport · recette réelle des parcours d’accès · 2 janvier 2027
+
+- Antoine autorise l’activation NAP et PSP en mode pilote et la création d’identités et de droits de recette exclusivement sur TEST. Les deux disciplines sont passées en pilote au moyen de l’API administrateur avec sa session TEST. Huit identités fictives Firebase vérifiées et huit habilitations effectives de recette sont conservées (général, deux régionales, deux nationales, trois droits club). Les habilitations initiales ont été préparées dans la base RECETTE via le même service métier transactionnel et un compte général Multisport fictif, après contrôle de ses identités Firebase. Aucun profil NAP historique n'a été ajouté ni modifié.
+- 23 vérifications réussies sur les véritables services et écrans TEST. Inscription réelle et blocage avant vérification, code Firebase généré puis validé sans livraison de courrier, consultation cloisonnée, demandes NAP et PSP, routage régional/national/général, refus motivé, impossibilité de s’auto-valider ou de déposer un doublon. Une demande et sa validation régionale ainsi que la création et l’acceptation d’une invitation ont été vérifiées dans Chrome avec les comptes fictifs. L’invitation à la mauvaise adresse ou au mauvais jeton est refusée. Le retrait par un second responsable et le rejet d’un lien révoqué sont confirmés.
+- Six dossiers conservés pour démonstration (deux demandes validées, deux refusées, une invitation acceptée et une retirée). Huit attributions, douze événements de suivi et onze notifications journalisées, aucun envoi de courriel métier. Vérification des destinataires régionaux, nationaux et du relais général, conservation des empreintes des liens sans stockage de secret dans les messages.
+- Après recette, les empreintes des 88 tables NAP et de leurs 1 401 513 lignes ainsi que les tables Multisport hors périmètre restent identiques. Les deux profils Firebase NAP historiques et leurs 22 projections sont inchangés. Les 14 parcours publics NAP réussissent. Aucune intervention sur PROD et aucun déploiement de code.
+
 ## Multisport · annuaire régional, demandes et invitations · 2 janvier 2027
 
 - Antoine valide l’annuaire des administrateurs par discipline et région, les demandes d’accès des clubs et les invitations, avec publication limitée à TEST. Les droits NAP historiques sont visibles dans leur périmètre, sans reprise automatique. Les demandes sont orientées vers les administrateurs Multisport régionaux, nationaux puis généraux selon le territoire et les habilitations effectives. Le demandeur peut utiliser un compte Firebase TEST existant ou en créer un avec vérification d’adresse.
