@@ -117,6 +117,12 @@ def identity(row):
 
 
 def function_record(row):
+    trigger = row.get('eventTrigger') or {}
+    if 'eventFilters' in trigger:
+        # The API can return the same conjunction of filters in a different order.
+        filters = trigger['eventFilters']
+        require(isinstance(filters, list), 'Filtres declencheur invalides')
+        row = row | {'eventTrigger': trigger | {'eventFilters': sorted(filters, key=canonical)}}
     return identity(row) | {'configurationSha256': sha(canonical(row))}
 
 
