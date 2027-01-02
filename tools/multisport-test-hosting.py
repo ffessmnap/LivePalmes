@@ -169,6 +169,35 @@ def access_migration(proof,chain):
     return sha(canonical(proof))
 
 
+
+WORKFLOW_PROOF = ROOT/'tools/multisport-deployment/evidence/migration-006-test.json'
+WORKFLOW_TABLES = ['ms_access_cases','ms_access_case_events','ms_access_case_notifications']
+
+
+def workflow_migration(proof,chain,previous_migration):
+    previous_digest=access_migration(previous_migration,chain)
+    by_run={r['run']:r for r in chain['steps']}
+    reader=by_run.get(proof['readerRun']);admin=by_run.get(proof['adminRun'])
+    require(reader and admin and reader['kind']=='reader' and admin['kind']=='admin' and admin['previousRun']==reader['run']
+            and reader.get('releaseKind')==admin.get('releaseKind')=='workflows' and reader['signupPolicy']==admin['signupPolicy']
+            and proof['schema']==1 and proof['project']==PROJECT and proof['passed'] is True and proof['productionTouched'] is False
+            and proof['targetDigest']==service.contract()['recipeTargetDigest'] and service.SHA.fullmatch(proof['applicationProofSha256'])
+            and proof['previousMigrationProofSha256']==previous_digest and proof['migrationSha256']==sha(service.WORKFLOWS_SQL.read_bytes())
+            and proof['initialMigrations']==previous_migration['finalMigrations']
+            and proof['finalMigrations']==proof['initialMigrations']+[service.WORKFLOWS_MIGRATION]
+            and proof['createdTables']==WORKFLOW_TABLES and proof['initialMsTables']==25 and proof['finalMsTables']==28
+            and proof['nativeComparison']=={'equal':True,'referenceTables':88,'candidateTables':88,'differences':[]}
+            and proof['nativeUnchanged'] is True and proof['accessTablesUnchanged'] is True and proof['priorMsTablesUnchanged'] is True
+            and proof['clubsBefore']==proof['clubsAfter']==1965 and proof['newTableRows']=={table:0 for table in WORKFLOW_TABLES}
+            and proof['territoriesBefore']==proof['territoriesAfter']==15 and proof['territoryReferencesBefore']==proof['territoryReferencesAfter']==30
+            and proof['schemaScopedRW'] is True and proof['tlsConfirmed'] is True,'Recu migration 006 TEST non conforme')
+    when=datetime.fromisoformat(proof['completedAtUtc'].replace('Z','+00:00'))
+    updated=datetime.fromisoformat(admin['target']['updateTime'].replace('Z','+00:00'))
+    previous=datetime.fromisoformat(previous_migration['completedAtUtc'].replace('Z','+00:00'))
+    require(previous<=updated<=when<=datetime.now(timezone.utc),'Chronologie de migration 006 invalide')
+    return sha(canonical(proof))
+
+
 def source_files(build):
     require({p.name for p in build.iterdir()}==service.FILES and all(p.is_file() and not p.is_symlink() for p in build.iterdir()),'Build serveur hors contrat')
     return {p.name:sha(p.read_bytes()) for p in build.iterdir()}
@@ -211,13 +240,17 @@ def previous_app(run,directory,cycle,chain):
     return proof
 
 
-def prepare_access(directory,candidate,cycle,build,previous_run,sources_run,sources_kind,reader_build,admin_build):
+def prepare_access(directory,candidate,cycle,build,previous_run,sources_run,sources_kind,reader_build,admin_build,release_kind='access'):
     context(candidate);directory.mkdir(parents=True,exist_ok=False)
+    require(release_kind==service.source_release_kind(),'Type de livraison incompatible avec le schema du candidat')
+    schema=4 if release_kind=='workflows' else 3
     chain=service.authenticate_sources_chain(sources_run,sources_kind,directory/'sources-receipts',cycle)
     state,packages,_,_=service.sources_chain_state(chain)
-    require(chain['steps'] and all(packages[k]['kind']==k for k in service.SOURCE_NAMES),'Deux mises a jour sources requises')
+    require(chain['steps'] and all(packages[k].get('kind')==k and packages[k].get('releaseKind','access')==release_kind for k in service.SOURCE_NAMES),'Deux mises a jour sources compatibles requises')
     require(source_files(reader_build)==packages['reader']['archive']['files'] and source_files(admin_build)==packages['admin']['archive']['files'], 'Build backend different des sources attestees')
     migration=read(ACCESS_PROOF);access_migration(migration,chain)
+    if schema==4:
+        workflow=read(WORKFLOW_PROOF);workflow_migration(workflow,chain,migration);write(directory/'migration-006-test.json',workflow)
     files=sorted(p.relative_to(build).as_posix() for p in build.rglob('*') if p.is_file())
     require('connected.html' in files and all(n=='connected.html' or ASSET.fullmatch(n) for n in files)
             and all(not p.is_symlink() for p in build.rglob('*')),'Build permanent hors format')
@@ -226,12 +259,12 @@ def prepare_access(directory,candidate,cycle,build,previous_run,sources_run,sour
         data=(build/name).read_bytes();name='index.html' if name=='connected.html' else name
         out=directory/'public'/ROUTE.strip('/')/name;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(data)
         entries.append({'name':name,'bytes':len(data),'sha256':sha(data)})
-    manifest={'schema':3,'project':PROJECT,'candidate':candidate,'route':ROUTE,'app':entries,
+    manifest={'schema':schema,'project':PROJECT,'candidate':candidate,'route':ROUTE,'app':entries,
               'backend':{k:{'run':packages[k]['run'],'sourceSha256':packages[k]['sourceSha256'],'target':packages[k]['target']} for k in service.SOURCE_NAMES}}
     app_entries(manifest);previous_app(previous_run,directory,cycle,chain)
     write(directory/'manifest.json',manifest);write(directory/'firebase.json',hosting_config());write(directory/'sources-chain.json',chain)
     write(directory/'migration-005-test.json',migration)
-    write(directory/'evidence.json',{'schema':3,'project':PROJECT,'site':SITE,'candidate':candidate,'previousRun':previous_run,'sourcesRun':sources_run,'sourcesKind':sources_kind})
+    write(directory/'evidence.json',{'schema':schema,'project':PROJECT,'site':SITE,'candidate':candidate,'previousRun':previous_run,'sourcesRun':sources_run,'sourcesKind':sources_kind})
     subprocess.run(['node','-e',"const p=require('node:path'),f=require('node:fs');const d=process.argv[1];require('./tools/multisport-preview-hosting').validateIndex(p.join(d,'public','multisport-test'),JSON.parse(f.readFileSync(p.join(d,'manifest.json'))).app)",str(directory)],cwd=ROOT,check=True)
     return package_hash(directory,candidate)
 
@@ -246,7 +279,13 @@ def access_package(directory,evidence,manifest):
             and migration==read(ACCESS_PROOF),'Preuves Hosting comptes incompatibles')
     require(manifest['backend']=={k:{'run':packages[k]['run'],'sourceSha256':packages[k]['sourceSha256'],'target':packages[k]['target']} for k in service.SOURCE_NAMES},'Recu backend comptes hors build')
     access_migration(migration,chain)
-    return {'chain':chain,'previous':previous,'previousConfig':read(directory/'previous-site-config.json'),'migration':migration},state
+    release_kind='workflows' if evidence['schema']==4 else 'access'
+    require(release_kind==service.source_release_kind() and all(p.get('releaseKind','access')==release_kind for p in packages.values()),'Livraison ou sources incompatibles avec le schema')
+    extra={'chain':chain,'previous':previous,'previousConfig':read(directory/'previous-site-config.json'),'migration':migration}
+    if evidence['schema']==4:
+        workflow=read(directory/'migration-006-test.json');require(workflow==read(WORKFLOW_PROOF),'Preuve migration 006 hors main');workflow_migration(workflow,chain,migration)
+        extra['workflowMigration']=workflow
+    return extra,state
 
 
 def package_hash(directory,candidate):
@@ -254,8 +293,8 @@ def package_hash(directory,candidate):
     require(evidence['project']==PROJECT and evidence['site']==SITE and evidence['candidate']==candidate
             and manifest['candidate']==candidate and manifest['project']==PROJECT and manifest['route']==ROUTE
             and read(directory/'firebase.json')==hosting_config(),'Paquet permanent hors contrat')
-    if evidence['schema']==3:
-        require(manifest['schema']==3,'Version de manifeste incompatible')
+    if evidence['schema'] in (3,4):
+        require(manifest['schema']==evidence['schema'],'Version de manifeste incompatible')
         extra,_=access_package(directory,evidence,manifest)
     else:
         admin,reader,prior,target=receipts(directory)
@@ -274,7 +313,7 @@ def package_hash(directory,candidate):
 
 def backend_state(directory,google):
     evidence=read(directory/'evidence.json')
-    if evidence['schema']==3:
+    if evidence['schema'] in (3,4):
         chain=read(directory/'sources-chain.json');expected,_,_,_=service.sources_chain_state(chain)
         admin,prior=chain['admin'],chain['original'];expected_backend=expected['backend']
     else:
@@ -296,6 +335,10 @@ def backend_state(directory,google):
     except urllib.error.HTTPError as error:require(error.code==401,'Refus admin sans session non confirme')
     result={'backend':observed,'authSha256':sha(canonical(auth)),'invocationSha256':policies}
     if expected is not None:require(result==expected,'Derive Auth ou invocation apres sources')
+    if evidence['schema']==4:
+        _,packages,_,_=service.sources_chain_state(chain)
+        with google.opener.open(urllib.request.Request(service.SIGNUP_CONFIG,headers={'Authorization':'Bearer '+google.token}),timeout=30) as resp:policy=service.signup_policy(json.load(resp))
+        require(policy==packages['reader']['signupPolicy']==packages['admin']['signupPolicy'],'Politique Auth inscription a derive')
     return result
 
 
@@ -348,7 +391,7 @@ class Hosting:
 def qualify(directory, candidate, hosting):
     sites=hosting.sites();evidence=read(directory/'evidence.json');manifest=read(directory/'manifest.json')
     backend=read(directory/'backend-before.json')
-    if evidence['schema']==3:
+    if evidence['schema'] in (3,4):
         extra,expected=access_package(directory,evidence,manifest);previous=extra['previous']
         require(sites==previous['sitesAfter'] and backend==expected,'Derive depuis les sources ou la publication precedente')
     else:
@@ -416,7 +459,8 @@ def served_check(directory):
         req=urllib.request.Request(URL+path,headers={'Accept-Encoding':'identity'})
         try:
             with opener.open(req,timeout=30) as resp:return resp.status,resp.read(),resp.headers
-        except urllib.error.HTTPError as error:return error.code,b'',error.headers
+        except urllib.error.HTTPError as error:
+            with error:return error.code,b'',error.headers
     results=[]
     for e in manifest['app']:
         path=ROUTE+('' if e['name']=='index.html' else e['name'])
@@ -433,10 +477,19 @@ def served_check(directory):
     status,_,headers=fetch('/')
     require(status in (301,302,307,308) and headers.get('Location') in (ROUTE,URL+ROUTE),'Redirection racine invalide')
     paths=['/api/multisport/directory','/api/multisport/admin/catalog']
-    if manifest['schema']==3:paths.append('/api/multisport/admin/access/me')
+    if manifest['schema'] in (3,4):paths.append('/api/multisport/admin/access/me')
     for path in paths:
         status,_,headers=fetch(path);require(status==401 and 'no-store' in headers.get('Cache-Control',''),'Refus HTTP non confirme : '+path)
         results.append({'path':path,'status':status})
+    if manifest['schema']==4:
+        for method,path in service.WORKFLOW_PROBES:
+            for request,expected in service.probe_requests(URL+path,method):
+                try:
+                    with opener.open(request,timeout=30):raise ValueError('Acces workflow sans autorisation accepte')
+                except urllib.error.HTTPError as error:
+                    with error:
+                        require(error.code==expected and 'no-store' in error.headers.get('Cache-Control',''),'Refus workflow HTTP non confirme : '+path)
+                        results.append({'path':path,'method':method,'status':error.code})
     return results
 
 
@@ -446,14 +499,16 @@ def finish(directory,candidate,google):
     proof={'schema':1,'project':PROJECT,'site':SITE,'url':URL+ROUTE,'candidate':candidate,'packageSha256':package_hash(directory,candidate),
            'preview':read(directory/'evidence.json'),'before':plan['before'],'after':observed,'sitesBefore':plan['sitesBefore'],
            'sitesAfter':progress['sitesAfter'],'served':served_check(directory),'observedAtUtc':datetime.now(timezone.utc).isoformat(),'productionTouched':False}
-    if read(directory/'evidence.json')['schema']==3:proof['hostingConfig']=hosting_config()
+    if read(directory/'evidence.json')['schema'] in (3,4):proof['hostingConfig']=hosting_config()
+    if read(directory/'evidence.json')['schema']==4:
+        _,packages,_,_=service.sources_chain_state(read(directory/'sources-chain.json'));proof['signupPolicy']=packages['admin']['signupPolicy']
     write(directory/'permanent-test-hosting-proof.json',proof);return proof
 
 
 def main():
     mode, location, candidate, *extra = sys.argv[1:];directory=Path(location);context(candidate)
     if mode=='prepare':prepare(int(extra[0]),directory,candidate,service.load_cycle(),Path(extra[1]),int(extra[2]) if len(extra)>2 else 0)
-    elif mode=='prepare-access':prepare_access(directory,candidate,service.load_cycle(),Path(extra[0]),int(extra[1]),int(extra[2]),extra[3],Path(extra[4]),Path(extra[5]))
+    elif mode=='prepare-access':prepare_access(directory,candidate,service.load_cycle(),Path(extra[0]),int(extra[1]),int(extra[2]),extra[3],Path(extra[4]),Path(extra[5]),extra[6] if len(extra)>6 else 'access')
     elif mode=='check':
         require(package_hash(directory,candidate)==extra[0],'Empreinte paquet permanente differente')
     elif mode=='hash':print(package_hash(directory,candidate))

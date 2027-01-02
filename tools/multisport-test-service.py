@@ -263,6 +263,65 @@ SOURCES_WORKFLOW = '.github/workflows/livepalmes-multisport-test-sources-update.
 SOURCES_ROOT_RUN = 53275709899
 SOURCES_ROOT_HOSTING = 53278992233
 SOURCE_NAMES = {'reader': NAME, 'admin': ADMIN_NAME}
+# 006 adds a separate, authenticated workflow surface and a voluntary signup UI.
+WORKFLOWS_MIGRATION = '006-r15-access-workflows'
+WORKFLOWS_SQL = ROOT/'tools/multisport/migrations'/f'{WORKFLOWS_MIGRATION}.up.sql'
+SIGNUP_CONFIG = ('https://identitytoolkit.googleapis.com/admin/v2/projects/livepalmes-test/config'
+                 '?fields=name,authorizedDomains,signIn(email(enabled,passwordRequired)),client(permissions(disabledUserSignup,disabledUserDeletion))')
+WORKFLOW_PROBES = (
+    ('GET','/api/multisport/admin/workflows/context'),
+    ('GET','/api/multisport/admin/workflows/options'),
+    ('GET','/api/multisport/admin/workflows/roster'),
+    ('GET','/api/multisport/admin/workflows/clubs'),
+    ('GET','/api/multisport/admin/workflows/cases?view=mine'),
+    ('POST','/api/multisport/admin/workflows/requests'),
+    ('POST','/api/multisport/admin/workflows/invitations'),
+    ('POST','/api/multisport/admin/workflows/invitations/accept'),
+    ('POST','/api/multisport/admin/workflows/requests/00000000-0000-4000-8000-000000000001/decision'),
+    ('POST','/api/multisport/admin/workflows/invitations/00000000-0000-4000-8000-000000000001/revoke'),
+)
+
+
+def source_release_kind():
+    known={'001-r10','002-r11-preview','003-r12-preview','004-r13-discipline-admin','005-r15-access-admin',WORKFLOWS_MIGRATION}
+    found={p.name.removesuffix('.up.sql') for p in (ROOT/'tools/multisport/migrations').glob('*.up.sql')}
+    require(found<=known,'Migration sans parcours de publication TEST qualifie')
+    return 'workflows' if WORKFLOWS_SQL.is_file() else 'access'
+
+
+def source_probe_paths(kind,release_kind='access'):
+    require(kind in SOURCE_NAMES and release_kind in ('access','workflows'),'Profil sources inconnu')
+    if kind=='reader':return [('GET','/api/multisport/directory')]
+    result=[('GET','/api/multisport/admin/catalog'),('GET','/api/multisport/admin/access/me')]
+    if release_kind=='workflows':result.extend(WORKFLOW_PROBES)
+    return result
+
+
+
+
+def probe_requests(url,method):
+    require(method in ('GET','POST'),'Methode probe interdite')
+    headers={'Origin':PERMANENT_ORIGIN,'Content-Type':'application/json'} if method=='POST' else {}
+    data=b'{}' if method=='POST' else None
+    for extra,expected in (({},401),({'Authorization':'Bearer invalid-token'},401),({'Origin':'https://example.invalid'},403)):
+        yield urllib.request.Request(url,data=data,method=method,headers=headers|extra),expected
+
+
+def signup_policy(config):
+    require(config.get('name') in (f'projects/{PROJECT}/config',f'projects/{PROJECT_NUMBER}/config'),'Configuration inscription hors TEST')
+    email=config.get('signIn',{}).get('email',{});permissions=config.get('client',{}).get('permissions',{})
+    domains=config.get('authorizedDomains',[]);require(isinstance(domains,list) and all(isinstance(d,str) for d in domains),'Domaines Auth TEST invalides')
+    policy={'emailEnabled':email.get('enabled',False),'passwordRequired':email.get('passwordRequired',False),
+            'disabledUserSignup':permissions.get('disabledUserSignup',False),'disabledUserDeletion':permissions.get('disabledUserDeletion',False),
+            'dedicatedDomainAuthorized':'livepalmes-test-multisport.web.app' in domains,
+            'defaultAuthDomainAuthorized':'livepalmes-test.firebaseapp.com' in domains}
+    require(all(type(v) is bool for v in policy.values()) and policy['emailEnabled'] and not policy['disabledUserSignup'],'Inscription volontaire TEST indisponible ; aucun changement Auth autorise')
+    return policy
+
+
+def check_signup_policy(policy):
+    require(set(policy)=={'emailEnabled','passwordRequired','disabledUserSignup','disabledUserDeletion','dedicatedDomainAuthorized','defaultAuthDomainAuthorized'}
+            and all(type(v) is bool for v in policy.values()) and policy['emailEnabled'] and not policy['disabledUserSignup'], 'Recu politique inscription TEST invalide')
 
 
 def sources_artifact(kind):
@@ -270,13 +329,16 @@ def sources_artifact(kind):
     return 'multisport-test-' + kind + '-sources-proof'
 
 
-def sources_contract(kind):
-    require(kind in SOURCE_NAMES, 'Cible Multisport inconnue')
-    return {'schema': 1, 'operation': 'sources-labels', 'project': PROJECT, 'service': SOURCE_NAMES[kind],
-            'region': REGION, 'runtime': contract()['runtime'], 'runtimeAccount': contract()['runtimeAccount'],
-            'secret': SECRET, 'secretVersion': contract()['secretVersion'], 'recipeTargetDigest': contract()['recipeTargetDigest'],
-            'inventoryCount': contract()['existingFunctions'] + 2, 'rootRun': SOURCES_ROOT_RUN,
-            'updateMask': 'build_config.source,labels', 'productionTouched': False}
+def sources_contract(kind,release_kind='access'):
+    require(kind in SOURCE_NAMES and release_kind in ('access','workflows'), 'Cible Multisport inconnue')
+    value={'schema': 1, 'operation': 'sources-labels', 'project': PROJECT, 'service': SOURCE_NAMES[kind],
+           'region': REGION, 'runtime': contract()['runtime'], 'runtimeAccount': contract()['runtimeAccount'],
+           'secret': SECRET, 'secretVersion': contract()['secretVersion'], 'recipeTargetDigest': contract()['recipeTargetDigest'],
+           'inventoryCount': contract()['existingFunctions'] + 2, 'rootRun': SOURCES_ROOT_RUN,
+           'updateMask': 'build_config.source,labels', 'productionTouched': False}
+    if release_kind=='workflows':
+        value.update({'releaseKind':release_kind,'migration':WORKFLOWS_MIGRATION,'probes':source_probe_paths(kind,release_kind),'signupPolicyReadOnly':True})
+    return value
 
 
 def check_source_archive(archive):
@@ -303,17 +365,19 @@ def sources_root(chain):
 
 
 def verify_sources_transition(receipt, previous_state, previous_run, previous_kind, previous_archive):
-    kind = receipt['kind']; name = SOURCE_NAMES.get(kind)
+    kind = receipt['kind']; name = SOURCE_NAMES.get(kind);release_kind=receipt.get('releaseKind','access')
     prior = target_record(previous_state, kind)
     require(receipt['schema'] == 1 and receipt['operation'] == 'sources-labels' and receipt['project'] == PROJECT
             and name and receipt['service'] == name and type(receipt['run']) is int and receipt['run'] > 0
             and COMMIT.fullmatch(receipt['candidate']) and receipt['previousRun'] == previous_run
             and receipt['previousKind'] == previous_kind and receipt['before'] == previous_state
             and receipt['previousTarget'] == prior and receipt['beforeArchive'] == previous_archive
-            and receipt['contractSha256'] == sha(canonical(sources_contract(kind)))
+            and receipt['contractSha256'] == sha(canonical(sources_contract(kind,release_kind)))
             and SHA.fullmatch(receipt['sourceSha256']) and SHA.fullmatch(receipt['configurationSha256'])
             and receipt['productionTouched'] is False and receipt['dataMutationByWorkflow'] is False
-            and receipt['refusals'] == ([401,401,403] if kind == 'reader' else [401,401,403,401,401,403]), 'Recu sources TEST invalide')
+            and receipt['refusals'] == [401,401,403]*len(source_probe_paths(kind,release_kind)), 'Recu sources TEST invalide')
+    if release_kind=='workflows':check_signup_policy(receipt['signupPolicy'])
+    else:require('signupPolicy' not in receipt,'Temoin inscription hors livraison')
     check_source_archive(receipt['beforeArchive']);check_source_archive(receipt['archive'])
     require(receipt['archive']['files'] != previous_archive['files'] and receipt['archive']['generation'] != previous_archive['generation'], 'Source ou generation non modifiee')
     after = receipt['after']; old = previous_state['backend']; new = after['backend']
@@ -333,11 +397,14 @@ def sources_chain_state(chain):
     state = sources_root(chain)
     packages = {'reader': chain['reader'], 'admin': chain['admin']}
     previous_run, previous_kind = SOURCES_ROOT_RUN, 'root'
-    seen = {previous_run}
+    seen = {previous_run};policy=None
     for receipt in chain['steps']:
         require(receipt['run'] not in seen and receipt['kind'] in packages, 'Chaine sources cyclique ou inconnue')
         kind = receipt['kind']
         state = verify_sources_transition(receipt, state, previous_run, previous_kind, packages[kind]['archive'])
+        if receipt.get('releaseKind','access')=='workflows':
+            require(policy is None or policy==receipt['signupPolicy'],'Politique inscription a derive entre mises a jour');policy=receipt['signupPolicy']
+        else:require(policy is None,'Retour a une revision incompatible 006 interdit')
         seen.add(receipt['run']);packages[kind] = receipt
         previous_run, previous_kind = receipt['run'], kind
     return state, packages, previous_run, previous_kind
