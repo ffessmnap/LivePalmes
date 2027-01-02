@@ -41,14 +41,16 @@ function request(path:string,signal?:AbortSignal):Promise<unknown>{
  return authenticatedRequest(path,signal);
 }
 function mutate(path:string,command:unknown):Promise<unknown>{
- const standard=/^\/api\/multisport\/admin\/(?:disciplines|clubs\/[1-9][0-9]{0,19})$/.test(path);
+ const standard=Boolean(accessContext.value?.legacyGeneral)&&/^\/api\/multisport\/admin\/(?:disciplines|clubs\/[1-9][0-9]{0,19})$/.test(path);
  const account=/^\/api\/multisport\/admin\/access\/accounts\/([^/]+)$/.exec(path);
  let accountAllowed=false;
  if(account && accessContext.value?.managementAllowed){
   try{accountAllowed=AccessDirectoryUid.safeParse(decodeURIComponent(account[1]!)).success;}catch{accountAllowed=false;}
  }
  const workflowAllowed=Boolean(workflow.value&&/^\/api\/multisport\/admin\/workflows\/(?:requests|invitations|invitations\/accept|requests\/[0-9a-f-]{36}\/decision|invitations\/[0-9a-f-]{36}\/revoke)$/.test(path));
- if(!adminEnabled || (!standard&&!accountAllowed&&!workflowAllowed))throw new Error('Modification TEST indisponible.');
+ const clubSpace=/^\/api\/multisport\/admin\/club-space\/([1-9][0-9]{0,19})$/.exec(path);
+ const clubAllowed=Boolean(clubSpace&&accessContext.value?.grants.some(grant=>grant.effective&&grant.roleCode==='club'&&grant.scope.type==='club'&&grant.scope.clubId===clubSpace[1]));
+ if(!adminEnabled || (!standard&&!accountAllowed&&!workflowAllowed&&!clubAllowed))throw new Error('Modification TEST indisponible.');
  return authenticatedRequest(path,undefined,command);
 }
 async function checkAccess(current:User|null){
@@ -105,7 +107,7 @@ onUnmounted(()=>{unsubscribe?.();window.removeEventListener('hashchange',readInv
 </script>
 
 <template>
-  <LiveApp v-if="authorized && user && (!adminEnabled || accessContext?.legacyGeneral)" :key="user.uid" :request="request" :admin-mutate="adminEnabled ? mutate : undefined" :access-management="adminEnabled && accessContext?.managementAllowed===true" :workflow="workflow" :invitation="invitation" @workflow-changed="refreshWorkflow" @invitation-consumed="consumeInvitation" remote><template #session><template v-if="workflow&&!workflow.emailVerified"><button type="button" class="session-button" @click="sendVerification">Vérifier mon e-mail</button><button type="button" class="session-button" @click="verifyEmailAgain">J’ai vérifié mon e-mail</button></template><button type="button" class="session-button" @click="logout">Se déconnecter</button></template></LiveApp>
+  <LiveApp v-if="authorized && user && (!adminEnabled || accessContext?.legacyGeneral)" :key="user.uid" :request="request" :admin-mutate="adminEnabled ? mutate : undefined" :access-management="adminEnabled && accessContext?.managementAllowed===true" :club-access="adminEnabled&&accessContext?.grants.some(g=>g.effective&&g.roleCode==='club'&&g.scope.type==='club')===true" :workflow="workflow" :invitation="invitation" @workflow-changed="refreshWorkflow" @invitation-consumed="consumeInvitation" remote><template #session><template v-if="workflow&&!workflow.emailVerified"><button type="button" class="session-button" @click="sendVerification">Vérifier mon e-mail</button><button type="button" class="session-button" @click="verifyEmailAgain">J’ai vérifié mon e-mail</button></template><button type="button" class="session-button" @click="logout">Se déconnecter</button></template></LiveApp>
   <AccessHome v-else-if="authorized && user && adminEnabled && accessContext" :key="user.uid" :context="accessContext" :request="request" :workflow="workflow" :mutate="mutate" :invitation="invitation" @workflow-changed="refreshWorkflow" @invitation-consumed="consumeInvitation"><template #session><template v-if="workflow&&!workflow.emailVerified"><button type="button" class="session-button" @click="sendVerification">Vérifier mon e-mail</button><button type="button" class="session-button" @click="verifyEmailAgain">J’ai vérifié mon e-mail</button></template><button type="button" class="session-button" @click="logout">Se déconnecter</button></template></AccessHome>
   <template v-else>
     <header class="site-header"><div class="header-inner"><span class="brand"><span class="brand-mark" aria-hidden="true">LP</span><span>LivePalmes <strong>Multisport</strong></span></span><span class="test-tag">TEST</span></div></header>

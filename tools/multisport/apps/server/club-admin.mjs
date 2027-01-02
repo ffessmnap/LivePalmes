@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { CentralId, ClubAdminDetail, ClubAdminMutation, ClubAdminReceipt, ClubAdminEngagementCoverage } from '@livepalmes/contracts';
 
-const sourceRef = 'multisport-admin/v1';
+const adminSourceRef = 'multisport-admin/v1';
 const journalSchema = 'club-admin-change/v1';
 const maxRevision = 18446744073709551615n;
 const fieldColumns = {
@@ -108,7 +108,7 @@ function nextVersion(current) {
 function receipt(input, clubId, version, changed, replayed = false) {
   return ClubAdminReceipt.parse({ operationId: input.operationId, clubId, version, action: input.action, changed, replayed });
 }
-async function existingReceipt(conn, clubId, input, actor, requestHash) {
+async function existingReceipt(conn, clubId, input, actor, requestHash, sourceRef) {
   const [[existing]] = await conn.execute('SELECT club_id,operation_id,resulting_version,action,actor_uid,source_ref,after_values FROM ms_club_changes WHERE operation_id=?', [input.operationId]);
   if (!existing) return null;
   let after;
@@ -119,7 +119,7 @@ async function existingReceipt(conn, clubId, input, actor, requestHash) {
   }
   return receipt(input, clubId, String(existing.resulting_version), after.changed, true);
 }
-async function writeJournal(conn, clubId, actor, input, requestHash, version, before, after, changed) {
+async function writeJournal(conn, clubId, actor, input, requestHash, version, before, after, changed, sourceRef) {
   const previous = {schema: journalSchema, values: before, expectedVersion: input.expectedVersion};
   const result = {schema: journalSchema, requestHash, changed, values: after};
   await conn.execute(`INSERT INTO ms_club_changes (club_id,operation_id,resulting_version,action,actor_uid,source_ref,before_values,after_values,changed_at)
@@ -138,7 +138,7 @@ async function advanceClub(conn, clubId, expected, version, fields) {
   const [result] = await conn.execute(`UPDATE ms_clubs SET ${updates.join(',')} WHERE id=? AND version=?`, values);
   if (result.affectedRows !== 1) reject(409, 'stale_version', 'La fiche du club a changé. Actualisez-la avant de continuer.');
 }
-async function updateContacts(conn, row, clubId, input, actor, version) {
+async function updateContacts(conn, row, clubId, input, actor, version, provenance) {
   const current = mapFields(row);
   const before = {}, after = {}, changedFields = {};
   for (const [field, value] of Object.entries(input.fields)) {
@@ -150,7 +150,7 @@ async function updateContacts(conn, row, clubId, input, actor, version) {
   await advanceClub(conn, clubId, input.expectedVersion, version, changedFields);
   const names = Object.keys(changedFields);
   if (names.length) {
-    const values = names.flatMap(field => [clubId, fieldColumns[field], 'national', input.operationId, actor, version]);
+    const values = names.flatMap(field => [clubId, fieldColumns[field], provenance, input.operationId, actor, version]);
     await conn.execute(`INSERT INTO ms_club_field_provenance (club_id,field_code,source_type,source_ref,approved_by_uid,confirmed_at,club_version)
       VALUES ${names.map(() => '(?,?,?,?,?,UTC_TIMESTAMP(3),?)').join(',')} AS incoming
       ON DUPLICATE KEY UPDATE source_type=incoming.source_type,source_ref=incoming.source_ref,approved_by_uid=incoming.approved_by_uid,
@@ -209,11 +209,14 @@ async function updateDiscipline(conn, source, clubId, input, version) {
  * It must use this transaction and the same club-row lock as all engagement
  * writers. Until that is demonstrated there is no deactivation capability.
  */
-export function createClubAdminService(pool, { engagementSource } = {}) {
+export function createClubAdminService(pool, { engagementSource, authorize } = {}) {
+  const sourceRef = authorize ? 'multisport-club/v1' : adminSourceRef;
+  const provenance = authorize ? 'club' : 'national';
   return {
-    async detail(rawId) {
+    async detail(rawId, actor) {
       const clubId = idValue(rawId);
       return transaction(pool, true, async conn => {
+        if (authorize) await authorize(conn, actor, clubId, false);
         const [[club]] = await conn.execute(detailClubs, [clubId]);
         if (!club) reject(404, 'club_not_found', 'Club introuvable.');
         const [rows] = await conn.execute(detailDisciplines, [clubId]);
@@ -235,18 +238,20 @@ export function createClubAdminService(pool, { engagementSource } = {}) {
       const requestHash = hashRequest(clubId,input);
       try {
         return await transaction(pool, false, async conn => {
+          // Authorize in the same transaction, before the club lock, using the existing access lock order.
+          if (authorize) await authorize(conn, actor, clubId, true);
           const [[club]] = await conn.execute(`SELECT ${clubColumns} FROM ms_clubs c WHERE c.id=? FOR UPDATE`, [clubId]);
           if (!club) reject(404, 'club_not_found', 'Club introuvable.');
-          const replay = await existingReceipt(conn, clubId, input, actor, requestHash);
+          const replay = await existingReceipt(conn, clubId, input, actor, requestHash, sourceRef);
           if (replay) return replay;
           if (String(club.version) !== input.expectedVersion) reject(409, 'stale_version', 'La fiche du club a changé. Actualisez-la avant de continuer.');
           if (isArchived(club)) reject(409, 'club_archived', archivedReason);
           // Even an accepted no-op consumes one revision: the journal's unique
           // (club, resulting_version) and operation UUID give an immutable receipt.
           const version = nextVersion(input.expectedVersion);
-          const result = input.action === 'update' ? await updateContacts(conn, club, clubId, input, actor, version)
+          const result = input.action === 'update' ? await updateContacts(conn, club, clubId, input, actor, version, provenance)
             : await updateDiscipline(conn, engagementSource, clubId, input, version);
-          await writeJournal(conn, clubId, actor, input, requestHash, version, result.before, result.after, result.changed);
+          await writeJournal(conn, clubId, actor, input, requestHash, version, result.before, result.after, result.changed, sourceRef);
           return receipt(input, clubId, version, result.changed);
         });
       } catch (error) {

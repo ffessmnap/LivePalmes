@@ -4,8 +4,9 @@ import { ClubAdminDetail, ClubAdminFields, ClubAdminReceipt, type ClubAdminDetai
 
 const props = defineProps<{
   clubId: string;
+  clubSpace?: boolean;
   request: (path: string, signal?: AbortSignal) => Promise<unknown>;
-  mutate?: (path: string, body: ClubAdminMutation) => Promise<unknown>;
+  mutate?: ((path: string, body: ClubAdminMutation) => Promise<unknown>) | undefined;
 }>();
 const emit = defineEmits<{ close: []; changed: [] }>();
 const textFields = [
@@ -31,6 +32,7 @@ const detail = ref<Detail|null>(null);
 const text = ref(blankText());
 const visibility = ref(blankVisibility());
 const busy = ref(false);
+const detailFresh = ref(false);
 const saving = ref(false);
 const feedback = ref('');
 const error = ref('');
@@ -39,8 +41,8 @@ const pendingDiscipline = ref<{code:string;name:string;target:'active'|'dormant'
 let pendingOperation: {fingerprint:string;operationId:string}|null = null;
 let controller: AbortController|null = null;
 let sequence = 0;
-const path = () => '/api/multisport/admin/clubs/' + encodeURIComponent(props.clubId);
-const canWrite = computed(() => Boolean(props.mutate && detail.value?.coordinatesEditable && !busy.value && !saving.value));
+const path = () => '/api/multisport/admin/' + (props.clubSpace?'club-space/':'clubs/') + encodeURIComponent(props.clubId);
+const canWrite = computed(() => Boolean(props.mutate && detail.value?.coordinatesEditable && detailFresh.value && !busy.value && !saving.value));
 function currentText(record: Detail, field: TextField) { return field === 'city' ? record.city : record.contacts[field]; }
 function patch() {
   const fields: Record<string,string|boolean|null> = {};
@@ -71,16 +73,20 @@ async function load(reset = true) {
   controller?.abort();
   const current = new AbortController(); controller = current;
   const stamp = ++sequence;
-  busy.value = true;
+  busy.value = true; detailFresh.value = false;
   if (reset) {
     detail.value = null; feedback.value = ''; pendingDiscipline.value = null;
     pendingOperation = null; error.value = ''; blockers.value = [];
   }
   try {
     const record = ClubAdminDetail.parse(await props.request(path(),current.signal));
-    if (stamp === sequence) display(record);
+    if (record.clubId !== props.clubId) throw new Error('La fiche reçue ne correspond pas au club sélectionné.');
+    if (stamp === sequence) { display(record); detailFresh.value = true; }
   } catch (reason) {
-    if (stamp === sequence && !current.signal.aborted) showError(reason);
+    if (stamp === sequence && !current.signal.aborted) {
+      if (props.clubSpace && typeof reason === 'object' && reason !== null && 'status' in reason && reason.status === 403) detail.value = null;
+      showError(reason);
+    }
   } finally { if (stamp === sequence) busy.value = false; }
 }
 function cancelContacts() {
@@ -105,7 +111,10 @@ async function submit(input: ClubAdminMutation) {
       emit('changed');
       await load(false);
     }
-  } catch (reason) { if (clubId === props.clubId && stamp === sequence) showError(reason); }
+  } catch (reason) { if (clubId === props.clubId && stamp === sequence) {
+      if (props.clubSpace && typeof reason === 'object' && reason !== null && 'status' in reason && reason.status === 403) { detail.value = null; detailFresh.value = false; }
+      showError(reason);
+    } }
   finally { saving.value = false; }
 }
 function saveContacts() {
@@ -140,7 +149,7 @@ onUnmounted(() => { controller?.abort(); sequence++; });
         <p class="hint">Référentiel Multisport · TEST</p>
         <h2>{{ detail?.officialName || 'Fiche du club' }}</h2>
       </div>
-      <button class="secondary" type="button" :disabled="saving" @click="emit('close')">← Retour à l’annuaire</button>
+      <button class="secondary" type="button" :disabled="saving" @click="emit('close')">{{ props.clubSpace ? '← Retour à mes clubs' : '← Retour à l’annuaire' }}</button>
     </div>
     <p v-if="busy && !detail" class="empty" role="status">Chargement du club…</p>
     <p v-if="error" class="feedback blocked" role="alert">{{ error }}</p>
