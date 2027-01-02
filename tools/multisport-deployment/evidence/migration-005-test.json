@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "project": "livepalmes-test",
+  "readerRun": 53287514761,
+  "adminRun": 53287934581,
+  "passed": true,
+  "productionTouched": false,
+  "applicationProofSha256": "5d532affc03ab6d4f8a4289976e5ca322644b2acea61d72c7ffbc4a7133465a1",
+  "targetDigest": "392985859bb844d70ee0a6ab71efa20e515af2588c74fa3ea2beb8674af7f9f1",
+  "migrationSha256": "6ec1820dd3b02caf0694e1075b7b537de37b360f7a0602b34e0b46015e36acbb",
+  "initialMigrations": [
+    "001-r10",
+    "002-r11-preview",
+    "004-r13-discipline-admin"
+  ],
+  "finalMigrations": [
+    "001-r10",
+    "002-r11-preview",
+    "004-r13-discipline-admin",
+    "005-r15-access-admin"
+  ],
+  "createdTables": [
+    "ms_access_audit_events"
+  ],
+  "initialMsTables": 24,
+  "finalMsTables": 25,
+  "nativeComparison": {
+    "equal": true,
+    "referenceTables": 88,
+    "candidateTables": 88,
+    "differences": []
+  },
+  "nativeUnchanged": true,
+  "accessTablesUnchanged": true,
+  "otherMsTablesUnchanged": true,
+  "clubsBefore": 1965,
+  "clubsAfter": 1965,
+  "journalRows": 0,
+  "seed": {
+    "regionsBefore": 0,
+    "regionsAfter": 15,
+    "referencesBefore": 0,
+    "referencesAfter": 30,
+    "conflicts": 0
+  },
+  "schemaScopedRW": true,
+  "tlsConfirmed": true,
+  "completedAtUtc": "2027-01-02T11:04:46.512Z"
+}
