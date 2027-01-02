@@ -6,6 +6,7 @@ const baseMigrations = ['001-r10', '002-r11-preview'];
 const adminMigration = '004-r13-discipline-admin';
 const accessMigration = '005-r15-access-admin';
 const workflowMigration = '006-r15-access-workflows';
+const peopleMigration = '007-r16-people';
 
 export function configuredProject(env = process.env) {
   const ids = [env.GCLOUD_PROJECT, env.GOOGLE_CLOUD_PROJECT].filter(Boolean);
@@ -13,15 +14,16 @@ export function configuredProject(env = process.env) {
   return TEST_PROJECT;
 }
 
-export function checkRecipeMigrations(rows, { admin = false, access = false, workflows = false } = {}) {
+export function checkRecipeMigrations(rows, { admin = false, access = false, workflows = false, people = false } = {}) {
   const ids = rows.map(row => row.id);
-  const valid = [baseMigrations, [...baseMigrations, adminMigration], [...baseMigrations, adminMigration, accessMigration], [...baseMigrations, adminMigration, accessMigration, workflowMigration]];
+  const workflowSequence = [...baseMigrations, adminMigration, accessMigration, workflowMigration];
+  const valid = [baseMigrations, [...baseMigrations, adminMigration], [...baseMigrations, adminMigration, accessMigration], workflowSequence, [...workflowSequence, peopleMigration]];
   // Journal additions are independent of previous readers. Allow a known
   // additive journal to be applying only when its own features are not used.
   const invalidState = rows.some(row => row.state !== 'applied' && !(row.state === 'applying' &&
-    ((row.id === adminMigration && !admin && !access && !workflows && !ids.includes(accessMigration)) || (row.id === accessMigration && !access && !workflows && !ids.includes(workflowMigration)) || (row.id === workflowMigration && !workflows))));
+    ((row.id === adminMigration && !admin && !access && !workflows && !people && !ids.includes(accessMigration)) || (row.id === accessMigration && !access && !workflows && !people && !ids.includes(workflowMigration)) || (row.id === workflowMigration && !workflows && !people && !ids.includes(peopleMigration)) || (row.id === peopleMigration && !people))));
   if (invalidState || !valid.some(known => JSON.stringify(ids) === JSON.stringify(known)) ||
-    ((admin || access || workflows) && !ids.includes(adminMigration)) || ((access || workflows) && !ids.includes(accessMigration)) || (workflows && !ids.includes(workflowMigration))) {
+    ((admin || access || workflows || people) && !ids.includes(adminMigration)) || ((access || workflows || people) && !ids.includes(accessMigration)) || ((workflows || people) && !ids.includes(workflowMigration)) || (people && !ids.includes(peopleMigration))) {
     throw new Error('Unexpected Multisport schema.');
   }
 }
@@ -34,6 +36,11 @@ export async function assertAccessRecipeSchema(pool) {
 export async function assertWorkflowRecipeSchema(pool) {
   const [rows] = await pool.query('SELECT id,state FROM ms_schema_migrations ORDER BY id');
   checkRecipeMigrations(rows, {admin:true,access:true,workflows:true});
+}
+
+export async function assertPeopleRecipeSchema(pool) {
+  const [rows] = await pool.query('SELECT id,state FROM ms_schema_migrations ORDER BY id');
+  checkRecipeMigrations(rows, {admin:true,access:true,workflows:true,people:true});
 }
 
 export async function createQualifiedRecipePool(readRecipe, { admin = false, access = false, env = process.env, createPool = mysql.createPool } = {}) {

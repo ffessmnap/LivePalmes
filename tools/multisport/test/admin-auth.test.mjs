@@ -81,6 +81,13 @@ test('existing reader accepts only known additive schema while administration re
   const addingWorkflows=[...rights,{id:'006-r15-access-workflows',state:'applying'}];
   checkRecipeMigrations(addingWorkflows);checkRecipeMigrations(addingWorkflows,{access:true});assert.throws(()=>checkRecipeMigrations(addingWorkflows,{workflows:true}));
   assert.throws(()=>checkRecipeMigrations(rights,{workflows:true}));
+  const people=[...workflows,{id:'007-r16-people',state:'applied'}];
+  checkRecipeMigrations(people);checkRecipeMigrations(people,{workflows:true});checkRecipeMigrations(people,{people:true});
+  assert.throws(()=>checkRecipeMigrations(workflows,{people:true}));
+  const addingPeople=[...workflows,{id:'007-r16-people',state:'applying'}];
+  checkRecipeMigrations(addingPeople);checkRecipeMigrations(addingPeople,{workflows:true});assert.throws(()=>checkRecipeMigrations(addingPeople,{people:true}));
+  assert.throws(()=>checkRecipeMigrations([...addingWorkflows,people.at(-1)]));
+  assert.throws(()=>checkRecipeMigrations([...people,{id:'008-unknown',state:'applied'}]));
   assert.throws(()=>checkRecipeMigrations([...base,{id:'005-r15-access-admin',state:'applied'}]));
   assert.throws(()=>configuredProject({GCLOUD_PROJECT:'livepalmes',GOOGLE_CLOUD_PROJECT:TEST_PROJECT}));
 });
