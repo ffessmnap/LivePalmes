@@ -102,3 +102,19 @@ node test/portal-admin-browser.mjs
 ```
 
 Les sorties sont `.local/server-admin-dist/` et `.local/portal-admin-dist/`. La migration additive 004 doit être précédée de la mise à jour ciblée du lecteur pour qu’il accepte l’ancien et le nouveau registre. La migration 003 de projection NAP reste hors périmètre de la RECETTE. La nouvelle API d’administration exige 004 au statut appliqué. Un déploiement nécessite le circuit Infrastructure avec preuve des services existants, qualification de la base TEST, contrôle des deux paquets et site Hosting réservé. Les tests Node et navigateur synthétiques ne contactent ni Firebase ni MySQL distants. La recette MySQL utilise une base jetable et des données fictives.
+
+## Comptes et habilitations — première tranche
+
+Le service existant `multisportAdminTest` reçoit les routes `access/me`, `access/options` et `access/accounts`. Un utilisateur actif Firebase peut consulter ses propres habilitations. Un administrateur général historique peut rechercher les comptes existants, consulter les droits NAP en lecture seule et attribuer ou retirer les rôles Multisport. Un même compte peut cumuler plusieurs régions, disciplines et clubs. Le droit club concerne toutes les disciplines actives de son club. Les mutations utilisent une version, un identifiant unique d’opération et un journal SQL atomique.
+
+La migration 005 ajoute seulement le journal `ms_access_audit_events`. Les six tables de droits créées par 001 restent la source du nouveau module. Le plan de référence régionale prévoit 15 régions et 30 références aux codes sources historiques, sans rattachement automatique des clubs ni des comptes. Les nouvelles habilitations MySQL sont destinées aux futurs modules Multisport. La reprise des anciens droits, les invitations, les demandes d’accès et les délégations régionales/nationales relèvent des étapes suivantes. Voir [contrat des habilitations](CONTRAT-ADMIN-HABILITATIONS.md) et [proposition de reprise](CONTRAT-REPRISE-HABILITATIONS.md).
+
+```powershell
+npm test
+npm run test:mysql
+npm run build:admin -w @livepalmes/multisport-server
+npm run build:admin -w @livepalmes/portal
+node test/portal-access-browser.mjs
+```
+
+La publication de cette tranche nécessite la mise à jour des deux services existants vers un lecteur compatible 004/005, puis le passage de 005 sur la base RECETTE identifiée et enfin la publication du site permanent TEST. Le contrôle navigateur utilise exclusivement des identités et des opérations fictives.
