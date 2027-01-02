@@ -20,7 +20,7 @@ class FakeHosting:
     def qualify(self,existing):assert not existing
     def create(self):
         self.created+=1
-        self.current[m.SITE]={'type':'USER_SITE','defaultUrl':m.URL,'live':{'version':'sites/'+m.SITE+'/versions/new'}}
+        self.current[m.SITE]={'type':'USER_SITE','defaultUrl':m.URL,'live':{'version':'sites/'+m.SITE+'/versions/new','message':'Multisport TEST permanent '+SHA}}
 
 
 class Tests(unittest.TestCase):

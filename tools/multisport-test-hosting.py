@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -159,8 +160,17 @@ class Hosting:
         if path=='permissions': url='https://cloudresourcemanager.googleapis.com/v1/projects/'+PROJECT+':testIamPermissions'
         require((method=='GET' and (path==f'projects/{PROJECT}/sites?pageSize=100' or re.fullmatch(r'sites/[a-z0-9][a-z0-9-]{0,29}/releases\?pageSize=1',path)))
                 or (method=='POST' and path in ('permissions',f'projects/{PROJECT}/sites?siteId={SITE}&validateOnly=true',f'projects/{PROJECT}/sites?siteId={SITE}')), 'API hors site TEST')
-        with self.opener.open(urllib.request.Request(url,data=canonical(body) if body is not None else None,method=method,
-                 headers={'Authorization':'Bearer '+self.token,'Content-Type':'application/json'}),timeout=45) as resp:return json.load(resp)
+        try:
+            with self.opener.open(urllib.request.Request(url,data=canonical(body) if body is not None else None,method=method,
+                     headers={'Authorization':'Bearer '+self.token,'Content-Type':'application/json'}),timeout=45) as resp:
+                return json.load(resp)
+        except urllib.error.HTTPError as error:
+            if 'validateOnly=true' in path:
+                detail=json.loads(error.read()).get('error',{})
+                terms=str(detail.get('message','')).lower()
+                category=next((x for x in ('reserved','already','invalid','permission','quota','available') if x in terms),'unknown')
+                raise ValueError(f'Validation site TEST HTTP {error.code}, {detail.get("status","unknown")}, {category}') from None
+            raise
 
     def sites(self):
         result=self.request(f'projects/{PROJECT}/sites?pageSize=100');require(not result.get('nextPageToken'),'Inventaire des sites incomplet')
@@ -195,6 +205,28 @@ def qualify(directory, candidate, hosting):
     write(directory/'permanent-hosting-plan.json',plan);return plan
 
 
+def wait_site(hosting, before, release_message=None):
+    # Firebase documents that a newly created site can take minutes to propagate.
+    for _ in range(12):
+        try:
+            sites=hosting.sites()
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                raise
+            time.sleep(10)
+            continue
+        require(set(sites)-set(before) <= {SITE} and all(sites.get(n)==row for n,row in before.items()),
+                'Derive des autres sites TEST')
+        target=sites.get(SITE)
+        if target is not None:
+            require(target['type']=='USER_SITE' and target['defaultUrl']==URL, 'Site cree hors contrat')
+            if release_message is None or (target['live'] and target['live'].get('message')==release_message
+                    and target['live']['version'].startswith('sites/'+SITE+'/versions/')):
+                return sites
+        time.sleep(10)
+    raise ValueError('Site permanent pas encore atteste; examiner le dernier etat sans nouvelle creation')
+
+
 def publish(directory, candidate, hosting):
     plan=read(directory/'permanent-hosting-plan.json')
     require(plan['ready'] is True and plan['project']==PROJECT and plan['site']==SITE and plan['candidate']==candidate
@@ -204,12 +236,13 @@ def publish(directory, candidate, hosting):
     require(hosting.sites()==plan['sitesBefore'] and SITE not in plan['sitesBefore'],'Derive des sites TEST avant publication')
     hosting.qualify(False);hosting.create()
     write(directory/'progress.json',{'site':SITE,'stage':'created','candidate':candidate})
+    wait_site(hosting,plan['sitesBefore'])
+    message='Multisport TEST permanent '+candidate
     # The generated config contains only the explicitly named site; no .firebaserc or project-root config is used.
     subprocess.run([str(ROOT/'tests/firestore-rules/node_modules/.bin/firebase'),'deploy','--only','hosting','--project',PROJECT,
-         '--config',str(directory/'firebase.json'),'--non-interactive','--message','Multisport TEST permanent '+candidate],cwd=directory,check=True)
-    sites=hosting.sites()
-    require(set(sites)==set(plan['sitesBefore'])|{SITE} and all(sites[n]==row for n,row in plan['sitesBefore'].items()),'Derive des autres sites TEST')
-    target=sites[SITE];require(target['type']=='USER_SITE' and target['defaultUrl']==URL and target['live'] and target['live']['version'].startswith('sites/'+SITE+'/versions/'),'Version site permanent absente')
+         '--config',str(directory/'firebase.json'),'--non-interactive','--message',message],cwd=directory,check=True)
+    write(directory/'progress.json',{'site':SITE,'stage':'deploy-returned','candidate':candidate})
+    sites=wait_site(hosting,plan['sitesBefore'],message)
     write(directory/'progress.json',{'site':SITE,'stage':'deployed','candidate':candidate,'sitesAfter':sites})
     return sites
 
