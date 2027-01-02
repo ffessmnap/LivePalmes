@@ -14,7 +14,7 @@ const props = defineProps<{
   mutate?:((path:string,command:unknown)=>Promise<unknown>)|undefined;
   invitation?:{caseId:string;token:string}|null;
 }>();
-const emit=defineEmits<{workflowChanged:[];invitationConsumed:[]}>();
+const emit=defineEmits<{workflowChanged:[];rightsRefreshed:[context:AccessContext,workflow:Workflow|null];invitationConsumed:[]}>();
 const view=ref<'rights'|'regional'|'workflows'|'clubs'|'territories'>(props.invitation||props.workflow&&props.workflow.access.msStatus==='unregistered'?'workflows':'rights');
 const current = ref<AccessContext | null>(null);
 const busy = ref(false);
@@ -37,8 +37,12 @@ async function load() {
   const stamp = ++sequence;
   busy.value = true; error.value = '';
   try {
-    const result = props.workflow?WorkflowContext.parse(await props.request('/api/multisport/admin/workflows/context',active.signal)).access:AccessSelf.parse(await props.request('/api/multisport/admin/access/me', active.signal));
-    if (stamp === sequence) current.value = result;
+    const nextWorkflow = props.workflow ? WorkflowContext.parse(await props.request('/api/multisport/admin/workflows/context',active.signal)) : null;
+    const result = nextWorkflow?.access ?? AccessSelf.parse(await props.request('/api/multisport/admin/access/me', active.signal));
+    if (stamp === sequence) {
+      current.value = result;
+      emit('rightsRefreshed',result,nextWorkflow);
+    }
   } catch (reason) {
     if (stamp === sequence && !active.signal.aborted) {
       current.value = null;
