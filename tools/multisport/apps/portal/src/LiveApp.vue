@@ -2,15 +2,16 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import DisciplineAdmin from './DisciplineAdmin.vue';
 import ClubAdmin from './ClubAdmin.vue';
+import AccessAdmin from './AccessAdmin.vue';
 import { DirectoryCatalog, DirectoryPage, DisciplineIdentity, type DirectoryCatalog as Catalog, type DirectoryPage as Page, type DisciplineIdentity as Identity } from '@livepalmes/contracts';
 
-const props = defineProps<{ request?: (path: string, signal?: AbortSignal) => Promise<unknown>; remote?: boolean; adminMutate?: ((path: string, command: unknown) => Promise<unknown>) | undefined }>();
+const props = defineProps<{ request?: (path: string, signal?: AbortSignal) => Promise<unknown>; remote?: boolean; accessManagement?: boolean; adminMutate?: ((path: string, command: unknown) => Promise<unknown>) | undefined }>();
 const adminEnabled = computed(() => Boolean(props.adminMutate));
 const selectedClubId = ref<string | null>(null);
 const activeMutations = ref(0);
 const catalog = ref<Catalog | null>(null);
 const page = ref<Page>({ clubs: [], nextCursor: null });
-const view = ref<'directory' | 'disciplines'>('directory');
+const view = ref<'directory' | 'disciplines' | 'accounts'>('directory');
 const search = ref('');
 const filter = ref('');
 const cursors = ref<(string | null)[]>([null]);
@@ -103,7 +104,7 @@ function saveDraft() {
   pendingCatalog.value=[...pendingCatalog.value.filter(d=>d.code!==item.code),item];
   newDiscipline();
 }
-function selectView(next: 'directory' | 'disciplines') { view.value=next; selectedClubId.value=null; }
+function selectView(next: 'directory' | 'disciplines' | 'accounts') { view.value=next; selectedClubId.value=null; }
 async function submitMutation(path:string, command:unknown):Promise<unknown> {
   if (!props.adminMutate) throw new Error('Modification TEST indisponible.');
   activeMutations.value++;
@@ -130,19 +131,21 @@ onUnmounted(() => { request?.abort(); if (debounce) clearTimeout(debounce); });
         <h1>Administration Multisport</h1>
         <p class="subtitle">Référentiel des clubs et des disciplines de la base TEST.</p>
       </div>
-      <button class="secondary" type="button" :disabled="busy || activeMutations>0" @click="load(true, true)">Actualiser</button>
+      <button v-if="view!=='accounts'" class="secondary" type="button" :disabled="busy || activeMutations>0" @click="load(true, true)">Actualiser</button>
     </div>
     <nav aria-label="Administration" class="live-nav">
       <button type="button" :class="{selected:view==='directory'}" :disabled="activeMutations>0" @click="selectView('directory')">Annuaire des clubs</button>
       <button type="button" :class="{selected:view==='disciplines'}" :disabled="activeMutations>0" @click="selectView('disciplines')">Gestion des disciplines</button>
+      <button v-if="accessManagement" type="button" :class="{selected:view==='accounts'}" :disabled="activeMutations>0" @click="selectView('accounts')">Comptes et habilitations</button>
     </nav>
-    <p v-if="error" class="feedback blocked" role="alert">{{ error }}</p>
+    <p v-if="error && view!=='accounts'" class="feedback blocked" role="alert">{{ error }}</p>
     <p v-if="busy && !catalog" class="empty" role="status">Connexion à la base TEST…</p>
-    <div v-if="catalog" class="stats live-stats" aria-label="Indicateurs">
+    <div v-if="catalog && view!=='accounts'" class="stats live-stats" aria-label="Indicateurs">
       <section class="stat"><span>Clubs référencés</span><strong>{{ number(catalog.totalClubs) }}</strong></section>
       <section v-for="d in disciplines" :key="d.code" class="stat"><span><span class="dot" :class="d.code.toLowerCase()"></span> {{ d.code }} actifs</span><strong>{{ number(d.active) }}</strong></section>
     </div>
-    <ClubAdmin v-if="adminEnabled && selectedClubId && view==='directory'" :key="selectedClubId" :club-id="selectedClubId" :request="get" :mutate="submitMutation" @close="selectedClubId=null" @changed="refreshAfterChange" />
+    <AccessAdmin v-if="view==='accounts' && accessManagement" :request="get" :mutate="submitMutation" />
+    <ClubAdmin v-else-if="adminEnabled && selectedClubId && view==='directory'" :key="selectedClubId" :club-id="selectedClubId" :request="get" :mutate="submitMutation" @close="selectedClubId=null" @changed="refreshAfterChange" />
     <section v-else-if="view==='directory' && catalog" class="directory" aria-label="Annuaire des clubs">
       <div class="directory-controls">
         <div class="search-group">

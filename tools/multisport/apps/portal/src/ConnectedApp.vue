@@ -3,6 +3,8 @@ import { onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { initializeApp } from 'firebase/app';
 import { browserSessionPersistence, getAuth, getMultiFactorResolver, onAuthStateChanged, setPersistence, signInWithEmailAndPassword, signOut, TotpMultiFactorGenerator, type MultiFactorError, type MultiFactorResolver, type User } from 'firebase/auth';
 import LiveApp from './LiveApp.vue';
+import AccessHome from './AccessHome.vue';
+import { AccessDirectoryUid, AccessSelf, type AccessSelf as AccessContext } from '@livepalmes/contracts';
 const app=initializeApp({
   apiKey:'AIzaSyAFOL4tPzNm3NwDaEJ-tdNoBOer69TrrkY',
   authDomain:'livepalmes-test.firebaseapp.com',
@@ -14,6 +16,7 @@ const app=initializeApp({
 const auth=getAuth(app);
 const adminEnabled=import.meta.env.MODE === 'admin';
 const user=shallowRef<User|null>(null), resolver=shallowRef<MultiFactorResolver|null>(null);
+const accessContext=shallowRef<AccessContext|null>(null);
 const email=ref(''), password=ref(''), code=ref(''), factor=ref(''), busy=ref(true), authorized=ref(false), message=ref('');
 let unsubscribe:(()=>void)|null=null;
 let sequence=0;
@@ -35,14 +38,24 @@ function request(path:string,signal?:AbortSignal):Promise<unknown>{
  return authenticatedRequest(path,signal);
 }
 function mutate(path:string,command:unknown):Promise<unknown>{
- if(!adminEnabled || !/^\/api\/multisport\/admin\/(?:disciplines|clubs\/[1-9][0-9]{0,19})$/.test(path))throw new Error('Modification TEST indisponible.');
+ const standard=/^\/api\/multisport\/admin\/(?:disciplines|clubs\/[1-9][0-9]{0,19})$/.test(path);
+ const account=/^\/api\/multisport\/admin\/access\/accounts\/([^/]+)$/.exec(path);
+ let accountAllowed=false;
+ if(account && accessContext.value?.managementAllowed){
+  try{accountAllowed=AccessDirectoryUid.safeParse(decodeURIComponent(account[1]!)).success;}catch{accountAllowed=false;}
+ }
+ if(!adminEnabled || (!standard&&!accountAllowed))throw new Error('Modification TEST indisponible.');
  return authenticatedRequest(path,undefined,command);
 }
 async function checkAccess(current:User|null){
  const stamp=++sequence;
- user.value=current;authorized.value=false;message.value='';busy.value=true;
+ user.value=current;authorized.value=false;accessContext.value=null;message.value='';busy.value=true;
  try{
-  if(current){await request('/api/multisport/disciplines');if(stamp===sequence)authorized.value=true;}
+  if(current){
+   const context=adminEnabled?AccessSelf.parse(await request('/api/multisport/admin/access/me')):null;
+   if(!adminEnabled)await request('/api/multisport/disciplines');
+   if(stamp===sequence){accessContext.value=context;authorized.value=true;}
+  }
  }catch(e){if(stamp===sequence)message.value=e instanceof Error?e.message:'Accès TEST indisponible.';}
  finally{if(stamp===sequence)busy.value=false;}
 }
@@ -66,7 +79,7 @@ async function verifyFactor(){
  catch{message.value='Code incorrect ou expiré. Réessayez.';}
  finally{code.value='';busy.value=false;}
 }
-async function logout(){resolver.value=null;authorized.value=false;message.value='';try{await signOut(auth);}catch{message.value='Déconnexion impossible. Rechargez la page.';}}
+async function logout(){resolver.value=null;authorized.value=false;accessContext.value=null;message.value='';try{await signOut(auth);}catch{message.value='Déconnexion impossible. Rechargez la page.';}}
 onMounted(async()=>{
  try{await setPersistence(auth,browserSessionPersistence);unsubscribe=onAuthStateChanged(auth,current=>{void checkAccess(current);});}
  catch{message.value='La connexion Firebase TEST est indisponible.';busy.value=false;}
@@ -75,13 +88,14 @@ onUnmounted(()=>{unsubscribe?.();});
 </script>
 
 <template>
-  <LiveApp v-if="authorized && user" :request="request" :admin-mutate="adminEnabled ? mutate : undefined" remote><template #session><button type="button" class="session-button" @click="logout">Se déconnecter</button></template></LiveApp>
+  <LiveApp v-if="authorized && user && (!adminEnabled || accessContext?.legacyGeneral)" :key="user.uid" :request="request" :admin-mutate="adminEnabled ? mutate : undefined" :access-management="adminEnabled && accessContext?.managementAllowed===true" remote><template #session><button type="button" class="session-button" @click="logout">Se déconnecter</button></template></LiveApp>
+  <AccessHome v-else-if="authorized && user && adminEnabled && accessContext" :key="user.uid" :context="accessContext" :request="request"><template #session><button type="button" class="session-button" @click="logout">Se déconnecter</button></template></AccessHome>
   <template v-else>
     <header class="site-header"><div class="header-inner"><span class="brand"><span class="brand-mark" aria-hidden="true">LP</span><span>LivePalmes <strong>Multisport</strong></span></span><span class="test-tag">TEST</span></div></header>
     <main class="auth-main">
       <section class="directory auth-card">
         <h1>Administration Multisport</h1>
-        <p class="subtitle">Espace réservé aux administrateurs généraux de LivePalmes TEST.</p>
+        <p class="subtitle">{{ adminEnabled ? 'Connectez-vous avec votre compte LivePalmes TEST.' : 'Espace réservé aux administrateurs généraux de LivePalmes TEST.' }}</p>
         <p v-if="message" class="feedback blocked" role="alert">{{ message }}</p>
         <p v-if="busy && user" class="empty" role="status">Vérification des droits…</p>
         <template v-else-if="user"><button class="secondary" type="button" @click="logout">Se déconnecter</button></template>
