@@ -9,6 +9,14 @@ const testOrigin = origin => origin === 'https://livepalmes-test-multisport.web.
 function classifyRoute(method, url) {
   if (!url.pathname.startsWith(adminPrefix)) return null;
   const tail = url.pathname.slice(adminPrefix.length);
+  if (tail === 'access/me' && method === 'GET') return {type:'access-self'};
+  if (tail === 'access/options' && method === 'GET') return {type:'access-options'};
+  if (tail === 'access/accounts' && method === 'GET') return {type:'access-list'};
+  const account = /^access\/accounts\/([^/]+)$/.exec(tail);
+  if (account && (method === 'GET' || method === 'POST')) {
+    try { return {type:method === 'GET' ? 'access-detail' : 'access-change',uid:decodeURIComponent(account[1])}; } catch { return null; }
+  }
+  if (tail === 'access/me' || tail === 'access/options' || tail === 'access/accounts' || account) return {type:'method-not-allowed'};
   if (tail === 'catalog' && method === 'GET') return {type:'catalog'};
   if (tail === 'directory' && method === 'GET') return {type:'directory'};
   if (tail === 'disciplines' && method === 'POST') return {type:'discipline'};
@@ -18,14 +26,14 @@ function classifyRoute(method, url) {
   return null;
 }
 
-export function createAuthenticatedAdminHandler({projectId,verifyToken,readProfile,getServices,mutationErrorClasses=[]}) {
+export function createAuthenticatedAdminHandler({projectId,verifyToken,readProfile,getServices,getAccessServices,accessProfiles,mutationErrorClasses=[]}) {
   if (projectId !== TEST_PROJECT) throw new Error('Multisport administration is TEST-only.');
   return async request => {
     const url = new URL(request.url, 'https://multisport.invalid');
     const route = classifyRoute(request.method, url);
     if (!route) return reply(404, {error:'Service introuvable.'});
     if (route.type === 'method-not-allowed') return reply(405, {error:'Méthode indisponible.'});
-    if (route.type !== 'directory' && url.search) return reply(400, {error:'Paramètre inconnu.'});
+    if (!['directory','access-list'].includes(route.type) && url.search) return reply(400, {error:'Paramètre inconnu.'});
     const origin = request.headers.origin;
     if (origin && (typeof origin !== 'string' || !testOrigin(origin))) return reply(403, {error:'Origine TEST requise.'});
     if (request.method === 'POST' && (!origin || !testOrigin(origin))) return reply(403, {error:'Origine TEST requise.'});
@@ -42,8 +50,32 @@ export function createAuthenticatedAdminHandler({projectId,verifyToken,readProfi
     if (token?.aud !== TEST_PROJECT || token?.iss !== 'https://securetoken.google.com/'+TEST_PROJECT || typeof token.uid !== 'string' || !token.uid || token.uid.length > 128) return reply(401, {error:'Connexion Firebase TEST requise.'});
     let profile;
     try { profile = await readProfile(token.uid); } catch { return reply(503, {error:'Vérification des droits indisponible.'}); }
-    if (profile?.status !== 'active' || profile.capabilities?.['admin.full'] !== true) return reply(403, {error:'Accès réservé aux administrateurs généraux.'});
+    if (profile?.status !== 'active') return reply(403, {error:route.type.startsWith('access-')?'Compte LivePalmes désactivé ou absent.':'Accès réservé aux administrateurs généraux.'});
+    const legacyGeneral = profile.capabilities?.['admin.full'] === true;
+    if (route.type !== 'access-self' && !legacyGeneral) return reply(403, {error:'Accès réservé aux administrateurs généraux.'});
     try {
+      if (route.type.startsWith('access-')) {
+        if (!getAccessServices || !accessProfiles) return reply(503, {error:'Le référentiel des habilitations TEST est indisponible.'});
+        const access = await getAccessServices();
+        const self = await access.self(token.uid,{legacyGeneral});
+        if (route.type === 'access-self') return reply(200,self);
+        if (!self.managementAllowed) return reply(403, {error:'Administration des habilitations indisponible pour ce compte.'});
+        switch (route.type) {
+          case 'access-options': return reply(200,await access.options());
+          case 'access-list': {
+            const page = await accessProfiles.list(url.searchParams,access);
+            const summaries = page.accounts.length ? await access.summaries(page.accounts.map(account=>account.uid)) : [];
+            const byUid = new Map(summaries.map(summary=>[summary.uid,summary]));
+            return reply(200,{...page,accounts:page.accounts.map(account=>{const summary=byUid.get(account.uid);return summary?{...account,msStatus:summary.msStatus,grantCount:summary.grantCount}:account;})});
+          }
+          case 'access-detail': return reply(200,await accessProfiles.detail(route.uid,access));
+          case 'access-change': {
+            const target = await accessProfiles.target(route.uid,access);
+            return reply(200,await access.mutate(target.account.uid,request.body,{uid:token.uid,legacyGeneral,targetActive:target.targetActive}));
+          }
+          default: return reply(404,{error:'Service introuvable.'});
+        }
+      }
       const {directory, disciplines, clubs} = await getServices();
       switch (route.type) {
         case 'catalog': return reply(200, await directory.catalog());

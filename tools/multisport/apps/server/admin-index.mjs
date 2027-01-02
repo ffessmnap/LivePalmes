@@ -7,10 +7,13 @@ import { createDirectoryService } from '../portal/directory-server.mjs';
 import { createAuthenticatedAdminHandler } from './admin-handler.mjs';
 import { createDisciplineAdminService, DisciplineAdminError } from './discipline-admin.mjs';
 import { createClubAdminService, ClubAdminError } from './club-admin.mjs';
-import { configuredProject, createQualifiedRecipePool, TEST_PROJECT } from './test-recipe.mjs';
+import { createAccessAdminService, AccessAdminError } from './access-admin.mjs';
+import { createAccessProfileDirectory, AccessDirectoryError } from './access-profile-directory.mjs';
+import { assertAccessRecipeSchema, configuredProject, createQualifiedRecipePool, TEST_PROJECT } from './test-recipe.mjs';
 
 const recipeSecret = defineSecret('LIVEPALMES_NAP_RECIPE_CONFIG');
 let servicesPromise = null;
+let accessPromise = null;
 function loadServices() {
   configuredProject();
   if (!servicesPromise) servicesPromise = createQualifiedRecipePool(()=>recipeSecret.value(), {admin:true})
@@ -22,13 +25,23 @@ function loadServices() {
     .catch(error=>{servicesPromise=null;throw error;});
   return servicesPromise;
 }
+async function loadAccessServices() {
+  configuredProject();
+  if (!accessPromise) accessPromise = createQualifiedRecipePool(()=>recipeSecret.value(), {admin:true,access:true})
+    .then(pool=>({pool,service:createAccessAdminService(pool)}))
+    .catch(error=>{accessPromise=null;throw error;});
+  const {pool,service}=await accessPromise;
+  // Only new account routes depend on 005; a warm service rechecks it as well.
+  await assertAccessRecipeSchema(pool);
+  return service;
+}
 export const multisportAdminTest = onRequest({region:'europe-west1',serviceAccount:'206080168534-compute@developer.gserviceaccount.com',secrets:[recipeSecret],invoker:'public',memory:'256MiB',concurrency:8,maxInstances:2,timeoutSeconds:20}, async (req,res) => {
   try {
     configuredProject();
     const app = getApps().find(a=>a.name==='[DEFAULT]') ?? initializeApp({projectId:TEST_PROJECT});
     if (app.options.projectId !== TEST_PROJECT) throw new Error('Unexpected Firebase project.');
     const auth = getAuth(app), db = getFirestore(app);
-    const handler = createAuthenticatedAdminHandler({projectId:TEST_PROJECT,verifyToken:token=>auth.verifyIdToken(token,true),readProfile:async uid=>{const snapshot=await db.collection('users').doc(uid).get();return snapshot.exists?snapshot.data():null;},getServices:loadServices,mutationErrorClasses:[DisciplineAdminError,ClubAdminError]});
+    const handler = createAuthenticatedAdminHandler({projectId:TEST_PROJECT,verifyToken:token=>auth.verifyIdToken(token,true),readProfile:async uid=>{const snapshot=await db.collection('users').doc(uid).get();return snapshot.exists?snapshot.data():null;},getServices:loadServices,getAccessServices:loadAccessServices,accessProfiles:createAccessProfileDirectory({db,auth}),mutationErrorClasses:[DisciplineAdminError,ClubAdminError,AccessAdminError,AccessDirectoryError]});
     const result = await handler({method:req.method,url:req.originalUrl||req.url,headers:req.headers,body:req.body,bodyBytes:req.rawBody?.length});
     for (const [key,value] of Object.entries(result.headers)) res.set(key,value);
     res.status(result.status).json(result.body);

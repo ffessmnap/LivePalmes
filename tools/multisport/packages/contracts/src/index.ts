@@ -204,3 +204,6 @@ export type DirectoryPage = z.infer<typeof DirectoryPage>;
 
 export * from './discipline-admin.js';
 export * from './club-admin.js';
+
+export * from './access-admin.js';
+export * from './access-directory.js';

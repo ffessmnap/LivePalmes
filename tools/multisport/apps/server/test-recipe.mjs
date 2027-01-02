@@ -4,6 +4,7 @@ import mysql from 'mysql2/promise';
 export const TEST_PROJECT = 'livepalmes-test';
 const baseMigrations = ['001-r10', '002-r11-preview'];
 const adminMigration = '004-r13-discipline-admin';
+const accessMigration = '005-r15-access-admin';
 
 export function configuredProject(env = process.env) {
   const ids = [env.GCLOUD_PROJECT, env.GOOGLE_CLOUD_PROJECT].filter(Boolean);
@@ -11,18 +12,25 @@ export function configuredProject(env = process.env) {
   return TEST_PROJECT;
 }
 
-export function checkRecipeMigrations(rows, { admin = false } = {}) {
+export function checkRecipeMigrations(rows, { admin = false, access = false } = {}) {
   const ids = rows.map(row => row.id);
-  const valid = [baseMigrations, [...baseMigrations, adminMigration]];
-  const invalidState = rows.some(row => row.state !== 'applied' && (admin || row.id !== adminMigration || row.state !== 'applying'));
-  // The added journal is irrelevant to the read-only directory. During its
-  // known additive migration the directory can still read the base tables.
-  if (invalidState || !valid.some(known => JSON.stringify(ids) === JSON.stringify(known)) || (admin && !ids.includes(adminMigration))) {
+  const valid = [baseMigrations, [...baseMigrations, adminMigration], [...baseMigrations, adminMigration, accessMigration]];
+  // Journal additions are independent of previous readers. Allow a known
+  // additive journal to be applying only when its own features are not used.
+  const invalidState = rows.some(row => row.state !== 'applied' && !(row.state === 'applying' &&
+    ((row.id === adminMigration && !admin && !access && !ids.includes(accessMigration)) || (row.id === accessMigration && !access))));
+  if (invalidState || !valid.some(known => JSON.stringify(ids) === JSON.stringify(known)) ||
+    ((admin || access) && !ids.includes(adminMigration)) || (access && !ids.includes(accessMigration))) {
     throw new Error('Unexpected Multisport schema.');
   }
 }
 
-export async function createQualifiedRecipePool(readRecipe, { admin = false, env = process.env, createPool = mysql.createPool } = {}) {
+export async function assertAccessRecipeSchema(pool) {
+  const [rows] = await pool.query('SELECT id,state FROM ms_schema_migrations ORDER BY id');
+  checkRecipeMigrations(rows, {admin:true,access:true});
+}
+
+export async function createQualifiedRecipePool(readRecipe, { admin = false, access = false, env = process.env, createPool = mysql.createPool } = {}) {
   const project = configuredProject(env);
   let recipe = JSON.parse(readRecipe());
   if (project !== TEST_PROJECT || recipe?.scope !== TEST_PROJECT || !['host','database','user','password'].every(k => typeof recipe[k] === 'string' && recipe[k].trim()) || typeof recipe.productionDatabase !== 'string' || !Number.isInteger(recipe.port) || recipe.port < 1 || recipe.port > 65535) throw new Error('Invalid TEST recipe.');
@@ -41,7 +49,7 @@ export async function createQualifiedRecipePool(readRecipe, { admin = false, env
     const [[tls]] = await conn.query("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
     if (!tls.Value) throw new Error('TLS required.');
     const [migrations] = await conn.query('SELECT id,state FROM ms_schema_migrations ORDER BY id');
-    checkRecipeMigrations(migrations, { admin });
+    checkRecipeMigrations(migrations, { admin,access });
     return pool;
   } catch (error) {
     if (conn) conn.release();

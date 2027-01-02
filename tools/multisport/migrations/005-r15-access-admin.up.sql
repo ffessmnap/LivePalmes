@@ -1,0 +1,36 @@
+CREATE TABLE ms_access_audit_events (
+  operation_id CHAR(36) COLLATE utf8mb4_0900_bin NOT NULL PRIMARY KEY,
+  actor_uid VARCHAR(128) COLLATE utf8mb4_0900_bin NOT NULL,
+  target_uid VARCHAR(128) COLLATE utf8mb4_0900_bin NOT NULL,
+  grant_id BIGINT UNSIGNED NOT NULL,
+  action VARCHAR(16) COLLATE utf8mb4_0900_bin NOT NULL,
+  request_hash CHAR(64) COLLATE utf8mb4_0900_bin NOT NULL,
+  reason VARCHAR(255) NULL,
+  scope_type VARCHAR(20) COLLATE utf8mb4_0900_bin NOT NULL,
+  discipline_id BIGINT UNSIGNED NULL,
+  territory_id BIGINT UNSIGNED NULL,
+  club_id BIGINT UNSIGNED NULL,
+  changed BOOLEAN NOT NULL,
+  before_values JSON NULL,
+  after_values JSON NOT NULL,
+  account_version BIGINT UNSIGNED NOT NULL,
+  occurred_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  FOREIGN KEY (target_uid) REFERENCES ms_accounts(firebase_uid) ON DELETE RESTRICT,
+  FOREIGN KEY (grant_id) REFERENCES ms_access_grants(id) ON DELETE RESTRICT,
+  FOREIGN KEY (discipline_id) REFERENCES ms_disciplines(id) ON DELETE RESTRICT,
+  FOREIGN KEY (territory_id) REFERENCES ms_territories(id) ON DELETE RESTRICT,
+  FOREIGN KEY (club_id) REFERENCES ms_clubs(id) ON DELETE RESTRICT,
+  KEY ms_access_audit_target (target_uid, occurred_at, operation_id),
+  KEY ms_access_audit_discipline (discipline_id, territory_id, occurred_at, operation_id),
+  KEY ms_access_audit_club (club_id, occurred_at, operation_id),
+  KEY ms_access_audit_date (occurred_at, operation_id),
+  CHECK (CHAR_LENGTH(actor_uid) > 0),
+  CHECK (action IN ('grant','revoke')),
+  CHECK (changed IN (0,1)),
+  CHECK (account_version > 0),
+  CHECK (action <> 'revoke' OR before_values IS NOT NULL),
+  CHECK ((scope_type = 'general' AND club_id IS NULL AND discipline_id IS NULL AND territory_id IS NULL)
+    OR (scope_type = 'club' AND club_id IS NOT NULL AND discipline_id IS NULL AND territory_id IS NULL)
+    OR (scope_type = 'national' AND club_id IS NULL AND discipline_id IS NOT NULL AND territory_id IS NULL)
+    OR (scope_type = 'regional' AND club_id IS NULL AND discipline_id IS NOT NULL AND territory_id IS NOT NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

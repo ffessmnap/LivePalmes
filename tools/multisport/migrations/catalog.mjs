@@ -7,6 +7,7 @@ export const migrations = [
   { id: '002-r11-preview', stage: 'preview' },
   { id: '003-r12-preview', stage: 'preview' },
   { id: '004-r13-discipline-admin', stage: 'preview' },
+  { id: '005-r15-access-admin', stage: 'preview' },
 ].map(({ id, stage }) => {
   // Git checkout can use CRLF on Windows. The version hash is independent
   // of this checkout setting while any substantive SQL change is detected.
