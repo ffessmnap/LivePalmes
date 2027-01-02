@@ -76,13 +76,13 @@ try {
   assert.deepEqual(member.requests,['GET /api/multisport/admin/access/me']);
   memberStatus='inactive';
   await a.getByRole('button',{name:'Actualiser la fiche'}).click();
-  await a.getByText('Le compte Firebase doit être actif', {exact:false}).waitFor();
+  await a.getByText(/compte Firebase doit être actif/i).waitFor();
   assert(await a.getByRole('button',{name:'Ajouter une habilitation'}).isDisabled());
   assert(await a.getByRole('button',{name:/Retirer Administrateur national/}).isEnabled());
   memberStatus='active';
   await a.getByRole('button',{name:'Actualiser la fiche'}).click();
   await a.getByRole('button',{name:'Ajouter une habilitation'}).waitFor();
-  await a.getByText('Le compte Firebase doit être actif', {exact:false}).waitFor({state:'hidden'});
+  await a.getByText(/compte Firebase doit être actif/i).waitFor({state:'hidden'});
   await a.getByRole('button',{name:/Retirer Administrateur national/}).click();assert.equal(operations.length,1);
   await a.getByRole('button',{name:'Confirmer le retrait'}).click();await a.getByText('Habilitation Multisport retirée.').waitFor();assert.equal(operations.length,2);
   await m.getByRole('button',{name:'Actualiser mes droits'}).click();await m.getByText('Aucune habilitation Multisport effective.').waitFor();
