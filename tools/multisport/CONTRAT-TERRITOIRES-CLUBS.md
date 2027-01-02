@@ -54,6 +54,19 @@ Le planificateur pur `apps/server/club-territory-import-plan.mjs` compare une qu
 
 Une éventuelle exécution réelle devra requalifier le projet et relire le snapshot, conserver une sauvegarde et l’empreinte approuvée, verrouiller les lignes club, vérifier les versions, effectuer uniquement les `territory_id` retenus et leur journal/provenance dans une transaction cohérente, puis contrôler les données sportives NAP et les tables d’habilitation. Aucun fichier ne réalise une telle exécution. Le plan d’import n’accorde aucune capacité et n’altère ni les demandes d’accès déjà enregistrées ni les habilitations existantes.
 
+Le runner opératoire `apply-club-territory-import.mjs` permet maintenant cette exécution pour la seule tranche stricte de 1 242 clubs, après validation explicite. Il épingle l’empreinte de qualification `0220aed2dd19796d602a97ffd91789868043bf30e2aa7a83d7e844b561921887` et l’identité TEST fédérale déjà attestée. Le JSON de connexion TEST est transmis exclusivement par stdin. Les modes `--dry-run` et `--verify` utilisent une transaction de lecture seule. Le mode `--apply` exige `LP_MS_APPLY_CLUB_TERRITORIES=1242`, effectue une nouvelle vérification intégrale du snapshot, prend les verrous et écrit une sauvegarde logique des champs touchés, synchronisée et relue avec contrôle SHA avant la première mutation. La provenance `federal_import`, l’action journalisée `import-territory` et une référence d’opération unique conservent l’empreinte de preuve sans attribuer fictivement le rôle d’un opérateur humain (acteur nul). La transaction vérifie avant commit les 1 242 reçus, toutes les autres lignes de clubs, les données natives des clubs, les références et les tables d’habilitations/demandes. Un état partiel ou une dérive bloquent le lot. Un second passage ne réécrit rien et contrôle les reçus initiaux.
+
+Ordre opératoire, après chargement de la configuration RECETTE en mémoire et positionnement de `GCLOUD_PROJECT=livepalmes-test`, `LP_MS_TEST_TARGET_DIGEST` (empreinte attestée) :
+
+```powershell
+$raw | node tools/multisport/apply-club-territory-import.mjs --dry-run ../vague6-territoires-preparation
+$env:LP_MS_APPLY_CLUB_TERRITORIES = '1242'
+$raw | node tools/multisport/apply-club-territory-import.mjs --apply ../vague6-territoires-preparation
+$raw | node tools/multisport/apply-club-territory-import.mjs --verify ../vague6-territoires-preparation
+```
+
+Les rapports et la sauvegarde ciblée restent hors Git dans le dossier transmis. Les procédures ne doivent pas être appliquées en production. En cas d’incertitude réseau lors du commit, lancer `--verify` et inspecter les reçus avant toute nouvelle décision.
+
 ## Correction manuelle : contrat de branchement TEST
 
 Module `apps/server/club-territory-admin.mjs`, fabriqué par `createClubTerritoryAdminService(pool)` et recevant un acteur serveur `{uid,profile}` authentifié auprès de Firebase TEST. L’autorité est vérifiée dans la transaction : `admin.full` hérité actif ou habilitation Multisport effective avec `ms.reference.validate` au périmètre général (rôle `general` ou `reference-validator`). Un national ordinaire, régional ou club reste hors de ce périmètre. Une fiche Firebase inactive ou un compte Multisport suspendu sont refusés. Les rôles Multisport explicites n’exigent pas de créer une fiche NAP.

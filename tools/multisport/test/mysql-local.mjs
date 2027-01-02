@@ -14,6 +14,7 @@ import { exerciseAccessAdminFixture } from './access-admin-fixture.mjs';
 import { exerciseAccessWorkflowsFixture } from './access-workflows-fixture.mjs';
 import { exerciseClubSpaceFixture } from './club-space-fixture.mjs';
 import { exerciseClubTerritoryFixture } from './club-territory-mysql-fixture.mjs';
+import { exerciseClubTerritoryImportFixture } from './club-territory-import-mysql-fixture.mjs';
 
 const local = fileURLToPath(new URL('../.local/', import.meta.url));
 const basedir = process.env.LP_MS_LOCAL_MYSQL_BASEDIR || join(local, 'mysql-9.7.4-winx64');
@@ -129,6 +130,8 @@ try {
     console.log('Administration clubs MySQL : '+clubsResult.operations+' opérations journalisées, table native inchangée.');
     assert.equal((await exerciseClubTerritoryFixture(adminPool,identity)).nativeUnchanged,true);
     console.log('Territoires des clubs : correction, autorité, concurrence, fallback NAP et journal vérifiés.');
+    await exerciseClubTerritoryImportFixture(adminPool,identity);
+    console.log('Import territorial : sauvegarde vérifiée, transaction, reçus, rejeu et dérive contrôlés.');
   } finally { await adminPool.end(); }
 
   await q("ALTER TABLE ms_clubs ADD COLUMN fixture_drift INT NULL");
