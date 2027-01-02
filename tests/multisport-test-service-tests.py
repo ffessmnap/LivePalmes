@@ -118,6 +118,11 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError): m.receipt_target(bad,{'head_sha':CANDIDATE,'id':42})
             with self.assertRaises(ValueError): m.install(directory,CANDIDATE,google)
             self.assertEqual(google.created,1)
+            observed = m.verify_installed(directory,CANDIDATE,google)
+            self.assertEqual(observed['observed'],receipt['after'])
+            google.rows[0]['updateTime']='unexpected'
+            with self.assertRaises(ValueError): m.verify_installed(directory,CANDIDATE,google)
+            self.assertEqual(google.created,1)
 
     def test_event_filter_order_is_not_configuration_drift(self):
         row = inventory()[0]

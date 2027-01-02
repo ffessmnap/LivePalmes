@@ -420,6 +420,19 @@ def install(directory, candidate, google):
     return receipt
 
 
+def verify_installed(directory, candidate, google):
+    receipt = read(directory / 'multisport-test-service-proof.json')
+    target = receipt_target(receipt, {'head_sha': candidate, 'id': receipt['run']})
+    _, observed = google.snapshot()
+    require(observed == receipt['after'], 'Derive TEST depuis installation')
+    require(google.no_session() == 401, 'Refus sans session non confirme')
+    proof = {'schema': 1, 'project': PROJECT, 'candidate': candidate, 'installationRun': receipt['run'],
+             'observedAtUtc': datetime.now(timezone.utc).isoformat(), 'target': target, 'observed': observed,
+             'noSessionStatus': 401, 'readOnly': True}
+    write(directory / 'multisport-test-observation.json', proof)
+    return proof
+
+
 def workflow_context(candidate):
     require(os.environ.get('GITHUB_REPOSITORY') == 'ffessmnap/LivePalmes' and os.environ.get('GITHUB_REF') == 'refs/heads/main'
             and os.environ.get('GITHUB_WORKFLOW_REF') == 'ffessmnap/LivePalmes/' + WORKFLOW + '@refs/heads/main'
@@ -452,13 +465,22 @@ def main():
         info = load_cycle().artifact(run, 'multisport-test-readiness', directory, WORKFLOW)
         require(info['head_sha'] == candidate, 'Preflight hors main exact')
         check_package(Path(directory), candidate)
-    elif mode in ('readiness', 'install'):
+    elif mode == 'download-receipt':
+        run, directory, candidate = args
+        workflow_context(candidate)
+        require(run.isdigit() and int(run) > 0, 'Run installation requis')
+        receipt, _ = authenticate_receipt(run, Path(directory), load_cycle())
+        require(receipt['candidate'] == candidate, 'Installation hors main exact')
+    elif mode in ('readiness', 'install', 'verify'):
         directory, candidate = args
         workflow_context(candidate)
         require(os.environ.get('EXPECTED_MODE') == mode, 'Mode non confirme')
         if mode == 'install':
             require(os.environ.get('INVOCATION_CONFIRMED') == 'true', 'Invocation HTTPS du service non autorisee')
-        result = (readiness if mode == 'readiness' else install)(Path(directory), candidate, Google())
+        else:
+            require(os.environ.get('INVOCATION_CONFIRMED') == 'false', 'Lecture seule sans autorisation invocation')
+        action = {'readiness': readiness, 'install': install, 'verify': verify_installed}[mode]
+        result = action(Path(directory), candidate, Google())
         print(json.dumps({'project': PROJECT, 'service': NAME, 'candidate': candidate, 'mode': mode, 'success': bool(result)}))
     else:
         raise ValueError('Mode interdit')

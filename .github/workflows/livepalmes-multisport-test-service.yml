@@ -11,12 +11,12 @@ on:
         required: true
         type: string
       mode:
-        description: Qualification en lecture seule ou creation unique du service
+        description: Qualification et verification en lecture seule ou creation unique du service
         required: true
         type: choice
-        options: [readiness, install]
+        options: [readiness, install, verify]
       readiness_run:
-        description: Run readiness reussi du meme commit ; 0 en lecture seule
+        description: Run readiness pour install, run installation pour verify, 0 pour readiness
         required: true
         type: string
         default: '0'
@@ -43,6 +43,7 @@ jobs:
       artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
       manifest_sha: ${{ steps.integrity.outputs.manifest_sha }}
       plan_sha: ${{ steps.integrity.outputs.plan_sha }}
+      receipt_sha: ${{ steps.integrity.outputs.receipt_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -58,9 +59,13 @@ jobs:
             test "$READINESS_RUN" = 0
             test "$INVOCATION_CONFIRMED" = false
           else
-            test "$MODE" = install
             [[ "$READINESS_RUN" =~ ^[1-9][0-9]*$ ]]
-            test "$INVOCATION_CONFIRMED" = true
+            if [ "$MODE" = install ]; then
+              test "$INVOCATION_CONFIRMED" = true
+            else
+              test "$MODE" = verify
+              test "$INVOCATION_CONFIRMED" = false
+            fi
           fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         timeout-minutes: 3
@@ -96,12 +101,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           READINESS_RUN: ${{ inputs.readiness_run }}
         run: python tools/multisport-test-service.py download-readiness "$READINESS_RUN" "$RUNNER_TEMP/multisport-service" "$GITHUB_SHA"
+      - name: Reprendre uniquement le recu authentifie de l'installation
+        if: inputs.mode == 'verify'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INSTALL_RUN: ${{ inputs.readiness_run }}
+        run: python tools/multisport-test-service.py download-receipt "$INSTALL_RUN" "$RUNNER_TEMP/multisport-service" "$GITHUB_SHA"
       - name: Lier les empreintes exactes au run
         id: integrity
         run: |
-          echo "manifest_sha=$(sha256sum "$RUNNER_TEMP/multisport-service/source-manifest.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          if [ -f "$RUNNER_TEMP/multisport-service/plan.json" ]; then
-            echo "plan_sha=$(sha256sum "$RUNNER_TEMP/multisport-service/plan.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          if [ -f "$RUNNER_TEMP/multisport-service/multisport-test-service-proof.json" ]; then
+            echo "receipt_sha=$(sha256sum "$RUNNER_TEMP/multisport-service/multisport-test-service-proof.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          else
+            echo "manifest_sha=$(sha256sum "$RUNNER_TEMP/multisport-service/source-manifest.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+            if [ -f "$RUNNER_TEMP/multisport-service/plan.json" ]; then
+              echo "plan_sha=$(sha256sum "$RUNNER_TEMP/multisport-service/plan.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+            fi
           fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         id: upload
@@ -143,12 +158,17 @@ jobs:
         env:
           MANIFEST_SHA: ${{ needs.package.outputs.manifest_sha }}
           PLAN_SHA: ${{ needs.package.outputs.plan_sha }}
+          RECEIPT_SHA: ${{ needs.package.outputs.receipt_sha }}
         run: |
-          test "$(sha256sum "$RUNNER_TEMP/multisport-service/source-manifest.json" | cut -d' ' -f1)" = "$MANIFEST_SHA"
-          if [ "$EXPECTED_MODE" = install ]; then
-            test "$(sha256sum "$RUNNER_TEMP/multisport-service/plan.json" | cut -d' ' -f1)" = "$PLAN_SHA"
+          if [ "$EXPECTED_MODE" = verify ]; then
+            test "$(sha256sum "$RUNNER_TEMP/multisport-service/multisport-test-service-proof.json" | cut -d' ' -f1)" = "$RECEIPT_SHA"
+          else
+            test "$(sha256sum "$RUNNER_TEMP/multisport-service/source-manifest.json" | cut -d' ' -f1)" = "$MANIFEST_SHA"
+            if [ "$EXPECTED_MODE" = install ]; then
+              test "$(sha256sum "$RUNNER_TEMP/multisport-service/plan.json" | cut -d' ' -f1)" = "$PLAN_SHA"
+            fi
+            python tools/multisport-test-service.py check "$RUNNER_TEMP/multisport-service" "$GITHUB_SHA"
           fi
-          python tools/multisport-test-service.py check "$RUNNER_TEMP/multisport-service" "$GITHUB_SHA"
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIVEPALMES_TEST_BACKEND }}
@@ -171,6 +191,13 @@ jobs:
         with:
           name: multisport-test-service-proof
           path: ${{ runner.temp }}/multisport-service/multisport-test-service-proof.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.mode == 'verify'
+        with:
+          name: multisport-test-observation
+          path: ${{ runner.temp }}/multisport-service/multisport-test-observation.json
           if-no-files-found: error
           retention-days: 90
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
