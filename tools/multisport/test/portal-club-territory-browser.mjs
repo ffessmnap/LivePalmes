@@ -14,8 +14,8 @@ const now=Math.floor(Date.now()/1000), b64=obj=>Buffer.from(JSON.stringify(obj))
 const token=uid=>b64({alg:'none',typ:'JWT'})+'.'+b64({aud:'livepalmes-test',iss:'https://securetoken.google.com/livepalmes-test',sub:uid,user_id:uid,iat:now,exp:now+3600,auth_time:now,email:uid+'@example.invalid',email_verified:true,firebase:{sign_in_provider:'password'}})+'.fixture';
 const region1={id:'10',code:'R01',name:'Grand Est'},region2={id:'11',code:'R02',name:'Nouvelle Aquitaine'};
 const club={id:'90',name:'Club fictif du référentiel',shortName:'CF',city:'Ville fictive',federalNumber:'F90'};
-function context(uid){
- const legacyGeneral=uid==='legacy',validator=uid==='validator',national=uid==='national';
+function context(uid,roleUid=uid){
+ const legacyGeneral=roleUid==='legacy',validator=roleUid==='validator',national=roleUid==='national';
  const role=validator?'reference-validator':'national';
  const grants=validator||national?[{id:'1',roleCode:role,roleVersion:'1',scope:validator?{type:'general'}:{type:'national',disciplineId:'1'},scopeLabel:'Fictif',status:'active',effective:true,effectiveAt:'2026-01-02T10:00:00.000Z',expiresAt:null,revokedAt:null,version:'1',capabilities:validator?['ms.reference.validate']:['ms.discipline.manage'],activeDisciplineIds:[]}]:[];
  return {access:{uid,msStatus:grants.length?'active':'unregistered',revision:grants.length?'1':null,legacyGeneral,managementAllowed:legacyGeneral,grants},emailVerified:true,canRoster:legacyGeneral||national,canReview:legacyGeneral||national,canRequest:true,canInvite:false};
@@ -31,11 +31,11 @@ async function session(uid,width){
   if(url.origin===origin){
    if(url.pathname.startsWith('/api/multisport/')){
     const path=url.pathname.replace('/api/multisport/admin/','');calls.push(path);let body;
-    if(path==='workflows/context')body=context(uid);
+    if(path==='workflows/context')body=context(uid,uid==='validator-later'?(calls.filter(entry=>entry===path).length>1?'validator':'national'):uid);
     else if(path==='catalog'&&uid==='legacy')body={totalClubs:1,disciplines:[{code:'NAP',name:'Nage avec palmes',status:'pilote',version:'1',active:0,dormant:0,inactive:1}]};
     else if(path==='directory'&&uid==='legacy')body={clubs:[],nextCursor:null};
-    else if(path==='workflows/clubs'&&['legacy','validator'].includes(uid)){assert.equal(url.searchParams.get('search'),'CF');body={clubs:[club]};}
-    else if(path==='club-territories/90'&&['legacy','validator'].includes(uid)){
+    else if(path==='workflows/clubs'&&['legacy','validator','validator-later'].includes(uid)){assert.equal(url.searchParams.get('search'),'CF');body={clubs:[club]};}
+    else if(path==='club-territories/90'&&['legacy','validator','validator-later'].includes(uid)){
       if(request.method()==='POST'){
        const command=ClubTerritoryCorrection.parse(request.postDataJSON());writes.push(command);assert.equal(command.expectedVersion,detail.version);assert.equal(command.territoryId,region2.id);
        detail={...detail,territory:region2,effectiveRegion:region2,version:'2'};
@@ -57,8 +57,10 @@ async function session(uid,width){
  return {ctx,page,calls,writes,unexpected};
 }
 try{
- for(const [uid,width] of [['legacy',1440],['validator',390]]){
-  const x=await session(uid,width),p=x.page;await p.getByRole('button',{name:'Territoires des clubs',exact:true}).click();
+ for(const [uid,width] of [['legacy',1440],['validator',390],['validator-later',390]]){
+  const x=await session(uid,width),p=x.page;
+  if(uid==='validator-later'){await p.getByRole('heading',{name:'Mes habilitations',exact:true}).waitFor();assert.equal(await p.getByRole('button',{name:'Territoires des clubs',exact:true}).count(),0);await p.getByRole('button',{name:'Actualiser mes droits',exact:true}).click();}
+  await p.getByRole('button',{name:'Territoires des clubs',exact:true}).click();
   await p.locator('#territory-club-search').fill('CF');await p.getByRole('button',{name:'Rechercher',exact:true}).click();await p.getByRole('button',{name:'Choisir',exact:true}).click();
   await p.getByText('Région utilisée pour les demandes',{exact:false}).waitFor();assert(await p.getByText('Référence géographique NAP : Grand Est',{exact:true}).isVisible());
   assert(await p.locator('#territory-region option[value=""]').isDisabled());
