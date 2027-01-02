@@ -4,7 +4,7 @@ import { TEST_PROJECT } from './test-recipe.mjs';
 const adminPrefix = '/api/multisport/admin/';
 const headers = {'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow'};
 const reply = (status, body) => ({status, headers, body});
-const testOrigin = origin => /^https:\/\/livepalmes-test(?:--[a-z0-9-]+)?\.web\.app$/.test(origin);
+const testOrigin = origin => origin === 'https://livepalmes-test--multisport.web.app';
 
 function classifyRoute(method, url) {
   if (!url.pathname.startsWith(adminPrefix)) return null;

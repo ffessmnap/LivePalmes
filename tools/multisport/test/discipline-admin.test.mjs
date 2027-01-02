@@ -134,3 +134,17 @@ test('keeps the existing directory limit', async () => {
   assert.equal(db.state.disciplines.length, 64);
   assert.equal(db.state.receipts.length, 0);
 });
+
+test('discards a broken SQL connection when rollback cannot complete', async()=>{
+  const db=fixture();
+  db.failNextJournal();
+  const pool={async getConnection(){
+    const conn=await db.pool.getConnection();
+    conn.rollback=async()=>{throw new Error('Fixture connection lost');};
+    conn.destroy=()=>db.calls.push('DESTROY');
+    return conn;
+  }};
+  await assert.rejects(createDisciplineAdminService(pool).mutate(create(),admin),/Audit deliberately unavailable/);
+  assert(db.calls.includes('DESTROY'));
+  assert(!db.calls.includes('RELEASE'));
+});

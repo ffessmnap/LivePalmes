@@ -7,6 +7,7 @@ import { DirectoryCatalog, DirectoryPage, DisciplineIdentity, type DirectoryCata
 const props = defineProps<{ request?: (path: string, signal?: AbortSignal) => Promise<unknown>; remote?: boolean; adminMutate?: ((path: string, command: unknown) => Promise<unknown>) | undefined }>();
 const adminEnabled = computed(() => Boolean(props.adminMutate));
 const selectedClubId = ref<string | null>(null);
+const activeMutations = ref(0);
 const catalog = ref<Catalog | null>(null);
 const page = ref<Page>({ clubs: [], nextCursor: null });
 const view = ref<'directory' | 'disciplines'>('directory');
@@ -103,9 +104,10 @@ function saveDraft() {
   newDiscipline();
 }
 function selectView(next: 'directory' | 'disciplines') { view.value=next; selectedClubId.value=null; }
-function submitMutation(path:string, command:unknown):Promise<unknown> {
-  if (!props.adminMutate) return Promise.reject(new Error('Modification TEST indisponible.'));
-  return props.adminMutate(path, command);
+async function submitMutation(path:string, command:unknown):Promise<unknown> {
+  if (!props.adminMutate) throw new Error('Modification TEST indisponible.');
+  activeMutations.value++;
+  try { return await props.adminMutate(path, command); } finally { activeMutations.value--; }
 }
 function refreshAfterChange() { void load(true, true); }
 function resetDrafts() { pendingCatalog.value=[]; pendingClub.value=[]; newDiscipline(); }
@@ -128,11 +130,11 @@ onUnmounted(() => { request?.abort(); if (debounce) clearTimeout(debounce); });
         <h1>Administration Multisport</h1>
         <p class="subtitle">Référentiel des clubs et des disciplines de la base TEST.</p>
       </div>
-      <button class="secondary" type="button" :disabled="busy" @click="load(true, true)">Actualiser</button>
+      <button class="secondary" type="button" :disabled="busy || activeMutations>0" @click="load(true, true)">Actualiser</button>
     </div>
     <nav aria-label="Administration" class="live-nav">
-      <button type="button" :class="{selected:view==='directory'}" @click="selectView('directory')">Annuaire des clubs</button>
-      <button type="button" :class="{selected:view==='disciplines'}" @click="selectView('disciplines')">Gestion des disciplines</button>
+      <button type="button" :class="{selected:view==='directory'}" :disabled="activeMutations>0" @click="selectView('directory')">Annuaire des clubs</button>
+      <button type="button" :class="{selected:view==='disciplines'}" :disabled="activeMutations>0" @click="selectView('disciplines')">Gestion des disciplines</button>
     </nav>
     <p v-if="error" class="feedback blocked" role="alert">{{ error }}</p>
     <p v-if="busy && !catalog" class="empty" role="status">Connexion à la base TEST…</p>

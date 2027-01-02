@@ -34,7 +34,15 @@ async function locked(connection, identity, action) {
   }
 }
 
-async function ledger(connection) {
+function selection({previews = false, adminWithoutProjection = false} = {}) {
+  if (adminWithoutProjection) {
+    assert(previews, 'Le journal administration exige les objets R11');
+    return migrations.filter(migration=>migration.id !== '003-r12-preview');
+  }
+  return previews ? migrations : migrations.filter(migration=>migration.stage==='initial');
+}
+
+async function ledger(connection, selected) {
   await connection.query(`CREATE TABLE IF NOT EXISTS ms_schema_migrations (
     id VARCHAR(64) COLLATE utf8mb4_0900_bin PRIMARY KEY,
     checksum CHAR(64) NOT NULL,
@@ -45,7 +53,7 @@ async function ledger(connection) {
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin`);
   const [rows] = await connection.query('SELECT * FROM ms_schema_migrations ORDER BY id');
   for (const [index, row] of rows.entries()) {
-    const migration = migrations[index];
+    const migration = selected[index];
     assert.equal(row.id, migration?.id, 'Historique de migrations incohérent');
     assert.equal(row.checksum, migration.hash, 'Migration modifiée');
     assert.equal(row.stage, migration.stage);
@@ -55,10 +63,10 @@ async function ledger(connection) {
   return rows;
 }
 
-export async function applyLocal(connection, identity, { previews = false } = {}) {
+export async function applyLocal(connection, identity, options = {}) {
   return locked(connection, identity, async () => {
-    const rows = await ledger(connection);
-    const selected = previews ? migrations : migrations.filter(migration => migration.stage === 'initial');
+    const selected = selection(options);
+    const rows = await ledger(connection, selected);
     assert(rows.length <= selected.length, 'Prévisualisations présentes : sélection incohérente');
     const applied = [];
     for (const migration of selected.slice(rows.length)) {
@@ -78,9 +86,9 @@ export async function applyLocal(connection, identity, { previews = false } = {}
   });
 }
 
-export async function rollbackLocal(connection, identity) {
+export async function rollbackLocal(connection, identity, {adminWithoutProjection = false} = {}) {
   return locked(connection, identity, async () => {
-    const rows = await ledger(connection);
+    const rows = await ledger(connection, selection({previews:true,adminWithoutProjection}));
     for (const row of rows.toReversed()) {
       const migration = migrations.find(item => item.id === row.id);
       await connection.execute('UPDATE ms_schema_migrations SET state = ? WHERE id = ?', ['rolling_back', row.id]);

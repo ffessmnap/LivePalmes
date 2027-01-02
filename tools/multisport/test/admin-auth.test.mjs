@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { createAuthenticatedAdminHandler } from '../apps/server/admin-handler.mjs';
 import { checkRecipeMigrations, configuredProject, createQualifiedRecipePool, TEST_PROJECT } from '../apps/server/test-recipe.mjs';
 
-const origin = 'https://livepalmes-test--connected-test.web.app';
+const origin = 'https://livepalmes-test--multisport.web.app';
 const auth = {authorization:'Bearer valid.token',origin};
 const prefix = '/api/multisport/admin/';
 const req = (path, method='GET', headers=auth, body=undefined, bodyBytes=undefined) => ({url:prefix+path,method,headers,body,bodyBytes});
@@ -29,6 +29,7 @@ test('admin routes are TEST-only and validate access before opening the database
   assert.equal((await x.handler(req('catalog?unknown=1'))).status,400);
   assert.equal((await x.handler(write('disciplines',{},{authorization:auth.authorization}))).status,403);
   assert.equal((await x.handler(write('disciplines',{}, {...auth,origin:'https://livepalmes.web.app'}))).status,403);
+  assert.equal((await x.handler(write('disciplines',{}, {...auth,origin:'https://livepalmes-test--unknown.web.app'}))).status,403);
   assert.equal((await x.handler(req('disciplines','POST',auth,{},10))).status,415);
   assert.equal((await x.handler(write('disciplines',{},auth,9000))).status,413);
   assert.deepEqual(x.calls,[]);

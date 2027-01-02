@@ -75,7 +75,7 @@ Le test de lecture sur le référentiel RECETTE complet se lance pendant que le 
 
 ### Candidat de portail connecté Firebase TEST
 
-Le second build connecté est réservé à l’hôte TEST et au chemin `/multisport-test/`. Il initialise Firebase Auth avec la configuration existante du projet TEST uniquement, conserve la session dans le navigateur, accepte les comptes existants et la vérification TOTP lorsqu’elle est demandée. Tous les appels au service d’annuaire portent un jeton Firebase. Le service `@livepalmes/multisport-server` exporte exclusivement `multisportReadTest`, qui refuse tout environnement hors `livepalmes-test`, vérifie le jeton et sa révocation, puis relit le profil actif `admin.full` avant l’ouverture du pool. Un administrateur national, régional ou club sans `admin.full` reçoit un refus. Le service ne crée aucun compte ni droit et n'accepte que les deux GET de consultation. Le compte d’exécution TEST existant est fixé explicitement. Le secret RECETTE existant, la preuve d’identité de la cible et la connexion TLS sont contrôlés, ainsi que l’état des deux migrations. Les modifications de discipline restent en brouillon.
+Le second build connecté est réservé à l’hôte TEST et au chemin `/multisport-test/`. Il initialise Firebase Auth avec la configuration existante du projet TEST uniquement, conserve la session dans le navigateur, accepte les comptes existants et la vérification TOTP lorsqu’elle est demandée. Tous les appels au service d’annuaire portent un jeton Firebase. Le paquet de consultation `@livepalmes/multisport-server` exporte exclusivement `multisportReadTest`, qui refuse tout environnement hors `livepalmes-test`, vérifie le jeton et sa révocation, puis relit le profil actif `admin.full` avant l’ouverture du pool. Un administrateur national, régional ou club sans `admin.full` reçoit un refus. Le service ne crée aucun compte ni droit et n'accepte que les deux GET de consultation. Le compte d’exécution TEST existant est fixé explicitement. Le secret RECETTE existant, la preuve d’identité de la cible et la connexion TLS sont contrôlés, ainsi que l’état des migrations du référentiel. Dans ce build de consultation, les modifications de discipline restent en brouillon.
 
 ```powershell
 npm run build -w @livepalmes/contracts
@@ -84,3 +84,21 @@ npm run build:connected -w @livepalmes/portal
 ```
 
 Les sorties ignorées par Git sont `.local/server-connected-dist/` (paquet serveur autonome `index.cjs`, package et lockfile) et `.local/portal-connected-dist/` (interface et ressources relatives). La publication nécessite un canal Hosting TEST réservé avec réécriture des deux routes de consultation, CSP limitée à cette page et au projet Firebase TEST, et le circuit Infrastructure qui démontre que seule la nouvelle fonction est ajoutée et que les 123 fonctions NAP conservent leurs révisions et leur reçu. Aucune publication vers PROD ni modification des permissions NAP n’est requise. Le test d’autorisation couvre le projet, les méthodes, les états, la révocation, le profil et l’absence de lecture SQL pour les demandes refusées.
+
+## Administration Multisport TEST — disciplines et clubs
+
+Le build d’administration utilise un paquet serveur distinct exportant uniquement `multisportAdminTest`, et un build Vue distinct. Les comptes existants doivent avoir `admin.full` actif dans Firebase TEST. L’API de gestion réserve les données privées et les mutations à ces comptes, maintient la vérification de révocation et exige une requête JSON de même origine TEST pour les écritures. Les identifiants des acteurs proviennent du jeton Firebase.
+
+- Le catalogue autorise la création et la modification du nom et du statut de module. Le code est immuable, aucune suppression. Les versions et le journal `ms_discipline_changes` garantissent les confirmations concurrentes et répétées.
+- Les coordonnées et leur visibilité sont modifiables dans le référentiel commun, avec provenance, version et journal existants. L’identité fédérale reste protégée par le futur circuit national.
+- Une discipline non NAP au statut pilote ou ouverte peut être activée. La mise en sommeil exige un adaptateur transactionnel exhaustif des engagements. Tant que cet adaptateur manque, le serveur refuse la mise en sommeil. La gestion du rattachement NAP reste dans le système historique pendant la transition.
+- Les consultations de l’administration utilisent le catalogue sans cache inter-requête après une confirmation. Les API d’origine restent dans leur paquet de lecture seule.
+
+```powershell
+npm run build -w @livepalmes/contracts
+npm run build:admin -w @livepalmes/multisport-server
+npm run build:admin -w @livepalmes/portal
+node test/portal-admin-browser.mjs
+```
+
+Les sorties sont `.local/server-admin-dist/` et `.local/portal-admin-dist/`. La migration additive 004 doit être précédée de la mise à jour ciblée du lecteur pour qu’il accepte l’ancien et le nouveau registre. La migration 003 de projection NAP reste hors périmètre de la RECETTE. La nouvelle API d’administration exige 004 au statut appliqué. Un déploiement nécessite le circuit Infrastructure avec preuve des services existants, qualification de la base TEST, contrôle des deux paquets et site Hosting réservé. Les tests Node et navigateur synthétiques ne contactent ni Firebase ni MySQL distants. La recette MySQL utilise une base jetable et des données fictives.

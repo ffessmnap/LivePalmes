@@ -9,6 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import mysql from 'mysql2/promise';
 import { applyLocal, rollbackLocal } from '../migrations/local-runner.mjs';
 import { exerciseDisciplineAdmin } from './discipline-admin-mysql.mjs';
+import { exerciseClubAdminFixture } from './club-admin-fixture.mjs';
 
 const local = fileURLToPath(new URL('../.local/', import.meta.url));
 const basedir = process.env.LP_MS_LOCAL_MYSQL_BASEDIR || join(local, 'mysql-9.7.4-winx64');
@@ -110,7 +111,12 @@ try {
   console.log('Prévisualisations R11/R12 : activation PSP seule et projection native liée au bon club/source.');
 
   const adminPool = mysql.createPool({...config,database,connectionLimit:4});
-  try { await exerciseDisciplineAdmin(adminPool); } finally { await adminPool.end(); }
+  try {
+    await exerciseDisciplineAdmin(adminPool);
+    const clubsResult = await exerciseClubAdminFixture(adminPool, identity);
+    assert.equal(clubsResult.nativeUnchanged,true);
+    console.log('Administration clubs MySQL : '+clubsResult.operations+' opérations journalisées, table native inchangée.');
+  } finally { await adminPool.end(); }
 
   await q("ALTER TABLE ms_clubs ADD COLUMN fixture_drift INT NULL");
   await assert.rejects(applyLocal(db, identity, { previews: true }), /Dérive/);
@@ -119,6 +125,15 @@ try {
   assert.deepEqual(await q("SELECT num_club,nom_club FROM clubs"), [{ num_club: 587, nom_club: 'Club natif fictif' }]);
   const after = await q("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()");
   assert.deepEqual(after.map(row => row.TABLE_NAME), ['clubs']);
+  assert.deepEqual(await applyLocal(db,identity),['001-r10']);
+  const targeted={previews:true,adminWithoutProjection:true};
+  assert.deepEqual(await applyLocal(db,identity,targeted),['002-r11-preview','004-r13-discipline-admin']);
+  assert.deepEqual(await applyLocal(db,identity,targeted),[]);
+  const [targetedRows]=await db.query('SELECT id FROM ms_schema_migrations ORDER BY id');
+  assert.deepEqual(targetedRows.map(row=>row.id),['001-r10','002-r11-preview','004-r13-discipline-admin']);
+  assert.equal((await q("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ms_nap_club_projection'")).length,0);
+  await rollbackLocal(db,identity,{adminWithoutProjection:true});
+  console.log('Ordre RECETTE 001+002+004 sans projection 003 : vérifié.');
   await q('CREATE TABLE ms_disciplines (collision INT)');
   await assert.rejects(applyLocal(db, identity), /Collision/);
   await q('DROP TABLE ms_disciplines');

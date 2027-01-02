@@ -99,6 +99,7 @@ export function createDisciplineAdminService(pool) {
     for (let attempt = 0; attempt < 3; attempt++) {
       const conn = await pool.getConnection();
       let started = false;
+      let destroyed = false;
       try {
         await conn.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
         await conn.beginTransaction();
@@ -107,12 +108,14 @@ export function createDisciplineAdminService(pool) {
         await conn.commit();
         return response;
       } catch (error) {
-        if (started) await conn.rollback();
+        if (started) {
+          try { await conn.rollback(); } catch { destroyed = true; conn.destroy(); throw error; }
+        }
         // A duplicate or an InnoDB lock conflict may be caused by another
         // delivery of this operation. The next transaction checks its receipt.
         if (!RETRYABLE.has(error?.code)) throw error;
         if (attempt === 2) reject(503, 'RETRY_LATER', 'Le catalogue est occupé. Réessayez la même modification.');
-      } finally { conn.release(); }
+      } finally { if (!destroyed) conn.release(); }
     }
   }
   return { mutate };
