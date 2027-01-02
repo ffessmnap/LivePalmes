@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "project": "livepalmes-test",
+  "readerRun": 53297336788,
+  "adminRun": 53297857627,
+  "passed": true,
+  "productionTouched": false,
+  "targetDigest": "392985859bb844d70ee0a6ab71efa20e515af2588c74fa3ea2beb8674af7f9f1",
+  "applicationProofSha256": "cb3ead9f9709e8aca880d593b6650d5093ce7936dac0b1ef58bfe3bb6c6befb5",
+  "previousMigrationProofSha256": "8d57acef9cd63114b277652632dc0d2251322e4607f77e9ce52bd994fbf9952c",
+  "migrationSha256": "8d2eb7afc1b8fde8e44c749b316502dd433edfd3413b2af0580e489b2e7ad6b3",
+  "initialMigrations": [
+    "001-r10",
+    "002-r11-preview",
+    "004-r13-discipline-admin",
+    "005-r15-access-admin"
+  ],
+  "finalMigrations": [
+    "001-r10",
+    "002-r11-preview",
+    "004-r13-discipline-admin",
+    "005-r15-access-admin",
+    "006-r15-access-workflows"
+  ],
+  "createdTables": [
+    "ms_access_cases",
+    "ms_access_case_events",
+    "ms_access_case_notifications"
+  ],
+  "initialMsTables": 25,
+  "finalMsTables": 28,
+  "nativeComparison": {
+    "equal": true,
+    "referenceTables": 88,
+    "candidateTables": 88,
+    "differences": []
+  },
+  "nativeUnchanged": true,
+  "accessTablesUnchanged": true,
+  "priorMsTablesUnchanged": true,
+  "clubsBefore": 1965,
+  "clubsAfter": 1965,
+  "newTableRows": {
+    "ms_access_cases": 0,
+    "ms_access_case_events": 0,
+    "ms_access_case_notifications": 0
+  },
+  "territoriesBefore": 15,
+  "territoriesAfter": 15,
+  "territoryReferencesBefore": 30,
+  "territoryReferencesAfter": 30,
+  "schemaScopedRW": true,
+  "tlsConfirmed": true,
+  "completedAtUtc": "2027-01-02T12:36:22.189Z"
+}
