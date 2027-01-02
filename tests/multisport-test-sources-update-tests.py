@@ -202,6 +202,34 @@ class Tests(unittest.TestCase):
                 bad=copy.deepcopy(fourth);bad['steps'][-1]['refusals']=bad['steps'][-1]['refusals'][:-1]
                 with self.assertRaises(ValueError):m.ms.sources_chain_state(bad)
 
+    def test_club_space_admin_only_and_closed_contract_transition(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);chain,rows,contents=root_chain(root);g=FakeSources(rows,contents,chain)
+            first,_=apply(root/'access-reader',chain,g,'reader',CANDIDATE,101);second,_=apply(root/'access-admin',first,g,'admin',CANDIDATE,102)
+            with patch.object(m.ms,'source_release_kind',return_value=m.ms.CLUB_SPACE_RELEASE):
+                premature=package(root/'club-too-early',second,'admin','c'*40)
+                with self.assertRaises(ValueError):m.qualify(premature,'c'*40,'admin',g)
+            with patch.object(m.ms,'source_release_kind',return_value='workflows'):
+                third,_=apply(root/'workflow-reader',second,g,'reader','f'*40,103);fourth,_=apply(root/'workflow-admin',third,g,'admin','f'*40,104)
+            self.assertEqual(len(fourth['steps'][-1]['refusals']),36)
+            with patch.object(m.ms,'source_release_kind',return_value=m.ms.CLUB_SPACE_RELEASE):
+                fifth,_=apply(root/'club-admin',fourth,g,'admin','c'*40,105)
+            state,packages,run,kind=m.ms.sources_chain_state(fifth)
+            self.assertEqual((run,kind),(105,'admin'))
+            self.assertEqual(packages['reader']['run'],103)
+            self.assertEqual(len(packages['admin']['refusals']),57)
+            self.assertEqual(packages['admin']['signupPolicy'],packages['reader']['signupPolicy'])
+            self.assertTrue(h.release_packages_compatible(packages,m.ms.CLUB_SPACE_RELEASE))
+            self.assertFalse(h.release_packages_compatible(packages,'workflows'))
+            self.assertTrue(h.release_packages_compatible({'reader':dict(packages['reader'],releaseKind=m.ms.CLUB_SPACE_RELEASE),'admin':packages['admin']},m.ms.CLUB_SPACE_RELEASE))
+            self.assertFalse(h.release_packages_compatible({'reader':dict(packages['reader'],releaseKind='access'),'admin':packages['admin']},m.ms.CLUB_SPACE_RELEASE))
+            with patch.object(m.ms,'source_release_kind',return_value='workflows'):
+                downgrade=package(root/'workflow-downgrade',fifth,'admin','e'*40)
+                with self.assertRaises(ValueError):m.qualify(downgrade,'e'*40,'admin',g)
+            self.assertEqual(g.writes,['reader','admin','reader','admin','admin'])
+            tampered=copy.deepcopy(fifth);tampered['steps'][-1]['refusals']=tampered['steps'][-1]['refusals'][:-1]
+            with self.assertRaises(ValueError):m.ms.sources_chain_state(tampered)
+
     def test_workflow_hosting_requires_005_and_006_and_refuses_unauthenticated_routes(self):
         import io
         with tempfile.TemporaryDirectory() as name:
@@ -264,6 +292,22 @@ class Tests(unittest.TestCase):
                     served=h.served_check(folder)
                 self.assertEqual(len(served),len(entries)+3+30)
                 self.assertEqual(sum(r.get('method')=='POST' for r in served),15)
+                with patch.object(m.ms,'source_release_kind',return_value=m.ms.CLUB_SPACE_RELEASE):
+                    fifth,_=apply(root/'club-admin',fourth,g,'admin','c'*40,105)
+                state,new_packages,_,_=m.ms.sources_chain_state(fifth)
+                new_candidate='c'*40
+                new_manifest=manifest|{'schema':5,'candidate':new_candidate,'backend':{k:{'run':new_packages[k]['run'],'sourceSha256':new_packages[k]['sourceSha256'],'target':new_packages[k]['target']} for k in m.ms.SOURCE_NAMES}}
+                new_evidence=evidence|{'schema':5,'candidate':new_candidate,'sourcesRun':105}
+                m.write(folder/'manifest.json',new_manifest);m.write(folder/'evidence.json',new_evidence);m.write(folder/'sources-chain.json',fifth)
+                with patch.object(h.service,'source_release_kind',return_value=h.service.CLUB_SPACE_RELEASE):
+                    self.assertEqual(len(h.package_hash(folder,new_candidate)),64)
+                    with patch.object(h.urllib.request,'build_opener',return_value=Opener()):
+                        served_club=h.served_check(folder)
+                    self.assertEqual(len(served_club),len(served)+3*len(h.service.CLUB_SPACE_PROBES))
+                    self.assertEqual(sum(r.get('method')=='POST' for r in served_club),21)
+                    m.write(folder/'sources-chain.json',fourth)
+                    with self.assertRaises(ValueError):h.package_hash(folder,new_candidate)
+                    m.write(folder/'sources-chain.json',fifth)
 
 
 if __name__=='__main__':unittest.main()

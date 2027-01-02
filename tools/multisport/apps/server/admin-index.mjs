@@ -7,6 +7,8 @@ import { createDirectoryService } from '../portal/directory-server.mjs';
 import { createAuthenticatedAdminHandler } from './admin-handler.mjs';
 import { createDisciplineAdminService, DisciplineAdminError } from './discipline-admin.mjs';
 import { createClubAdminService, ClubAdminError } from './club-admin.mjs';
+import { createClubSpaceService } from './club-space.mjs';
+import { createClubTerritoryAdminService, ClubTerritoryAdminError } from './club-territory-admin.mjs';
 import { createAccessAdminService, AccessAdminError } from './access-admin.mjs';
 import { createAccessProfileDirectory, AccessDirectoryError } from './access-profile-directory.mjs';
 import { createAccessWorkflowService, WorkflowError } from './access-workflows.mjs';
@@ -45,6 +47,16 @@ async function loadWorkflows(identities) {
   await assertWorkflowRecipeSchema(pool);
   return createAccessWorkflowService(pool,identities);
 }
+async function loadClubSpace(identities) {
+  const {pool}=await loadAccessPool();
+  await assertWorkflowRecipeSchema(pool);
+  return createClubSpaceService(pool,identities);
+}
+async function loadClubTerritory(){
+  const {pool}=await loadAccessPool();
+  await assertWorkflowRecipeSchema(pool);
+  return createClubTerritoryAdminService(pool);
+}
 async function workflowSchemaReady(){
   try {const {pool}=await loadAccessPool();await assertWorkflowRecipeSchema(pool);return true;}catch{return false;}
 }
@@ -55,7 +67,7 @@ export const multisportAdminTest = onRequest({region:'europe-west1',serviceAccou
     if (app.options.projectId !== TEST_PROJECT) throw new Error('Unexpected Firebase project.');
     const auth = getAuth(app), db = getFirestore(app);
     const identities=createWorkflowIdentities({db,auth});
-    const handler = createAuthenticatedAdminHandler({projectId:TEST_PROJECT,verifyToken:token=>auth.verifyIdToken(token,true),readProfile:async uid=>{const snapshot=await db.collection('users').doc(uid).get();return snapshot.exists?snapshot.data():null;},getServices:loadServices,getAccessServices:loadAccessServices,accessProfiles:createAccessProfileDirectory({db,auth,allowMultisportOnly:workflowSchemaReady}),getWorkflows:()=>loadWorkflows(identities),verifyClubSuccessors:async uids=>[...(await identities.many(uids)).values()].some(identity=>identity.usable),mutationErrorClasses:[DisciplineAdminError,ClubAdminError,AccessAdminError,AccessDirectoryError,WorkflowError]});
+    const handler = createAuthenticatedAdminHandler({projectId:TEST_PROJECT,verifyToken:token=>auth.verifyIdToken(token,true),readProfile:async uid=>{const snapshot=await db.collection('users').doc(uid).get();return snapshot.exists?snapshot.data():null;},getServices:loadServices,getAccessServices:loadAccessServices,accessProfiles:createAccessProfileDirectory({db,auth,allowMultisportOnly:workflowSchemaReady}),getWorkflows:()=>loadWorkflows(identities),getClubSpace:()=>loadClubSpace(identities),getClubTerritory:loadClubTerritory,verifyClubSuccessors:async uids=>[...(await identities.many(uids)).values()].some(identity=>identity.usable),mutationErrorClasses:[DisciplineAdminError,ClubAdminError,AccessAdminError,AccessDirectoryError,WorkflowError,ClubTerritoryAdminError]});
     const result = await handler({method:req.method,url:req.originalUrl||req.url,headers:req.headers,body:req.body,bodyBytes:req.rawBody?.length});
     for (const [key,value] of Object.entries(result.headers)) res.set(key,value);
     res.status(result.status).json(result.body);

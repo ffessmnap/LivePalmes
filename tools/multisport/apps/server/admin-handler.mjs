@@ -9,6 +9,15 @@ const testOrigin = origin => origin === 'https://livepalmes-test-multisport.web.
 function classifyRoute(method, url) {
   if (!url.pathname.startsWith(adminPrefix)) return null;
   const tail = url.pathname.slice(adminPrefix.length);
+  const territoryClub = /^club-territories\/([1-9][0-9]{0,19})$/.exec(tail);
+  if(territoryClub) return {type:method==='GET'?'club-territory-detail':method==='POST'?'club-territory-change':'method-not-allowed',id:territoryClub[1]};
+  if (tail === 'club-space') return {type:method==='GET'?'club-space-list':'method-not-allowed'};
+  const scopedClub = /^club-space\/([1-9][0-9]{0,19})(?:\/(responsibles|invitations))?$/.exec(tail);
+  if (scopedClub) {
+    if (method === 'GET') return {type:scopedClub[2]?'club-space-'+scopedClub[2]:'club-space-detail',id:scopedClub[1]};
+    if (method === 'POST' && !scopedClub[2]) return {type:'club-space-change',id:scopedClub[1]};
+    return {type:'method-not-allowed'};
+  }
   if(tail.startsWith('workflows/')) {
     const leaf=tail.slice('workflows/'.length);
     if(['context','options','roster','clubs','cases'].includes(leaf))return {type:method==='GET'?'workflow-'+leaf:'method-not-allowed'};
@@ -34,14 +43,14 @@ function classifyRoute(method, url) {
   return null;
 }
 
-export function createAuthenticatedAdminHandler({projectId,verifyToken,readProfile,getServices,getAccessServices,accessProfiles,getWorkflows,verifyClubSuccessors,mutationErrorClasses=[]}) {
+export function createAuthenticatedAdminHandler({projectId,verifyToken,readProfile,getServices,getAccessServices,accessProfiles,getWorkflows,getClubSpace,getClubTerritory,verifyClubSuccessors,mutationErrorClasses=[]}) {
   if (projectId !== TEST_PROJECT) throw new Error('Multisport administration is TEST-only.');
   return async request => {
     const url = new URL(request.url, 'https://multisport.invalid');
     const route = classifyRoute(request.method, url);
     if (!route) return reply(404, {error:'Service introuvable.'});
     if (route.type === 'method-not-allowed') return reply(405, {error:'Méthode indisponible.'});
-    if (!['directory','access-list','workflow-clubs','workflow-cases'].includes(route.type) && url.search) return reply(400, {error:'Paramètre inconnu.'});
+    if (!['directory','access-list','workflow-clubs','workflow-cases','club-space-responsibles','club-space-invitations'].includes(route.type) && url.search) return reply(400, {error:'Paramètre inconnu.'});
     const origin = request.headers.origin;
     if (origin && (typeof origin !== 'string' || !testOrigin(origin))) return reply(403, {error:'Origine TEST requise.'});
     if (request.method === 'POST' && (!origin || !testOrigin(origin))) return reply(403, {error:'Origine TEST requise.'});
@@ -59,10 +68,28 @@ export function createAuthenticatedAdminHandler({projectId,verifyToken,readProfi
     let profile;
     try { profile = await readProfile(token.uid); } catch { return reply(503, {error:'Vérification des droits indisponible.'}); }
     const workflowRoute=route.type.startsWith('workflow-');
-    if (profile?.status !== 'active' && (!workflowRoute || profile)) return reply(403, {error:route.type.startsWith('access-')||workflowRoute?'Compte LivePalmes désactivé ou absent.':'Accès réservé aux administrateurs généraux.'});
+    const clubSpaceRoute=route.type.startsWith('club-space-');
+    const territoryRoute=route.type.startsWith('club-territory-');
+    if (profile?.status !== 'active' && (!(workflowRoute||clubSpaceRoute||territoryRoute) || profile)) return reply(403, {error:route.type.startsWith('access-')||workflowRoute||clubSpaceRoute||territoryRoute?'Compte LivePalmes désactivé ou absent.':'Accès réservé aux administrateurs généraux.'});
     const legacyGeneral = profile?.capabilities?.['admin.full'] === true;
-    if (!workflowRoute && route.type !== 'access-self' && !legacyGeneral) return reply(403, {error:'Accès réservé aux administrateurs généraux.'});
+    if (!workflowRoute && !clubSpaceRoute && !territoryRoute && route.type !== 'access-self' && !legacyGeneral) return reply(403, {error:'Accès réservé aux administrateurs généraux.'});
     try {
+      if(territoryRoute){
+        if(!getClubTerritory)return reply(503,{error:'La correction territoriale TEST est indisponible.'});
+        const service=await getClubTerritory(),actor={uid:token.uid,profile};
+        return route.type==='club-territory-detail'?reply(200,await service.detail(route.id,actor)):reply(200,await service.mutate(route.id,request.body,actor));
+      }
+      if(clubSpaceRoute){
+        if(!getClubSpace)return reply(503,{error:'L’espace club TEST est indisponible.'});
+        const space=await getClubSpace();
+        switch(route.type){
+          case 'club-space-list':return reply(200,await space.list(token.uid));
+          case 'club-space-detail':return reply(200,await space.detail(route.id,token.uid));
+          case 'club-space-change':return reply(200,await space.mutate(route.id,request.body,token.uid));
+          case 'club-space-responsibles':return reply(200,await space.responsibles(route.id,token.uid,url.searchParams));
+          case 'club-space-invitations':return reply(200,await space.invitations(route.id,token.uid,url.searchParams));
+        }
+      }
       if(workflowRoute){
         if(!getWorkflows)return reply(503,{error:'Les demandes et invitations TEST sont indisponibles.'});
         const workflows=await getWorkflows(),actor={uid:token.uid,email:token.email??null,emailVerified:token.email_verified===true,profile};

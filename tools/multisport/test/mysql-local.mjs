@@ -12,6 +12,8 @@ import { exerciseDisciplineAdmin } from './discipline-admin-mysql.mjs';
 import { exerciseClubAdminFixture } from './club-admin-fixture.mjs';
 import { exerciseAccessAdminFixture } from './access-admin-fixture.mjs';
 import { exerciseAccessWorkflowsFixture } from './access-workflows-fixture.mjs';
+import { exerciseClubSpaceFixture } from './club-space-fixture.mjs';
+import { exerciseClubTerritoryFixture } from './club-territory-mysql-fixture.mjs';
 
 const local = fileURLToPath(new URL('../.local/', import.meta.url));
 const basedir = process.env.LP_MS_LOCAL_MYSQL_BASEDIR || join(local, 'mysql-9.7.4-winx64');
@@ -119,10 +121,14 @@ try {
     assert.equal(accessResult.nativeUnchanged,true);
     console.log('Administration habilitations MySQL : '+accessResult.operations+' opérations journalisées, table native inchangée.');
     await exerciseAccessWorkflowsFixture(adminPool,identity);
+    await exerciseClubSpaceFixture(adminPool,identity);
+    console.log('Espace club MySQL : périmètres, provenance, invitations et sérialisation des habilitations vérifiés.');
     console.log('Demandes, invitations et annuaire régional MySQL : étanchéité des périmètres et journalisation vérifiées.');
     const clubsResult = await exerciseClubAdminFixture(adminPool, identity);
     assert.equal(clubsResult.nativeUnchanged,true);
     console.log('Administration clubs MySQL : '+clubsResult.operations+' opérations journalisées, table native inchangée.');
+    assert.equal((await exerciseClubTerritoryFixture(adminPool,identity)).nativeUnchanged,true);
+    console.log('Territoires des clubs : correction, autorité, concurrence, fallback NAP et journal vérifiés.');
   } finally { await adminPool.end(); }
 
   await q("ALTER TABLE ms_clubs ADD COLUMN fixture_drift INT NULL");

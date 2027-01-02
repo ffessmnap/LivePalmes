@@ -28,7 +28,7 @@ on:
         description: Creation/correction historique ou mise à jour applicative du site existant
         required: true
         type: choice
-        options: [historical, access, workflows]
+        options: [historical, access, workflows, club-space]
         default: historical
       sources_run:
         description: Dernier reçu sources TEST authentifié, 0 pour parcours historique
@@ -84,7 +84,7 @@ jobs:
           [[ "$PREVIOUS_RUN" =~ ^(0|[1-9][0-9]*)$ ]]
           [[ "$SOURCES_RUN" =~ ^(0|[1-9][0-9]*)$ ]]
           [[ "$SOURCES_KIND" =~ ^(reader|admin)$ ]]
-          if [[ "$RELEASE_KIND" =~ ^(access|workflows)$ ]]; then test "$PREVIOUS_RUN" != 0; test "$SOURCES_RUN" != 0; test "$ADMIN_RUN" = 53275709899
+          if [[ "$RELEASE_KIND" =~ ^(access|workflows|club-space)$ ]]; then test "$PREVIOUS_RUN" != 0; test "$SOURCES_RUN" != 0; test "$ADMIN_RUN" = 53275709899
           else test "$RELEASE_KIND" = historical; test "$SOURCES_RUN" = 0; fi
           if [ "$MODE" = readiness ]; then test "$READINESS_RUN" = 0
           else test "$MODE" = publish; [[ "$READINESS_RUN" =~ ^[1-9][0-9]*$ ]]; fi
@@ -110,7 +110,7 @@ jobs:
           npm --prefix tools/multisport run build -w @livepalmes/contracts
           npm --prefix tools/multisport run build -w @livepalmes/core
           npm --prefix tools/multisport run build:admin -w @livepalmes/portal
-          if [[ "$RELEASE_KIND" =~ ^(access|workflows)$ ]]; then
+          if [[ "$RELEASE_KIND" =~ ^(access|workflows|club-space)$ ]]; then
             npm --prefix tools/multisport run build -w @livepalmes/multisport-server
             npm --prefix tools/multisport run build:admin -w @livepalmes/multisport-server
             python tools/multisport-test-hosting.py prepare-access "$RUNNER_TEMP/ms-permanent" "$GITHUB_SHA" tools/multisport/.local/portal-admin-dist "$PREVIOUS_RUN" "$SOURCES_RUN" "$SOURCES_KIND" tools/multisport/.local/server-connected-dist tools/multisport/.local/server-admin-dist "$RELEASE_KIND"

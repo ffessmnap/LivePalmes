@@ -1,4 +1,4 @@
-import type { AccessGrant } from '@livepalmes/contracts';
+import type { AccessGrant, AccessSelf } from '@livepalmes/contracts';
 
 export const roleLabels: Record<AccessGrant['roleCode'], string> = {
   general: 'Administrateur général', national: 'Administrateur national', regional: 'Administrateur régional',
@@ -12,6 +12,10 @@ const legacyLabels: Record<string, string> = {
   'competitions.import': 'Import des résultats', 'dtn.view': 'Consultation DTN', 'dtn.manage': 'Gestion DTN',
   'consoles.access': 'Accès aux consoles', 'consoles.manage': 'Gestion des consoles',
 };
+
+export function canValidateClubTerritory(context:AccessSelf|null|undefined) {
+  return Boolean(context&&context.msStatus!=='suspended'&&(context.managementAllowed||context.grants.some(grant=>grant.effective&&grant.scope.type==='general'&&grant.capabilities.includes('ms.reference.validate'))));
+}
 
 export function legacyLabel(code: string) { return legacyLabels[code] ?? code; }
 export function firebaseStatusLabel(status: 'active' | 'inactive' | 'pending' | 'unknown') {

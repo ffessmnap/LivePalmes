@@ -282,18 +282,38 @@ WORKFLOW_PROBES = (
 )
 
 
+CLUB_SPACE_RELEASE = 'club-space'
+CLUB_SPACE_PROBES = (
+    ('GET','/api/multisport/admin/club-space'),
+    ('GET','/api/multisport/admin/club-space/1'),
+    ('POST','/api/multisport/admin/club-space/1'),
+    ('GET','/api/multisport/admin/club-space/1/responsibles'),
+    ('GET','/api/multisport/admin/club-space/1/invitations'),
+    ('GET','/api/multisport/admin/club-territories/1'),
+    ('POST','/api/multisport/admin/club-territories/1'),
+)
+SOURCE_RELEASE_RANK = {'access':0, 'workflows':1, CLUB_SPACE_RELEASE:2}
+
+
 def source_release_kind():
     known={'001-r10','002-r11-preview','003-r12-preview','004-r13-discipline-admin','005-r15-access-admin',WORKFLOWS_MIGRATION}
     found={p.name.removesuffix('.up.sql') for p in (ROOT/'tools/multisport/migrations').glob('*.up.sql')}
     require(found<=known,'Migration sans parcours de publication TEST qualifie')
+    club_space=ROOT/'tools/multisport/apps/server/club-space.mjs'
+    club_territories=ROOT/'tools/multisport/apps/server/club-territory-admin.mjs'
+    if club_space.is_file() or club_territories.is_file():
+        require(WORKFLOWS_SQL.is_file() and club_space.is_file() and club_territories.is_file(),
+                'Livraison espace club et territoire incomplete')
+        return CLUB_SPACE_RELEASE
     return 'workflows' if WORKFLOWS_SQL.is_file() else 'access'
 
 
 def source_probe_paths(kind,release_kind='access'):
-    require(kind in SOURCE_NAMES and release_kind in ('access','workflows'),'Profil sources inconnu')
+    require(kind in SOURCE_NAMES and release_kind in SOURCE_RELEASE_RANK,'Profil sources inconnu')
     if kind=='reader':return [('GET','/api/multisport/directory')]
     result=[('GET','/api/multisport/admin/catalog'),('GET','/api/multisport/admin/access/me')]
-    if release_kind=='workflows':result.extend(WORKFLOW_PROBES)
+    if release_kind!='access':result.extend(WORKFLOW_PROBES)
+    if release_kind==CLUB_SPACE_RELEASE:result.extend(CLUB_SPACE_PROBES)
     return result
 
 
@@ -330,13 +350,13 @@ def sources_artifact(kind):
 
 
 def sources_contract(kind,release_kind='access'):
-    require(kind in SOURCE_NAMES and release_kind in ('access','workflows'), 'Cible Multisport inconnue')
+    require(kind in SOURCE_NAMES and release_kind in SOURCE_RELEASE_RANK, 'Cible Multisport inconnue')
     value={'schema': 1, 'operation': 'sources-labels', 'project': PROJECT, 'service': SOURCE_NAMES[kind],
            'region': REGION, 'runtime': contract()['runtime'], 'runtimeAccount': contract()['runtimeAccount'],
            'secret': SECRET, 'secretVersion': contract()['secretVersion'], 'recipeTargetDigest': contract()['recipeTargetDigest'],
            'inventoryCount': contract()['existingFunctions'] + 2, 'rootRun': SOURCES_ROOT_RUN,
            'updateMask': 'build_config.source,labels', 'productionTouched': False}
-    if release_kind=='workflows':
+    if release_kind!='access':
         value.update({'releaseKind':release_kind,'migration':WORKFLOWS_MIGRATION,'probes':source_probe_paths(kind,release_kind),'signupPolicyReadOnly':True})
     return value
 
@@ -376,7 +396,7 @@ def verify_sources_transition(receipt, previous_state, previous_run, previous_ki
             and SHA.fullmatch(receipt['sourceSha256']) and SHA.fullmatch(receipt['configurationSha256'])
             and receipt['productionTouched'] is False and receipt['dataMutationByWorkflow'] is False
             and receipt['refusals'] == [401,401,403]*len(source_probe_paths(kind,release_kind)), 'Recu sources TEST invalide')
-    if release_kind=='workflows':check_signup_policy(receipt['signupPolicy'])
+    if release_kind!='access':check_signup_policy(receipt['signupPolicy'])
     else:require('signupPolicy' not in receipt,'Temoin inscription hors livraison')
     check_source_archive(receipt['beforeArchive']);check_source_archive(receipt['archive'])
     require(receipt['archive']['files'] != previous_archive['files'] and receipt['archive']['generation'] != previous_archive['generation'], 'Source ou generation non modifiee')
@@ -397,14 +417,17 @@ def sources_chain_state(chain):
     state = sources_root(chain)
     packages = {'reader': chain['reader'], 'admin': chain['admin']}
     previous_run, previous_kind = SOURCES_ROOT_RUN, 'root'
-    seen = {previous_run};policy=None
+    seen = {previous_run};policy=None;rank=0
     for receipt in chain['steps']:
         require(receipt['run'] not in seen and receipt['kind'] in packages, 'Chaine sources cyclique ou inconnue')
         kind = receipt['kind']
         state = verify_sources_transition(receipt, state, previous_run, previous_kind, packages[kind]['archive'])
-        if receipt.get('releaseKind','access')=='workflows':
+        release=receipt.get('releaseKind','access')
+        next_rank=SOURCE_RELEASE_RANK[release]
+        require(next_rank>=rank,'Retour a une revision de contrat anterieure interdit')
+        if release!='access':
             require(policy is None or policy==receipt['signupPolicy'],'Politique inscription a derive entre mises a jour');policy=receipt['signupPolicy']
-        else:require(policy is None,'Retour a une revision incompatible 006 interdit')
+        rank=next_rank
         seen.add(receipt['run']);packages[kind] = receipt
         previous_run, previous_kind = receipt['run'], kind
     return state, packages, previous_run, previous_kind

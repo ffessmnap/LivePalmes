@@ -161,6 +161,8 @@ jobs:
           LIVEPALMES_DEMO_BROWSER="$LIVEPALMES_BROWSER_EXECUTABLE" node tools/multisport/test/portal-admin-browser.mjs
           LIVEPALMES_DEMO_BROWSER="$LIVEPALMES_BROWSER_EXECUTABLE" node tools/multisport/test/portal-access-browser.mjs
           LIVEPALMES_DEMO_BROWSER="$LIVEPALMES_BROWSER_EXECUTABLE" node tools/multisport/test/portal-workflows-browser.mjs
+          LIVEPALMES_DEMO_BROWSER="$LIVEPALMES_BROWSER_EXECUTABLE" node tools/multisport/test/portal-club-space-browser.mjs
+          LIVEPALMES_DEMO_BROWSER="$LIVEPALMES_BROWSER_EXECUTABLE" node tools/multisport/test/portal-club-territory-browser.mjs
 
       - name: Enregistrer les preuves des suites applicatives
         if: steps.test-scope.outputs.documentation != 'true'

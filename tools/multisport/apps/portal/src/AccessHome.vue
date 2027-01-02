@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { AccessSelf, WorkflowContext, type AccessSelf as AccessContext, type WorkflowContext as Workflow } from '@livepalmes/contracts';
-import { accountStatusLabel, displayDate, grantStatus, roleLabels } from './access-presentation';
+import { accountStatusLabel, canValidateClubTerritory, displayDate, grantStatus, roleLabels } from './access-presentation';
 import RegionalAdministrators from './RegionalAdministrators.vue';
 import AccessCases from './AccessCases.vue';
+import ClubSpace from './ClubSpace.vue';
+import ClubTerritoryAdmin from './ClubTerritoryAdmin.vue';
 
 const props = defineProps<{
   request: (path: string, signal?: AbortSignal) => Promise<unknown>;
@@ -12,8 +14,8 @@ const props = defineProps<{
   mutate?:((path:string,command:unknown)=>Promise<unknown>)|undefined;
   invitation?:{caseId:string;token:string}|null;
 }>();
-const emit=defineEmits<{workflowChanged:[];invitationConsumed:[]}>();
-const view=ref<'rights'|'regional'|'workflows'>(props.invitation||props.workflow&&props.workflow.access.msStatus==='unregistered'?'workflows':'rights');
+const emit=defineEmits<{workflowChanged:[];rightsRefreshed:[context:AccessContext,workflow:Workflow|null];invitationConsumed:[]}>();
+const view=ref<'rights'|'regional'|'workflows'|'clubs'|'territories'>(props.invitation||props.workflow&&props.workflow.access.msStatus==='unregistered'?'workflows':'rights');
 const current = ref<AccessContext | null>(null);
 const busy = ref(false);
 const error = ref('');
@@ -21,6 +23,8 @@ let controller: AbortController | null = null;
 let sequence = 0;
 const effectiveCount = computed(() => current.value?.grants.filter(grant => grant.effective).length ?? 0);
 const visibleGrants = computed(() => current.value?.grants.filter(grant => grant.effective) ?? []);
+const hasClub = computed(() => visibleGrants.value.some(grant=>grant.roleCode==='club'&&grant.scope.type==='club'));
+const hasTerritories = computed(()=>Boolean(props.workflow&&canValidateClubTerritory(current.value)));
 
 function receiveContext(context: AccessContext) {
   controller?.abort(); sequence++;
@@ -33,8 +37,12 @@ async function load() {
   const stamp = ++sequence;
   busy.value = true; error.value = '';
   try {
-    const result = props.workflow?WorkflowContext.parse(await props.request('/api/multisport/admin/workflows/context',active.signal)).access:AccessSelf.parse(await props.request('/api/multisport/admin/access/me', active.signal));
-    if (stamp === sequence) current.value = result;
+    const nextWorkflow = props.workflow ? WorkflowContext.parse(await props.request('/api/multisport/admin/workflows/context',active.signal)) : null;
+    const result = nextWorkflow?.access ?? AccessSelf.parse(await props.request('/api/multisport/admin/access/me', active.signal));
+    if (stamp === sequence) {
+      current.value = result;
+      emit('rightsRefreshed',result,nextWorkflow);
+    }
   } catch (reason) {
     if (stamp === sequence && !active.signal.aborted) {
       current.value = null;
@@ -44,6 +52,8 @@ async function load() {
 }
 onMounted(() => { if (props.context) receiveContext(props.context); else void load(); });
 watch(() => props.context, context => { if (context) receiveContext(context); else if (context === null) void load(); });
+watch(hasClub,allowed=>{if(!allowed&&view.value==='clubs')view.value='rights';});
+watch(hasTerritories,allowed=>{if(!allowed&&view.value==='territories')view.value='rights';});
 onUnmounted(() => { sequence++; controller?.abort(); });
 </script>
 
@@ -51,8 +61,10 @@ onUnmounted(() => { sequence++; controller?.abort(); });
   <header class="site-header"><div class="header-inner"><span class="brand"><span class="brand-mark" aria-hidden="true">LP</span><span>LivePalmes <strong>Multisport</strong></span></span><span class="test-tag">TEST</span><slot name="session"/></div></header>
   <main class="access-home">
     <div class="intro"><div><h1>Mes habilitations</h1><p class="subtitle">Retrouvez vos rôles et les périmètres qui vous sont attribués.</p></div><button class="secondary" type="button" :disabled="busy" @click="load">Actualiser mes droits</button></div>
-    <nav v-if="workflow" class="access-home-nav" aria-label="Espace Multisport"><button class="secondary" @click="view='rights'">Mes droits</button><button v-if="workflow.canRoster" class="secondary" @click="view='regional'">Administrateurs par région</button><button class="secondary" @click="view='workflows'">Demandes et invitations</button></nav>
-    <RegionalAdministrators v-if="view==='regional'&&workflow?.canRoster" :request="request" />
+    <nav v-if="workflow||hasClub" class="access-home-nav" aria-label="Espace Multisport"><button class="secondary" @click="view='rights'">Mes droits</button><button v-if="hasClub" class="secondary" @click="view='clubs'">Mes clubs</button><button v-if="hasTerritories" class="secondary" @click="view='territories'">Territoires des clubs</button><button v-if="workflow?.canRoster" class="secondary" @click="view='regional'">Administrateurs par région</button><button v-if="workflow" class="secondary" @click="view='workflows'">Demandes et invitations</button></nav>
+    <ClubSpace v-if="view==='clubs'&&hasClub" :request="request" :mutate="mutate" :workflow-available="Boolean(workflow)" @show-workflow="view='workflows'" />
+    <ClubTerritoryAdmin v-else-if="view==='territories'&&hasTerritories&&mutate" :request="request" :mutate="mutate" />
+    <RegionalAdministrators v-else-if="view==='regional'&&workflow?.canRoster" :request="request" />
     <AccessCases v-else-if="view==='workflows'&&workflow&&mutate" :request="request" :mutate="mutate" :context="workflow" :invitation="invitation??null" @changed="emit('workflowChanged')" @consumed="emit('invitationConsumed')" />
     <section v-else-if="error" class="directory access-home-message" aria-label="Erreur de chargement"><p class="feedback blocked" role="alert">{{ error }}</p><button class="secondary" type="button" @click="load">Réessayer</button></section>
     <p v-else-if="busy" class="directory empty" role="status">Vérification de vos habilitations…</p>
