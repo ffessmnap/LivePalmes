@@ -240,16 +240,31 @@ def previous_app(run,directory,cycle,chain):
     return proof
 
 
+RELEASE_SCHEMA={'access':3,'workflows':4,service.CLUB_SPACE_RELEASE:5}
+SCHEMA_RELEASE={value:key for key,value in RELEASE_SCHEMA.items()}
+
+
+def release_packages_compatible(packages,release_kind):
+    if not all(packages[k].get('kind')==k for k in service.SOURCE_NAMES):
+        return False
+    if release_kind==service.CLUB_SPACE_RELEASE:
+        # The reader is unchanged when only club administration routes change.
+        # Its existing 006 receipt and the exact built archive remain required.
+        return (packages['admin'].get('releaseKind')==release_kind
+                and packages['reader'].get('releaseKind') in ('workflows',release_kind))
+    return all(packages[k].get('releaseKind','access')==release_kind for k in service.SOURCE_NAMES)
+
+
 def prepare_access(directory,candidate,cycle,build,previous_run,sources_run,sources_kind,reader_build,admin_build,release_kind='access'):
     context(candidate);directory.mkdir(parents=True,exist_ok=False)
     require(release_kind==service.source_release_kind(),'Type de livraison incompatible avec le schema du candidat')
-    schema=4 if release_kind=='workflows' else 3
+    schema=RELEASE_SCHEMA[release_kind]
     chain=service.authenticate_sources_chain(sources_run,sources_kind,directory/'sources-receipts',cycle)
     state,packages,_,_=service.sources_chain_state(chain)
-    require(chain['steps'] and all(packages[k].get('kind')==k and packages[k].get('releaseKind','access')==release_kind for k in service.SOURCE_NAMES),'Deux mises a jour sources compatibles requises')
+    require(chain['steps'] and release_packages_compatible(packages,release_kind),'Deux archives sources compatibles requises')
     require(source_files(reader_build)==packages['reader']['archive']['files'] and source_files(admin_build)==packages['admin']['archive']['files'], 'Build backend different des sources attestees')
     migration=read(ACCESS_PROOF);access_migration(migration,chain)
-    if schema==4:
+    if schema in (4,5):
         workflow=read(WORKFLOW_PROOF);workflow_migration(workflow,chain,migration);write(directory/'migration-006-test.json',workflow)
     files=sorted(p.relative_to(build).as_posix() for p in build.rglob('*') if p.is_file())
     require('connected.html' in files and all(n=='connected.html' or ASSET.fullmatch(n) for n in files)
@@ -279,10 +294,10 @@ def access_package(directory,evidence,manifest):
             and migration==read(ACCESS_PROOF),'Preuves Hosting comptes incompatibles')
     require(manifest['backend']=={k:{'run':packages[k]['run'],'sourceSha256':packages[k]['sourceSha256'],'target':packages[k]['target']} for k in service.SOURCE_NAMES},'Recu backend comptes hors build')
     access_migration(migration,chain)
-    release_kind='workflows' if evidence['schema']==4 else 'access'
-    require(release_kind==service.source_release_kind() and all(p.get('releaseKind','access')==release_kind for p in packages.values()),'Livraison ou sources incompatibles avec le schema')
+    release_kind=SCHEMA_RELEASE[evidence['schema']]
+    require(release_kind==service.source_release_kind() and release_packages_compatible(packages,release_kind),'Livraison ou sources incompatibles avec le schema')
     extra={'chain':chain,'previous':previous,'previousConfig':read(directory/'previous-site-config.json'),'migration':migration}
-    if evidence['schema']==4:
+    if evidence['schema'] in (4,5):
         workflow=read(directory/'migration-006-test.json');require(workflow==read(WORKFLOW_PROOF),'Preuve migration 006 hors main');workflow_migration(workflow,chain,migration)
         extra['workflowMigration']=workflow
     return extra,state
@@ -293,7 +308,7 @@ def package_hash(directory,candidate):
     require(evidence['project']==PROJECT and evidence['site']==SITE and evidence['candidate']==candidate
             and manifest['candidate']==candidate and manifest['project']==PROJECT and manifest['route']==ROUTE
             and read(directory/'firebase.json')==hosting_config(),'Paquet permanent hors contrat')
-    if evidence['schema'] in (3,4):
+    if evidence['schema'] in (3,4,5):
         require(manifest['schema']==evidence['schema'],'Version de manifeste incompatible')
         extra,_=access_package(directory,evidence,manifest)
     else:
@@ -313,7 +328,7 @@ def package_hash(directory,candidate):
 
 def backend_state(directory,google):
     evidence=read(directory/'evidence.json')
-    if evidence['schema'] in (3,4):
+    if evidence['schema'] in (3,4,5):
         chain=read(directory/'sources-chain.json');expected,_,_,_=service.sources_chain_state(chain)
         admin,prior=chain['admin'],chain['original'];expected_backend=expected['backend']
     else:
@@ -335,7 +350,7 @@ def backend_state(directory,google):
     except urllib.error.HTTPError as error:require(error.code==401,'Refus admin sans session non confirme')
     result={'backend':observed,'authSha256':sha(canonical(auth)),'invocationSha256':policies}
     if expected is not None:require(result==expected,'Derive Auth ou invocation apres sources')
-    if evidence['schema']==4:
+    if evidence['schema'] in (4,5):
         _,packages,_,_=service.sources_chain_state(chain)
         with google.opener.open(urllib.request.Request(service.SIGNUP_CONFIG,headers={'Authorization':'Bearer '+google.token}),timeout=30) as resp:policy=service.signup_policy(json.load(resp))
         require(policy==packages['reader']['signupPolicy']==packages['admin']['signupPolicy'],'Politique Auth inscription a derive')
@@ -391,7 +406,7 @@ class Hosting:
 def qualify(directory, candidate, hosting):
     sites=hosting.sites();evidence=read(directory/'evidence.json');manifest=read(directory/'manifest.json')
     backend=read(directory/'backend-before.json')
-    if evidence['schema'] in (3,4):
+    if evidence['schema'] in (3,4,5):
         extra,expected=access_package(directory,evidence,manifest);previous=extra['previous']
         require(sites==previous['sitesAfter'] and backend==expected,'Derive depuis les sources ou la publication precedente')
     else:
@@ -477,12 +492,13 @@ def served_check(directory):
     status,_,headers=fetch('/')
     require(status in (301,302,307,308) and headers.get('Location') in (ROUTE,URL+ROUTE),'Redirection racine invalide')
     paths=['/api/multisport/directory','/api/multisport/admin/catalog']
-    if manifest['schema'] in (3,4):paths.append('/api/multisport/admin/access/me')
+    if manifest['schema'] in (3,4,5):paths.append('/api/multisport/admin/access/me')
     for path in paths:
         status,_,headers=fetch(path);require(status==401 and 'no-store' in headers.get('Cache-Control',''),'Refus HTTP non confirme : '+path)
         results.append({'path':path,'status':status})
-    if manifest['schema']==4:
-        for method,path in service.WORKFLOW_PROBES:
+    if manifest['schema'] in (4,5):
+        probes=service.WORKFLOW_PROBES+(service.CLUB_SPACE_PROBES if manifest['schema']==5 else ())
+        for method,path in probes:
             for request,expected in service.probe_requests(URL+path,method):
                 try:
                     with opener.open(request,timeout=30):raise ValueError('Acces workflow sans autorisation accepte')
@@ -499,8 +515,8 @@ def finish(directory,candidate,google):
     proof={'schema':1,'project':PROJECT,'site':SITE,'url':URL+ROUTE,'candidate':candidate,'packageSha256':package_hash(directory,candidate),
            'preview':read(directory/'evidence.json'),'before':plan['before'],'after':observed,'sitesBefore':plan['sitesBefore'],
            'sitesAfter':progress['sitesAfter'],'served':served_check(directory),'observedAtUtc':datetime.now(timezone.utc).isoformat(),'productionTouched':False}
-    if read(directory/'evidence.json')['schema'] in (3,4):proof['hostingConfig']=hosting_config()
-    if read(directory/'evidence.json')['schema']==4:
+    if read(directory/'evidence.json')['schema'] in (3,4,5):proof['hostingConfig']=hosting_config()
+    if read(directory/'evidence.json')['schema'] in (4,5):
         _,packages,_,_=service.sources_chain_state(read(directory/'sources-chain.json'));proof['signupPolicy']=packages['admin']['signupPolicy']
     write(directory/'permanent-test-hosting-proof.json',proof);return proof
 

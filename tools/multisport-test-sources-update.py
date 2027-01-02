@@ -38,19 +38,22 @@ def pack(package, directory, candidate, kind):
     manifest = ms.pack(package,directory,candidate)
     release_kind=ms.source_release_kind()
     manifest['service'] = ms.SOURCE_NAMES[kind];manifest['contractSha256'] = sha(canonical(ms.sources_contract(kind,release_kind)))
-    if release_kind=='workflows':manifest['releaseKind']=release_kind
+    if release_kind!='access':manifest['releaseKind']=release_kind
     write(directory/'source-manifest.json',manifest);return manifest
 
 
 def check_package(directory,candidate,kind):
     manifest = read(directory/'source-manifest.json');data = (directory/'service.zip').read_bytes()
     release_kind=ms.source_release_kind();keys={'schema','candidate','project','service','contractSha256','sourceSha256','files'}
-    if release_kind=='workflows':keys.add('releaseKind')
+    if release_kind!='access':keys.add('releaseKind')
     require(set(manifest)==keys and manifest.get('releaseKind','access')==release_kind
             and manifest['schema']==1 and manifest['candidate']==candidate and manifest['project']==ms.PROJECT
             and manifest['service']==ms.SOURCE_NAMES[kind] and manifest['contractSha256']==sha(canonical(ms.sources_contract(kind,release_kind)))
             and manifest['sourceSha256']==sha(data) and manifest['files']==ms.archive_files(data), 'Paquet sources TEST hors contrat')
     chain = read(directory/'chain.json');state,packages,previous_run,previous_kind = ms.sources_chain_state(chain)
+    previous_release=chain['steps'][-1].get('releaseKind','access') if chain['steps'] else 'access'
+    prior_rank=ms.SOURCE_RELEASE_RANK[previous_release];new_rank=ms.SOURCE_RELEASE_RANK[release_kind]
+    require(prior_rank<=new_rank<=prior_rank+1,'Transition de contrat sources non autorisee')
     require(manifest['files'] != packages[kind]['archive']['files'], 'Archive deja installee ; aucune mise a jour necessaire')
     return manifest,data,chain,state,packages[kind],previous_run,previous_kind
 
@@ -136,10 +139,10 @@ class Google(ms.Google):
 
 
 def signup_witness(directory,manifest,google):
-    if manifest.get('releaseKind','access')!='workflows':return {}
+    if manifest.get('releaseKind','access')=='access':return {}
     policy=google.signup_policy();ms.check_signup_policy(policy)
     previous=read(directory/'chain.json')['steps']
-    if previous and previous[-1].get('releaseKind','access')=='workflows':
+    if previous and previous[-1].get('releaseKind','access')!='access':
         require(policy==previous[-1]['signupPolicy'],'Politique inscription a derive depuis dernier recu')
     return {'signupPolicy':policy}
 
@@ -169,7 +172,7 @@ def check_plan(directory,candidate,kind):
             and plan['previousRun']==previous_run and plan['previousKind']==previous_kind and plan['chainSha256']==sha(canonical(chain))
             and plan['manifest']==manifest and plan['before']==state and plan['beforeArchive']==prior['archive']
             and sha(backup)==plan['beforeArchive']['archiveSha256'] and ms.archive_files(backup)==plan['beforeArchive']['files'], 'Preflight ou sauvegarde sources hors contrat')
-    if manifest.get('releaseKind','access')=='workflows':ms.check_signup_policy(plan['signupPolicy'])
+    if manifest.get('releaseKind','access')!='access':ms.check_signup_policy(plan['signupPolicy'])
     else:require('signupPolicy' not in plan,'Temoin inscription hors livraison')
     return plan
 
@@ -197,7 +200,7 @@ def update(directory,candidate,kind,google):
            'configurationSha256':plan['configurationSha256'],'refusals':refusals,'productionTouched':False,'dataMutationByWorkflow':False}
     if policy:
         require(signup_witness(directory,manifest,google)==policy,'Politique Auth inscription apres sources differente')
-        proof.update(policy|{'releaseKind':'workflows'})
+        proof.update(policy|{'releaseKind':manifest['releaseKind']})
     ms.verify_sources_transition(proof,before,previous_run,previous_kind,prior['archive'])
     write(directory/'sources-proof.json',proof);return proof
 
