@@ -151,13 +151,17 @@ export function createAccessWorkflowService(pool,identities){
     if(view==='review'){
      if(!actorCanReview(context))denied();
      const scopeQuery=queryReview(context);
-     filter="x.kind='request' AND "+scopeQuery.filter;
+     filter=general(context)?'1=1':"x.kind='request' AND "+scopeQuery.filter;
      args=scopeQuery.args;
     }else if(view==='mine'){
      const current=actor.emailVerified?await identities.current(actor.uid):null;
      const verifiedAddress=current?.usable&&current.emailVerified&&email(current.email)===email(actor.email)?email(current.email):null;
-     filter='(x.creator_uid=? OR x.applicant_uid=?'+(verifiedAddress?' OR (x.kind=\'invitation\' AND x.contact_email=?)':'')+')';
-     args=[actor.uid,actor.uid,...(verifiedAddress?[verifiedAddress]:[])];
+     const managedClubs=[...new Set(clubScopes(context).map(g=>g.scope.clubId))].filter(id=>canManageClub(context,id));
+     const clauses=['x.creator_uid=?','x.applicant_uid=?'];
+     args=[actor.uid,actor.uid];
+     if(verifiedAddress){clauses.push("(x.kind='invitation' AND x.contact_email=?)");args.push(verifiedAddress);}
+     if(managedClubs.length){clauses.push("(x.kind='invitation' AND x.club_id IN ("+params(managedClubs)+"))");args.push(...managedClubs);}
+     filter='('+clauses.join(' OR ')+')';
     }else invalid();
     const [rows]=await conn.execute(caseSelect+' WHERE '+filter+' ORDER BY (x.state=\'pending\') DESC,x.created_at DESC,x.id DESC LIMIT 101 OFFSET '+String(page*100),args);
     return WorkflowCases.parse({cases:rows.slice(0,100).map(row=>renderCase(row,context,actor)),more:rows.length>100});
