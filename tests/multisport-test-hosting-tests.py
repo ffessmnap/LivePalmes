@@ -28,7 +28,7 @@ class Tests(unittest.TestCase):
         config=m.hosting_config();self.assertEqual(set(config),{'hosting'})
         h=config['hosting'];self.assertEqual(h['site'],m.SITE);self.assertNotEqual(h['site'],m.PROJECT)
         self.assertEqual(h['public'],'public');self.assertEqual(h['rewrites'],[{'source':'/api/multisport/admin/**','function':{'functionId':'multisportAdminTest','region':'europe-west1'}},{'source':'/api/multisport/**','function':{'functionId':'multisportReadTest','region':'europe-west1'}}])
-        self.assertEqual(h['redirects'][0]['destination'],m.ROUTE)
+        self.assertEqual(h['redirects'],[{'source':'/','destination':m.ROUTE,'type':302}])
         self.assertNotIn('pinTag',str(h));self.assertIn('no-store',str(h));self.assertIn('noindex',str(h))
 
     def package(self,folder):
@@ -57,6 +57,25 @@ class Tests(unittest.TestCase):
                 with self.assertRaises(ValueError):m.package_hash(folder,SHA)
                 extra.unlink();config=m.read(folder/'firebase.json');config['hosting']['site']=m.PROJECT;m.write(folder/'firebase.json',config)
                 with self.assertRaises(ValueError):m.package_hash(folder,SHA)
+
+    def test_existing_site_redirect_correction_does_not_create(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder=Path(name);target=self.package(folder);hosting=FakeHosting()
+            metadata={'type':'USER_SITE','defaultUrl':m.URL,'live':{'version':'sites/'+m.SITE+'/versions/old','message':'old'}}
+            hosting.current[m.SITE]=copy.deepcopy(metadata)
+            before=m.read(folder/'backend-before.json')
+            previous={'receipt':{'after':before,'sitesAfter':copy.deepcopy(hosting.current)}}
+            evidence=m.read(folder/'evidence.json');evidence['previousRun']=53277228256;m.write(folder/'evidence.json',evidence)
+            config=m.hosting_config()
+            def release(*args,**kwargs):
+                hosting.current[m.SITE]['live']={'version':'sites/'+m.SITE+'/versions/new','message':'Multisport TEST permanent '+SHA}
+            with patch.object(m,'receipts',return_value=target),patch.object(m,'previous_proof',return_value=previous),patch.object(m,'hosting_config',return_value=config),patch.object(hosting,'qualify') as qualify,patch.object(m.subprocess,'run',side_effect=release) as cli:
+                plan=m.qualify(folder,SHA,hosting);self.assertEqual(plan['previousRun'],53277228256)
+                self.assertEqual(hosting.created,0)
+                m.publish(folder,SHA,hosting);self.assertEqual(hosting.created,0);self.assertEqual(cli.call_count,1)
+                self.assertTrue(all(call.args==(True,) for call in qualify.call_args_list))
+                self.assertEqual(hosting.current[m.SITE]['live']['version'],'sites/'+m.SITE+'/versions/new')
+                with self.assertRaises(ValueError):m.publish(folder,SHA,hosting)
 
     def test_readiness_and_fresh_state_before_only_site_creation(self):
         with tempfile.TemporaryDirectory() as name:
